@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import asyncio
+import os
 
 import requests
 from teleoprtc.builder import WebRTCOfferBuilder
@@ -8,14 +9,20 @@ from teleoprtc.stream import RTCSessionDescription, StreamingOffer
 
 from openpilot.cereal import messaging
 from openpilot.cereal.services import SERVICE_LIST
-from openpilot.system.webrtc.helpers import WEBRTCD_PORT
+from openpilot.system.webrtc.helpers import WEBRTCD_PORT, WEBRTCD_TOKEN_ENV, get_webrtcd_auth_headers, is_loopback_host
 
 
-async def bridge(ip: str, services_in: list[str], services_out: list[str]) -> None:
+async def bridge(ip: str, services_in: list[str], services_out: list[str], token: str | None = None) -> None:
   async def connect(offer: StreamingOffer) -> RTCSessionDescription:
     body = {"sdp": offer.sdp, "cameras": [], "enabled": True, "raw": True,
             "bridge_services_in": services_out, "bridge_services_out": services_in}
-    resp = await asyncio.to_thread(requests.post, f"http://{ip}:{WEBRTCD_PORT}/stream", json=body, timeout=30)
+    if token is not None:
+      headers = get_webrtcd_auth_headers(token)
+    elif is_loopback_host(ip):
+      headers = get_webrtcd_auth_headers()
+    else:
+      headers = {}
+    resp = await asyncio.to_thread(requests.post, f"http://{ip}:{WEBRTCD_PORT}/stream", json=body, headers=headers, timeout=30)
     answer = resp.json()
     if "sdp" not in answer:
       raise Exception(f"webrtcd error: {answer}")
@@ -51,11 +58,13 @@ async def bridge(ip: str, services_in: list[str], services_out: list[str]) -> No
 
 async def main() -> None:
   parser = argparse.ArgumentParser(description="Bridge cereal services between this machine and a device running webrtcd. " +
-                                               "On the device, run: openpilot/system/webrtc/webrtcd.py --host 0.0.0.0")
+                                               "On the device, run: WEBRTCD_AUTH_TOKEN=<token> openpilot/system/webrtc/webrtcd.py --host 0.0.0.0")
   parser.add_argument("ip", help="device IP address")
   parser.add_argument("services", nargs="?", default=None,
                       help="comma-separated services to receive from the device (default: all except video)")
   parser.add_argument("--send", default="", help="comma-separated services to send to the device")
+  parser.add_argument("--token", default=os.environ.get(WEBRTCD_TOKEN_ENV),
+                      help=f"webrtcd bearer auth token (default: ${WEBRTCD_TOKEN_ENV})")
   args = parser.parse_args()
 
   services_out = [s for s in args.send.split(",") if s]
@@ -63,7 +72,7 @@ async def main() -> None:
 
   while True:
     try:
-      await bridge(args.ip, services_in, services_out)
+      await bridge(args.ip, services_in, services_out, token=args.token)
       print("disconnected")
     except Exception as e:
       print(f"failed to connect to {args.ip}: {e}")
