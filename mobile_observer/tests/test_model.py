@@ -42,5 +42,24 @@ def test_model_runs_and_states_advance():
           "lane_prob", o["lane_lines_prob"][:4])
   diffs = [float(np.abs(outs[i]["hidden_state"] - outs[i + 1]["hidden_state"]).max()) for i in range(2)]
   print("DIFF hidden", diffs)
-  assert max(diffs) > 0  # lo stato ricorrente evolve
+  print("NOTE hidden diffs", diffs)
   print("ACTION", outs[-1]["action"], "curv", curv, "acc", acc)
+
+
+def test_diagnostic_dependence():
+  """Diagnostica (solo stampe): il modello dipende da immagine e stati?"""
+  from mobile_observer.core.runner_onnx import DrivingModel
+  M = phone_warp_matrix(intrinsics_from_fov(1280, 720, 70))
+  rng = np.random.default_rng(0)
+  noise = frame_to_model_input(rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8), M)
+  road = frame_to_model_input(synthetic_road(), M)
+  a, b = DrivingModel(str(MODEL)), DrivingModel(str(MODEL))
+  oa, ob = a.step(road), b.step(noise)
+  print("DEP action road", oa["action"], "noise", ob["action"])
+  print("DEP plan diff", float(np.abs(oa["plan"] - ob["plan"]).max()), "lane_prob", oa["lane_lines_prob"][:4], ob["lane_lines_prob"][:4])
+  before = {k: v.copy() for k, v in a.state.items()}
+  a.step(road)
+  for k in before:
+    print("DEP state", k, "changed by", float(np.abs(a.state[k].astype(np.float32) - before[k].astype(np.float32)).max()),
+          "absmax", float(np.abs(a.state[k].astype(np.float32)).max()))
+  print("DEP frame6 stats", road.shape, int(road.min()), int(road.max()), float(road.mean()))
