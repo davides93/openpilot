@@ -50,6 +50,7 @@ function run_tests() {
   run "check_shebang_scripts_are_executable" "$DIR/check_shebang_scripts_are_executable.py" "${ALL_FILES[@]}"
   run "check_shebang_format" "$DIR/check_shebang_format.sh" "${ALL_FILES[@]}"
   run "check_nomerge_comments" "$DIR/check_nomerge_comments.sh" "${ALL_FILES[@]}"
+  run "check_workflow_permissions" python3 "$DIR/check_workflow_permissions.py" "${WORKFLOW_FILES[@]}"
 
   if [[ -z "$FAST" ]]; then
     run "ty" ty check openpilot
@@ -73,6 +74,7 @@ function help() {
   echo -e "  ${BOLD}codespell${NC}"
   echo -e "  ${BOLD}check_added_large_files${NC}"
   echo -e "  ${BOLD}check_shebang_scripts_are_executable${NC}"
+  echo -e "  ${BOLD}check_workflow_permissions${NC}"
   echo ""
   echo -e "${BOLD}${UNDERLINE}Options:${NC}"
   echo -e "  ${BOLD}-f, --fast${NC}"
@@ -83,6 +85,9 @@ function help() {
   echo -e "${BOLD}${UNDERLINE}Examples:${NC}"
   echo "  op lint ty ruff"
   echo "          Only run the ty and ruff tests"
+  echo ""
+  echo "  op lint check_workflow_permissions"
+  echo "          Only run the GitHub Actions workflow permissions check"
   echo ""
   echo "  op lint --skip ty ruff"
   echo "          Skip the ty and ruff tests"
@@ -123,5 +128,12 @@ while IFS= read -r -d '' f; do
     SHELL_FILES+=("$f")
   fi
 done < <(git ls-files -z '*.sh' '*.bash' scripts/post-commit)
+
+WORKFLOW_FILES=()
+while IFS= read -r -d '' f; do
+  if [[ -f $f ]]; then
+    WORKFLOW_FILES+=("$f")
+  fi
+done < <(git ls-files -z '.github/workflows/*.yaml' '.github/workflows/*.yml')
 
 run_tests
