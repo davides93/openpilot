@@ -220,6 +220,12 @@ void refresh_custom_curve_samples(AppSession *session, UiState *state, Curve *cu
   if (!curve->custom_python.has_value()) {
     return;
   }
+  if (!session->layout_custom_python_trusted && !curve->runtime_only) {
+    curve->xs.clear();
+    curve->ys.clear();
+    curve->runtime_error_message = "Custom Python execution disabled until external layout is trusted.";
+    return;
+  }
   if (!session->route_data.has_time_range || session->route_data.series.empty()) {
     curve->runtime_error_message.clear();
     curve->xs.clear();

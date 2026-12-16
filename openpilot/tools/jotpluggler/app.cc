@@ -99,6 +99,43 @@ fs::path autosave_path_for_layout(const fs::path &layout_path) {
   return autosave_dir() / (sanitize_layout_stem(stem) + ".json");
 }
 
+bool is_builtin_layout_path(const fs::path &layout_path) {
+  if (layout_path.empty()) {
+    return true;
+  }
+  std::error_code ec;
+  const fs::path canonical_layout = fs::weakly_canonical(layout_path, ec);
+  if (ec) {
+    return false;
+  }
+  const fs::path canonical_layouts_dir = fs::weakly_canonical(layouts_dir(), ec);
+  if (ec) {
+    return false;
+  }
+  const fs::path rel = canonical_layout.lexically_relative(canonical_layouts_dir);
+  if (rel.empty()) {
+    return false;
+  }
+  auto it = rel.begin();
+  if (it == rel.end() || *it == ".." || *it == ".jotpluggler_autosave") {
+    return false;
+  }
+  return true;
+}
+
+bool layout_has_custom_python(const SketchLayout &layout) {
+  for (const WorkspaceTab &tab : layout.tabs) {
+    for (const Pane &pane : tab.panes) {
+      for (const Curve &curve : pane.curves) {
+        if (curve.custom_python.has_value()) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 std::vector<std::string> available_layout_names() {
   std::vector<std::string> names;
   const fs::path root = layouts_dir();
@@ -129,6 +166,7 @@ void start_new_layout(AppSession *session, UiState *state, const std::string &st
   session->layout = make_empty_layout();
   session->layout_path.clear();
   session->autosave_path.clear();
+  session->layout_custom_python_trusted = true;
   state->undo.reset(session->layout);
   state->layout_dirty = false;
   state->status_text = status_text;
@@ -1841,6 +1879,17 @@ int run(const Options &options) {
   if (!layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path)) {
     session.layout = load_sketch_layout(session.autosave_path);
     ui_state.layout_dirty = true;
+  }
+  const bool has_custom_python = layout_has_custom_python(session.layout);
+  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(layout_path) || options.trust_layout;
+  if (!session.layout_custom_python_trusted) {
+    if (!options.show) {
+      std::cerr << "Refusing to execute untrusted custom_python scripts in external layout \""
+                << layout_path.string()
+                << "\" in headless mode. Pass --trust-layout to explicitly allow execution.\n";
+      return 1;
+    }
+    ui_state.open_trust_layout_popup = true;
   }
   ui_state.undo.reset(session.layout);
   sync_ui_state(&ui_state, session.layout);

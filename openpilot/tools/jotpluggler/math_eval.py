@@ -1,11 +1,133 @@
 #!/usr/bin/env python3
 
+import ast
 import json
 import sys
 import textwrap
 import traceback
 
 import numpy as np
+
+SAFE_BUILTINS = {
+  "abs": abs,
+  "min": min,
+  "max": max,
+  "sum": sum,
+  "len": len,
+  "range": range,
+  "float": float,
+  "int": int,
+  "bool": bool,
+  "round": round,
+  "enumerate": enumerate,
+  "zip": zip,
+  "True": True,
+  "False": False,
+  "None": None,
+}
+
+DISALLOWED_NAMES = frozenset({
+  "__builtins__",
+  "__import__",
+  "__loader__",
+  "__spec__",
+  "breakpoint",
+  "classmethod",
+  "compile",
+  "copyright",
+  "credits",
+  "delattr",
+  "dir",
+  "eval",
+  "exec",
+  "exit",
+  "getattr",
+  "globals",
+  "hasattr",
+  "help",
+  "input",
+  "license",
+  "locals",
+  "memoryview",
+  "object",
+  "open",
+  "property",
+  "quit",
+  "setattr",
+  "staticmethod",
+  "super",
+  "type",
+  "vars",
+})
+
+DISALLOWED_ATTRS = frozenset({
+  "builtins",
+  "ctypeslib",
+  "distutils",
+  "f2py",
+  "fromfile",
+  "genfromtxt",
+  "lib",
+  "load",
+  "loadtxt",
+  "memmap",
+  "os",
+  "save",
+  "savetxt",
+  "savez",
+  "savez_compressed",
+  "sys",
+  "testing",
+  "tofile",
+})
+
+DISALLOWED_NODES = (
+  ast.Import,
+  ast.ImportFrom,
+  ast.ClassDef,
+  ast.AsyncFunctionDef,
+  ast.With,
+  ast.AsyncWith,
+  ast.Await,
+  ast.Delete,
+  ast.Try,
+  ast.Raise,
+  ast.Yield,
+  ast.YieldFrom,
+)
+
+
+def _is_dunder_name(name: str) -> bool:
+  return len(name) >= 4 and name.startswith("__") and name.endswith("__")
+
+
+def _validate_identifier(name: str) -> None:
+  if name in DISALLOWED_NAMES or _is_dunder_name(name):
+    raise ValueError(f"Disallowed name in custom Python code: {name!r}")
+
+
+def _validate_ast(tree: ast.AST) -> None:
+  for node in ast.walk(tree):
+    if isinstance(node, DISALLOWED_NODES):
+      raise ValueError(f"Disallowed Python construct in custom Python code: {type(node).__name__}")
+    if isinstance(node, ast.Attribute):
+      if node.attr.startswith("__") or node.attr.endswith("__") or node.attr in DISALLOWED_ATTRS:
+        raise ValueError(f"Disallowed attribute access in custom Python code: {node.attr!r}")
+    elif isinstance(node, ast.Name):
+      _validate_identifier(node.id)
+    elif isinstance(node, ast.FunctionDef):
+      _validate_identifier(node.name)
+    elif isinstance(node, ast.arg):
+      _validate_identifier(node.arg)
+    elif isinstance(node, ast.Global):
+      for name in node.names:
+        _validate_identifier(name)
+    elif isinstance(node, ast.Nonlocal):
+      for name in node.names:
+        _validate_identifier(name)
+    elif isinstance(node, ast.Call):
+      if isinstance(node.func, ast.Name):
+        _validate_identifier(node.func.id)
 
 
 def _load_manifest(path: str) -> dict:
@@ -40,14 +162,20 @@ def _evaluate_user_code(code: str, env: dict):
   expr = stripped
   if expr.startswith("return "):
     expr = expr[7:].strip()
+  expr_tree = None
   try:
-    return eval(expr, env, env)
+    expr_tree = ast.parse(expr, mode="eval")
   except SyntaxError:
     pass
+  if expr_tree is not None:
+    _validate_ast(expr_tree)
+    return eval(compile(expr_tree, "<custom_series>", "eval"), env, env)
 
-  function_src = "def __jotpluggler_eval__():\n" + textwrap.indent(code, "    ")
-  exec(function_src, env, env)
-  return env["__jotpluggler_eval__"]()
+  function_src = "def _jotpluggler_eval():\n" + textwrap.indent(code, "    ")
+  func_tree = ast.parse(function_src, mode="exec")
+  _validate_ast(func_tree)
+  exec(compile(func_tree, "<custom_series>", "exec"), env, env)
+  return env["_jotpluggler_eval"]()
 
 
 def main() -> int:
@@ -85,7 +213,7 @@ def main() -> int:
   paths = list(manifest.get("paths", []))
 
   env = {
-    "__builtins__": __builtins__,
+    "__builtins__": dict(SAFE_BUILTINS),
     "np": np,
     "t": t,
     "v": v,
@@ -111,7 +239,9 @@ def main() -> int:
   with open(globals_path, encoding="utf-8") as f:
     globals_code = f.read()
   if globals_code.strip():
-    exec(globals_code, env, env)
+    globals_tree = ast.parse(globals_code, mode="exec")
+    _validate_ast(globals_tree)
+    exec(compile(globals_tree, "<custom_series_globals>", "exec"), env, env)
 
   with open(code_path, encoding="utf-8") as f:
     user_code = f.read()
