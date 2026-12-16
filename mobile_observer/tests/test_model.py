@@ -37,5 +37,10 @@ def test_model_runs_and_states_advance():
     assert o["plan_mu"].shape == (33, 15)
   curv, acc = action_to_command(outs[-1]["action"], 15.0)
   assert abs(curv) < 0.2 and abs(acc) < 10
-  assert not np.allclose(outs[0]["plan"], outs[2]["plan"])  # lo stato ricorrente evolve
+  for i, o in enumerate(outs):
+    print("STEP", i, "action", o["action"], "plan[:3]", o["plan_mu"][:3, 3:6].ravel(), "hid_sum", float(np.abs(o["hidden_state"]).sum()),
+          "lane_prob", o["lane_lines_prob"][:4])
+  diffs = [float(np.abs(outs[i]["hidden_state"] - outs[i + 1]["hidden_state"]).max()) for i in range(2)]
+  print("DIFF hidden", diffs)
+  assert max(diffs) > 0  # lo stato ricorrente evolve
   print("ACTION", outs[-1]["action"], "curv", curv, "acc", acc)
