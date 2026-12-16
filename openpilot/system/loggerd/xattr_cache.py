@@ -1,3 +1,4 @@
+from collections import OrderedDict
 import ctypes
 import errno
 import os
@@ -49,21 +50,28 @@ def _setxattr(path: str, attr_name: str, attr_value: bytes) -> None:
   if _libc.setxattr(encoded_path, encoded_attr_name, value, len(attr_value), 0, 0) == -1:
     _raise_os_error(path)
 
-_cached_attributes: dict[tuple, bytes | None] = {}
+MAX_CACHE_ENTRIES = 4096
+_cached_attributes: OrderedDict[tuple[str, str], bytes | None] = OrderedDict()
 
 def getxattr(path: str, attr_name: str) -> bytes | None:
   key = (path, attr_name)
-  if key not in _cached_attributes:
-    try:
-      response = _getxattr(path, attr_name)
-    except OSError as e:
-      # ENODATA (Linux) or ENOATTR (macOS) means attribute hasn't been set
-      if e.errno == errno.ENODATA or (hasattr(errno, 'ENOATTR') and e.errno == errno.ENOATTR):
-        response = None
-      else:
-        raise
-    _cached_attributes[key] = response
-  return _cached_attributes[key]
+  if key in _cached_attributes:
+    _cached_attributes.move_to_end(key)
+    return _cached_attributes[key]
+
+  try:
+    response = _getxattr(path, attr_name)
+  except OSError as e:
+    # ENODATA (Linux) or ENOATTR (macOS) means attribute hasn't been set
+    if e.errno == errno.ENODATA or (hasattr(errno, 'ENOATTR') and e.errno == errno.ENOATTR):
+      response = None
+    else:
+      raise
+
+  _cached_attributes[key] = response
+  while len(_cached_attributes) > MAX_CACHE_ENTRIES:
+    _cached_attributes.popitem(last=False)
+  return response
 
 def setxattr(path: str, attr_name: str, attr_value: bytes) -> None:
   _cached_attributes.pop((path, attr_name), None)

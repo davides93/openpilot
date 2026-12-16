@@ -53,7 +53,8 @@ def listdir_by_creation(d: str) -> list[str]:
     return []
 
   try:
-    paths = [f for f in os.listdir(d) if os.path.isdir(os.path.join(d, f))]
+    with os.scandir(d) as entries:
+      paths = [e.name for e in entries if e.is_dir()]
     paths = sorted(paths, key=get_directory_sort)
     return paths
   except OSError:
@@ -84,12 +85,19 @@ class Uploader:
 
     self.immediate_folders = ["crash/", "boot/"]
     self.immediate_priority = {"qlog": 0, "qlog.zst": 0, "qcamera.ts": 1}
+    self._completed_segments: set[str] = set()
 
   def list_upload_files(self, metered: bool) -> Iterator[tuple[str, str, str]]:
-    r = self.params.get("AthenadRecentlyViewedRoutes")
-    requested_routes = [] if r is None else [route for route in r.split(",") if route]
+    dirs = listdir_by_creation(self.root)
+    self._completed_segments.intersection_update(dirs)
 
-    for logdir in listdir_by_creation(self.root):
+    immediate_folder_names = {f.rstrip("/") for f in self.immediate_folders}
+    immediate_dirs = [d for d in dirs if d in immediate_folder_names]
+    segment_dirs = [d for d in dirs if d not in immediate_folder_names]
+
+    requested_routes: list[str] | None = None
+
+    for logdir in immediate_dirs:
       path = os.path.join(self.root, logdir)
       try:
         names = os.listdir(path)
@@ -99,12 +107,10 @@ class Uploader:
       if any(name.endswith(".lock") for name in names):
         continue
 
-      for name in sorted(names, key=lambda n: self.immediate_priority.get(n, 1000)):
+      for name in sorted(names):
         key = os.path.join(logdir, name)
         fn = os.path.join(path, name)
-        # skip files already uploaded
         try:
-          ctime = os.path.getctime(fn)
           is_uploaded = getxattr(fn, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
         except OSError:
           cloudlog.event("uploader_getxattr_failed", key=key, fn=fn)
@@ -113,29 +119,64 @@ class Uploader:
         if is_uploaded:
           continue
 
-        # limit uploading on metered connections
         if metered:
-          dt = datetime.timedelta(hours=12)
-          if logdir in self.immediate_folders and (datetime.datetime.now() - datetime.datetime.fromtimestamp(ctime)) < dt:
+          try:
+            ctime = os.path.getctime(fn)
+          except OSError:
+            cloudlog.event("uploader_getxattr_failed", key=key, fn=fn)
             continue
-
-          if name == "qcamera.ts" and not any(logdir.startswith(r.split('|')[-1]) for r in requested_routes):
+          if (datetime.datetime.now() - datetime.datetime.fromtimestamp(ctime)) < datetime.timedelta(hours=12):
             continue
 
         yield name, key, fn
 
+    for logdir in segment_dirs:
+      if logdir in self._completed_segments:
+        continue
+
+      path = os.path.join(self.root, logdir)
+      try:
+        names = os.listdir(path)
+      except OSError:
+        continue
+
+      if any(name.endswith(".lock") for name in names):
+        continue
+
+      eligible_names = [n for n in names if n in self.immediate_priority]
+      eligible_names.sort(key=lambda n: (self.immediate_priority[n], n))
+
+      segment_complete = True
+      for name in eligible_names:
+        key = os.path.join(logdir, name)
+        fn = os.path.join(path, name)
+        try:
+          is_uploaded = getxattr(fn, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
+        except OSError:
+          cloudlog.event("uploader_getxattr_failed", key=key, fn=fn)
+          # deleter could have deleted, so skip
+          segment_complete = False
+          continue
+        if is_uploaded:
+          continue
+
+        # limit uploading on metered connections
+        if metered and name == "qcamera.ts":
+          if requested_routes is None:
+            r = self.params.get("AthenadRecentlyViewedRoutes")
+            requested_routes = [] if r is None else [route for route in r.split(",") if route]
+          if not any(logdir.startswith(route.split('|')[-1]) for route in requested_routes):
+            segment_complete = False
+            continue
+
+        segment_complete = False
+        yield name, key, fn
+
+      if segment_complete:
+        self._completed_segments.add(logdir)
+
   def next_file_to_upload(self, metered: bool) -> tuple[str, str, str] | None:
-    upload_files = list(self.list_upload_files(metered))
-
-    for name, key, fn in upload_files:
-      if any(f in fn for f in self.immediate_folders):
-        return name, key, fn
-
-    for name, key, fn in upload_files:
-      if name in self.immediate_priority:
-        return name, key, fn
-
-    return None
+    return next(self.list_upload_files(metered), None)
 
   def do_upload(self, key: str, fn: str):
     url_resp = self.api.get("v1.4/" + self.dongle_id + "/upload_url/", timeout=10, path=key, access_token=self.api.get_token())
