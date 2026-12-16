@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-import os
-import re
 import threading
 import time
-import urllib.request
-import urllib.error
-from urllib.parse import urlparse
 from enum import IntEnum
 
 import raylib_nb as rl
 
-from openpilot.cereal import log
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE, TextAlignment, TextAlignmentVertical
+from openpilot.system.ui.lib.setup_updater import (
+  INSTALLER_DESTINATION_PATH,
+  INSTALLER_URL_PATH,
+  InvalidURLError,
+  NetworkConnectivityMonitor,
+  OPENPILOT_URL,
+  download_installer,
+  normalize_installer_url,
+)
 from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle, ButtonRadio
 from openpilot.system.ui.widgets.keyboard import Keyboard
-from openpilot.system.ui.widgets.label import Label
+from openpilot.system.ui.widgets.label import Label, UnifiedLabel
 from openpilot.system.ui.widgets.network import WifiManagerUI, WifiManager
-
-NetworkType = log.DeviceState.NetworkType
 
 MARGIN = 50
 TITLE_FONT_SIZE = 90
@@ -29,12 +30,6 @@ NEXT_BUTTON_WIDTH = 310
 BODY_FONT_SIZE = 80
 BUTTON_HEIGHT = 160
 BUTTON_SPACING = 50
-
-OPENPILOT_URL = "https://openpilot.comma.ai"
-USER_AGENT = f"AGNOSSetup-{HARDWARE.get_os_version()}"
-
-INSTALLER_DESTINATION_PATH = "/tmp/installer"
-INSTALLER_URL_PATH = "/tmp/installer_url"
 
 
 class SetupState(IntEnum):
@@ -52,10 +47,7 @@ class Setup(Widget):
   def __init__(self):
     super().__init__()
     self.state = SetupState.GETTING_STARTED
-    self.network_check_thread = None
-    self.network_connected = threading.Event()
-    self.wifi_connected = threading.Event()
-    self.stop_network_check_thread = threading.Event()
+    self._network_monitor = NetworkConnectivityMonitor(should_check=lambda: self.state == SetupState.NETWORK_SETUP)
     self.failed_url = ""
     self.failed_reason = ""
     self.download_url = ""
@@ -88,11 +80,14 @@ class Setup(Widget):
     self._software_selection_title_label = Label("Choose Software to Use", TITLE_FONT_SIZE, FontWeight.BOLD, TextAlignment.LEFT,
                                                  text_padding=20)
 
-    self._download_failed_reboot_button = Button("Reboot device", HARDWARE.reboot)
-    self._download_failed_startover_button = Button("Start over", self._download_failed_startover_button_callback, button_style=ButtonStyle.PRIMARY)
+    self._download_failed_reboot_button = Button("Reboot", HARDWARE.reboot)
+    self._download_failed_wifi_button = Button("Wi-Fi", self._download_failed_wifi_button_callback)
+    self._download_failed_edit_url_button = Button("Edit URL", self._download_failed_edit_url_button_callback)
+    self._download_failed_retry_button = Button("Retry", self._download_failed_retry_button_callback, button_style=ButtonStyle.PRIMARY)
     self._download_failed_title_label = Label("Download Failed", TITLE_FONT_SIZE, FontWeight.BOLD, TextAlignment.LEFT, text_padding=20)
-    self._download_failed_url_label = Label("", 52, FontWeight.NORMAL, TextAlignment.LEFT, text_padding=20)
-    self._download_failed_body_label = Label("", BODY_FONT_SIZE, text_alignment=TextAlignment.LEFT, text_padding=20)
+    self._download_failed_url_label = Label("", 52, FontWeight.NORMAL, TextAlignment.LEFT, text_padding=20, elide_right=True)
+    self._download_failed_body_label = UnifiedLabel("", BODY_FONT_SIZE, alignment=TextAlignment.LEFT,
+                                                    alignment_vertical=TextAlignmentVertical.TOP, text_padding=20, elide=True)
 
     self._network_setup_back_button = Button("Back", self._network_setup_back_button_callback)
     self._network_setup_continue_button = Button("Waiting for internet", self._network_setup_continue_button_callback,
@@ -158,7 +153,6 @@ class Setup(Widget):
 
   def _custom_software_warning_continue_button_callback(self):
     self.state = SetupState.NETWORK_SETUP
-    self.stop_network_check_thread.clear()
     self.start_network_check()
 
   def _getting_started_button_callback(self):
@@ -170,19 +164,24 @@ class Setup(Widget):
   def _software_selection_continue_button_callback(self):
     if self._software_selection_openpilot_button.selected:
       self.state = SetupState.NETWORK_SETUP
-      self.stop_network_check_thread.clear()
       self.start_network_check()
     else:
       self.state = SetupState.CUSTOM_SOFTWARE_WARNING
 
-  def _download_failed_startover_button_callback(self):
-    self.state = SetupState.GETTING_STARTED
+  def _download_failed_retry_button_callback(self):
+    self.download(self.failed_url or OPENPILOT_URL)
+
+  def _download_failed_wifi_button_callback(self):
+    self.state = SetupState.NETWORK_SETUP
+    self.start_network_check()
+
+  def _download_failed_edit_url_button_callback(self):
+    self.state = SetupState.CUSTOM_SOFTWARE
 
   def _network_setup_back_button_callback(self):
     self.state = SetupState.SOFTWARE_SELECTION
 
   def _network_setup_continue_button_callback(self):
-    self.stop_network_check_thread.set()
     if self._software_selection_openpilot_button.selected:
       self.download(OPENPILOT_URL)
     else:
@@ -209,29 +208,11 @@ class Setup(Widget):
     triangle = gui_app.texture("images/button_continue_triangle.png", 54, int(btn_rect.height))
     rl.draw_texture_v(triangle, rl.Vector2(btn_rect.x + btn_rect.width / 2 - triangle.width / 2, btn_rect.height / 2 - triangle.height / 2), rl.WHITE)
 
-  def check_network_connectivity(self):
-    while not self.stop_network_check_thread.is_set():
-      if self.state == SetupState.NETWORK_SETUP:
-        try:
-          urllib.request.urlopen(OPENPILOT_URL, timeout=2.0)
-          self.network_connected.set()
-          if HARDWARE.get_network_type() == NetworkType.wifi:
-            self.wifi_connected.set()
-          else:
-            self.wifi_connected.clear()
-        except Exception:
-          self.network_connected.clear()
-      time.sleep(1.0)
-
   def start_network_check(self):
-    if self.network_check_thread is None or not self.network_check_thread.is_alive():
-      self.network_check_thread = threading.Thread(target=self.check_network_connectivity, daemon=True)
-      self.network_check_thread.start()
+    self._network_monitor.start()
 
   def close(self):
-    if self.network_check_thread is not None:
-      self.stop_network_check_thread.set()
-      self.network_check_thread.join()
+    self._network_monitor.stop()
 
   def render_network_setup(self, rect: rl.Rectangle):
     self._network_setup_title_label.render(rl.Rectangle(rect.x + MARGIN, rect.y + MARGIN, rect.width - MARGIN * 2, TITLE_FONT_SIZE * FONT_SCALE))
@@ -248,9 +229,9 @@ class Setup(Widget):
     self._network_setup_back_button.render(rl.Rectangle(rect.x + MARGIN, button_y, button_width, BUTTON_HEIGHT))
 
     # Check network connectivity status
-    continue_enabled = self.network_connected.is_set()
+    continue_enabled = self._network_monitor.network_connected.is_set()
     self._network_setup_continue_button.set_enabled(continue_enabled)
-    continue_text = ("Continue" if self.wifi_connected.is_set() else "Continue without Wi-Fi") if continue_enabled else "Waiting for internet"
+    continue_text = ("Continue" if self._network_monitor.wifi_connected.is_set() else "Continue without Wi-Fi") if continue_enabled else "Waiting for internet"
     self._network_setup_continue_button.set_text(continue_text)
     self._network_setup_continue_button.render(rl.Rectangle(rect.x + MARGIN + button_width + BUTTON_SPACING, button_y, button_width, BUTTON_HEIGHT))
 
@@ -284,21 +265,37 @@ class Setup(Widget):
     self._software_selection_continue_button.render(rl.Rectangle(rect.x + MARGIN + button_width + BUTTON_SPACING, button_y, button_width, BUTTON_HEIGHT))
 
   def render_downloading(self, rect: rl.Rectangle):
+    self._downloading_body_label.set_text(f"Downloading... {self.download_progress}%")
     self._downloading_body_label.render(rl.Rectangle(rect.x, rect.y + rect.height / 2 - TITLE_FONT_SIZE * FONT_SCALE / 2, rect.width,
                                                      TITLE_FONT_SIZE * FONT_SCALE))
 
   def render_download_failed(self, rect: rl.Rectangle):
-    self._download_failed_title_label.render(rl.Rectangle(rect.x + 117, rect.y + 185, rect.width - 117, TITLE_FONT_SIZE * FONT_SCALE))
+    content_x = rect.x + 117
+    content_w = rect.width - 117 - 100
+    title_y = rect.y + 150
+    title_h = TITLE_FONT_SIZE * FONT_SCALE
+    self._download_failed_title_label.render(rl.Rectangle(content_x, title_y, content_w, title_h))
+
+    url_y = title_y + title_h + 30
+    url_h = 64
     self._download_failed_url_label.set_text(self.failed_url)
-    self._download_failed_url_label.render(rl.Rectangle(rect.x + 117, rect.y + 185 + TITLE_FONT_SIZE * FONT_SCALE + 67, rect.width - 117 - 100, 64))
+    self._download_failed_url_label.render(rl.Rectangle(content_x, url_y, content_w, url_h))
 
-    self._download_failed_body_label.set_text(self.failed_reason)
-    self._download_failed_body_label.render(rl.Rectangle(rect.x + 117, rect.y, rect.width - 117 - 100, rect.height))
-
-    button_width = (rect.width - BUTTON_SPACING - MARGIN * 2) / 2
     button_y = rect.height - BUTTON_HEIGHT - MARGIN
-    self._download_failed_reboot_button.render(rl.Rectangle(rect.x + MARGIN, button_y, button_width, BUTTON_HEIGHT))
-    self._download_failed_startover_button.render(rl.Rectangle(rect.x + MARGIN + button_width + BUTTON_SPACING, button_y, button_width, BUTTON_HEIGHT))
+    body_y = url_y + url_h + 40
+    body_h = max(0, button_y - body_y - 40)
+    self._download_failed_body_label.set_text(self.failed_reason)
+    self._download_failed_body_label.render(rl.Rectangle(content_x, body_y, content_w, body_h))
+
+    buttons = [self._download_failed_reboot_button, self._download_failed_wifi_button]
+    if not self._software_selection_openpilot_button.selected:
+      buttons.append(self._download_failed_edit_url_button)
+    buttons.append(self._download_failed_retry_button)
+
+    button_width = (rect.width - MARGIN * 2 - BUTTON_SPACING * (len(buttons) - 1)) / len(buttons)
+    for i, button in enumerate(buttons):
+      btn_x = rect.x + MARGIN + i * (button_width + BUTTON_SPACING)
+      button.render(rl.Rectangle(btn_x, button_y, button_width, BUTTON_HEIGHT))
 
   def render_custom_software_warning(self, rect: rl.Rectangle):
     warn_rect = rl.Rectangle(rect.x, rect.y, rect.width, 1550)
@@ -343,75 +340,33 @@ class Setup(Widget):
     gui_app.push_widget(self.keyboard)
 
   def download(self, url: str):
-    # autocomplete incomplete URLs
-    if re.match("^([^/.]+)/([^/]+)$", url):
-      url = f"https://installer.comma.ai/{url}"
+    try:
+      self.download_url = normalize_installer_url(url)
+    except InvalidURLError:
+      self.download_url = url.strip()
 
-    parsed = urlparse(url, scheme='https')
-    self.download_url = (urlparse(f"https://{url}") if not parsed.netloc else parsed).geturl()
-
+    self.download_progress = 0
     self.state = SetupState.DOWNLOADING
 
     self.download_thread = threading.Thread(target=self._download_thread, daemon=True)
     self.download_thread.start()
 
+  def _on_download_progress(self, progress: int):
+    self.download_progress = progress
+
   def _download_thread(self):
-    try:
-      import tempfile
-
-      fd, tmpfile = tempfile.mkstemp(prefix="installer_")
-
-      headers = {"User-Agent": USER_AGENT,
-                 "X-openpilot-serial": HARDWARE.get_serial(),
-                 "X-openpilot-device-type": HARDWARE.get_device_type()}
-      req = urllib.request.Request(self.download_url, headers=headers)
-
-      with open(tmpfile, 'wb') as f, urllib.request.urlopen(req, timeout=30) as response:
-        total_size = int(response.headers.get('content-length', 0))
-        downloaded = 0
-        block_size = 8192
-
-        while True:
-          buffer = response.read(block_size)
-          if not buffer:
-            break
-
-          downloaded += len(buffer)
-          f.write(buffer)
-
-          if total_size:
-            self.download_progress = int(downloaded * 100 / total_size)
-
-      is_elf = False
-      with open(tmpfile, 'rb') as f:
-        header = f.read(4)
-        is_elf = header == b'\x7fELF'
-
-      if not is_elf:
-        self.download_failed(self.download_url, "No custom software found at this URL.")
-        return
-
-      # AGNOS might try to execute the installer before this process exits.
-      # Therefore, important to close the fd before renaming the installer.
-      os.close(fd)
-      os.rename(tmpfile, INSTALLER_DESTINATION_PATH)
-
-      with open(INSTALLER_URL_PATH, "w") as f:
-        f.write(self.download_url)
-
+    result = download_installer(
+      self.download_url,
+      progress_callback=self._on_download_progress,
+      destination_path=INSTALLER_DESTINATION_PATH,
+      url_path=INSTALLER_URL_PATH,
+    )
+    if result.success:
       # give time for installer UI to take over
       time.sleep(0.1)
       gui_app.request_close()
-
-    except urllib.error.HTTPError as e:
-      if e.code == 409:
-        error_msg = e.read().decode("utf-8")
-        self.download_failed(self.download_url, error_msg)
-      else:
-        self.download_failed(self.download_url, f"Server error ({e.code}).")
-    except Exception:
-      error_msg = "Ensure the entered URL is valid, and the device's internet connection is good."
-      self.download_failed(self.download_url, error_msg)
+    else:
+      self.download_failed(result.url, result.error or "Download failed.")
 
   def download_failed(self, url: str, reason: str):
     self.failed_url = url
