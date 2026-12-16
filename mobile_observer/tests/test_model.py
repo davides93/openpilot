@@ -1,0 +1,41 @@
+import os
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from mobile_observer.core.frame6 import frame_to_model_input
+from mobile_observer.core.phone_camera import intrinsics_from_fov, phone_warp_matrix
+
+MODEL = Path(__file__).parents[2] / "openpilot/selfdrive/modeld/models/driving_supercombo.onnx"
+real_model = MODEL.exists() and MODEL.stat().st_size > 1_000_000
+pytestmark = pytest.mark.skipif(not real_model, reason="pesi LFS non scaricati (python3 lfs.py pull)")
+
+
+def synthetic_road(w=1280, h=720):
+  img = np.full((h, w, 3), 90, np.uint8)
+  img[: h // 2] = (150, 180, 230)  # cielo
+  for y in range(h // 2, h):  # carreggiata con prospettiva
+    half = int((y - h // 2) * 0.9)
+    img[y, max(0, w // 2 - half): w // 2 + half] = (70, 70, 75)
+  return img
+
+
+def test_frame6_shape():
+  M = phone_warp_matrix(intrinsics_from_fov(1280, 720, 70))
+  f = frame_to_model_input(synthetic_road(), M)
+  assert f.shape == (6, 128, 256) and f.dtype == np.uint8 and f.std() > 5
+
+
+def test_model_runs_and_states_advance():
+  from mobile_observer.core.runner_onnx import DrivingModel, action_to_command
+  m = DrivingModel(str(MODEL))
+  f = frame_to_model_input(synthetic_road(), phone_warp_matrix(intrinsics_from_fov(1280, 720, 70)))
+  outs = [m.step(f) for _ in range(3)]
+  for o in outs:
+    assert np.isfinite(o["action"]).all() and np.isfinite(o["plan_mu"]).all()
+    assert o["plan_mu"].shape == (33, 15)
+  curv, acc = action_to_command(outs[-1]["action"], 15.0)
+  assert abs(curv) < 0.2 and abs(acc) < 10
+  assert not np.allclose(outs[0]["plan"], outs[2]["plan"])  # lo stato ricorrente evolve
+  print("ACTION", outs[-1]["action"], "curv", curv, "acc", acc)

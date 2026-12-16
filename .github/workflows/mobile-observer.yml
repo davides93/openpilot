@@ -22,5 +22,5 @@ jobs:
       - run: pip install onnxruntime numpy pytest zstandard setproctitle
       - name: Ispeziona modelli
         run: python3 mobile_observer/tools/inspect_model.py openpilot/selfdrive/modeld/models/driving_supercombo.onnx openpilot/selfdrive/modeld/models/dmonitoring_model.onnx
-      - name: Test
-        run: python3 -m pytest -q mobile_observer/tests
+      - name: Test (con modello vero)
+        run: python3 -m pytest -q -s mobile_observer/tests
