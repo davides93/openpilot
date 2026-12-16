@@ -75,15 +75,19 @@ def start_juggler(fn=None, dbc=None, layout=None, route_or_segment_name=None, pl
       dbc = os.path.abspath(dbc)
     env["DBC_NAME"] = dbc
 
-  extra_args = ""
+  cmd = [
+    PLOTJUGGLER_BIN,
+    "--buffer_size", str(MAX_STREAMING_BUFFER_SIZE),
+    "--plugin_folders", INSTALL_DIR,
+  ]
   if fn is not None:
-    extra_args += f" -d {os.path.abspath(fn)}"
+    cmd += ["-d", os.path.abspath(fn)]
   if layout is not None:
-    extra_args += f" -l {os.path.abspath(layout)}"
+    cmd += ["-l", os.path.abspath(layout)]
   if route_or_segment_name is not None:
-    extra_args += f" --window_title \"{route_or_segment_name}{f' ({platform})' if platform is not None else ''}\""
+    title = f"{route_or_segment_name}{f' ({platform})' if platform is not None else ''}"
+    cmd += ["--window_title", title]
 
-  cmd = f'{PLOTJUGGLER_BIN} --buffer_size {MAX_STREAMING_BUFFER_SIZE} --plugin_folders {INSTALL_DIR}{extra_args}'
   with tempfile.TemporaryDirectory() as schema_root:
     tmp_cereal = os.path.join(schema_root, "cereal")
     os.mkdir(tmp_cereal)
@@ -98,7 +102,7 @@ def start_juggler(fn=None, dbc=None, layout=None, route_or_segment_name=None, pl
     os.symlink(os.path.join(BASEDIR, "opendbc_repo", "opendbc", "car", "car.capnp"), os.path.join(tmp_cereal, "car.capnp"))
     os.symlink(os.path.join(BASEDIR, "opendbc_repo", "opendbc"), os.path.join(schema_root, "opendbc"), target_is_directory=True)
     env["BASEDIR"] = schema_root
-    subprocess.call(cmd, shell=True, env=env, cwd=juggle_dir)
+    subprocess.call(cmd, env=env, cwd=juggle_dir)
 
 
 def process(can, lr):
