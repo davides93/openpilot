@@ -20,6 +20,9 @@ class NetworkLayoutMici(NavScroller):
 
     self._wifi_manager.add_callbacks(
       networks_updated=self._on_network_updated,
+      activated=self._sync_controls,
+      disconnected=self._sync_controls,
+      settings_updated=self._sync_controls,
     )
 
     # ******** Tethering ********
@@ -69,6 +72,10 @@ class NetworkLayoutMici(NavScroller):
     self._wifi_button = WifiNetworkButton(self._wifi_manager)
     self._wifi_button.set_click_callback(lambda: gui_app.push_widget(self._wifi_ui))
 
+    self._hidden_network_btn = BigButton("hidden network", "connect",
+                                         description="Connect to a Wi-Fi network that does not broadcast its name.")
+    self._hidden_network_btn.set_click_callback(self._connect_to_hidden_network)
+
     # ******** eSIM ********
     self._cellular_manager = CellularManager()
     self._esim_ui = EsimUI(
@@ -93,6 +100,7 @@ class NetworkLayoutMici(NavScroller):
     # Main scroller ----------------------------------
     self._scroller.add_widgets([
       self._wifi_button,
+      self._hidden_network_btn,
       self._esim_button,
       self._network_metered_btn,
       self._tethering_toggle_btn,
@@ -140,10 +148,30 @@ class NetworkLayoutMici(NavScroller):
     dlg = BigInputDialog("enter APN...", current_apn, minimum_length=0, confirm_callback=update_apn)
     gui_app.push_widget(dlg)
 
+  def _connect_to_hidden_network(self):
+    def on_ssid_entered(ssid: str):
+      ssid = ssid.strip()
+      if not ssid:
+        return
+
+      def on_password_entered(password: str):
+        self._wifi_manager.connect_to_network(ssid, password, hidden=True)
+        gui_app.push_widget(self._wifi_ui)
+
+      pwd_dlg = BigInputDialog("enter password...", "", minimum_length=0,
+                               confirm_callback=on_password_entered,
+                               text_validator=lambda text: len(text) == 0 or 8 <= len(text) <= 63)
+      gui_app.push_widget(pwd_dlg)
+
+    ssid_dlg = BigInputDialog("enter SSID...", "", minimum_length=1, confirm_callback=on_ssid_entered)
+    gui_app.push_widget(ssid_dlg)
+
   def _on_network_updated(self, networks: list[Network]):
+    self._sync_controls()
+
+  def _sync_controls(self):
     # Update tethering state
     tethering_active = self._wifi_manager.is_tethering_active()
-    # TODO: use real signals (like activated/settings changed, etc.) to speed up re-enabling buttons
     self._tethering_toggle_btn.set_enabled(True)
     self._tethering_password_btn.set_enabled(True)
     self._network_metered_btn.set_enabled(lambda: not tethering_active and bool(self._wifi_manager.ipv4_address))
