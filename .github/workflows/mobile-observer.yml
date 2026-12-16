@@ -1,0 +1,26 @@
+name: mobile-observer
+
+on:
+  push:
+    branches: [claude/project-thread-zeec6g]
+    paths: ['mobile_observer/**', '.github/workflows/mobile-observer.yml']
+  workflow_dispatch:
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scarica i pesi (LFS su bucket Hugging Face)
+        run: python3 lfs.py pull
+        continue-on-error: true
+      - name: Verifica pesi
+        run: ls -la openpilot/selfdrive/modeld/models/
+      - run: pip install onnxruntime numpy pytest zstandard setproctitle
+      - name: Ispeziona modelli
+        run: python3 mobile_observer/tools/inspect_model.py openpilot/selfdrive/modeld/models/driving_supercombo.onnx openpilot/selfdrive/modeld/models/dmonitoring_model.onnx
+      - name: Test
+        run: python3 -m pytest -q mobile_observer/tests
