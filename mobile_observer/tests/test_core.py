@@ -34,3 +34,24 @@ def test_metrics():
   assert speed_error(np.array([10., 11.]), np.array([10., 10.]))["bias"] == pytest.approx(0.5)
   r = curvature_vs_yawrate(np.array([0.01]), np.array([0.2]), np.array([20.]))
   assert r["mae"] == pytest.approx(0.0)
+
+
+def test_shadow_straight_constant_speed():
+  from mobile_observer.core.shadow_commands import command_from_plan
+  plan = np.zeros((33, 15))
+  plan[:, 3] = 15.0  # velocità costante, nessuna rotazione
+  c = command_from_plan(plan, v_ego=15.0)
+  assert abs(c.curvature) < 1e-6 and abs(c.accel) < 0.1 and c.phase == "MANTIENI"
+
+
+def test_shadow_braking_and_left_turn():
+  from mobile_observer.core.shadow_commands import command_from_plan
+  from mobile_observer.core.shadow_commands import T_IDXS
+  t = np.array(T_IDXS)
+  plan = np.zeros((33, 15))
+  plan[:, 3] = np.maximum(15.0 - 2.0 * t, 0)  # decelera 2 m/s^2
+  plan[:, 6] = -2.0
+  plan[:, 11] = 0.02 * t  # yaw cresce -> sinistra
+  plan[:, 14] = 0.02
+  c = command_from_plan(plan, v_ego=15.0)
+  assert c.phase == "FRENA" and c.curvature > 0 and c.steer_wheel_deg > 0

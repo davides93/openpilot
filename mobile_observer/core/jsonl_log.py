@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-EVENT_TYPES = {"meta", "gps", "imu", "frame", "obd", "model"}
+EVENT_TYPES = {"meta", "gps", "imu", "frame", "obd", "model", "cmd"}
 
 
 class JsonlWriter:

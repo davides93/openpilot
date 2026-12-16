@@ -1,6 +1,6 @@
 # Mobile Observer (prototipo M0)
 
-Cattura video, GPS e IMU da telefono per valutare openpilot su strade italiane. **Solo osservazione, nessun controllo del veicolo.**
+Guida simulata: mostra a video i comandi (volante, accelerazione, frenata) che openpilot darebbe guardando la strada dal telefono, e registra video, GPS e IMU. **Solo osservazione, nessun controllo del veicolo.**
 
 - `web/index.html`: PWA di acquisizione (apri da Chrome Android via HTTPS; salva `.jsonl` + `.webm`).
 - `core/`: log JSONL, matrice di warp per camere di telefono, metriche.
