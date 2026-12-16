@@ -1,4 +1,5 @@
 import errno
+from email.message import Message
 import http.client
 import io
 import os
@@ -71,17 +72,17 @@ class TestURLNormalization(unittest.TestCase):
 
 class TestDownloadErrorClassification(unittest.TestCase):
   def test_http_errors(self):
-    err_409_body = urllib.error.HTTPError("https://openpilot.comma.ai", 409, "Conflict", {}, io.BytesIO(b"AGNOS update required"))
+    err_409_body = urllib.error.HTTPError("https://openpilot.comma.ai", 409, "Conflict", Message(), io.BytesIO(b"AGNOS update required"))
     self.assertEqual(classify_download_error(err_409_body), "AGNOS update required")
 
-    err_409_empty = urllib.error.HTTPError("https://openpilot.comma.ai", 409, "Conflict", {}, io.BytesIO(b""))
+    err_409_empty = urllib.error.HTTPError("https://openpilot.comma.ai", 409, "Conflict", Message(), io.BytesIO(b""))
     self.assertEqual(classify_download_error(err_409_empty), "Incompatible openpilot version.")
 
-    err_404 = urllib.error.HTTPError("https://example.com", 404, "Not Found", {}, io.BytesIO(b""))
-    self.assertIn("404", classify_download_error(err_404))
+    err_404 = urllib.error.HTTPError("https://example.com", 404, "Not Found", Message(), io.BytesIO(b""))
+    assert "404" in classify_download_error(err_404)
 
-    err_503 = urllib.error.HTTPError("https://example.com", 503, "Unavailable", {}, io.BytesIO(b""))
-    self.assertIn("503", classify_download_error(err_503))
+    err_503 = urllib.error.HTTPError("https://example.com", 503, "Unavailable", Message(), io.BytesIO(b""))
+    assert "503" in classify_download_error(err_503)
 
   def test_network_timeout_dns_ssl_distinct_from_invalid_url(self):
     timeout_msg = classify_download_error(TimeoutError("timed out"))
@@ -92,16 +93,16 @@ class TestDownloadErrorClassification(unittest.TestCase):
     invalid_url_msg = classify_download_error(InvalidURLError("bad url"))
     non_elf_msg = classify_download_error(NonELFPayloadError("not elf"))
 
-    self.assertIn("timed out", timeout_msg.lower())
-    self.assertIn("timed out", os_timeout_msg.lower())
-    self.assertIn("dns", dns_msg.lower())
-    self.assertIn("ssl", ssl_msg.lower())
-    self.assertIn("connection", conn_msg.lower())
-    self.assertIn("invalid url", invalid_url_msg.lower())
-    self.assertIn("valid installer", non_elf_msg.lower())
+    assert "timed out" in timeout_msg.lower()
+    assert "timed out" in os_timeout_msg.lower()
+    assert "dns" in dns_msg.lower()
+    assert "ssl" in ssl_msg.lower()
+    assert "connection" in conn_msg.lower()
+    assert "invalid url" in invalid_url_msg.lower()
+    assert "valid installer" in non_elf_msg.lower()
 
     for msg in (timeout_msg, dns_msg, ssl_msg, conn_msg, non_elf_msg):
-      self.assertNotIn("invalid url", msg.lower())
+      assert "invalid url" not in msg.lower()
 
 
 class TestDownloadInstaller(unittest.TestCase):
@@ -165,7 +166,7 @@ class TestDownloadInstaller(unittest.TestCase):
       )
 
       self.assertFalse(result.success)
-      self.assertIn("valid installer", (result.error or "").lower())
+      assert "valid installer" in (result.error or "").lower()
       self.assertFalse(os.path.exists(dest_path))
       self.assertEqual(os.listdir(tmpdir), [])
 
@@ -185,7 +186,7 @@ class TestDownloadInstaller(unittest.TestCase):
       )
 
       self.assertFalse(result.success)
-      self.assertIn("connection", (result.error or "").lower())
+      assert "connection" in (result.error or "").lower()
       self.assertFalse(os.path.exists(dest_path))
       self.assertEqual(os.listdir(tmpdir), [])
 
@@ -200,7 +201,7 @@ class TestDownloadInstaller(unittest.TestCase):
     result = download_installer("not a valid url", headers={}, urlopen=fake_urlopen)
     self.assertFalse(result.success)
     self.assertFalse(called)
-    self.assertIn("invalid url", (result.error or "").lower())
+    assert "invalid url" in (result.error or "").lower()
 
 
 class TestUpdaterProcessAndParsing(unittest.TestCase):
@@ -216,13 +217,13 @@ class TestUpdaterProcessAndParsing(unittest.TestCase):
 
   def test_extract_updater_error_patterns(self):
     tb_retries = "Traceback (most recent call last):\n  File 'agnos.py', line 250\nException: Maximum retries exceeded\n"
-    self.assertIn("retries", extract_updater_error(tb_retries, exit_code=1).lower())
+    assert "retries" in extract_updater_error(tb_retries, exit_code=1).lower()
 
     tb_hash = "Traceback (most recent call last):\nException: Raw hash mismatch 'abc123'\n"
-    self.assertIn("verification", extract_updater_error(tb_hash, exit_code=1).lower())
+    assert "verification" in extract_updater_error(tb_hash, exit_code=1).lower()
 
     tb_space = "OSError: [Errno 28] No space left on device\n"
-    self.assertIn("storage space", extract_updater_error(tb_space, exit_code=1).lower())
+    assert "storage space" in extract_updater_error(tb_space, exit_code=1).lower()
 
     tb_custom = "Traceback (most recent call last):\nRuntimeError: Slot swap failed on partition A\n"
     self.assertEqual(extract_updater_error(tb_custom, exit_code=1), "Slot swap failed on partition A")
@@ -269,8 +270,8 @@ class TestUpdaterProcessAndParsing(unittest.TestCase):
       self.assertFalse(result.success)
       self.assertEqual(result.exit_code, 1)
       self.assertEqual(progress, [("Installing system", 12)])
-      self.assertIn("Maximum retries exceeded", result.stderr)
-      self.assertIn("retries", (result.error or "").lower())
+      assert "Maximum retries exceeded" in result.stderr
+      assert "retries" in (result.error or "").lower()
 
   def test_run_updater_process_concurrent_large_stdout_and_stderr_no_deadlock(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -300,8 +301,8 @@ class TestUpdaterProcessAndParsing(unittest.TestCase):
     result = run_updater_process("/nonexistent/path/to/agnos_updater", "manifest.json")
     self.assertFalse(result.success)
     self.assertIsNone(result.exit_code)
-    self.assertIn("not found", (result.error or "").lower())
-    self.assertIn("permission", classify_updater_launch_error(PermissionError("denied")).lower())
+    assert "not found" in (result.error or "").lower()
+    assert "permission" in classify_updater_launch_error(PermissionError("denied")).lower()
 
 
 class TestNetworkConnectivityMonitor(unittest.TestCase):

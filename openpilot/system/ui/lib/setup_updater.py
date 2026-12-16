@@ -1,6 +1,7 @@
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 import errno
 import http.client
 import os
@@ -83,7 +84,7 @@ class NetworkConnectivityMonitor:
     is_wifi_connected: Callable[[], bool] | None = None,
     is_system_time_valid: Callable[[], bool] | None = None,
     restart_timesyncd: Callable[[], None] | None = None,
-    urlopen: Callable[..., object] | None = None,
+    urlopen: Callable[..., Any] | None = None,
     timeout: float = 2.0,
     poll_interval: float = 1.0,
   ):
@@ -263,7 +264,7 @@ def download_installer(
   url_path: str = INSTALLER_URL_PATH,
   headers: dict[str, str] | None = None,
   timeout: float = 30.0,
-  urlopen: Callable[..., object] | None = None,
+  urlopen: Callable[..., Any] | None = None,
 ) -> DownloadResult:
   try:
     normalized_url = normalize_installer_url(url)
