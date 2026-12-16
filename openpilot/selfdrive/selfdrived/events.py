@@ -294,10 +294,20 @@ def posenet_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.Sub
   return NoEntryAlert(msg, alert_text_1="Posenet Speed Invalid")
 
 
-def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def _process_not_running_text(sm: messaging.SubMaster) -> str:
   not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
-  msg = ', '.join(not_running)
-  return NoEntryAlert(msg, alert_text_1="Process Not Running")
+  if not_running:
+    return f"{', '.join(not_running)} - Reboot Your Device"
+  return "Reboot Your Device"
+
+
+def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  return NoEntryAlert(_process_not_running_text(sm), alert_text_1="Process Not Running", priority=Priority.HIGH)
+
+
+def process_not_running_permanent_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster,
+                                        metric: bool, soft_disable_time: int, personality) -> Alert:
+  return NormalPermanentAlert("Process Not Running", _process_not_running_text(sm), priority=Priority.MID)
 
 
 def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
@@ -334,7 +344,7 @@ def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.Sub
     title = "Abnormal tire stiffness"
     text = f"Check tires, pressure, or alignment (Factor: {stiffness_factor:.1f})"
   else:
-    return NoEntryAlert("paramsd Temporary Error")
+    return NoEntryAlert("Wait a moment or reboot your device", alert_text_1="Vehicle Parameters Temporarily Unavailable")
 
   return NoEntryAlert(alert_text_1=title, alert_text_2=text)
 
@@ -662,8 +672,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # Unused
 
   EventName.locationdTemporaryError: {
-    ET.NO_ENTRY: NoEntryAlert("locationd Temporary Error"),
-    ET.SOFT_DISABLE: soft_disable_alert("locationd Temporary Error"),
+    ET.NO_ENTRY: NoEntryAlert("Wait a moment or reboot your device", alert_text_1="Localization Temporarily Unavailable"),
+    ET.SOFT_DISABLE: soft_disable_alert("Localization Unavailable: Wait or Reboot Device"),
   },
 
   # openpilot tries to learn certain parameters about your car by observing
@@ -676,7 +686,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # bad alignment or bad sensor data. If this happens consistently consider creating an issue on GitHub
   EventName.paramsdTemporaryError: {
     ET.NO_ENTRY: paramsd_invalid_alert,
-    ET.SOFT_DISABLE: soft_disable_alert("paramsd Temporary Error"),
+    ET.SOFT_DISABLE: soft_disable_alert("Vehicle Parameters Unavailable: Wait or Reboot Device"),
   },
 
   # ********** events that affect controls state transitions **********
@@ -880,7 +890,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # Thrown when manager detects a service exited unexpectedly while driving
   EventName.processNotRunning: {
     ET.NO_ENTRY: process_not_running_alert,
-    ET.SOFT_DISABLE: soft_disable_alert("Process Not Running"),
+    ET.PERMANENT: process_not_running_permanent_alert,
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("Process Not Running: Reboot Your Device"),
   },
 
   EventName.radarFault: {
