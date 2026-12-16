@@ -50,6 +50,7 @@ function run_tests() {
   run "check_shebang_scripts_are_executable" "$DIR/check_shebang_scripts_are_executable.py" "${ALL_FILES[@]}"
   run "check_shebang_format" "$DIR/check_shebang_format.sh" "${ALL_FILES[@]}"
   run "check_nomerge_comments" "$DIR/check_nomerge_comments.sh" "${ALL_FILES[@]}"
+  run "check_workflow_actions" python3 "$DIR/check_workflow_actions.py"
 
   if [[ -z "$FAST" ]]; then
     run "ty" ty check openpilot
@@ -73,6 +74,7 @@ function help() {
   echo -e "  ${BOLD}codespell${NC}"
   echo -e "  ${BOLD}check_added_large_files${NC}"
   echo -e "  ${BOLD}check_shebang_scripts_are_executable${NC}"
+  echo -e "  ${BOLD}check_workflow_actions${NC}"
   echo ""
   echo -e "${BOLD}${UNDERLINE}Options:${NC}"
   echo -e "  ${BOLD}-f, --fast${NC}"
