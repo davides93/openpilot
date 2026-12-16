@@ -415,6 +415,7 @@ class WebrtcdHandler(BaseHTTPRequestHandler):
       self.wfile.write(body)
 
   def _allowed_loopback_hosts(self) -> set[str]:
+    assert isinstance(self.server, WebrtcdHTTPServer)
     port = self.server.server_port
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
     if port == 80:
