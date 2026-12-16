@@ -2,6 +2,7 @@ import re
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
+from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import SettingDescriptionDialog
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import multilang, tr
@@ -53,7 +54,8 @@ class TestSettingDescriptionDialog(OpenpilotTestCase):
     description = tr(source_description)
 
     dialog = SettingDescriptionDialog(title, description)
-    cards = dialog._scroller._items
+    cards = [card for card in dialog._scroller._items if isinstance(card, GreyBigButton)]
+    assert len(cards) == len(dialog._scroller._items)
 
     assert len(cards) >= 2, f"{lang}: expected at least 2 cards, got {len(cards)}"
     assert cards[0]._sub_label.text == tr("scroll for details")
@@ -80,7 +82,8 @@ class TestSettingDescriptionDialog(OpenpilotTestCase):
       tr("Read more at docs.comma.ai/limitations."),
     ])
     dialog = SettingDescriptionDialog(tr("reset calibration"), description)
-    cards = dialog._scroller._items
+    cards = [card for card in dialog._scroller._items if isinstance(card, GreyBigButton)]
+    assert len(cards) == len(dialog._scroller._items)
 
     assert len(cards) >= 3
     for idx, card in enumerate(cards[1:], start=1):
