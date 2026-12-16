@@ -418,12 +418,9 @@ bool build_curve_series(const AppSession &session,
   return prepared->xs.size() > 1 && prepared->xs.size() == prepared->ys.size();
 }
 
-bool draw_pane_close_button_overlay() {
-  const ImVec2 window_pos = ImGui::GetWindowPos();
-  const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-  const ImVec2 content_max = ImGui::GetWindowContentRegionMax();
-  const ImRect rect(ImVec2(window_pos.x + content_max.x - 42.0f, window_pos.y + content_min.y + 4.0f),
-                    ImVec2(window_pos.x + content_max.x - 4.0f, window_pos.y + content_min.y + 42.0f));
+bool draw_pane_close_button_overlay(const ImVec2 &content_min, const ImVec2 &content_max) {
+  const ImRect rect(ImVec2(content_max.x - 42.0f, content_min.y + 4.0f),
+                    ImVec2(content_max.x - 4.0f, content_min.y + 42.0f));
   const bool hovered = ImGui::IsMouseHoveringRect(rect.Min, rect.Max, false);
   const bool held = hovered && ImGui::IsMouseDown(ImGuiMouseButton_Left);
   if (hovered) {
@@ -445,14 +442,9 @@ bool draw_pane_close_button_overlay() {
   return hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
 }
 
-void draw_pane_frame_overlay() {
-  const ImVec2 window_pos = ImGui::GetWindowPos();
-  const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-  const ImVec2 content_max = ImGui::GetWindowContentRegionMax();
-  const ImRect frame_rect(ImVec2(window_pos.x + content_min.x, window_pos.y + content_min.y),
-                          ImVec2(window_pos.x + content_max.x, window_pos.y + content_max.y));
-  ImGui::GetWindowDrawList()->AddRect(frame_rect.Min,
-                                      frame_rect.Max,
+void draw_pane_frame_overlay(const ImVec2 &content_min, const ImVec2 &content_max) {
+  ImGui::GetWindowDrawList()->AddRect(content_min,
+                                      content_max,
                                       ImGui::GetColorU32(color_rgb(186, 190, 196)),
                                       0.0f,
                                       0,

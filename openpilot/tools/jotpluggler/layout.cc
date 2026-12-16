@@ -247,7 +247,7 @@ void draw_find_signal_popup(AppSession *session, UiState *state) {
   const std::vector<FindSignalMatch> matches = find_signal_matches(*session, state->find_signal_buffer);
   ImGui::Spacing();
   ImGui::TextDisabled("%zu match%s", matches.size(), matches.size() == 1 ? "" : "es");
-  if (ImGui::BeginChild("##find_signal_results", ImVec2(760.0f, 360.0f), true)) {
+  if (ImGui::BeginChild("##find_signal_results", ImVec2(760.0f, 360.0f), ImGuiChildFlags_Borders)) {
     for (const FindSignalMatch &match : matches) {
       const std::string &path = *match.path;
       const size_t slash = path.find_last_of('/');

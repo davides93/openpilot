@@ -590,7 +590,7 @@ void draw_editor_source_panel(UiState *state, CustomSeriesEditorState &editor) {
   }
   ImGui::EndDisabled();
 
-  if (ImGui::BeginChild("##custom_additional_sources", ImVec2(0.0f, 156.0f), true)) {
+  if (ImGui::BeginChild("##custom_additional_sources", ImVec2(0.0f, 156.0f), ImGuiChildFlags_Borders)) {
     if (ImGui::BeginTable("##custom_additional_table", 2,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
       ImGui::TableSetupColumn("id", ImGuiTableColumnFlags_WidthFixed, 42.0f);
@@ -626,7 +626,7 @@ void draw_editor_source_panel(UiState *state, CustomSeriesEditorState &editor) {
   ImGui::Spacing();
   ImGui::SeparatorText("Function library");
   const auto &templates = custom_series_templates();
-  if (ImGui::BeginChild("##custom_series_template_list", ImVec2(0.0f, 132.0f), true)) {
+  if (ImGui::BeginChild("##custom_series_template_list", ImVec2(0.0f, 132.0f), ImGuiChildFlags_Borders)) {
     for (size_t i = 0; i < templates.size(); ++i) {
       if (ImGui::Selectable(templates[i].name, editor.selected_template == static_cast<int>(i),
                             ImGuiSelectableFlags_AllowDoubleClick)) {
@@ -648,7 +648,7 @@ void draw_editor_source_panel(UiState *state, CustomSeriesEditorState &editor) {
   }
   ImGui::Spacing();
   ImGui::TextDisabled("Preview");
-  ImGui::BeginChild("##custom_series_template_preview", ImVec2(0.0f, 0.0f), true);
+  ImGui::BeginChild("##custom_series_template_preview", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
   ImGui::TextUnformatted(selected_custom_series_template(editor).preview_text);
   ImGui::EndChild();
 }
@@ -698,9 +698,9 @@ void draw_custom_series_editor(AppSession *session, UiState *state) {
     if (ImGui::BeginTabItem("Single Function")) {
       const float footer_height = ImGui::GetFrameHeightWithSpacing() * 2.0f + 10.0f;
       if (ImGui::BeginChild("##custom_series_body",
-                            ImVec2(0.0f, std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_height)), false)) {
+                            ImVec2(0.0f, std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_height)), ImGuiChildFlags_None)) {
         if (ImGui::BeginChild("##custom_series_preview_child",
-                              ImVec2(0.0f, std::max(200.0f, ImGui::GetContentRegionAvail().y * 0.28f)), true))
+                              ImVec2(0.0f, std::max(200.0f, ImGui::GetContentRegionAvail().y * 0.28f)), ImGuiChildFlags_Borders))
           draw_custom_series_preview(*session, &editor);
         ImGui::EndChild();
         ImGui::Spacing();
@@ -711,11 +711,11 @@ void draw_custom_series_editor(AppSession *session, UiState *state) {
           ImGui::TableSetupColumn("left", ImGuiTableColumnFlags_WidthFixed, 320.0f);
           ImGui::TableSetupColumn("right", ImGuiTableColumnFlags_WidthStretch);
           ImGui::TableNextColumn();
-          if (ImGui::BeginChild("##custom_series_left", ImVec2(0.0f, 0.0f), false))
+          if (ImGui::BeginChild("##custom_series_left", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None))
             draw_editor_source_panel(state, editor);
           ImGui::EndChild();
           ImGui::TableNextColumn();
-          if (ImGui::BeginChild("##custom_series_right", ImVec2(0.0f, 0.0f), false))
+          if (ImGui::BeginChild("##custom_series_right", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None))
             draw_editor_code_panel(editor, active_pane);
           ImGui::EndChild();
           ImGui::EndTable();
