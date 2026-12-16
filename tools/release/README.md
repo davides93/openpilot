@@ -97,9 +97,10 @@ Test on both comma 3X and comma four.
 
 ### Go to release
 - [ ] publish the blog post
+- [ ] verify `SHA256SUMS` on `release-mici-staging` and `release-tizi-staging` (`sha256sum -c SHA256SUMS`) and verify the nightly build provenance attestation (`gh attestation verify SHA256SUMS --repo commaai/openpilot`)
 - [ ] push staging to `release-mici` and `release-tizi`
 - [ ] tag the release on the release master branch commit (`git_src_commit`): `git tag v0.X.X <commit-hash> && git push origin v0.X.X`
-- [ ] create GitHub release
+- [ ] create GitHub release and attach `SHA256SUMS`
 - [ ] final test install on `openpilot.comma.ai`
 - [ ] update factory provisioning
 - [ ] close out milestone and issue
