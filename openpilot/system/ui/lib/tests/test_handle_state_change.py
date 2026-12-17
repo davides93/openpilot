@@ -9,7 +9,7 @@ from jeepney.low_level import MessageType
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import Mocker, OpenpilotTestCase
-from openpilot.system.ui.lib.networkmanager import NMDeviceState, NMDeviceStateReason
+from openpilot.system.ui.lib.networkmanager import NM_WIRELESS_IFACE, NMDeviceState, NMDeviceStateReason
 from openpilot.system.ui.lib.wifi_manager import (WifiManager, WifiState, ConnectStatus,
                                                   WifiError, ScanState, SecurityType, MeteredType)
 
@@ -34,6 +34,7 @@ def _make_wm(mocker: Mocker, connections=None):
   wm._ipv4_address = ""
   wm._current_network_metered = MeteredType.UNKNOWN
   wm._scan_lock = threading.Lock()
+  wm._scan_pending = False
   wm._callback_queue = []
   wm._need_auth = []
   wm._activated = []
@@ -1044,10 +1045,14 @@ class TestScanState(OpenpilotTestCase):
     wm._router_main = mocker.MagicMock()
     wm._update_networks = WifiManager._update_networks.__get__(wm, WifiManager)
 
-    props_reply = mocker.MagicMock()
-    props_reply.header.message_type = MessageType.method_return
-    props_reply.body = [{'AccessPoints': ('ao', []), 'LastScan': ('x', 12345)}]
-    wm._router_main.send_and_get_reply.return_value = props_reply
+    om_reply = mocker.MagicMock()
+    om_reply.header.message_type = MessageType.method_return
+    om_reply.body = [{
+      "/dev/wifi0": {
+        NM_WIRELESS_IFACE: {'AccessPoints': ('ao', []), 'LastScan': ('x', 12345)},
+      },
+    }]
+    wm._router_main.send_and_get_reply.return_value = om_reply
 
     updated = mocker.MagicMock()
     wm.add_callbacks(networks_updated=updated)
@@ -1065,10 +1070,14 @@ class TestScanState(OpenpilotTestCase):
     wm._router_main = mocker.MagicMock()
     wm._update_networks = WifiManager._update_networks.__get__(wm, WifiManager)
 
-    props_reply = mocker.MagicMock()
-    props_reply.header.message_type = MessageType.method_return
-    props_reply.body = [{'AccessPoints': ('ao', []), 'LastScan': ('x', -1)}]
-    wm._router_main.send_and_get_reply.return_value = props_reply
+    om_reply = mocker.MagicMock()
+    om_reply.header.message_type = MessageType.method_return
+    om_reply.body = [{
+      "/dev/wifi0": {
+        NM_WIRELESS_IFACE: {'AccessPoints': ('ao', []), 'LastScan': ('x', -1)},
+      },
+    }]
+    wm._router_main.send_and_get_reply.return_value = om_reply
 
     wm._update_networks(block=True)
     assert wm.scan_state == ScanState.SCANNING

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 import sys
-import subprocess
 import threading
 import raylib_nb as rl
 from enum import IntEnum
 
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE
+from openpilot.system.ui.lib.setup_updater import NetworkConnectivityMonitor, run_updater_process
 from openpilot.system.ui.lib.wifi_manager import WifiManager
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
@@ -37,63 +37,64 @@ class Updater(Widget):
     self.updater = updater_path
     self.manifest = manifest_path
     self.current_screen = Screen.PROMPT
+    self._wifi_return_screen = Screen.PROMPT
 
     self.progress_value = 0
     self.progress_text = "Loading..."
-    self.show_reboot_button = False
-    self.process = None
+    self.update_failed = False
+    self.failure_reason = ""
     self.update_thread = None
     self.wifi_manager_ui = WifiManagerUI(WifiManager())
+    self._network_monitor = NetworkConnectivityMonitor(
+      should_check=lambda: self.current_screen in (Screen.PROMPT, Screen.WIFI),
+    )
+    self._network_monitor.start()
 
     # Buttons
-    self._wifi_button = Button("Connect to Wi-Fi", click_callback=lambda: self.set_current_screen(Screen.WIFI))
-    self._install_button = Button("Install", click_callback=self.install_update, button_style=ButtonStyle.PRIMARY)
-    self._back_button = Button("Back", click_callback=lambda: self.set_current_screen(Screen.PROMPT))
+    self._wifi_button = Button("Connect to Wi-Fi", click_callback=lambda: self._open_wifi(Screen.PROMPT))
+    self._install_button = Button("Waiting for internet", click_callback=self.install_update, button_style=ButtonStyle.PRIMARY)
+    self._install_button.set_enabled(False)
+    self._back_button = Button("Back", click_callback=lambda: self.set_current_screen(self._wifi_return_screen))
     self._reboot_button = Button("Reboot", click_callback=lambda: HARDWARE.reboot())
+    self._failure_wifi_button = Button("Wi-Fi", click_callback=lambda: self._open_wifi(Screen.PROGRESS))
+    self._retry_button = Button("Retry", click_callback=self.install_update, button_style=ButtonStyle.PRIMARY)
     self._desc_label = UnifiedLabel("An operating system update is required. Connect your device to Wi-Fi for the fastest update experience. " +
                                     "The download size is approximately 1GB.", BODY_FONT_SIZE, line_height=1 / 0.9)
+    self._failure_reason_label = UnifiedLabel("", BODY_FONT_SIZE, line_height=1 / 0.9, elide=True)
 
   def set_current_screen(self, screen: Screen):
     self.current_screen = screen
+
+  def _open_wifi(self, return_screen: Screen):
+    self._wifi_return_screen = return_screen
+    self.set_current_screen(Screen.WIFI)
+
+  def close(self):
+    self._network_monitor.stop()
 
   def install_update(self):
     self.set_current_screen(Screen.PROGRESS)
     self.progress_value = 0
     self.progress_text = "Downloading..."
-    self.show_reboot_button = False
+    self.update_failed = False
+    self.failure_reason = ""
 
     # Start the update process in a separate thread
-    self.update_thread = threading.Thread(target=self._run_update_process)
-    self.update_thread.daemon = True
+    self.update_thread = threading.Thread(target=self._run_update_process, daemon=True)
     self.update_thread.start()
 
+  def _on_progress(self, text: str, value: int):
+    self.progress_text = text
+    self.progress_value = value
+
   def _run_update_process(self):
-    # TODO: just import it and run in a thread without a subprocess
-    try:
-      cmd = [self.updater, "--swap", self.manifest]
-      self.process = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                      text=True, bufsize=1, universal_newlines=True)
-    except Exception:
-      self.progress_text = "Update failed"
-      self.show_reboot_button = True
-      return
-
-    if self.process.stdout is not None:
-      for line in self.process.stdout:
-        parts = line.strip().split(":")
-        if len(parts) == 2:
-          self.progress_text = parts[0]
-          try:
-            self.progress_value = int(float(parts[1]))
-          except ValueError:
-            pass
-
-    exit_code = self.process.wait()
-    if exit_code == 0:
+    result = run_updater_process(self.updater, self.manifest, progress_callback=self._on_progress)
+    if result.success:
       HARDWARE.reboot()
     else:
       self.progress_text = "Update failed"
-      self.show_reboot_button = True
+      self.failure_reason = result.error or "Update failed."
+      self.update_failed = True
 
   def render_prompt_screen(self, rect: rl.Rectangle):
     # Title
@@ -112,7 +113,10 @@ class Updater(Widget):
     wifi_button_rect = rl.Rectangle(MARGIN, button_y, button_width, BUTTON_HEIGHT)
     self._wifi_button.render(wifi_button_rect)
 
-    # Install button
+    # Install button (gated on internet connectivity)
+    has_internet = self._network_monitor.network_connected.is_set()
+    self._install_button.set_enabled(has_internet)
+    self._install_button.set_text("Install" if has_internet else "Waiting for internet")
     install_button_rect = rl.Rectangle(MARGIN * 2 + button_width, button_y, button_width, BUTTON_HEIGHT)
     self._install_button.render(install_button_rect)
 
@@ -128,6 +132,23 @@ class Updater(Widget):
     self._back_button.render(back_button_rect)
 
   def render_progress_screen(self, rect: rl.Rectangle):
+    if self.update_failed:
+      title_rect = rl.Rectangle(MARGIN + 100, 180, rect.width - MARGIN * 2 - 200, 100)
+      gui_label(title_rect, self.progress_text, 90, font_weight=FontWeight.SEMI_BOLD)
+
+      button_y = rect.height - MARGIN - BUTTON_HEIGHT
+      reason_y = title_rect.y + title_rect.height + 50
+      reason_height = max(0, button_y - reason_y - MARGIN)
+      reason_rect = rl.Rectangle(MARGIN + 100, reason_y, rect.width - MARGIN * 2 - 200, reason_height)
+      self._failure_reason_label.set_text(self.failure_reason)
+      self._failure_reason_label.render(reason_rect)
+
+      button_width = (rect.width - MARGIN * 4) / 3
+      self._reboot_button.render(rl.Rectangle(MARGIN, button_y, button_width, BUTTON_HEIGHT))
+      self._failure_wifi_button.render(rl.Rectangle(MARGIN * 2 + button_width, button_y, button_width, BUTTON_HEIGHT))
+      self._retry_button.render(rl.Rectangle(MARGIN * 3 + button_width * 2, button_y, button_width, BUTTON_HEIGHT))
+      return
+
     title_rect = rl.Rectangle(MARGIN + 100, 330, rect.width - MARGIN * 2 - 200, 100)
     gui_label(title_rect, self.progress_text, 90, font_weight=FontWeight.SEMI_BOLD)
 
@@ -140,11 +161,6 @@ class Updater(Widget):
     if progress_width > 0:
       progress_rect = rl.Rectangle(bar_rect.x, bar_rect.y, progress_width, bar_rect.height)
       rl.draw_rectangle_rounded(progress_rect, 0.5, 10, PROGRESS_COLOR)
-
-    # Show reboot button if needed
-    if self.show_reboot_button:
-      reboot_rect = rl.Rectangle(MARGIN + 100, rect.height - MARGIN - BUTTON_HEIGHT, BUTTON_WIDTH, BUTTON_HEIGHT)
-      self._reboot_button.render(reboot_rect)
 
   def _render(self, rect: rl.Rectangle):
     if self.current_screen == Screen.PROMPT:
@@ -163,12 +179,16 @@ def main():
   updater_path = sys.argv[1]
   manifest_path = sys.argv[2]
 
+  updater = None
   try:
     gui_app.init_window("System Update")
-    gui_app.push_widget(Updater(updater_path, manifest_path))
+    updater = Updater(updater_path, manifest_path)
+    gui_app.push_widget(updater)
     for _ in gui_app.render():
       pass
   finally:
+    if updater is not None:
+      updater.close()
     # Make sure we clean up even if there's an error
     gui_app.close()
 

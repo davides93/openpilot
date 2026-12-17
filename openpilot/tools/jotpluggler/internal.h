@@ -72,6 +72,8 @@ struct UiMetrics {
 
 std::filesystem::path resolve_layout_path(const std::string &layout_arg);
 std::filesystem::path autosave_path_for_layout(const std::filesystem::path &layout_path);
+bool is_builtin_layout_path(const std::filesystem::path &layout_path);
+bool layout_has_custom_python(const SketchLayout &layout);
 std::vector<std::string> available_layout_names();
 
 SketchLayout make_empty_layout();

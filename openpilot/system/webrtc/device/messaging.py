@@ -93,11 +93,17 @@ class CerealIncomingMessageProxy:
 
 
 class DynamicPubMaster(messaging.PubMaster):
-  def __init__(self, *args, **kwargs):
+  def __init__(self, *args, allowed_services: set[str] | frozenset[str] | None = None, **kwargs):
     super().__init__(*args, **kwargs)
     self.lock = asyncio.Lock()
+    self.allowed_services: frozenset[str] | None = frozenset(allowed_services) if allowed_services is not None else None
 
-  async def add_services_if_needed(self, services):
+  async def add_services_if_needed(self, services, allowed_services: set[str] | frozenset[str] | None = None):
+    effective_allowlist = frozenset(allowed_services) if allowed_services is not None else self.allowed_services
+    if effective_allowlist is not None:
+      disallowed = [service for service in services if service not in effective_allowlist]
+      if disallowed:
+        raise ValueError(f"Disallowed bridge_services_in: {disallowed}")
     async with self.lock:
       for service in services:
         if service not in self.sock:

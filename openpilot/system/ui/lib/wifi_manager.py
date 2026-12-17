@@ -22,7 +22,8 @@ from openpilot.system.ui.lib.networkmanager import (NM, NM_WIRELESS_IFACE, NM_80
                                                     NM_802_11_AP_SEC_GROUP_WEP104, NM_802_11_AP_SEC_KEY_MGMT_PSK,
                                                     NM_802_11_AP_SEC_KEY_MGMT_802_1X, NM_802_11_AP_FLAGS_NONE,
                                                     NM_802_11_AP_FLAGS_PRIVACY, NM_802_11_AP_FLAGS_WPS,
-                                                    NM_PATH, NM_IFACE, NM_ACCESS_POINT_IFACE, NM_SETTINGS_PATH,
+                                                    NM_PATH, NM_IFACE, NM_OBJECT_MANAGER_PATH, NM_OBJECT_MANAGER_IFACE,
+                                                    NM_ACCESS_POINT_IFACE, NM_SETTINGS_PATH,
                                                     NM_SETTINGS_IFACE, NM_CONNECTION_IFACE, NM_DEVICE_IFACE,
                                                     NM_DEVICE_TYPE_WIFI, NM_ACTIVE_CONNECTION_IFACE,
                                                     NM_IP4_CONFIG_IFACE, NM_PROPERTIES_IFACE, NMDeviceState, NMDeviceStateReason)
@@ -238,6 +239,7 @@ class WifiManager:
     self._settings_updated: list[Callable[[], None]] = []
 
     self._scan_lock = threading.Lock()
+    self._scan_pending = False
     self._scan_thread = threading.Thread(target=self._network_scanner, daemon=True)
     self._state_thread = threading.Thread(target=self._monitor_state, daemon=True)
 
@@ -501,7 +503,7 @@ class WifiManager:
         while len(props_q):
           iface, changed, _ = props_q.popleft().body
           if iface == NM_WIRELESS_IFACE and 'LastScan' in changed:
-            self._update_networks()
+            self._update_networks(block=False)
 
         # Device state changes
         while len(state_q):
@@ -1056,76 +1058,157 @@ class WifiManager:
       return
 
     def worker():
-      with self._scan_lock:
-        if self._wifi_device is None:
-          cloudlog.warning("No WiFi device found")
+      if self._wifi_device is None:
+        cloudlog.warning("No WiFi device found")
+        with self._scan_lock:
           if self._exit:
             self._scan_state = ScanState.UNAVAILABLE
-          return
+        return
 
-        # NOTE: AccessPoints property may exclude hidden APs (use GetAllAccessPoints method if needed)
-        wifi_addr = DBusAddress(self._wifi_device, NM, interface=NM_WIRELESS_IFACE)
-        wifi_props_reply = self._router_main.send_and_get_reply(Properties(wifi_addr).get_all())
-        if wifi_props_reply.header.message_type == MessageType.error:
-          cloudlog.warning(f"Failed to get WiFi properties: {wifi_props_reply}")
+      result = self._fetch_networks_and_connection_info()
+      if result is None:
+        with self._scan_lock:
           if not self._networks:
             self._scan_state = ScanState.UNAVAILABLE
-          return
+        return
 
-        wifi_props = wifi_props_reply.body[0]
-        ap_paths = wifi_props.get('AccessPoints', ('ao', []))[1]
+      networks, ipv4_address, metered, last_scan = result
 
-        aps: dict[str, list[AccessPoint]] = {}
-
-        for ap_path in ap_paths:
-          ap_addr = DBusAddress(ap_path, NM, interface=NM_ACCESS_POINT_IFACE)
-          ap_props = self._router_main.send_and_get_reply(Properties(ap_addr).get_all())
-
-          # some APs have been seen dropping off during iteration
-          if ap_props.header.message_type == MessageType.error:
-            cloudlog.warning(f"Failed to get AP properties for {ap_path}")
-            continue
-
-          try:
-            ap = AccessPoint.from_dbus(ap_props.body[0], ap_path)
-            if ap.ssid == "":
-              continue
-
-            if ap.ssid not in aps:
-              aps[ap.ssid] = []
-
-            aps[ap.ssid].append(ap)
-          except Exception:
-            # catch all for parsing errors
-            cloudlog.exception(f"Failed to parse AP properties for {ap_path}")
-
-        self._networks = [Network.from_dbus(ssid, ap_list, ssid == self._tethering_ssid) for ssid, ap_list in aps.items()]
-        last_scan = wifi_props.get('LastScan', ('x', 0))[1]
+      with self._scan_lock:
+        self._networks = networks
+        self._ipv4_address = ipv4_address
+        self._current_network_metered = metered
         if len(self._networks) > 0 or last_scan != -1:
           self._scan_state = ScanState.READY
         else:
           self._scan_state = ScanState.SCANNING
-        self._update_active_connection_info()
-        self._enqueue_callbacks(self._networks_updated, self.networks)  # sorted
+
+      self._enqueue_callbacks(self._networks_updated, self.networks)  # sorted
 
     if block:
       worker()
     else:
-      self._requests.put(worker)
+      with self._scan_lock:
+        if self._scan_pending:
+          return
+        self._scan_pending = True
 
-  def _update_active_connection_info(self):
+      def async_worker():
+        with self._scan_lock:
+          self._scan_pending = False
+        if not self._active:
+          return
+        worker()
+
+      self._requests.put(async_worker)
+
+  def _parse_ap_props(self, aps: dict[str, list[AccessPoint]], ap_props: dict[str, tuple[str, Any]], ap_path: str) -> None:
+    try:
+      ap = AccessPoint.from_dbus(ap_props, ap_path)
+      if ap.ssid == "":
+        return
+
+      if ap.ssid not in aps:
+        aps[ap.ssid] = []
+
+      aps[ap.ssid].append(ap)
+    except Exception:
+      # catch all for parsing errors
+      cloudlog.exception(f"Failed to parse AP properties for {ap_path}")
+
+  def _fetch_networks_and_connection_info(self) -> tuple[list[Network], str, MeteredType, int] | None:
+    om_addr = DBusAddress(NM_OBJECT_MANAGER_PATH, bus_name=NM, interface=NM_OBJECT_MANAGER_IFACE)
+    om_reply = self._router_main.send_and_get_reply(new_method_call(om_addr, 'GetManagedObjects'))
+    if om_reply.header.message_type == MessageType.error:
+      cloudlog.warning(f"Failed to get managed objects, falling back to per-object queries: {om_reply}")
+      return self._fetch_networks_legacy()
+
+    managed_objects = om_reply.body[0]
+    wifi_props = managed_objects.get(self._wifi_device, {}).get(NM_WIRELESS_IFACE)
+    if wifi_props is None:
+      cloudlog.warning(f"WiFi device {self._wifi_device} not found in managed objects")
+      return None
+
+    ap_paths = wifi_props.get('AccessPoints', ('ao', []))[1]
+    aps: dict[str, list[AccessPoint]] = {}
+
+    for ap_path in ap_paths:
+      ap_props = managed_objects.get(ap_path, {}).get(NM_ACCESS_POINT_IFACE)
+      if ap_props is None:
+        cloudlog.warning(f"Failed to get AP properties for {ap_path}")
+        continue
+      self._parse_ap_props(aps, ap_props, ap_path)
+
+    networks = [Network.from_dbus(ssid, ap_list, ssid == self._tethering_ssid) for ssid, ap_list in aps.items()]
+    last_scan = wifi_props.get('LastScan', ('x', 0))[1]
+    ipv4_address, metered = self._fetch_active_connection_info(managed_objects)
+    return networks, ipv4_address, metered, last_scan
+
+  def _fetch_networks_legacy(self) -> tuple[list[Network], str, MeteredType, int] | None:
+    assert self._wifi_device is not None
+    # NOTE: AccessPoints property may exclude hidden APs (use GetAllAccessPoints method if needed)
+    wifi_addr = DBusAddress(self._wifi_device, NM, interface=NM_WIRELESS_IFACE)
+    wifi_props_reply = self._router_main.send_and_get_reply(Properties(wifi_addr).get_all())
+    if wifi_props_reply.header.message_type == MessageType.error:
+      cloudlog.warning(f"Failed to get WiFi properties: {wifi_props_reply}")
+      return None
+
+    wifi_props = wifi_props_reply.body[0]
+    ap_paths = wifi_props.get('AccessPoints', ('ao', []))[1]
+    aps: dict[str, list[AccessPoint]] = {}
+
+    for ap_path in ap_paths:
+      ap_addr = DBusAddress(ap_path, NM, interface=NM_ACCESS_POINT_IFACE)
+      ap_props = self._router_main.send_and_get_reply(Properties(ap_addr).get_all())
+
+      # some APs have been seen dropping off during iteration
+      if ap_props.header.message_type == MessageType.error:
+        cloudlog.warning(f"Failed to get AP properties for {ap_path}")
+        continue
+
+      self._parse_ap_props(aps, ap_props.body[0], ap_path)
+
+    networks = [Network.from_dbus(ssid, ap_list, ssid == self._tethering_ssid) for ssid, ap_list in aps.items()]
+    last_scan = wifi_props.get('LastScan', ('x', 0))[1]
+    ipv4_address, metered = self._fetch_active_connection_info()
+    return networks, ipv4_address, metered, last_scan
+
+  def _get_active_wifi_connection_from_managed(self, managed_objects: dict[str, Any]) -> tuple[str | None, dict | None]:
+    nm_props = managed_objects.get(NM_PATH, {}).get(NM_IFACE, {})
+    for active_conn in nm_props.get('ActiveConnections', ('ao', []))[1]:
+      props = managed_objects.get(active_conn, {}).get(NM_ACTIVE_CONNECTION_IFACE)
+      if props is None:
+        continue
+
+      conn_path = props.get('Connection', ('o', '/'))[1]
+      if props.get('Type', ('s', ''))[1] == '802-11-wireless' and conn_path != '/':
+        return conn_path, props
+
+    return None, None
+
+  def _fetch_active_connection_info(self, managed_objects: dict[str, Any] | None = None) -> tuple[str, MeteredType]:
     ipv4_address = ""
     metered = MeteredType.UNKNOWN
 
-    conn_path, props = self._get_active_wifi_connection()
+    if managed_objects is not None:
+      conn_path, props = self._get_active_wifi_connection_from_managed(managed_objects)
+    else:
+      conn_path, props = self._get_active_wifi_connection()
 
     if conn_path is not None and props is not None:
       # IPv4 address
       ip4config_path = props.get('Ip4Config', ('o', '/'))[1]
 
       if ip4config_path != "/":
-        ip4config_addr = DBusAddress(ip4config_path, bus_name=NM, interface=NM_IP4_CONFIG_IFACE)
-        address_data = self._router_main.send_and_get_reply(Properties(ip4config_addr).get('AddressData')).body[0][1]
+        address_data: list[dict[str, Any]] = []
+        if managed_objects is not None:
+          ip4_props = managed_objects.get(ip4config_path, {}).get(NM_IP4_CONFIG_IFACE, {})
+          address_data = ip4_props.get('AddressData', ('aa{sv}', []))[1]
+        else:
+          ip4config_addr = DBusAddress(ip4config_path, bus_name=NM, interface=NM_IP4_CONFIG_IFACE)
+          ip4_reply = self._router_main.send_and_get_reply(Properties(ip4config_addr).get('AddressData'))
+          if ip4_reply.header.message_type != MessageType.error:
+            address_data = ip4_reply.body[0][1]
 
         for entry in address_data:
           if 'address' in entry:
@@ -1136,15 +1219,20 @@ class WifiManager:
       settings = self._get_connection_settings(conn_path)
 
       if len(settings) > 0:
-        metered_prop = settings['connection'].get('metered', ('i', 0))[1]
+        metered_prop = settings.get('connection', {}).get('metered', ('i', 0))[1]
 
         if metered_prop == MeteredType.YES:
           metered = MeteredType.YES
         elif metered_prop == MeteredType.NO:
           metered = MeteredType.NO
 
-    self._ipv4_address = ipv4_address
-    self._current_network_metered = metered
+    return ipv4_address, metered
+
+  def _update_active_connection_info(self):
+    ipv4_address, metered = self._fetch_active_connection_info()
+    with self._scan_lock:
+      self._ipv4_address = ipv4_address
+      self._current_network_metered = metered
 
   def __del__(self):
     self.stop()

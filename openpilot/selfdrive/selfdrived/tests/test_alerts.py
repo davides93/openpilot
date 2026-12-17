@@ -9,7 +9,7 @@ from opendbc.car.structs import car
 from openpilot.cereal.messaging import SubMaster
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
-from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET
+from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET, EventName, Priority
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 
@@ -94,3 +94,87 @@ class TestAlerts(OpenpilotTestCase):
       written_alert = params.get(a)
       assert "a"*i == written_alert['extra']
       assert alert["text"] == written_alert['text']
+
+  def _assert_alert_text_valid(self, alert: Alert):
+    if alert.alert_size == AlertSize.none:
+      assert len(alert.alert_text_1) == 0
+      assert len(alert.alert_text_2) == 0
+    elif alert.alert_size == AlertSize.small:
+      assert len(alert.alert_text_1) > 0
+      assert len(alert.alert_text_2) == 0
+    elif alert.alert_size == AlertSize.mid:
+      assert len(alert.alert_text_1) > 0
+      assert len(alert.alert_text_2) > 0
+    else:
+      assert len(alert.alert_text_1) > 0
+
+  def test_process_not_running_alerts(self):
+    event_map = EVENTS[EventName.processNotRunning]
+    assert ET.IMMEDIATE_DISABLE in event_map
+    assert ET.SOFT_DISABLE not in event_map
+    assert ET.PERMANENT in event_map
+    assert ET.NO_ENTRY in event_map
+
+    imm_alert = event_map[ET.IMMEDIATE_DISABLE]
+    assert isinstance(imm_alert, Alert)
+    assert imm_alert.priority == Priority.HIGHEST
+    self._assert_alert_text_valid(imm_alert)
+
+    # Empty process list must fall back to non-empty reboot guidance
+    sm_empty = SubMaster(['managerState'])
+    for et, expected_priority in ((ET.NO_ENTRY, Priority.HIGH), (ET.PERMANENT, Priority.MID)):
+      cb = event_map[et]
+      assert not isinstance(cb, Alert)
+      alert = cb(self.CP, self.CS, sm_empty, False, 100, log.LongitudinalPersonality.standard)
+      assert alert.priority == expected_priority
+      self._assert_alert_text_valid(alert)
+      assert "reboot" in alert.alert_text_2.lower()
+
+    # Populated process list should include only stopped processes with shouldBeRunning=True
+    sm_pop = SubMaster(['managerState'])
+    ms = log.ManagerState.new_message()
+    specs = [
+      ("controlsd", False, True),
+      ("modeld", False, True),
+      ("ui", True, True),
+      ("updated", False, False),
+    ]
+    procs = []
+    for name, running, should_run in specs:
+      p = log.ManagerState.ProcessState.new_message()
+      p.name = name
+      p.running = running
+      p.shouldBeRunning = should_run
+      procs.append(p)
+    ms.processes = procs
+    sm_pop.data['managerState'] = ms
+
+    for et, expected_priority in ((ET.NO_ENTRY, Priority.HIGH), (ET.PERMANENT, Priority.MID)):
+      cb = event_map[et]
+      assert not isinstance(cb, Alert)
+      alert = cb(self.CP, self.CS, sm_pop, False, 100, log.LongitudinalPersonality.standard)
+      assert alert.priority == expected_priority
+      self._assert_alert_text_valid(alert)
+      assert "controlsd" in alert.alert_text_2
+      assert "modeld" in alert.alert_text_2
+      assert "ui" not in alert.alert_text_2
+      assert "updated" not in alert.alert_text_2
+      assert "reboot" in alert.alert_text_2.lower()
+
+  def test_daemon_error_alerts(self):
+    sm = SubMaster(['vehicleParameters'])
+    vp = log.Event.new_message(vehicleParameters={}).vehicleParameters
+    vp.angleOffsetValid = True
+    vp.steerRatioValid = True
+    vp.stiffnessFactorValid = True
+    sm.data['vehicleParameters'] = vp
+
+    for event_name in (EventName.locationdTemporaryError, EventName.paramsdTemporaryError):
+      for et in (ET.NO_ENTRY, ET.SOFT_DISABLE):
+        entry = EVENTS[event_name][et]
+        alert = entry if isinstance(entry, Alert) else entry(self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard)
+        self._assert_alert_text_valid(alert)
+        combined = f"{alert.alert_text_1} {alert.alert_text_2}".lower()
+        assert "locationd" not in combined
+        assert "paramsd" not in combined
+        assert "reboot" in combined or "wait" in combined
