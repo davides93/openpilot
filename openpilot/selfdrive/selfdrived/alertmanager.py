@@ -7,6 +7,12 @@ from dataclasses import dataclass
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.selfdrive.selfdrived.events import Alert, EmptyAlert, ET, EVENT_NAME, EventName
+from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
+  OffroadAlertAction as OffroadAlertAction,
+  OffroadAlertActionId as OffroadAlertActionId,
+  load_offroad_alert_actions,
+  parse_offroad_alert_actions as parse_offroad_alert_actions,
+)
 
 COLLISION_ALERT_TYPES = frozenset({
   f"{EVENT_NAME[EventName.fcw]}/{ET.PERMANENT}",
@@ -28,6 +34,8 @@ def _alert_tie_breaker(alert: Alert) -> int:
 
 with open(os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")) as f:
   OFFROAD_ALERTS = json.load(f)
+
+OFFROAD_ALERT_ACTIONS = load_offroad_alert_actions(OFFROAD_ALERTS)
 
 
 def set_offroad_alert(alert: str, show_alert: bool, extra_text: str | None = None) -> None:

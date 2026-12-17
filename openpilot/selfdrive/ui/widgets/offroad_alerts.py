@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import raylib_nb as rl
 from enum import IntEnum
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from openpilot.common.params import Params
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE
@@ -10,9 +13,18 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.wrap_text import wrap_text
-from openpilot.system.ui.widgets import Widget
+from openpilot.system.ui.widgets import DialogResult, Widget
+from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
+from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
+  OffroadAlertAction,
+  OffroadAlertActionId,
+  parse_offroad_alert_actions,
+)
+
+if TYPE_CHECKING:
+  from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
 
 
 class AlertColors:
@@ -29,6 +41,10 @@ class AlertColors:
 class AlertConstants:
   MIN_BUTTON_WIDTH = 400
   BUTTON_HEIGHT = 125
+  INLINE_BUTTON_MIN_WIDTH = 280
+  INLINE_BUTTON_HEIGHT = 100
+  INLINE_BUTTON_SPACING = 24
+  INLINE_BUTTON_TOP_MARGIN = 32
   MARGIN = 50
   SPACING = 30
   FONT_SIZE = 48
@@ -44,6 +60,8 @@ class AlertData:
   text: str
   severity: int
   visible: bool = False
+  actions: tuple[OffroadAlertAction, ...] = ()
+  buttons: list[ActionButton] = field(default_factory=list)
 
 
 class ButtonStyle(IntEnum):
@@ -53,21 +71,27 @@ class ButtonStyle(IntEnum):
 
 class ActionButton(Widget):
   def __init__(self, text: str | Callable[[], str], style: ButtonStyle = ButtonStyle.LIGHT,
-               min_width: int = AlertConstants.MIN_BUTTON_WIDTH):
+               min_width: int = AlertConstants.MIN_BUTTON_WIDTH,
+               height: int = AlertConstants.BUTTON_HEIGHT):
     super().__init__()
     self._text = text
     self._style = style
     self._min_width = min_width
+    self._height = height
     self._font = gui_app.font(FontWeight.MEDIUM)
 
   @property
   def text(self) -> str:
     return self._text if isinstance(self._text, str) else self._text()
 
+  def measure_width(self) -> float:
+    text_size = measure_text_cached(self._font, self.text, AlertConstants.FONT_SIZE)
+    return max(text_size.x + 60 * 2, self._min_width)
+
   def _render(self, _):
-    text_size = measure_text_cached(gui_app.font(FontWeight.MEDIUM), self.text, AlertConstants.FONT_SIZE)
+    text_size = measure_text_cached(self._font, self.text, AlertConstants.FONT_SIZE)
     self._rect.width = max(text_size.x + 60 * 2, self._min_width)
-    self._rect.height = AlertConstants.BUTTON_HEIGHT
+    self._rect.height = self._height
 
     roundness = AlertConstants.BORDER_RADIUS / self._rect.height
     bg_color = AlertColors.BUTTON if self._style == ButtonStyle.LIGHT else AlertColors.SNOOZE_BG
@@ -90,23 +114,7 @@ class AbstractAlert(Widget, ABC):
     self.has_reboot_btn = has_reboot_btn
     self.dismiss_callback: Callable | None = None
 
-    def snooze_callback():
-      self.params.put_bool("SnoozeUpdate", True)
-      if self.dismiss_callback:
-        self.dismiss_callback()
-
-    def excessive_actuation_callback():
-      self.params.remove("Offroad_ExcessiveActuation")
-      if self.dismiss_callback:
-        self.dismiss_callback()
-
     self.dismiss_btn = ActionButton(lambda: tr("Close"))
-
-    self.snooze_btn = ActionButton(lambda: tr("Snooze Update"), style=ButtonStyle.DARK)
-    self.snooze_btn.set_click_callback(snooze_callback)
-
-    self.excessive_actuation_btn = ActionButton(lambda: tr("Acknowledge Excessive Actuation"), style=ButtonStyle.DARK, min_width=800)
-    self.excessive_actuation_btn.set_click_callback(excessive_actuation_callback)
 
     self.reboot_btn = ActionButton(lambda: tr("Reboot and Update"), min_width=600)
     self.reboot_btn.set_click_callback(lambda: HARDWARE.reboot())
@@ -189,29 +197,65 @@ class AbstractAlert(Widget, ABC):
       self.reboot_btn.set_position(reboot_x, footer_y)
       self.reboot_btn.render()
 
-    elif self.excessive_actuation_btn.is_visible:
-      actuation_x = rect.x + rect.width - AlertConstants.MARGIN - self.excessive_actuation_btn.rect.width
-      self.excessive_actuation_btn.set_position(actuation_x, footer_y)
-      self.excessive_actuation_btn.render()
-
-    elif self.snooze_btn.is_visible:
-      snooze_x = rect.x + rect.width - AlertConstants.MARGIN - self.snooze_btn.rect.width
-      self.snooze_btn.set_position(snooze_x, footer_y)
-      self.snooze_btn.render()
-
 
 class OffroadAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=False)
     self.sorted_alerts: list[AlertData] = []
+    self._open_settings_callback: Callable[[PanelType], None] | None = None
+
+  def set_open_settings_callback(self, callback: Callable[[PanelType], None]):
+    self._open_settings_callback = callback
+
+  def handle_action(self, action_id: OffroadAlertActionId):
+    if action_id == OffroadAlertActionId.SNOOZE_UPDATE:
+      self.params.put_bool("SnoozeUpdate", True)
+      if self.dismiss_callback:
+        self.dismiss_callback()
+    elif action_id == OffroadAlertActionId.OPEN_NETWORK:
+      if self._open_settings_callback:
+        from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+        self._open_settings_callback(PanelType.NETWORK)
+    elif action_id == OffroadAlertActionId.OPEN_DEVICE:
+      if self._open_settings_callback:
+        from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+        self._open_settings_callback(PanelType.DEVICE)
+    elif action_id == OffroadAlertActionId.OPEN_DRIVER_VIEW:
+      from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
+      gui_app.push_widget(CabinCameraDialog())
+    elif action_id == OffroadAlertActionId.OPEN_SOFTWARE:
+      if self._open_settings_callback:
+        from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+        self._open_settings_callback(PanelType.SOFTWARE)
+    elif action_id == OffroadAlertActionId.SHOW_DONGLE_ID:
+      if self._open_settings_callback:
+        from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+        self._open_settings_callback(PanelType.DEVICE)
+      else:
+        dongle_id = self.params.get("DongleId") or tr("N/A")
+        serial = self.params.get("HardwareSerial") or tr("N/A")
+        gui_app.push_widget(alert_dialog(f"{tr('Dongle ID')}: {dongle_id}\n{tr('Serial')}: {serial}"))
+    elif action_id == OffroadAlertActionId.CONFIRM_UNINSTALL:
+      def handle_uninstall(result: DialogResult):
+        if result == DialogResult.CONFIRM:
+          self.params.put_bool("DoUninstall", True, block=True)
+
+      dialog = ConfirmDialog(tr("Are you sure you want to uninstall?"), tr("Uninstall"), callback=handle_uninstall)
+      gui_app.push_widget(dialog)
+    elif action_id == OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION:
+      self.params.remove("Offroad_ExcessiveActuation")
+      remaining = self.refresh()
+      if remaining == 0 and self.dismiss_callback:
+        self.dismiss_callback()
+    elif action_id == OffroadAlertActionId.OPEN_PAIRING:
+      from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
+      gui_app.push_widget(PairingDialog())
 
   def refresh(self):
     if not self.sorted_alerts:
       self._build_alerts()
 
     active_count = 0
-    connectivity_needed = False
-    excessive_actuation = False
 
     for alert_data in self.sorted_alerts:
       text = ""
@@ -222,19 +266,44 @@ class OffroadAlert(AbstractAlert):
 
       alert_data.text = text
       alert_data.visible = bool(text)
+      for button in alert_data.buttons:
+        button.set_visible(alert_data.visible)
 
       if alert_data.visible:
         active_count += 1
 
-      if alert_data.key == "Offroad_ConnectivityNeeded" and alert_data.visible:
-        connectivity_needed = True
-
-      if alert_data.key == "Offroad_ExcessiveActuation" and alert_data.visible:
-        excessive_actuation = True
-
-    self.excessive_actuation_btn.set_visible(excessive_actuation)
-    self.snooze_btn.set_visible(connectivity_needed and not excessive_actuation)
     return active_count
+
+  def _layout_button_rows(self, buttons: list[ActionButton], max_width: float) -> list[list[tuple[ActionButton, float]]]:
+    if not buttons:
+      return []
+
+    rows: list[list[tuple[ActionButton, float]]] = []
+    current_row: list[tuple[ActionButton, float]] = []
+    current_width = 0.0
+
+    for button in buttons:
+      btn_width = button.measure_width()
+      needed = btn_width if not current_row else AlertConstants.INLINE_BUTTON_SPACING + btn_width
+      if current_row and current_width + needed > max_width:
+        rows.append(current_row)
+        current_row = [(button, btn_width)]
+        current_width = btn_width
+      else:
+        current_row.append((button, btn_width))
+        current_width += needed
+
+    if current_row:
+      rows.append(current_row)
+    return rows
+
+  def _buttons_block_height(self, rows: list[list[tuple[ActionButton, float]]]) -> float:
+    if not rows:
+      return 0.0
+    row_count = len(rows)
+    return (AlertConstants.INLINE_BUTTON_TOP_MARGIN
+            + row_count * AlertConstants.INLINE_BUTTON_HEIGHT
+            + (row_count - 1) * AlertConstants.INLINE_BUTTON_SPACING)
 
   def get_content_height(self) -> float:
     if not self.sorted_alerts:
@@ -247,11 +316,14 @@ class OffroadAlert(AbstractAlert):
       if not alert_data.visible:
         continue
 
-      text_width = int(self.content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      card_width = max(self.content_rect.width - 30, 0)
+      text_width = int(card_width - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
-      alert_item_height = max(text_height + (AlertConstants.ALERT_INSET * 2), AlertConstants.ALERT_HEIGHT)
+      button_rows = self._layout_button_rows(alert_data.buttons, text_width)
+      buttons_height = self._buttons_block_height(button_rows)
+      alert_item_height = max(text_height + buttons_height + (AlertConstants.ALERT_INSET * 2), AlertConstants.ALERT_HEIGHT)
       total_height += round(alert_item_height + AlertConstants.ALERT_SPACING)
 
     if total_height > 20:
@@ -265,7 +337,21 @@ class OffroadAlert(AbstractAlert):
       if key == "Offroad_Pairing":
         continue
       severity = config.get("severity", 0)
-      alert_data = AlertData(key=key, text="", severity=severity)
+      actions = parse_offroad_alert_actions(config)
+      button_style = ButtonStyle.LIGHT if severity > 0 else ButtonStyle.DARK
+      buttons: list[ActionButton] = []
+      for action in actions:
+        btn = ActionButton(
+          lambda label=action.label: tr(label),
+          style=button_style,
+          min_width=AlertConstants.INLINE_BUTTON_MIN_WIDTH,
+          height=AlertConstants.INLINE_BUTTON_HEIGHT,
+        )
+        btn.set_click_callback(lambda action_id=action.id: self.handle_action(action_id))
+        btn.set_touch_valid_callback(self.scroll_panel.is_touch_valid)
+        btn.set_visible(False)
+        buttons.append(btn)
+      alert_data = AlertData(key=key, text="", severity=severity, actions=actions, buttons=buttons)
       self.sorted_alerts.append(alert_data)
 
   def _render_content(self, content_rect: rl.Rectangle):
@@ -277,16 +363,19 @@ class OffroadAlert(AbstractAlert):
         continue
 
       bg_color = AlertColors.HIGH_SEVERITY if alert_data.severity > 0 else AlertColors.LOW_SEVERITY
-      text_width = int(content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      card_width = content_rect.width - 30
+      text_width = int(card_width - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
-      alert_item_height = max(text_height + (AlertConstants.ALERT_INSET * 2), AlertConstants.ALERT_HEIGHT)
+      button_rows = self._layout_button_rows(alert_data.buttons, text_width)
+      buttons_height = self._buttons_block_height(button_rows)
+      alert_item_height = max(text_height + buttons_height + (AlertConstants.ALERT_INSET * 2), AlertConstants.ALERT_HEIGHT)
 
       alert_rect = rl.Rectangle(
         content_rect.x + 10,
         content_rect.y + y_offset,
-        content_rect.width - 30,
+        card_width,
         alert_item_height,
       )
 
@@ -305,6 +394,17 @@ class OffroadAlert(AbstractAlert):
           0,
           AlertColors.TEXT,
         )
+
+      if button_rows:
+        btn_y = text_y + text_height + AlertConstants.INLINE_BUTTON_TOP_MARGIN
+        for row in button_rows:
+          btn_x = text_x
+          for button, btn_width in row:
+            button.set_parent_rect(self.scroll_panel_rect)
+            button.set_position(btn_x, btn_y)
+            button.render()
+            btn_x += btn_width + AlertConstants.INLINE_BUTTON_SPACING
+          btn_y += AlertConstants.INLINE_BUTTON_HEIGHT + AlertConstants.INLINE_BUTTON_SPACING
 
       y_offset += round(alert_item_height + AlertConstants.ALERT_SPACING)
 

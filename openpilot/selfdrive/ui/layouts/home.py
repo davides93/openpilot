@@ -1,6 +1,10 @@
+from __future__ import annotations
+
 import time
 import raylib_nb as rl
+from collections.abc import Callable
 from enum import IntEnum
+from typing import TYPE_CHECKING
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert, OffroadAlert
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
@@ -10,6 +14,9 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, T
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets import Widget
+
+if TYPE_CHECKING:
+  from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
 
 HEADER_HEIGHT = 80
 HEAD_BUTTON_FONT_SIZE = 40
@@ -66,6 +73,9 @@ class HomeLayout(Widget):
   def _setup_callbacks(self):
     self.update_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
     self.offroad_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
+
+  def set_open_settings_callback(self, callback: Callable[[PanelType], None]):
+    self.offroad_alert.set_open_settings_callback(callback)
 
   def _set_state(self, state: HomeLayoutState):
     # propagate show/hide events
