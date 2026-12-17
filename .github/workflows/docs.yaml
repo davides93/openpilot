@@ -30,9 +30,9 @@ jobs:
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
     steps:
-    #- uses: commaai/timeout@v1  # TODO: figure out how to re-enable this. uv download is super slow right now...
+    - uses: commaai/timeout@f5fff8e951788f6417fde14c3aaa4f8fbc8ebc73 # v1
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
 
     # Build
     - name: Build docs

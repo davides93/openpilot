@@ -33,7 +33,7 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
     - name: Push master-ci
       run: TARGET_DIR="${{ runner.temp }}/openpilot-nightly" BRANCH=__nightly tools/release/build_stripped.sh
     - name: Attest master-ci SHA256SUMS
