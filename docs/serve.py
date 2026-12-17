@@ -155,11 +155,13 @@ def inject_glossary(body: str, page: str) -> str:
         out.append(text[cur:])
         break
       start, _, _, slug, tip, end, matched = best
+      tooltip_id = f"glossary-tooltip-{slug}"
       out.append(text[cur:start])
       out.append(
-        f'<a class="glossary-term" data-glossary-term="" href="{base}{slug}">'
-        + f'<span class="glossary-term__label">{matched}</span>'
-        + f'<span class="glossary-term__tooltip" data-search-exclude="">{esc(tip)}</span></a>'
+        '<span class="glossary-term" data-glossary-term="">'
+        + f'<a class="glossary-term__link" href="{base}{slug}" aria-describedby="{tooltip_id}">'
+        + f'<span class="glossary-term__label">{matched}</span></a>'
+        + f'<span class="glossary-term__tooltip" id="{tooltip_id}" role="tooltip" data-search-exclude="">{esc(tip)}</span></span>'
       )
       seen.add(slug)
       cur = end
