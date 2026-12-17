@@ -197,7 +197,7 @@ class TestLoginCsrfProtection(unittest.TestCase):
       t.join(timeout=2)
 
     self.assertEqual(statuses, [403])
-    self.assertIn('error', result)
+    self.assertTrue('error' in result)
     api_mock.assert_not_called()
     set_token_mock.assert_not_called()
 
