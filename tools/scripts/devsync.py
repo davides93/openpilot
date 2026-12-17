@@ -5,8 +5,8 @@ import subprocess
 import threading
 import time
 
-from watchdog.events import FileSystemEventHandler
-from watchdog.observers import Observer
+from watchdog.events import FileSystemEventHandler  # ty: ignore[import-not-found]
+from watchdog.observers import Observer  # ty: ignore[import-not-found]
 
 from openpilot.common.basedir import BASEDIR
 

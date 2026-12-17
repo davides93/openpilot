@@ -98,7 +98,7 @@ if __name__ == "__main__":
         print("found multiple matches:", file=sys.stderr)
         for k, v in matches.items():
           print(f"  \"{v}\" ({k})", file=sys.stderr)
-      exit(1)
+      sys.exit(1)
   else:
     dongle_id = args.device
 
@@ -115,7 +115,7 @@ if __name__ == "__main__":
 
   if not routes:
     print(f"no serial known for {name}, can't use local route", file=sys.stderr)
-    exit(1)
+    sys.exit(1)
 
   print(f"connecting to {name}")
   if len(routes) > 1:
@@ -126,7 +126,7 @@ if __name__ == "__main__":
       print(f"  {'*' if r_name == route else ' '} {r_name:<7}{r_host:<24}{result}")
     if route is None:
       print("no route to device", file=sys.stderr)
-      exit(1)
+      sys.exit(1)
   else:
     route = next(iter(routes))
     print(f"  * {route:<7}{routes[route]:<24}{'forced' if args.route != 'auto' else 'only route (serial unknown)'}")
