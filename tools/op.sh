@@ -180,6 +180,17 @@ function op_before_cmd() {
 }
 
 function op_setup() {
+  local setup_args=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --python-only ) setup_args+=("$1"); shift 1 ;;
+      * )
+        echo "Unknown option for setup: $1" >&2
+        return 1
+        ;;
+    esac
+  done
+
   echo "Installing op system-wide..."
   OP_SH="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )/op.sh"
   CMD=$(cat <<EOF
@@ -211,7 +222,7 @@ EOF
   echo "Installing dependencies..."
   st="$(date +%s)"
   SETUP_SCRIPT="tools/setup_dependencies.sh"
-  if ! "$OPENPILOT_ROOT/$SETUP_SCRIPT"; then
+  if ! "$OPENPILOT_ROOT/$SETUP_SCRIPT" "${setup_args[@]}"; then
     echo -e " ↳ [${RED}✗${NC}] Dependencies installation failed!"
     return 1
   fi
