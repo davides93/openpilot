@@ -84,7 +84,7 @@ void append_can_frame(CanServiceKind service,
                       capnp::Data::Reader dat,
                       double tm,
                       SeriesAccumulator *series);
-void decode_can_frame(const dbc::Database *can_dbc,
+void decode_can_frame(const tools::dbc::Database *can_dbc,
                       const std::string &service_name,
                       uint8_t bus,
                       uint32_t address,
@@ -968,7 +968,7 @@ void append_dynamic_scalar_point(const std::string &path, double tm, double valu
 RouteSeries *ensure_dynamic_series(const std::string &path, SeriesAccumulator *series);
 void append_text_point(RouteSeries *series, double tm, capnp::Text::Reader text, SeriesAccumulator *accumulator);
 
-void decode_can_frame(const dbc::Database *can_dbc,
+void decode_can_frame(const tools::dbc::Database *can_dbc,
                       const std::string &service_name,
                       uint8_t bus,
                       uint32_t address,
@@ -979,13 +979,13 @@ void decode_can_frame(const dbc::Database *can_dbc,
   if (can_dbc == nullptr) {
     return;
   }
-  const dbc::Message *message = can_dbc->message(address);
+  const tools::dbc::Message *message = can_dbc->message(address);
   if (message == nullptr) {
     return;
   }
   const std::string base_path = "/" + service_name + "/" + std::to_string(bus) + "/" + message->name;
-  for (const dbc::Signal &signal : message->signals) {
-    std::optional<double> value = dbc::signalValue(signal, *message, raw, data_size);
+  for (const tools::dbc::Signal &signal : message->signals) {
+    std::optional<double> value = tools::dbc::signalValue(signal, *message, raw, data_size);
     if (!value.has_value()) continue;
     const std::string path = base_path + "/" + signal.name;
     append_dynamic_scalar_point(path, tm, *value, series);
@@ -1001,7 +1001,7 @@ void decode_can_frame(const dbc::Database *can_dbc,
 void append_live_can_frame(CanServiceKind service,
                            const LiveCanFrame &frame,
                            double time_offset,
-                           const dbc::Database *can_dbc,
+                           const tools::dbc::Database *can_dbc,
                            SeriesAccumulator *series) {
   const double tm = frame.mono_time - time_offset;
   CanMessageData *message = ensure_can_message(service, frame.bus, frame.address, series);
@@ -1059,7 +1059,7 @@ void append_dynamic_scalar_point(const std::string &path, double tm, double valu
 void append_event_fast(cereal::Event::Which which,
                        int32_t eidx_segnum,
                        kj::ArrayPtr<const capnp::word> data,
-                       const dbc::Database *can_dbc,
+                       const tools::dbc::Database *can_dbc,
                        bool skip_raw_can,
                        double time_offset,
                        SeriesAccumulator *series) {
@@ -1074,7 +1074,7 @@ void append_event_fast(cereal::Event::Which which,
 void append_events_fast_range(const std::vector<Event> &events,
                               size_t begin,
                               size_t end,
-                              const dbc::Database *can_dbc,
+                              const tools::dbc::Database *can_dbc,
                               bool skip_raw_can,
                               SeriesAccumulator *series) {
   for (size_t i = begin; i < end; ++i) {
@@ -1532,7 +1532,7 @@ size_t extract_chunk_count(size_t event_count, size_t worker_budget, size_t segm
 
 SeriesAccumulator extract_segment_series(const std::vector<Event> &events,
                                          const SchemaIndex &schema,
-                                         const dbc::Database *can_dbc,
+                                         const tools::dbc::Database *can_dbc,
                                          bool skip_raw_can,
                                          size_t worker_budget,
                                          size_t segment_workers) {
@@ -1574,7 +1574,7 @@ SeriesAccumulator extract_segment_series(const std::vector<Event> &events,
 LoadedRouteArtifacts load_route_series_parallel(
     const std::map<int, SegmentLogs> &segments,
     const SchemaIndex &schema,
-    const dbc::Database *can_dbc,
+    const tools::dbc::Database *can_dbc,
     LogSelector selector,
     bool skip_raw_can,
     bool migrate,
@@ -1772,7 +1772,7 @@ struct StreamAccumulator::Impl {
   std::string manual_dbc_name;
   std::string detected_dbc_name;
   std::string car_fingerprint;
-  std::optional<dbc::Database> can_dbc;
+  std::optional<tools::dbc::Database> can_dbc;
   std::optional<double> time_offset;
 
   void refresh_dbc() {
@@ -1922,7 +1922,7 @@ RouteData load_route_data(const std::string &route_name,
 
   const RouteMetadata metadata = detect_route_metadata(segments, route.selector);
   const std::string resolved_dbc = !dbc_name.empty() ? dbc_name : detect_dbc_for_fingerprint(metadata.car_fingerprint);
-  const std::optional<dbc::Database> can_dbc = load_dbc_by_name(resolved_dbc);
+  const std::optional<tools::dbc::Database> can_dbc = load_dbc_by_name(resolved_dbc);
 
   const SchemaIndex &schema = SchemaIndex::instance();
   LoadedRouteArtifacts artifacts = load_route_series_parallel(segments, schema, can_dbc ? &*can_dbc : nullptr,
@@ -1955,12 +1955,12 @@ std::vector<std::string> available_dbc_names() {
   return available_dbc_names_impl();
 }
 
-std::optional<dbc::Database> load_dbc_by_name(const std::string &dbc_name) {
+std::optional<tools::dbc::Database> load_dbc_by_name(const std::string &dbc_name) {
   if (dbc_name.empty()) {
     return std::nullopt;
   }
   try {
-    return std::optional<dbc::Database>(std::in_place, resolve_dbc_path(dbc_name));
+    return std::optional<tools::dbc::Database>(std::in_place, resolve_dbc_path(dbc_name));
   } catch (...) {
     return std::nullopt;
   }
@@ -1972,7 +1972,7 @@ std::vector<RouteSeries> decode_can_messages(const std::vector<CanMessageData> &
   if (enum_info != nullptr) {
     enum_info->clear();
   }
-  const std::optional<dbc::Database> can_dbc = load_dbc_by_name(dbc_name);
+  const std::optional<tools::dbc::Database> can_dbc = load_dbc_by_name(dbc_name);
   if (!can_dbc.has_value()) {
     return {};
   }

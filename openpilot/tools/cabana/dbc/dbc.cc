@@ -188,44 +188,9 @@ bool cabana::Signal::operator==(const cabana::Signal &other) const {
 // helper functions
 
 double get_raw_value(const uint8_t *data, size_t data_size, const cabana::Signal &sig) {
-  const int msb_byte = sig.msb / 8;
-  if (msb_byte >= (int)data_size) return 0;
-
-  const int lsb_byte = sig.lsb / 8;
-  uint64_t val = 0;
-
-  // Fast path: signal fits in a single byte
-  if (msb_byte == lsb_byte) {
-    val = (data[msb_byte] >> (sig.lsb & 7)) & ((1ULL << sig.size) - 1);
-  } else {
-    // Multi-byte case: signal spans across multiple bytes
-    int bits = sig.size;
-    int i = msb_byte;
-    const int step = sig.is_little_endian ? -1 : 1;
-    while (i >= 0 && i < (int)data_size && bits > 0) {
-      const int msb = (i == msb_byte) ? sig.msb & 7 : 7;
-      const int lsb = (i == lsb_byte) ? sig.lsb & 7 : 0;
-      const int nbits = msb - lsb + 1;
-      val = (val << nbits) | ((data[i] >> lsb) & ((1ULL << nbits) - 1));
-      bits -= nbits;
-      i += step;
-    }
-  }
-
-  // Sign extension (if needed)
-  if (sig.is_signed && (val & (1ULL << (sig.size - 1)))) {
-    val |= ~((1ULL << sig.size) - 1);
-  }
-
-  return static_cast<int64_t>(val) * sig.factor + sig.offset;
+  return tools::dbc::rawSignalValue(sig, data, data_size);
 }
 
 void updateMsbLsb(cabana::Signal &s) {
-  if (s.is_little_endian) {
-    s.lsb = s.start_bit;
-    s.msb = s.start_bit + s.size - 1;
-  } else {
-    s.lsb = flipBitPos(flipBitPos(s.start_bit) + s.size - 1);
-    s.msb = s.start_bit;
-  }
+  tools::dbc::updateMsbLsb(&s);
 }

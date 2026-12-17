@@ -4,12 +4,9 @@ import bootstrap_icons
 import imgui
 import libusb
 from opendbc import get_generated_dbcs
-from opendbc.car import Bus
-from opendbc.car.fingerprints import MIGRATION
-from opendbc.car.values import PLATFORMS
 from openpilot.common.basedir import BASEDIR
 
-Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs')
+Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs', 'dbc_lib')
 
 jot_env = env.Clone()
 jot_env["LIBPATH"] += [imgui.MESA_DIR, libusb.LIB_DIR]
@@ -37,49 +34,6 @@ def materialize_generated_dbcs(target, source, env):
 
   return None
 
-def write_car_fingerprint_to_dbc_header(target, source, env):
-  pairs = {}
-
-  for name, platform in sorted(PLATFORMS.items()):
-    dbc = platform.config.dbc_dict.get(Bus.pt, "")
-    if not dbc and name.startswith("TESLA_"):
-      dbc = platform.config.dbc_dict.get(Bus.party, "")
-    if not dbc and name == "COMMA_BODY":
-      dbc = "comma_body"
-    if dbc and name != "MOCK":
-      pairs[name] = dbc
-
-  for fingerprint, car in sorted(MIGRATION.items()):
-    dbc = pairs.get(str(car), "")
-    if dbc:
-      pairs[fingerprint] = dbc
-
-  lines = [
-    "#pragma once",
-    "",
-    "#include <string_view>",
-    "#include <utility>",
-    "",
-    "inline constexpr std::pair<std::string_view, std::string_view> kCarFingerprintToDbc[] = {",
-  ]
-  lines.extend(f'  {{"{fingerprint}", "{dbc}"}},' for fingerprint, dbc in sorted(pairs.items()))
-  lines.extend([
-    "};",
-    "",
-    "inline std::string_view dbc_for_car_fingerprint(std::string_view fingerprint) {",
-    "  for (const auto &[car_fingerprint, dbc] : kCarFingerprintToDbc) {",
-    "    if (car_fingerprint == fingerprint) return dbc;",
-    "  }",
-    "  return {};",
-    "}",
-    "",
-  ])
-
-  with open(str(target[0]), "w") as f:
-    f.write("\n".join(lines))
-
-  return None
-
 def generate_event_extractors(target, source, env):
   subprocess.check_call([
     "python3",
@@ -90,7 +44,13 @@ def generate_event_extractors(target, source, env):
   return None
 
 generated_dbc_stamp = jot_env.Command(f"generated_dbcs/.stamp", [], materialize_generated_dbcs)
-car_fingerprint_to_dbc = jot_env.Command("car_fingerprint_to_dbc.h", [], write_car_fingerprint_to_dbc_header)
+output_header_file = "openpilot/tools/jotpluggler/car_fingerprint_to_dbc.h"
+car_fingerprint_to_dbc = jot_env.Command(
+  "#" + output_header_file,
+  ["#openpilot/tools/dbc/generate_dbc_map.py"],
+  "python3 openpilot/tools/dbc/generate_dbc_map.py --format header --out " + output_header_file,
+)
+jot_env.Depends(car_fingerprint_to_dbc, ["#openpilot/common", "#opendbc_repo", "#openpilot/cereal", "#msgq_repo"])
 event_extractors = jot_env.Command("generated_event_extractors.h", [
     "generate_event_extractors.py",
     jot_env.Glob("#openpilot/cereal/*.capnp"),
@@ -101,7 +61,7 @@ event_extractors = jot_env.Command("generated_event_extractors.h", [
   generate_event_extractors,
 )
 
-libs = [replay_lib, common, messaging, visionipc, cereal, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")] + \
+libs = [dbc_lib, replay_lib, common, messaging, visionipc, cereal, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")] + \
         ffmpeg_libs + ["zstd", "m", "pthread", "usb-1.0"]
 if arch == "Darwin":
   jot_env["FRAMEWORKS"] = ["OpenGL", "Cocoa", "IOKit", "CoreFoundation", "CoreVideo", "CoreMedia", "VideoToolbox"]
