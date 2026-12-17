@@ -1,5 +1,6 @@
 import copy
 import json
+import math
 import os
 import random
 
@@ -9,6 +10,7 @@ from opendbc.car.structs import car
 from openpilot.cereal.messaging import SubMaster
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER, PITCH_LIMITS, YAW_LIMITS, YAW_ENTRY_LIMITS, HYSTERESIS_MARGIN
 from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET, EventName, Priority
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
@@ -178,3 +180,97 @@ class TestAlerts(OpenpilotTestCase):
         assert "locationd" not in combined
         assert "paramsd" not in combined
         assert "reboot" in combined or "wait" in combined
+
+  def test_calibration_invalid_alert(self):
+    cb = EVENTS[EventName.calibrationInvalid][ET.PERMANENT]
+    assert not isinstance(cb, Alert)
+
+    up_limit = int(abs(math.degrees(PITCH_LIMITS[0])))
+    down_limit = int(math.degrees(PITCH_LIMITS[1]))
+    yaw_limit = round(abs(math.degrees(YAW_LIMITS[1])))
+    expected_bounds = f"{up_limit}° up/{down_limit}° down, {yaw_limit}° left/right"
+
+    cases = [
+      ([0.0, math.radians(1.5), float(YAW_LIMITS[1]) + math.radians(0.5)], "Too Far Left", "1.5° down", "left"),
+      ([0.0, math.radians(-1.5), float(YAW_LIMITS[0]) - math.radians(0.5)], "Too Far Right", "1.5° up", "right"),
+      ([0.0, float(PITCH_LIMITS[1]) + math.radians(1.0), math.radians(0.5)], "Too Far Down", "down", "0.5° left"),
+      ([0.0, float(PITCH_LIMITS[0]) - math.radians(1.0), math.radians(-0.5)], "Too Far Up", "up", "0.5° right"),
+      ([0.0, float(PITCH_LIMITS[1]) + math.radians(1.0), float(YAW_LIMITS[1]) + math.radians(1.0)], "Remount Device", "down", "left"),
+      # Deadband invalid (between entry and outer yaw limits) still identifies offending axis
+      ([0.0, 0.0, float(YAW_ENTRY_LIMITS[1] + 0.5 * HYSTERESIS_MARGIN)], "Too Far Left", "up", "left"),
+    ]
+
+    for rpy, expected_title, expected_pitch_str, expected_yaw_str in cases:
+      sm = SubMaster(['extrinsicsCalibration'])
+      calib = log.Event.new_message(extrinsicsCalibration={}).extrinsicsCalibration
+      calib.rpyCalib = rpy
+      sm.data['extrinsicsCalibration'] = calib
+
+      alert = cb(self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard)
+      self._assert_alert_text_valid(alert)
+      assert expected_title in alert.alert_text_1
+      assert expected_pitch_str in alert.alert_text_2
+      assert expected_yaw_str in alert.alert_text_2
+      assert expected_bounds in alert.alert_text_2
+      assert len(alert.alert_text_1) <= 40
+      assert len(alert.alert_text_2) <= 64
+
+    # Missing / NaN rpyCalib falls back cleanly with acceptable bounds
+    for bad_rpy in ([], [0.0, math.nan, 0.0]):
+      sm = SubMaster(['extrinsicsCalibration'])
+      calib = log.Event.new_message(extrinsicsCalibration={}).extrinsicsCalibration
+      calib.rpyCalib = bad_rpy
+      sm.data['extrinsicsCalibration'] = calib
+
+      alert = cb(self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard)
+      self._assert_alert_text_valid(alert)
+      assert expected_bounds in alert.alert_text_2
+
+  def test_calibration_incomplete_alert(self):
+    cb = EVENTS[EventName.calibrationIncomplete][ET.PERMANENT]
+    assert not isinstance(cb, Alert)
+
+    def make_alert(v_ego: float, pause_reason, cal_status=log.ExtrinsicsCalibration.Status.uncalibrated, cal_perc=42, metric=False):
+      sm = SubMaster(['extrinsicsCalibration'])
+      calib = log.Event.new_message(extrinsicsCalibration={}).extrinsicsCalibration
+      calib.calStatus = cal_status
+      calib.calPerc = cal_perc
+      calib.pauseReason = pause_reason
+      sm.data['extrinsicsCalibration'] = calib
+      cs = car.CarState.new_message(vEgo=v_ego)
+      return cb(self.CP, cs, sm, metric, 100, log.LongitudinalPersonality.standard)
+
+    # Below MIN_SPEED_FILTER keeps default speed prompt even if pauseReason is turning/highVariance
+    for reason in (log.ExtrinsicsCalibration.PauseReason.none,
+                   log.ExtrinsicsCalibration.PauseReason.lowSpeed,
+                   log.ExtrinsicsCalibration.PauseReason.turning,
+                   log.ExtrinsicsCalibration.PauseReason.highVariance):
+      alert = make_alert(MIN_SPEED_FILTER - 1.0, reason)
+      self._assert_alert_text_valid(alert)
+      assert alert.alert_text_1 == "Calibrating: 42%"
+      assert "Drive Above 15 mph" == alert.alert_text_2
+
+    # Metric speed prompt
+    alert = make_alert(MIN_SPEED_FILTER - 1.0, log.ExtrinsicsCalibration.PauseReason.lowSpeed, metric=True)
+    assert alert.alert_text_2 == "Drive Above 24 km/h"
+
+    # Above MIN_SPEED_FILTER with turning -> turning hint
+    alert = make_alert(MIN_SPEED_FILTER + 5.0, log.ExtrinsicsCalibration.PauseReason.turning)
+    self._assert_alert_text_valid(alert)
+    assert "Straight" in alert.alert_text_2
+
+    # Above MIN_SPEED_FILTER with highVariance -> road-tracking hint
+    alert = make_alert(MIN_SPEED_FILTER + 5.0, log.ExtrinsicsCalibration.PauseReason.highVariance)
+    self._assert_alert_text_valid(alert)
+    assert "Road" in alert.alert_text_2
+
+    # Above MIN_SPEED_FILTER with none -> default speed prompt
+    alert = make_alert(MIN_SPEED_FILTER + 5.0, log.ExtrinsicsCalibration.PauseReason.none)
+    self._assert_alert_text_valid(alert)
+    assert alert.alert_text_2 == "Drive Above 15 mph"
+
+    # Recalibrating status uses Recalibrating prefix
+    alert = make_alert(MIN_SPEED_FILTER + 5.0, log.ExtrinsicsCalibration.PauseReason.turning,
+                       cal_status=log.ExtrinsicsCalibration.Status.recalibrating, cal_perc=65)
+    assert alert.alert_text_1 == "Recalibrating: 65%"
+    assert "Straight" in alert.alert_text_2

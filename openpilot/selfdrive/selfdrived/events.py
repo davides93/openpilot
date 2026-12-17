@@ -11,7 +11,7 @@ import openpilot.cereal.messaging as messaging
 from openpilot.common.constants import CV
 from openpilot.common.git import get_short_branch
 from openpilot.common.realtime import DT_CTRL
-from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER
+from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER, PITCH_LIMITS, YAW_LIMITS, PITCH_ENTRY_LIMITS, YAW_ENTRY_LIMITS
 from openpilot.common.hardware import HARDWARE
 
 AlertSize = log.SelfdriveState.AlertSize
@@ -263,10 +263,17 @@ def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.S
 
 
 def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  first_word = 'Recalibrating' if sm['extrinsicsCalibration'].calStatus == log.ExtrinsicsCalibration.Status.recalibrating else 'Calibrating'
+  calib = sm['extrinsicsCalibration']
+  first_word = 'Recalibrating' if calib.calStatus == log.ExtrinsicsCalibration.Status.recalibrating else 'Calibrating'
+  alert_text_2 = f"Drive Above {get_display_speed(MIN_SPEED_FILTER, metric)}"
+  if CS.vEgo > MIN_SPEED_FILTER:
+    if calib.pauseReason == log.ExtrinsicsCalibration.PauseReason.turning:
+      alert_text_2 = "Drive Straight to Calibrate"
+    elif calib.pauseReason == log.ExtrinsicsCalibration.PauseReason.highVariance:
+      alert_text_2 = "Waiting for Clear Road View"
   return Alert(
-    f"{first_word}: {sm['extrinsicsCalibration'].calPerc:.0f}%",
-    f"Drive Above {get_display_speed(MIN_SPEED_FILTER, metric)}",
+    f"{first_word}: {calib.calPerc:.0f}%",
+    alert_text_2,
     AlertStatus.normal, AlertSize.mid,
     Priority.LOWEST, VisualAlert.none, AudibleAlert.none, .2)
 
@@ -324,10 +331,30 @@ def camera_malfunction_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.
 
 def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
   rpy = sm['extrinsicsCalibration'].rpyCalib
-  yaw = math.degrees(rpy[2] if len(rpy) == 3 else math.nan)
-  pitch = math.degrees(rpy[1] if len(rpy) == 3 else math.nan)
-  angles = f"Remount Device (Pitch: {pitch:.1f}°, Yaw: {yaw:.1f}°)"
-  return NormalPermanentAlert("Calibration Invalid", angles)
+  up_limit = int(abs(math.degrees(PITCH_LIMITS[0])))
+  down_limit = int(math.degrees(PITCH_LIMITS[1]))
+  yaw_limit = round(abs(math.degrees(YAW_LIMITS[1])))
+  bounds = f"{up_limit}° up/{down_limit}° down, {yaw_limit}° left/right"
+
+  if len(rpy) != 3 or math.isnan(rpy[1]) or math.isnan(rpy[2]):
+    return NormalPermanentAlert("Calibration Invalid", f"Remount ({bounds})")
+
+  pitch = math.degrees(rpy[1])
+  yaw = math.degrees(rpy[2])
+  pitch_dir = "down" if pitch > 0 else "up"
+  yaw_dir = "left" if yaw > 0 else "right"
+  pitch_bad = not (PITCH_ENTRY_LIMITS[0] < rpy[1] < PITCH_ENTRY_LIMITS[1])
+  yaw_bad = not (YAW_ENTRY_LIMITS[0] < rpy[2] < YAW_ENTRY_LIMITS[1])
+
+  if pitch_bad and not yaw_bad:
+    title = f"Calibration Invalid: Too Far {pitch_dir.title()}"
+  elif yaw_bad and not pitch_bad:
+    title = f"Calibration Invalid: Too Far {yaw_dir.title()}"
+  else:
+    title = "Calibration Invalid: Remount Device"
+
+  angles = f"{abs(pitch):.1f}° {pitch_dir}, {abs(yaw):.1f}° {yaw_dir} ({bounds})"
+  return NormalPermanentAlert(title, angles)
 
 
 def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
