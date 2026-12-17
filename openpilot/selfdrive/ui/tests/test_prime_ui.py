@@ -4,6 +4,11 @@ from unittest.mock import MagicMock, patch
 import raylib_nb as rl
 
 from openpilot.selfdrive.ui.layouts.settings.device import DeviceLayout
+from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import (
+  PairingInfoLayout,
+  PrimeManagementScroller,
+  PrimeScroller,
+)
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
@@ -259,6 +264,280 @@ class TestDeviceLayoutPrimeRow(unittest.TestCase):
     with patch("openpilot.selfdrive.ui.layouts.settings.device.ui_state", mock_ui_state):
       layout.show_event()
       prime_state.start_onroad_fetch_window.assert_called_once()
+
+
+class TestMiciPrimeManagementScroller(unittest.TestCase):
+  def _build_scroller(self, prime_state: MagicMock, dongle_id: str | None = "abc123def456"):
+    params = MagicMock()
+    params.get.side_effect = lambda key: dongle_id if key == "DongleId" else None
+    mock_ui_state = MagicMock()
+    mock_ui_state.prime_state = prime_state
+    fake_texture = MagicMock()
+    fake_texture.id = 0
+    fake_texture.width = 64
+    fake_texture.height = 64
+    mock_font = MagicMock()
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.system.ui.widgets.scroller.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.selfdrive.ui.mici.widgets.qr.make_texture", return_value=fake_texture),
+    ):
+      scroller = PrimeManagementScroller()
+    return scroller, mock_ui_state
+
+  def test_switches_between_upgrade_and_management_and_resets_scroll(self):
+    prime_state = _make_prime_state(paired=True, prime=False, can_claim_trial=True)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+
+    assert not any(w.is_visible for w in scroller._prime_management)
+    assert all(w.is_visible for w in scroller._prime_adverts)
+    assert scroller._prime_qr.is_visible
+
+    scroller._scroller.scroll_panel.set_offset(-250.0)
+    assert scroller._scroller.scroll_panel.get_offset() == -250.0
+
+    # User subscribes on phone -> switches to management view and resets scroll offset
+    prime_state.is_prime.return_value = True
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      scroller._update_state()
+
+    assert all(w.is_visible for w in scroller._prime_management)
+    assert not any(w.is_visible for w in scroller._prime_adverts)
+    assert scroller._prime_qr.is_visible
+    assert scroller._scroller.scroll_panel.get_offset() == 0.0
+
+    # Subscription lapses -> switches back to upgrade view and resets scroll offset
+    scroller._scroller.scroll_panel.set_offset(-120.0)
+    prime_state.is_prime.return_value = False
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      scroller._update_state()
+
+    assert not any(w.is_visible for w in scroller._prime_management)
+    assert all(w.is_visible for w in scroller._prime_adverts)
+    assert scroller._scroller.scroll_panel.get_offset() == 0.0
+
+  def test_updates_upgrade_card_copy_when_trial_eligibility_changes(self):
+    prime_state = _make_prime_state(paired=True, prime=False, can_claim_trial=False)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+
+    assert scroller._upgrade_card.text == "upgrade to prime"
+    assert scroller._upgrade_card.value == "scan to manage\nprime status"
+
+    prime_state.can_claim_prime_trial.return_value = True
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      scroller._update_state()
+
+    assert scroller._upgrade_card.text == "try prime for\n30 days"
+    assert scroller._upgrade_card.value == "scan to claim trial"
+
+    prime_state.can_claim_prime_trial.return_value = False
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      scroller._update_state()
+
+    assert scroller._upgrade_card.text == "upgrade to prime"
+    assert scroller._upgrade_card.value == "scan to manage\nprime status"
+
+  def test_dismisses_when_unpaired(self):
+    prime_state = _make_prime_state(paired=True, prime=False)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch.object(scroller, "dismiss") as mock_dismiss,
+    ):
+      scroller._update_state()
+      mock_dismiss.assert_not_called()
+
+      prime_state.is_paired.return_value = False
+      scroller._update_state()
+      mock_dismiss.assert_called_once()
+
+
+class TestMiciPrimeScroller(unittest.TestCase):
+  def _build_scroller(self, prime_state: MagicMock):
+    mock_ui_state = MagicMock()
+    mock_ui_state.prime_state = prime_state
+    prime_state.get_pairing_url.return_value = "https://connect.comma.ai/?pair=token1"
+    fake_texture = MagicMock()
+    fake_texture.id = 0
+    fake_texture.width = 64
+    fake_texture.height = 64
+    mock_font = MagicMock()
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.system.ui.widgets.scroller.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, _chars: (text, {})),
+      patch("openpilot.selfdrive.ui.mici.widgets.qr.make_texture", return_value=fake_texture),
+    ):
+      scroller = PrimeScroller()
+    return scroller, mock_ui_state
+
+  def test_manage_prime_button_title_updates_dynamically(self):
+    prime_state = _make_prime_state(paired=True, prime=False, can_claim_trial=False)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+    assert scroller._manage_prime.text == "upgrade\nto prime"
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      prime_state.can_claim_prime_trial.return_value = True
+      scroller._update_state()
+      assert scroller._manage_prime.text == "claim\nprime trial"
+
+      prime_state.is_prime.return_value = True
+      scroller._update_state()
+      assert scroller._manage_prime.text == "manage prime"
+
+      prime_state.is_prime.return_value = False
+      prime_state.can_claim_prime_trial.return_value = False
+      scroller._update_state()
+      assert scroller._manage_prime.text == "upgrade\nto prime"
+
+  def test_transitions_in_place_on_pairing_with_trial_handoff(self):
+    prime_state = _make_prime_state(paired=False, prime=False, can_claim_trial=False, provider=None, account="unknown")
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+
+    assert not scroller._is_paired
+    assert not any(w.is_visible for w in scroller._paired_widgets)
+    assert all(w.is_visible for w in scroller._pairing_widgets)
+    assert scroller._scroller.scroll_indicator_start_after is scroller._qr
+
+    scroller._scroller.scroll_panel.set_offset(-180.0)
+
+    # Pairing completes before provider fetch finishes, with trial eligibility enabled
+    prime_state.is_paired.return_value = True
+    prime_state.can_claim_prime_trial.return_value = True
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.get_active_widget", return_value=scroller),
+      patch.object(scroller, "dismiss") as mock_dismiss,
+    ):
+      scroller._update_state()
+      mock_dismiss.assert_not_called()
+
+    assert scroller._is_paired
+    assert all(w.is_visible for w in scroller._paired_widgets)
+    assert not any(w.is_visible for w in scroller._pairing_widgets)
+    assert scroller._scroller.scroll_indicator_start_after is None
+    assert scroller._scroller.scroll_panel.get_offset() == 0.0
+    assert scroller._manage_prime.text == "claim\nprime trial"
+
+    # PairingInfoLayout handles transient state (provider=None) cleanly, then updates when provider arrives
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, _chars: (text, {})),
+    ):
+      scroller._pairing_info._update_state()
+      scroller._pairing_info._layout()
+      assert scroller._pairing_info.subtext1.text == "unknown"
+      assert scroller._pairing_info.subtext2.text == "not subscribed"
+      assert scroller._pairing_info._provider_icon is None
+
+      prime_state.get_pairing_provider.return_value = "google"
+      prime_state.get_pairing_account.return_value = "driver@example.com"
+      scroller._pairing_info._update_state()
+      scroller._pairing_info._layout()
+      assert scroller._pairing_info.subtext1.text == "driver@example.com"
+      assert scroller._pairing_info._provider_icon is not None
+
+    # Tapping _manage_prime from post-pairing view opens PrimeManagementScroller
+    fake_mgmt = MagicMock(spec=PrimeManagementScroller)
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.PrimeManagementScroller", return_value=fake_mgmt) as mock_mgmt_cls,
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.push_widget") as mock_push,
+    ):
+      assert scroller._manage_prime._click_callback is not None
+      scroller._manage_prime._click_callback()
+      mock_mgmt_cls.assert_called_once()
+      mock_push.assert_called_once_with(fake_mgmt)
+
+  def test_qr_regeneration_stops_after_pairing(self):
+    prime_state = _make_prime_state(paired=False)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+    assert scroller._qr is not None
+    scroller._last_pairing_qr_generation = 0.0
+
+    # While unpaired, elapsed QR_REFRESH_INTERVAL regenerates QR
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.time.monotonic", return_value=PrimeScroller.QR_REFRESH_INTERVAL + 1.0),
+      patch.object(scroller._qr, "_generate_qr_code", return_value=MagicMock(id=0)) as mock_gen,
+      patch.object(scroller._scroller, "render"),
+    ):
+      scroller._render(rl.Rectangle(0, 0, 536, 240))
+      mock_gen.assert_called_once()
+
+    # Transition to paired
+    prime_state.is_paired.return_value = True
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state):
+      scroller._update_state()
+
+    # After pairing, QR regeneration must not run even after another QR_REFRESH_INTERVAL
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.time.monotonic", return_value=PrimeScroller.QR_REFRESH_INTERVAL * 3.0),
+      patch.object(scroller._qr, "_generate_qr_code") as mock_gen,
+      patch.object(scroller._scroller, "render"),
+    ):
+      scroller._render(rl.Rectangle(0, 0, 536, 240))
+      mock_gen.assert_not_called()
+
+  def test_dismisses_when_unpaired_from_paired_state(self):
+    prime_state = _make_prime_state(paired=False)
+    scroller, mock_ui_state = self._build_scroller(prime_state)
+
+    # Pair in place first
+    prime_state.is_paired.return_value = True
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.get_active_widget", return_value=scroller),
+    ):
+      scroller._update_state()
+    assert scroller._is_paired
+
+    # Unpair while another widget is active -> does not dismiss yet
+    prime_state.is_paired.return_value = False
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.get_active_widget", return_value=MagicMock()),
+      patch.object(scroller, "dismiss") as mock_dismiss,
+    ):
+      scroller._update_state()
+      mock_dismiss.assert_not_called()
+
+    # Once PrimeScroller is active again -> dismisses cleanly
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.get_active_widget", return_value=scroller),
+      patch.object(scroller, "dismiss") as mock_dismiss,
+    ):
+      scroller._update_state()
+      mock_dismiss.assert_called_once()
+
+  def test_pairing_info_layout_safe_before_first_update_state(self):
+    fake_texture = MagicMock()
+    fake_texture.width = 32
+    fake_texture.height = 32
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.texture", return_value=fake_texture),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, _chars: (text, {})),
+    ):
+      info = PairingInfoLayout()
+    info._layout()
+    assert info._provider_icon is None
+    assert info._show_commacare is False
 
 
 if __name__ == "__main__":
