@@ -39,14 +39,15 @@ class SoftwareInfoLayoutMici(InfoLayoutMici):
   def _update_state(self):
     super()._update_state()
 
-    desc = _split_description(ui_state.params.get("UpdaterCurrentDescription") or "")
+    snapshot = ui_state.software_params
+    desc = _split_description(snapshot.updater_current_description)
     if desc is not None:
       version, branch, commit, date = desc
       self.subtext1.set_text(f"{version} ({date})")
       self.subtext2.set_text(f"{branch} ({commit})")
     else:
-      self.subtext1.set_text(ui_state.params.get("Version") or "N/A")
-      self.subtext2.set_text(ui_state.params.get("GitBranch") or "N/A")
+      self.subtext1.set_text(snapshot.version or "N/A")
+      self.subtext2.set_text(snapshot.git_branch or "N/A")
 
 
 class CheckUpdateButton(BigButton):
@@ -108,9 +109,9 @@ class CheckUpdateButton(BigButton):
       self.set_enabled(False)
       return
 
-    updater_state = ui_state.params.get("UpdaterState") or ""
-    failed_count = ui_state.params.get("UpdateFailedCount") or 0
-    failed = int(failed_count) > 0
+    snapshot = ui_state.software_params
+    updater_state = snapshot.updater_state
+    failed = snapshot.update_failed_count > 0
 
     if self._state == UpdaterState.WAITING_FOR_UPDATER:
       self.set_rotate_icon(True)
@@ -143,7 +144,7 @@ class CheckUpdateButton(BigButton):
         if self.get_value() != "failed to update":
           self.set_value("failed to update")
 
-      elif ui_state.params.get_bool("UpdaterFetchAvailable"):
+      elif snapshot.updater_fetch_available:
         self.set_enabled(True)
         if self.get_value() != "download update":
           self.set_value("download update")
@@ -170,12 +171,12 @@ class CheckUpdateButton(BigButton):
 class InstallUpdateButton(BigButton):
   def __init__(self):
     super().__init__("install now", "", gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70))
-    self.set_visible(lambda: ui_state.is_offroad() and ui_state.params.get_bool("UpdateAvailable"))
+    self.set_visible(lambda: ui_state.is_offroad() and ui_state.software_params.update_available)
 
   def _update_state(self):
     super()._update_state()
 
-    desc = _split_description(ui_state.params.get("UpdaterNewDescription") or "")
+    desc = _split_description(ui_state.software_params.updater_new_description)
     value = f"{desc[0]} ({desc[1]})" if desc is not None else ""
     if self.get_value() != value:
       self.set_value(value)
@@ -218,7 +219,7 @@ class BranchSelectPage(NavScroller):
 
 class TargetBranchButton(BigButton):
   def __init__(self, check_update_btn: CheckUpdateButton):
-    super().__init__("target branch", ui_state.params.get("UpdaterTargetBranch") or "",
+    super().__init__("target branch", ui_state.software_params.updater_target_branch,
                      description="Select the software branch to download on the next update check.")
     self._check_update_btn = check_update_btn
     self.set_click_callback(self._on_click)
@@ -228,7 +229,7 @@ class TargetBranchButton(BigButton):
   def _update_state(self):
     super()._update_state()
 
-    target = ui_state.params.get("UpdaterTargetBranch") or ""
+    target = ui_state.software_params.updater_target_branch
     if self.get_value() != target:
       self.set_value(target)
 
@@ -240,6 +241,7 @@ class TargetBranchButton(BigButton):
 
   def _on_select(self, branch: str):
     ui_state.params.put("UpdaterTargetBranch", branch, block=True)
+    ui_state.request_software_params_refresh(updater_target_branch=branch)
     self.set_value(branch)
     self._check_update_btn.check_for_update()
 
@@ -247,6 +249,7 @@ class TargetBranchButton(BigButton):
 class SoftwareLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
+    self._software_params_active = False
 
     def uninstall_openpilot_callback():
       ui_state.params.put_bool("DoUninstall", True, block=True)
@@ -265,3 +268,17 @@ class SoftwareLayoutMici(NavScroller):
       TargetBranchButton(check_update_btn),
       uninstall_openpilot_btn,
     ])
+
+  def show_event(self):
+    super().show_event()
+    if not self._software_params_active:
+      self._software_params_active = True
+      ui_state.enable_software_params_refresh()
+    else:
+      ui_state.request_software_params_refresh()
+
+  def hide_event(self):
+    super().hide_event()
+    if self._software_params_active:
+      self._software_params_active = False
+      ui_state.disable_software_params_refresh()

@@ -1,0 +1,463 @@
+import dataclasses
+import datetime
+import os
+import unittest
+from typing import Any, cast
+from unittest.mock import patch
+
+os.environ.setdefault("RAYLIB_BACKEND", "headless")
+
+import raylib_nb as rl
+
+from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPDATED_TIMEOUT
+from openpilot.selfdrive.ui.mici.layouts.settings.software import (
+  CheckUpdateButton,
+  InstallUpdateButton,
+  SoftwareInfoLayoutMici,
+  SoftwareLayoutMici,
+  TargetBranchButton,
+  UPDATER_TIMEOUT,
+  UpdaterState,
+)
+from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot, ui_state
+from openpilot.system.ui.lib.application import gui_app
+from openpilot.system.ui.widgets import DialogResult
+
+SOFTWARE_PARAM_KEYS = {
+  "UpdaterCurrentDescription",
+  "UpdaterCurrentReleaseNotes",
+  "UpdaterState",
+  "UpdateFailedCount",
+  "UpdaterFetchAvailable",
+  "UpdateAvailable",
+  "LastUpdateTime",
+  "UpdaterTargetBranch",
+  "UpdaterNewDescription",
+  "UpdaterNewReleaseNotes",
+  "Version",
+  "GitBranch",
+}
+
+
+class FakeParams:
+  def __init__(self, values: dict | None = None):
+    self.values: dict = dict(values or {})
+    self.get_calls: list[str] = []
+    self.get_bool_calls: list[str] = []
+    self.put_calls: list[tuple[str, object, bool]] = []
+
+  def reset_counts(self):
+    self.get_calls.clear()
+    self.get_bool_calls.clear()
+    self.put_calls.clear()
+
+  def get(self, key, block=False, return_default=False):
+    self.get_calls.append(key)
+    return self.values.get(key)
+
+  def get_bool(self, key, block=False):
+    self.get_bool_calls.append(key)
+    return bool(self.values.get(key, False))
+
+  def put(self, key, dat, block=False):
+    self.put_calls.append((key, dat, block))
+    self.values[key] = dat
+
+  def put_bool(self, key, val, block=False):
+    self.put_calls.append((key, bool(val), block))
+    self.values[key] = bool(val)
+
+
+def _ensure_window():
+  if not rl.is_window_ready():
+    gui_app.init_window("test_software_ui")
+
+
+class TestSoftwareParamsSnapshot(unittest.TestCase):
+  def setUp(self):
+    self._orig_params = ui_state.params
+    self._orig_snapshot = ui_state.software_params
+    self._orig_initial_cruise_speed = ui_state.initial_cruise_speed
+    self._orig_subscribers = ui_state._software_params_subscribers
+    self._orig_refresh_req = ui_state._software_params_refresh_requested
+    self._orig_cur_bytes = ui_state._current_release_notes_bytes
+    self._orig_cur_text = ui_state._current_release_notes_text
+    self._orig_new_bytes = ui_state._new_release_notes_bytes
+    self._orig_new_text = ui_state._new_release_notes_text
+
+    ui_state._software_params_subscribers = 0
+    ui_state._software_params_refresh_requested = False
+    ui_state._current_release_notes_bytes = None
+    ui_state._current_release_notes_text = ""
+    ui_state._new_release_notes_bytes = None
+    ui_state._new_release_notes_text = ""
+    ui_state._params_wakeup_event.clear()
+
+  def tearDown(self):
+    ui_state.params = self._orig_params
+    ui_state.software_params = self._orig_snapshot
+    ui_state.initial_cruise_speed = self._orig_initial_cruise_speed
+    ui_state._software_params_subscribers = self._orig_subscribers
+    ui_state._software_params_refresh_requested = self._orig_refresh_req
+    ui_state._current_release_notes_bytes = self._orig_cur_bytes
+    ui_state._current_release_notes_text = self._orig_cur_text
+    ui_state._new_release_notes_bytes = self._orig_new_bytes
+    ui_state._new_release_notes_text = self._orig_new_text
+    ui_state._params_wakeup_event.clear()
+
+  def test_snapshot_is_immutable(self):
+    snap = SoftwareParamsSnapshot(updater_state="idle")
+    with self.assertRaises(dataclasses.FrozenInstanceError):
+      cast(Any, snap).updater_state = "checking..."
+
+  def test_update_software_params_populates_snapshot_and_caches_release_notes(self):
+    now = datetime.datetime(2026, 12, 17, 12, 0, tzinfo=datetime.UTC)
+    fake_params = FakeParams({
+      "UpdaterCurrentDescription": "0.9.9 / master / abc1234 / Dec 17",
+      "UpdaterCurrentReleaseNotes": b"Current notes\xff",
+      "UpdaterState": "checking...",
+      "UpdateFailedCount": 2,
+      "UpdaterFetchAvailable": True,
+      "UpdateAvailable": True,
+      "LastUpdateTime": now,
+      "UpdaterTargetBranch": "nightly",
+      "UpdaterNewDescription": "0.9.10 / nightly / def5678 / Dec 18",
+      "UpdaterNewReleaseNotes": b"New notes",
+      "Version": "0.9.9",
+      "GitBranch": "master",
+    })
+    ui_state.params = cast(Any, fake_params)
+
+    def _decode(raw):
+      return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else (raw or "")
+
+    with patch("openpilot.selfdrive.ui.ui_state._decode_release_notes", side_effect=_decode) as mock_decode:
+      ui_state.update_software_params()
+      self.assertEqual(mock_decode.call_count, 2)
+
+      snap = ui_state.software_params
+      self.assertEqual(snap.updater_current_description, "0.9.9 / master / abc1234 / Dec 17")
+      self.assertEqual(snap.updater_current_release_notes, "Current notes\ufffd")
+      self.assertEqual(snap.updater_state, "checking...")
+      self.assertEqual(snap.update_failed_count, 2)
+      self.assertTrue(snap.updater_fetch_available)
+      self.assertTrue(snap.update_available)
+      self.assertEqual(snap.last_update_time, now)
+      self.assertEqual(snap.updater_target_branch, "nightly")
+      self.assertEqual(snap.updater_new_description, "0.9.10 / nightly / def5678 / Dec 18")
+      self.assertEqual(snap.updater_new_release_notes, "New notes")
+      self.assertEqual(snap.version, "0.9.9")
+      self.assertEqual(snap.git_branch, "master")
+
+      # Unchanged bytes must not re-decode UTF-8
+      ui_state.update_software_params()
+      self.assertEqual(mock_decode.call_count, 2)
+
+      # Changing only one release note re-decodes only that one
+      fake_params.values["UpdaterNewReleaseNotes"] = b"Updated new notes"
+      ui_state.update_software_params()
+      self.assertEqual(mock_decode.call_count, 3)
+      self.assertEqual(ui_state.software_params.updater_new_release_notes, "Updated new notes")
+
+  def test_update_params_skips_software_reads_when_hidden(self):
+    fake_params = FakeParams({"UpdaterState": "checking..."})
+    ui_state.params = cast(Any, fake_params)
+
+    # Hidden: 0 software param reads
+    with patch("openpilot.selfdrive.ui.ui_state.cable_connected", return_value=False):
+      ui_state.update_params()
+    touched = (set(fake_params.get_calls) | set(fake_params.get_bool_calls)) & SOFTWARE_PARAM_KEYS
+    self.assertEqual(touched, set())
+
+    # Visible: software params are read and wakeup event was signaled
+    fake_params.reset_counts()
+    ui_state.enable_software_params_refresh()
+    self.assertTrue(ui_state.software_params_refresh_enabled)
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+
+    with patch("openpilot.selfdrive.ui.ui_state.cable_connected", return_value=False):
+      ui_state.update_params()
+    touched = (set(fake_params.get_calls) | set(fake_params.get_bool_calls)) & SOFTWARE_PARAM_KEYS
+    self.assertEqual(touched, SOFTWARE_PARAM_KEYS)
+    self.assertEqual(ui_state.software_params.updater_state, "checking...")
+
+    # Disable again: 0 software param reads
+    fake_params.reset_counts()
+    ui_state.disable_software_params_refresh()
+    self.assertFalse(ui_state.software_params_refresh_enabled)
+    with patch("openpilot.selfdrive.ui.ui_state.cable_connected", return_value=False):
+      ui_state.update_params()
+    touched = (set(fake_params.get_calls) | set(fake_params.get_bool_calls)) & SOFTWARE_PARAM_KEYS
+    self.assertEqual(touched, set())
+
+  def test_request_refresh_updates_target_branch_and_wakes_worker(self):
+    fake_params = FakeParams({"UpdaterTargetBranch": "devel"})
+    ui_state.params = cast(Any, fake_params)
+    ui_state.software_params = SoftwareParamsSnapshot(updater_target_branch="master")
+
+    ui_state.request_software_params_refresh(updater_target_branch="devel")
+    self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+    self.assertTrue(ui_state._should_refresh_software_params())
+
+    with patch("openpilot.selfdrive.ui.ui_state.cable_connected", return_value=False):
+      ui_state.update_params()
+    self.assertFalse(ui_state._should_refresh_software_params())
+    self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
+
+  def test_disable_never_goes_negative(self):
+    ui_state.disable_software_params_refresh()
+    ui_state.disable_software_params_refresh()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+    self.assertFalse(ui_state.software_params_refresh_enabled)
+
+
+class TestBigUISoftwareLayout(unittest.TestCase):
+  @classmethod
+  def setUpClass(cls):
+    _ensure_window()
+
+  def setUp(self):
+    self._orig_params = ui_state.params
+    self._orig_snapshot = ui_state.software_params
+    self._orig_started = ui_state.started
+    self._orig_subscribers = ui_state._software_params_subscribers
+    self._orig_refresh_req = ui_state._software_params_refresh_requested
+
+    ui_state._software_params_subscribers = 0
+    ui_state._software_params_refresh_requested = False
+    ui_state.started = False
+    self.fake_params = FakeParams({
+      "IsTestedBranch": False,
+      "GitBranch": "master",
+      "UpdaterAvailableBranches": "master,devel,nightly",
+      "UpdaterTargetBranch": "master",
+    })
+    ui_state.params = cast(Any, self.fake_params)
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+      updater_current_release_notes="Current notes",
+      updater_state="idle",
+      updater_target_branch="master",
+    )
+    self.layout = SoftwareLayout()
+    self.fake_params.reset_counts()
+
+  def tearDown(self):
+    self.layout.hide_event()
+    ui_state.params = self._orig_params
+    ui_state.software_params = self._orig_snapshot
+    ui_state.started = self._orig_started
+    ui_state._software_params_subscribers = self._orig_subscribers
+    ui_state._software_params_refresh_requested = self._orig_refresh_req
+
+  def test_update_state_performs_zero_params_reads_across_states(self):
+    now = datetime.datetime.now(datetime.UTC)
+    snapshots = [
+      SoftwareParamsSnapshot(
+        updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+        updater_current_release_notes="Notes v1",
+        updater_state="idle",
+        last_update_time=now,
+        updater_target_branch="master",
+      ),
+      SoftwareParamsSnapshot(
+        updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+        updater_current_release_notes="Notes v1",
+        updater_state="",
+        last_update_time=None,
+        updater_target_branch="master",
+      ),
+      SoftwareParamsSnapshot(updater_state="checking..."),
+      SoftwareParamsSnapshot(updater_state="downloading..."),
+      SoftwareParamsSnapshot(updater_state="finalizing update..."),
+      SoftwareParamsSnapshot(updater_state="idle", update_failed_count=1),
+      SoftwareParamsSnapshot(updater_state="idle", updater_fetch_available=True),
+      SoftwareParamsSnapshot(
+        updater_state="idle",
+        update_available=True,
+        updater_new_description="0.9.10 / master / def5678 / Dec 18",
+        updater_new_release_notes="New notes v2",
+        updater_target_branch="devel",
+      ),
+    ]
+
+    for snap in snapshots:
+      ui_state.software_params = snap
+      self.layout._update_state()
+
+    # Also verify onroad transition and UPDATED_TIMEOUT recovery
+    ui_state.started = True
+    self.layout._update_state()
+    self.assertTrue(self.layout._onroad_label.is_visible)
+    self.assertFalse(self.layout._download_btn.is_visible)
+    self.assertFalse(self.layout._install_btn.is_visible)
+
+    ui_state.started = False
+    ui_state.software_params = SoftwareParamsSnapshot(updater_state="idle")
+    self.layout._waiting_for_updater = True
+    self.layout._waiting_start_ts = 0.0
+    with patch("openpilot.selfdrive.ui.layouts.settings.software.time.monotonic", return_value=UPDATED_TIMEOUT + 1.0):
+      self.layout._update_state()
+    self.assertFalse(self.layout._waiting_for_updater)
+
+    self.assertEqual(self.fake_params.get_calls, [])
+    self.assertEqual(self.fake_params.get_bool_calls, [])
+
+  def test_show_hide_event_refcounting_balanced(self):
+    self.assertFalse(ui_state.software_params_refresh_enabled)
+    self.layout.show_event()
+    self.assertEqual(ui_state._software_params_subscribers, 1)
+    # Repeated show_event must not double-increment
+    self.layout.show_event()
+    self.assertEqual(ui_state._software_params_subscribers, 1)
+    self.layout.hide_event()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+    # Repeated hide_event must not underflow
+    self.layout.hide_event()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+
+  def test_branch_selection_writes_param_and_requests_refresh(self):
+    pushed = []
+    with (
+      patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append),
+      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+    ):
+      self.layout._on_select_branch()
+      self.assertEqual(len(pushed), 1)
+      dialog = pushed[0]
+      dialog.selection = "devel"
+      ui_state._params_wakeup_event.clear()
+      dialog._callback(DialogResult.CONFIRM)
+
+    self.assertIn(("UpdaterTargetBranch", "devel", True), self.fake_params.put_calls)
+    self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+    mock_run.assert_called_once()
+
+
+class TestMiciUISoftwareLayout(unittest.TestCase):
+  @classmethod
+  def setUpClass(cls):
+    _ensure_window()
+
+  def setUp(self):
+    self._orig_params = ui_state.params
+    self._orig_snapshot = ui_state.software_params
+    self._orig_started = ui_state.started
+    self._orig_subscribers = ui_state._software_params_subscribers
+    self._orig_refresh_req = ui_state._software_params_refresh_requested
+
+    ui_state._software_params_subscribers = 0
+    ui_state._software_params_refresh_requested = False
+    ui_state.started = False
+    self.fake_params = FakeParams({"IsTestedBranch": False})
+    ui_state.params = cast(Any, self.fake_params)
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+      updater_state="idle",
+      updater_target_branch="master",
+      version="0.9.9",
+      git_branch="master",
+    )
+    self.layout = SoftwareLayoutMici()
+    self.info_widget = self.layout._scroller._items[0]
+    self.check_btn = self.layout._scroller._items[1]
+    self.install_btn = self.layout._scroller._items[2]
+    self.branch_btn = self.layout._scroller._items[3]
+    self.fake_params.reset_counts()
+
+  def tearDown(self):
+    self.layout.hide_event()
+    ui_state.params = self._orig_params
+    ui_state.software_params = self._orig_snapshot
+    ui_state.started = self._orig_started
+    ui_state._software_params_subscribers = self._orig_subscribers
+    ui_state._software_params_refresh_requested = self._orig_refresh_req
+
+  def test_mici_widgets_perform_zero_params_reads_per_frame(self):
+    assert isinstance(self.info_widget, SoftwareInfoLayoutMici)
+    assert isinstance(self.check_btn, CheckUpdateButton)
+    assert isinstance(self.install_btn, InstallUpdateButton)
+    assert isinstance(self.branch_btn, TargetBranchButton)
+
+    # 1. Valid description + update available
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+      updater_state="idle",
+      updater_fetch_available=True,
+      update_available=True,
+      updater_new_description="0.9.10 / nightly / def5678 / Dec 18",
+      updater_target_branch="nightly",
+    )
+    self.info_widget._update_state()
+    self.check_btn._update_state()
+    self.assertTrue(self.install_btn.is_visible)
+    self.install_btn._update_state()
+    self.branch_btn._update_state()
+
+    self.assertEqual(self.info_widget.subtext1._text, "0.9.9 (Dec 17)")
+    self.assertEqual(self.info_widget.subtext2._text, "master (abc1234)")
+    self.assertEqual(self.check_btn.get_value(), "download update")
+    self.assertEqual(self.install_btn.get_value(), "0.9.10 (nightly)")
+    self.assertEqual(self.branch_btn.get_value(), "nightly")
+
+    # 2. Fallback to Version / GitBranch when UpdaterCurrentDescription is invalid/empty
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_description="",
+      updater_state="idle",
+      update_failed_count=1,
+      update_available=False,
+      version="0.9.9-dev",
+      git_branch="my-branch",
+    )
+    self.info_widget._update_state()
+    self.check_btn._update_state()
+    self.assertFalse(self.install_btn.is_visible)
+    self.install_btn._update_state()
+    self.branch_btn._update_state()
+
+    self.assertEqual(self.info_widget.subtext1._text, "0.9.9-dev")
+    self.assertEqual(self.info_widget.subtext2._text, "my-branch")
+    self.assertEqual(self.check_btn.get_value(), "failed to update")
+
+    # 3. WAITING_FOR_UPDATER -> UPDATER_TIMEOUT recovery
+    self.check_btn._state = UpdaterState.WAITING_FOR_UPDATER
+    self.check_btn._waiting_for_updater_t = 0.0
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.software.rl.get_time", return_value=UPDATER_TIMEOUT + 1.0):
+      self.check_btn._update_state()
+    self.assertEqual(self.check_btn._state, UpdaterState.IDLE)
+
+    self.assertEqual(self.fake_params.get_calls, [])
+    self.assertEqual(self.fake_params.get_bool_calls, [])
+
+  def test_mici_and_big_ui_shared_refcounting_balanced(self):
+    big_layout = SoftwareLayout()
+    try:
+      self.layout.show_event()
+      self.assertEqual(ui_state._software_params_subscribers, 1)
+      big_layout.show_event()
+      self.assertEqual(ui_state._software_params_subscribers, 2)
+      self.layout.hide_event()
+      self.assertEqual(ui_state._software_params_subscribers, 1)
+      self.assertTrue(ui_state.software_params_refresh_enabled)
+      big_layout.hide_event()
+      self.assertEqual(ui_state._software_params_subscribers, 0)
+      self.assertFalse(ui_state.software_params_refresh_enabled)
+    finally:
+      big_layout.hide_event()
+
+  def test_mici_branch_selection_requests_refresh(self):
+    assert isinstance(self.branch_btn, TargetBranchButton)
+    ui_state._params_wakeup_event.clear()
+    with patch.object(self.branch_btn._check_update_btn, "check_for_update") as mock_check:
+      self.branch_btn._on_select("devel")
+
+    self.assertIn(("UpdaterTargetBranch", "devel", True), self.fake_params.put_calls)
+    self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+    mock_check.assert_called_once()
+
+
+if __name__ == "__main__":
+  unittest.main()

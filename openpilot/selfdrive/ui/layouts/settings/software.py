@@ -53,7 +53,7 @@ class SoftwareLayout(Widget):
     super().__init__()
 
     self._onroad_label = ListItem(lambda: tr("Updates are only downloaded while the car is off."), action_item=None)
-    self._version_item = text_item(lambda: tr("Current Version"), ui_state.params.get("UpdaterCurrentDescription") or "")
+    self._version_item = text_item(lambda: tr("Current Version"), ui_state.software_params.updater_current_description)
     self._download_btn = button_item(lambda: tr("Download"), lambda: tr("CHECK"), callback=self._on_download_update)
 
     # Install button is initially hidden
@@ -63,11 +63,12 @@ class SoftwareLayout(Widget):
     # Track waiting-for-updater transition to avoid brief re-enable while still idle
     self._waiting_for_updater = False
     self._waiting_start_ts: float = 0.0
+    self._software_params_active = False
 
     # Branch switcher
     self._branch_btn = button_item(lambda: tr("Target Branch"), lambda: tr("SELECT"), callback=self._on_select_branch)
     self._branch_btn.set_visible(not ui_state.params.get_bool("IsTestedBranch"))
-    self._branch_btn.action_item.set_value(ui_state.params.get("UpdaterTargetBranch") or "")
+    self._branch_btn.action_item.set_value(ui_state.software_params.updater_target_branch)
     self._branch_dialog: MultiOptionDialog | None = None
 
     self._scroller = Scroller([
@@ -82,27 +83,39 @@ class SoftwareLayout(Widget):
   def show_event(self):
     super().show_event()
     self._scroller.show_event()
+    if not self._software_params_active:
+      self._software_params_active = True
+      ui_state.enable_software_params_refresh()
+    else:
+      ui_state.request_software_params_refresh()
+
+  def hide_event(self):
+    super().hide_event()
+    self._scroller.hide_event()
+    if self._software_params_active:
+      self._software_params_active = False
+      ui_state.disable_software_params_refresh()
 
   def _render(self, rect):
     self._scroller.render(rect)
 
   def _update_state(self):
+    snapshot = ui_state.software_params
+
     # Show/hide onroad warning
     self._onroad_label.set_visible(ui_state.is_onroad())
 
     # Update current version and release notes
-    current_desc = ui_state.params.get("UpdaterCurrentDescription") or ""
-    current_release_notes = (ui_state.params.get("UpdaterCurrentReleaseNotes") or b"").decode("utf-8", "replace")
-    self._version_item.action_item.set_text(current_desc)
-    self._version_item.set_description(current_release_notes)
+    self._version_item.action_item.set_text(snapshot.updater_current_description)
+    self._version_item.set_description(snapshot.updater_current_release_notes)
 
     # Update download button visibility and state
     self._download_btn.set_visible(ui_state.is_offroad())
 
-    updater_state = ui_state.params.get("UpdaterState") or "idle"
-    failed_count = ui_state.params.get("UpdateFailedCount") or 0
-    fetch_available = ui_state.params.get_bool("UpdaterFetchAvailable")
-    update_available = ui_state.params.get_bool("UpdateAvailable")
+    updater_state = snapshot.updater_state or "idle"
+    failed_count = snapshot.update_failed_count
+    fetch_available = snapshot.updater_fetch_available
+    update_available = snapshot.update_available
 
     if updater_state != "idle":
       # Updater responded
@@ -119,7 +132,7 @@ class SoftwareLayout(Widget):
         self._download_btn.action_item.set_value(tr("update available"))
         self._download_btn.action_item.set_text(tr("DOWNLOAD"))
       else:
-        last_update = ui_state.params.get("LastUpdateTime")
+        last_update = snapshot.last_update_time
         if last_update:
           formatted = time_ago(last_update)
           self._download_btn.action_item.set_value(tr("up to date, last checked {}").format(formatted))
@@ -135,17 +148,14 @@ class SoftwareLayout(Widget):
       self._download_btn.action_item.set_enabled(not self._waiting_for_updater)
 
     # Update target branch button value
-    current_branch = ui_state.params.get("UpdaterTargetBranch") or ""
-    self._branch_btn.action_item.set_value(current_branch)
+    self._branch_btn.action_item.set_value(snapshot.updater_target_branch)
 
     # Update install button
     self._install_btn.set_visible(ui_state.is_offroad() and update_available)
     if update_available:
-      new_desc = ui_state.params.get("UpdaterNewDescription") or ""
-      new_release_notes = (ui_state.params.get("UpdaterNewReleaseNotes") or b"").decode("utf-8", "replace")
       self._install_btn.action_item.set_text(tr("INSTALL"))
-      self._install_btn.action_item.set_value(new_desc)
-      self._install_btn.set_description(new_release_notes)
+      self._install_btn.action_item.set_value(snapshot.updater_new_description)
+      self._install_btn.set_description(snapshot.updater_new_release_notes)
       # Enable install button for testing (like Qt showEvent)
       self._install_btn.action_item.set_enabled(True)
     else:
@@ -196,6 +206,7 @@ class SoftwareLayout(Widget):
       if result == DialogResult.CONFIRM and self._branch_dialog is not None and self._branch_dialog.selection:
         selection = self._branch_dialog.selection
         ui_state.params.put("UpdaterTargetBranch", selection, block=True)
+        ui_state.request_software_params_refresh(updater_target_branch=selection)
         self._branch_btn.action_item.set_value(selection)
         self._download_btn.action_item.set_enabled(False)
         self._waiting_for_updater = True
