@@ -71,6 +71,20 @@ function op_get_openpilot_dir() {
   done
 }
 
+function op_install_pre_commit() {
+  op_get_openpilot_dir
+  local hooks_dir="$OPENPILOT_ROOT/.git/hooks"
+  mkdir -p "$hooks_dir"
+  if [[ -e "$hooks_dir/pre-commit" && ! -L "$hooks_dir/pre-commit" ]]; then
+    mkdir -p "$hooks_dir/pre-commit.d"
+    mv "$hooks_dir/pre-commit" "$hooks_dir/pre-commit.d/pre-commit"
+  elif [[ -L "$hooks_dir/pre-commit" && "$(readlink "$hooks_dir/pre-commit")" != "../../scripts/pre-commit" ]]; then
+    mkdir -p "$hooks_dir/pre-commit.d"
+    mv "$hooks_dir/pre-commit" "$hooks_dir/pre-commit.d/pre-commit"
+  fi
+  (cd "$hooks_dir" && ln -sf ../../scripts/pre-commit pre-commit)
+}
+
 function op_install_post_commit() {
   op_get_openpilot_dir
   # TODO: Remove after the Git LFS transition; discard stock hooks before wrapping post-commit.
@@ -228,6 +242,12 @@ EOF
   fi
   et="$(date +%s)"
   echo -e " ↳ [${GREEN}✔${NC}] Files pulled successfully in $((et - st)) seconds."
+
+  if [[ -z "${CI:-}" ]]; then
+    echo "Installing pre-commit hook..."
+    op_install_pre_commit
+    echo -e " ↳ [${GREEN}✔${NC}] pre-commit hook installed."
+  fi
 
   op_check
 }
@@ -474,7 +494,8 @@ function op_default() {
   echo -e "${BOLD}${UNDERLINE}Commands [Testing]:${NC}"
   echo -e "  ${BOLD}sim${NC}          Run openpilot in a simulator"
   echo -e "  ${BOLD}lint${NC}         Run the linter"
-  echo -e "  ${BOLD}post-commit${NC}  Install the linter as a post-commit hook"
+  echo -e "  ${BOLD}pre-commit${NC}   Install the linter as a pre-commit hook"
+  echo -e "  ${BOLD}post-commit${NC}  Install the linter as a post-commit hook (deprecated)"
   echo -e "  ${BOLD}test${NC}         Run all unit tests"
   echo ""
   echo -e "${BOLD}${UNDERLINE}Options:${NC}"
@@ -526,6 +547,7 @@ function _op() {
     start )         shift 1; op_start "$@" ;;
     stop )          shift 1; op_stop "$@" ;;
     restart )       shift 1; op_restart "$@" ;;
+    pre-commit )    shift 1; op_install_pre_commit "$@" ;;
     post-commit )   shift 1; op_install_post_commit "$@" ;;
     adb )           shift 1; op_adb "$@" ;;
     ssh )           shift 1; op_ssh "$@" ;;
