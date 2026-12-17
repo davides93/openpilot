@@ -6,6 +6,9 @@ from openpilot.system.ui.widgets import Widget
 
 PASSWORD_MASK_CHAR = "•"
 PASSWORD_MASK_DELAY = 1.5  # Seconds to show character before masking
+CURSOR_BLINK_INTERVAL = 0.5  # Seconds per cursor blink toggle
+KEY_REPEAT_DELAY = 0.5  # Seconds before held key starts repeating
+KEY_REPEAT_INTERVAL = 0.067  # Seconds between held key repeats
 
 
 class InputBox(Widget):
@@ -15,12 +18,13 @@ class InputBox(Widget):
     self._input_text = ""
     self._cursor_position = 0
     self._password_mode = password_mode
-    self._blink_counter = 0
+    self._last_blink_time = time.monotonic()
     self._show_cursor = False
     self._last_key_pressed = 0
-    self._key_press_time = 0
-    self._repeat_delay = 30
-    self._repeat_rate = 4
+    self._key_press_time = 0.0
+    self._last_repeat_time = 0.0
+    self._repeat_delay = KEY_REPEAT_DELAY
+    self._repeat_rate = KEY_REPEAT_INTERVAL
     self._text_offset = 0
     self._visible_width = 0
     self._last_char_time = 0  # Track when last character was added
@@ -45,10 +49,10 @@ class InputBox(Widget):
     self._text_offset = 0
 
   def set_cursor_position(self, position):
-    """Set the cursor position and reset the blink counter."""
+    """Set the cursor position and reset the blink timer."""
     if 0 <= position <= len(self._input_text):
       self._cursor_position = position
-      self._blink_counter = 0
+      self._last_blink_time = time.monotonic()
       self._show_cursor = True
       self._update_text_offset()
 
@@ -114,10 +118,10 @@ class InputBox(Widget):
     self._handle_keyboard_input()
 
     # Update cursor blink
-    self._blink_counter += 1
-    if self._blink_counter >= 30:
+    now = time.monotonic()
+    if now - self._last_blink_time >= CURSOR_BLINK_INTERVAL:
       self._show_cursor = not self._show_cursor
-      self._blink_counter = 0
+      self._last_blink_time = now
 
     # Display text
     font = gui_app.font()
@@ -189,27 +193,31 @@ class InputBox(Widget):
       self.set_cursor_position(0)
 
   def _handle_keyboard_input(self):
+    now = time.monotonic()
+
     # Handle navigation keys
-    key = rl.get_key_pressed()
-    if key != 0:
+    handled_key = False
+    while (key := rl.get_key_pressed()) != 0:
+      handled_key = True
       self._process_key(key)
       if key in (rl.KEY_LEFT, rl.KEY_RIGHT, rl.KEY_BACKSPACE, rl.KEY_DELETE):
         self._last_key_pressed = key
-        self._key_press_time = 0
+        self._key_press_time = now
+        self._last_repeat_time = now
 
     # Handle repeats for held keys
-    elif self._last_key_pressed != 0:
+    if not handled_key and self._last_key_pressed != 0:
       if rl.is_key_down(self._last_key_pressed):
-        self._key_press_time += 1
-        if self._key_press_time > self._repeat_delay and self._key_press_time % self._repeat_rate == 0:
+        if now - self._key_press_time >= self._repeat_delay and now - self._last_repeat_time >= self._repeat_rate:
           self._process_key(self._last_key_pressed)
+          self._last_repeat_time = now
       else:
         self._last_key_pressed = 0
 
     # Handle text input
-    char = rl.get_char_pressed()
-    if char != 0 and char >= 32:  # Filter out control characters
-      self.add_char_at_cursor(chr(char))
+    while (char := rl.get_char_pressed()) != 0:
+      if char >= 32:  # Filter out control characters
+        self.add_char_at_cursor(chr(char))
 
   def _process_key(self, key):
     if key == rl.KEY_LEFT:
