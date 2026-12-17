@@ -1,10 +1,9 @@
 import os
 import struct
 import tempfile
+import unittest
 from pathlib import Path
 from unittest import mock
-
-import pytest
 
 from openpilot.common.hardware import usb
 from openpilot.system.hardware.usb_export import (
@@ -142,7 +141,7 @@ def _create_sample_log_root(base: Path) -> tuple[Path, bytes, bytes]:
   return seg_bm, fcam_bytes, qcam_bytes
 
 
-class TestUsbExportScannerAndFat32:
+class TestUsbExportScannerAndFat32(unittest.TestCase):
   def test_scan_and_virtual_fat32_read_only_image(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -224,7 +223,7 @@ class TestUsbExportScannerAndFat32:
       assert _read_fat_entry(img, qcam_cluster) == FAT32_EOC
 
 
-class TestUsbGadgetAndController:
+class TestUsbGadgetAndController(unittest.TestCase):
   def test_gadget_read_only_bind_and_restore_previous_gadget(self):
     with tempfile.TemporaryDirectory() as tmp:
       tmp_path = Path(tmp)
@@ -262,7 +261,7 @@ class TestUsbGadgetAndController:
         is_chestnut_on_primary_fn=lambda: False,
         backing_factory=FakeBackingDevice,
       )
-      with pytest.raises(RuntimeError, match="offroad"):
+      with self.assertRaisesRegex(RuntimeError, "offroad"):
         ctrl.start()
       assert params.get_bool("AdbEnabled") is True
       assert params.get_bool("UsbExportMode") is False
@@ -275,7 +274,7 @@ class TestUsbGadgetAndController:
         is_chestnut_on_primary_fn=lambda: True,
         backing_factory=FakeBackingDevice,
       )
-      with pytest.raises(RuntimeError, match="Chestnut"):
+      with self.assertRaisesRegex(RuntimeError, "Chestnut"):
         ctrl_chestnut.start()
       assert params.get_bool("AdbEnabled") is True
       assert params.get_bool("UsbExportMode") is False
@@ -317,14 +316,14 @@ class TestUsbGadgetAndController:
         is_chestnut_on_primary_fn=lambda: False,
         backing_factory=FakeBackingDevice,
       )
-      with pytest.raises(RuntimeError, match="UDC busy"):
+      with self.assertRaisesRegex(RuntimeError, "UDC busy"):
         ctrl.start()
       assert ctrl.active is False
       assert params.get_bool("UsbExportMode") is False
       assert params.get_bool("AdbEnabled") is True
 
 
-class TestUsbHelpers:
+class TestUsbHelpers(unittest.TestCase):
   def test_get_udc_name_prefers_primary_controller(self):
     with tempfile.TemporaryDirectory() as tmp:
       udc = Path(tmp)
@@ -352,7 +351,7 @@ class TestUsbHelpers:
         assert usb.chestnut_on_primary_usb() is True
 
 
-class TestParamsKeysAndBookmarkCopy:
+class TestParamsKeysAndBookmarkCopy(unittest.TestCase):
   def test_usb_export_param_is_transient_and_cleared_on_boot_and_onroad(self):
     repo_root = Path(__file__).resolve().parents[4]
     params_keys_h = (repo_root / "openpilot" / "common" / "params_keys.h").read_text()
