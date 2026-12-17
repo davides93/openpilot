@@ -461,15 +461,24 @@ def copy_assets() -> None:
 
 
 def render_nav_html(current_page: str) -> str:
-  parts: list[str] = []
+  parts: list[str] = ["<ul>"]
+  in_section = False
   for title, target in NAV:
     if target is None:
-      parts.append(f'<div class="nav-section">{html.escape(title)}</div>')
+      if in_section:
+        parts.append("</ul></li>")
+      section_id = f"nav-section-{slugify(title)}"
+      parts.append(f'<li><span class="nav-section" id="{html.escape(section_id, quote=True)}">{html.escape(title)}</span>')
+      parts.append(f'<ul aria-labelledby="{html.escape(section_id, quote=True)}">')
+      in_section = True
     elif target.startswith(("http://", "https://")):
-      parts.append(f'<a href="{html.escape(target)}">{html.escape(title)}</a>')
+      parts.append(f'<li><a href="{html.escape(target)}">{html.escape(title)}</a></li>')
     else:
-      active = ' class="active"' if target == current_page else ""
-      parts.append(f'<a href="{html.escape(page_href(current_page, target))}"{active}>{html.escape(title)}</a>')
+      active = ' class="active" aria-current="page"' if target == current_page else ""
+      parts.append(f'<li><a href="{html.escape(page_href(current_page, target))}"{active}>{html.escape(title)}</a></li>')
+  if in_section:
+    parts.append("</ul></li>")
+  parts.append("</ul>")
   return "\n".join(parts)
 
 
