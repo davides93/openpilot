@@ -21,6 +21,11 @@
 
 namespace {
 
+struct AVPacketDeleter {
+  void operator()(AVPacket *p) const { av_packet_free(&p); }
+};
+using AVPacketPtr = std::unique_ptr<AVPacket, AVPacketDeleter>;
+
 enum AVPixelFormat get_hw_format(AVCodecContext *ctx, const enum AVPixelFormat *pix_fmts) {
   enum AVPixelFormat *hw_pix_fmt = reinterpret_cast<enum AVPixelFormat *>(ctx->opaque);
   for (const enum AVPixelFormat *p = pix_fmts; *p != -1; p++) {
@@ -104,13 +109,17 @@ bool FrameReader::loadFromFile(CameraType type, const std::string &file, bool no
   width = decoder_->width;
   height = decoder_->height;
 
-  AVPacket pkt;
+  AVPacketPtr pkt(av_packet_alloc());
+  if (!pkt) {
+    rError("Failed to allocate AVPacket");
+    return false;
+  }
   packets_info.reserve(60 * 20);  // 20fps, one minute
-  while (!(abort && *abort) && av_read_frame(input_ctx, &pkt) == 0) {
-    if (pkt.stream_index == video_stream_idx_) {
-      packets_info.emplace_back(PacketInfo{.flags = pkt.flags, .pos = pkt.pos});
+  while (!(abort && *abort) && av_read_frame(input_ctx, pkt.get()) == 0) {
+    if (pkt->stream_index == video_stream_idx_) {
+      packets_info.emplace_back(PacketInfo{.flags = pkt->flags, .pos = pkt->pos});
     }
-    av_packet_unref(&pkt);
+    av_packet_unref(pkt.get());
   }
   avio_seek(input_ctx->pb, 0, SEEK_SET);
   return !packets_info.empty();
@@ -207,16 +216,20 @@ bool FFmpegVideoDecoder::decode(FrameReader *reader, int idx, VisionBuf *buf) {
   }
   reader->prev_idx = idx;
 
-  AVPacket pkt;
-  while (av_read_frame(reader->input_ctx, &pkt) >= 0) {
+  AVPacketPtr pkt(av_packet_alloc());
+  if (!pkt) {
+    rError("Failed to allocate AVPacket");
+    return false;
+  }
+  while (av_read_frame(reader->input_ctx, pkt.get()) >= 0) {
     // Skip non-video packets
-    if (pkt.stream_index != reader->video_stream_idx_) {
-      av_packet_unref(&pkt);
+    if (pkt->stream_index != reader->video_stream_idx_) {
+      av_packet_unref(pkt.get());
       continue;
     }
 
-    AVFrame *frame = decodeFrame(&pkt);
-    av_packet_unref(&pkt);
+    AVFrame *frame = decodeFrame(pkt.get());
+    av_packet_unref(pkt.get());
     if (!frame) {
       rError("Failed to decode frame at index %d", current_idx);
       return false;
@@ -300,12 +313,16 @@ bool V4LVideoDecoder::decode(FrameReader *reader, int idx, VisionBuf *buf) {
   }
   reader->prev_idx = idx;
   bool result = false;
-  AVPacket pkt;
+  AVPacketPtr pkt(av_packet_alloc());
+  if (!pkt) {
+    rError("Failed to allocate AVPacket");
+    return false;
+  }
   v4l_decoder.avctx = reader->input_ctx;
   for (int i = from_idx; i <= idx; ++i) {
-    if (av_read_frame(reader->input_ctx, &pkt) == 0) {
-      result = v4l_decoder.decodeFrame(&pkt, buf) && (i == idx);
-      av_packet_unref(&pkt);
+    if (av_read_frame(reader->input_ctx, pkt.get()) == 0) {
+      result = v4l_decoder.decodeFrame(pkt.get(), buf) && (i == idx);
+      av_packet_unref(pkt.get());
     }
   }
   return result;

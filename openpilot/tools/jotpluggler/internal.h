@@ -116,8 +116,8 @@ void draw_pane_windows(AppSession *session, UiState *state);
 
 // plot.cc
 void draw_plot(const AppSession &session, Pane *pane, UiState *state);
-bool draw_pane_close_button_overlay();
-void draw_pane_frame_overlay();
+bool draw_pane_close_button_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
+void draw_pane_frame_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
 std::optional<PaneMenuAction> draw_pane_context_menu(const WorkspaceTab &tab, int pane_index);
 bool curve_has_samples(const AppSession &session, const Curve &curve);
 bool curve_has_local_samples(const Curve &curve);
