@@ -7,6 +7,9 @@ on:
 jobs:
   cleanup-branches:
     runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-cleanup-branches
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -46,6 +49,9 @@ jobs:
   scan-comments:
     runs-on: ubuntu-latest
     if: ${{ github.event.issue.pull_request }}
+    concurrency:
+      group: ${{ github.workflow }}-pr-${{ github.event.issue.number }}
+      cancel-in-progress: false
     permissions:
       contents: write
       issues: write
