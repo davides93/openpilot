@@ -80,7 +80,8 @@ class TestTiciTrainingGuide(unittest.TestCase):
       self.assertEqual(step._tap_area.hint_pulse_strength, 0.0)
 
   def test_lead_step_uses_shared_bottom_prompt(self):
-    with patch("openpilot.selfdrive.ui.layouts.training_guide.TextureLoader.queue"):
+    with patch("openpilot.selfdrive.ui.layouts.training_guide.TextureLoader.queue"), \
+         patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=MagicMock()):
       guide = TiciTrainingGuide()
 
     lead_step = guide._steps[4]
@@ -104,7 +105,8 @@ class TestTiciOnboarding(unittest.TestCase):
     with patch("openpilot.selfdrive.ui.layouts.onboarding.make_texture", return_value=fake_tex) as mock_make, \
          patch("openpilot.selfdrive.ui.layouts.onboarding.rl.draw_texture_pro") as mock_draw_tex, \
          patch("openpilot.selfdrive.ui.layouts.onboarding.rl.unload_texture") as mock_unload, \
-         patch("openpilot.selfdrive.ui.layouts.onboarding.gui_label"):
+         patch("openpilot.selfdrive.ui.layouts.onboarding.gui_label"), \
+         patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=MagicMock()):
       page = TiciTermsPage()
       self.assertEqual(page._desc._text_alignment_vertical, TextAlignmentVertical.TOP)
 
@@ -237,8 +239,8 @@ class TestMiciOnboarding(unittest.TestCase):
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.end_scissor_mode"), \
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_label", side_effect=lambda _r, txt, **_kw: labels.append(txt)):
       dm._render(dm._rect)
-    self.assertIn("Help", labels)
-    self.assertIn("Hold steady...", labels)
+    assert "Help" in labels
+    assert "Hold steady..." in labels
 
   def test_step_progress_counts_for_skip_dm_modes(self):
     with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideAttentionNotice") as s0, \
@@ -265,11 +267,11 @@ class TestMiciOnboarding(unittest.TestCase):
       with patch.object(MiciTrainingGuide, "_child", side_effect=lambda w: w):
         guide_full = MiciTrainingGuide(lambda: None, skip_dm=False)
         self.assertEqual(len(guide_full._steps), 7)
-        self.assertEqual([w._step_progress for w in guide_full._steps], [(i, 7) for i in range(7)])
+        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_full._steps], [(i, 7) for i in range(7)])
 
         guide_short = MiciTrainingGuide(lambda: None, skip_dm=True)
         self.assertEqual(len(guide_short._steps), 4)
-        self.assertEqual([w._step_progress for w in guide_short._steps], [(i, 4) for i in range(4)])
+        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_short._steps], [(i, 4) for i in range(4)])
 
     with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded") as draw_rounded:
       _draw_step_progress(rl.Rectangle(0, 0, 536, 240), 2, 7)

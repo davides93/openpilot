@@ -70,11 +70,9 @@ class _StepProgressMixin:
       _draw_step_progress(rect, self._step_progress[0], self._step_progress[1])
 
 
-class _StepProgressScrollerMixin(_StepProgressMixin):
-  _rect: rl.Rectangle
-
+class _StepProgressScrollerMixin(_StepProgressMixin, Widget):
   def _render(self, rect):
-    ret = super()._render(rect)  # type: ignore[misc]
+    ret = super()._render(rect)
     self._render_step_progress(self._rect)
     return ret
 
