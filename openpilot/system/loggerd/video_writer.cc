@@ -1,8 +1,18 @@
 #include <cassert>
+#include <memory>
 
 #include "system/loggerd/video_writer.h"
 #include "common/swaglog.h"
 #include "common/util.h"
+
+namespace {
+
+struct AVPacketDeleter {
+  void operator()(AVPacket *p) const { av_packet_free(&p); }
+};
+using AVPacketPtr = std::unique_ptr<AVPacket, AVPacketDeleter>;
+
+}  // namespace
 
 VideoWriter::VideoWriter(const char *path, const char *filename, bool remuxing, int width, int height, int fps, cereal::EncodeIndex::Type codec)
   : remuxing(remuxing) {
@@ -62,11 +72,7 @@ void VideoWriter::initialize_audio(int sample_rate) {
   assert(this->audio_codec_ctx);
   this->audio_codec_ctx->sample_fmt = AV_SAMPLE_FMT_FLTP;
   this->audio_codec_ctx->sample_rate = sample_rate;
-  #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 28, 100)  // FFmpeg 5.1+
   av_channel_layout_default(&this->audio_codec_ctx->ch_layout, 1);
-  #else
-  this->audio_codec_ctx->channel_layout = AV_CH_LAYOUT_MONO;
-  #endif
   this->audio_codec_ctx->bit_rate = 32000;
   this->audio_codec_ctx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
   this->audio_codec_ctx->time_base = (AVRational){1, audio_codec_ctx->sample_rate};
@@ -82,11 +88,7 @@ void VideoWriter::initialize_audio(int sample_rate) {
   this->audio_frame = av_frame_alloc();
   assert(this->audio_frame);
   this->audio_frame->format = this->audio_codec_ctx->sample_fmt;
-  #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 28, 100)  // FFmpeg 5.1+
   av_channel_layout_copy(&this->audio_frame->ch_layout, &this->audio_codec_ctx->ch_layout);
-  #else
-  this->audio_frame->channel_layout = this->audio_codec_ctx->channel_layout;
-  #endif
   this->audio_frame->sample_rate = this->audio_codec_ctx->sample_rate;
   this->audio_frame->nb_samples = this->audio_codec_ctx->frame_size;
   err = av_frame_get_buffer(this->audio_frame, 0);
@@ -121,24 +123,25 @@ void VideoWriter::write(uint8_t *data, int len, long long timestamp, bool codecc
       // input timestamps are in microseconds
       AVRational in_timebase = {1, 1000000};
 
-      AVPacket pkt = {};
-      pkt.data = data;
-      pkt.size = len;
-      pkt.stream_index = this->out_stream->index;
+      AVPacketPtr pkt(av_packet_alloc());
+      assert(pkt);
+      pkt->data = data;
+      pkt->size = len;
+      pkt->stream_index = this->out_stream->index;
 
       enum AVRounding rnd = static_cast<enum AVRounding>(AV_ROUND_NEAR_INF|AV_ROUND_PASS_MINMAX);
-      pkt.pts = pkt.dts = av_rescale_q_rnd(timestamp, in_timebase, ofmt_ctx->streams[0]->time_base, rnd);
-      pkt.duration = av_rescale_q(50*1000, in_timebase, ofmt_ctx->streams[0]->time_base);
+      pkt->pts = pkt->dts = av_rescale_q_rnd(timestamp, in_timebase, ofmt_ctx->streams[0]->time_base, rnd);
+      pkt->duration = av_rescale_q(50*1000, in_timebase, ofmt_ctx->streams[0]->time_base);
 
       if (keyframe) {
-        pkt.flags |= AV_PKT_FLAG_KEY;
+        pkt->flags |= AV_PKT_FLAG_KEY;
       }
 
       // TODO: can use av_write_frame for non raw?
-      int err = av_interleaved_write_frame(ofmt_ctx, &pkt);
+      int err = av_interleaved_write_frame(ofmt_ctx, pkt.get());
       if (err < 0) { LOGW("ts encoder write issue len: %d ts: %lld", len, timestamp); }
 
-      av_packet_unref(&pkt);
+      av_packet_unref(pkt.get());
     }
   }
 }

@@ -1,7 +1,6 @@
 Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'ffmpeg_libs')
 
 replay_env = env.Clone()
-replay_env['CCFLAGS'] += ['-Wno-deprecated-declarations']
 
 base_frameworks = ['VideoToolbox', 'CoreMedia', 'CoreFoundation', 'CoreVideo'] if arch == "Darwin" else []
 base_libs = [common, messaging, cereal, visionipc, 'm', 'pthread']
