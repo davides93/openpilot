@@ -1034,7 +1034,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.userBookmarkNotPaired: {
-    ET.PERMANENT: NormalPermanentAlert("Bookmark Saved", "pair to connect\nto view", duration=1.5),
+    ET.PERMANENT: NormalPermanentAlert("Bookmark Saved", "View via USB export offroad\nor comma connect", duration=2.0),
   },
 }
 

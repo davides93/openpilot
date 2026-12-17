@@ -7,6 +7,7 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
+from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigToggle, BigParamControl
@@ -198,6 +199,11 @@ class DeviceLayoutMici(NavScroller):
     cabin_cam_btn.set_click_callback(lambda: gui_app.push_widget(CabinCameraDialog()))
     cabin_cam_btn.set_enabled(lambda: ui_state.is_offroad())
 
+    usb_export_btn = BigButton("usb export\nmode", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64),
+                               description="Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off.")
+    usb_export_btn.set_click_callback(lambda: gui_app.push_widget(UsbExportScroller()))
+    usb_export_btn.set_enabled(lambda: ui_state.is_offroad())
+
     review_training_guide_btn = BigButton("review\ntraining guide", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
     review_training_guide_btn.set_click_callback(lambda: gui_app.push_widget(
       ReviewTrainingGuide(completed_callback=lambda: gui_app.pop_widgets_to(self, self._update_toggles))))
@@ -214,6 +220,7 @@ class DeviceLayoutMici(NavScroller):
       record_mic,
       review_training_guide_btn,
       cabin_cam_btn,
+      usb_export_btn,
       terms_btn,
       regulatory_btn,
       reset_calibration_btn,

@@ -65,6 +65,34 @@ def controller(device: Path) -> Path | None:
     return None
 
 
+def get_udc_name(udc_path: Path = UDC_PATH) -> str | None:
+  """Return the Linux USB Device Controller name, preferring the primary USB controller."""
+  try:
+    udcs = sorted(p.name for p in udc_path.iterdir() if p.is_dir() or p.is_symlink())
+  except OSError:
+    return None
+  if not udcs:
+    return None
+  primary_prefix = PRIMARY_USB_CONTROLLER.split(".", 1)[0]
+  for name in udcs:
+    if name == PRIMARY_USB_CONTROLLER or name.startswith(f"{primary_prefix}."):
+      return name
+  return udcs[0]
+
+
+def chestnut_on_primary_usb() -> bool:
+  """Return True if a Chestnut device (runtime or bootloader) occupies the primary USB controller."""
+  for device in usb_devices():
+    vendor_id = read_int(device / "idVendor", 16)
+    product_id = read_int(device / "idProduct", 16)
+    if not is_chestnut_usb_id(vendor_id, product_id, include_bootloader=True):
+      continue
+    ctrl = controller(device)
+    if ctrl is not None and ctrl.name == PRIMARY_USB_CONTROLLER:
+      return True
+  return False
+
+
 def get_usb_state() -> list[dict]:
   devices = []
   typec_orientation = read_int(TYPEC_CC_ORIENTATION_PATH)
