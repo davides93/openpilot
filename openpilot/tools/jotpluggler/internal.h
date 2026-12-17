@@ -115,7 +115,26 @@ void draw_workspace(AppSession *session, const UiMetrics &ui, UiState *state);
 void draw_pane_windows(AppSession *session, UiState *state);
 
 // plot.cc
-void draw_plot(const AppSession &session, Pane *pane, UiState *state);
+void draw_plot(const AppSession &session, Pane *pane, UiState *state, TabUiState *tab_state = nullptr, int pane_index = -1);
+bool build_curve_series(const AppSession &session,
+                        const Curve &curve,
+                        const UiState &state,
+                        int max_points,
+                        PreparedCurve *prepared,
+                        size_t *slice_begin_out = nullptr,
+                        size_t *slice_end_out = nullptr);
+std::optional<double> sample_curve_legend_value(const AppSession &session,
+                                                const Curve &curve,
+                                                const UiState &state,
+                                                bool stairs,
+                                                std::optional<std::pair<size_t, size_t>> cached_slice = std::nullopt);
+void prepare_pane_curves(const AppSession &session,
+                         const Pane &pane,
+                         const UiState &state,
+                         int max_points,
+                         TabUiState::PlotPaneCache *pane_cache,
+                         std::vector<CachedPlotCurve *> *out_curves);
+const std::vector<StateBlock> &cached_state_blocks_for_curve(CachedPlotCurve *entry);
 bool draw_pane_close_button_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
 void draw_pane_frame_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
 std::optional<PaneMenuAction> draw_pane_context_menu(const WorkspaceTab &tab, int pane_index);

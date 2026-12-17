@@ -247,6 +247,7 @@ bool apply_route_can_decode_update(AppSession *session, UiState *state) {
 
   session->route_data.series = std::move(updated_series);
   session->route_data.enum_info = std::move(updated_enum_info);
+  ++session->data_generation;
   session->route_data.paths.clear();
   session->route_data.paths.reserve(session->route_data.series.size());
   for (const RouteSeries &series : session->route_data.series) {
@@ -434,6 +435,7 @@ void sync_ui_state(UiState *state, const SketchLayout &layout) {
     const int pane_count = static_cast<int>(layout.tabs[i].panes.size());
     state->tabs[i].map_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
     state->tabs[i].camera_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
+    state->tabs[i].plot_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
     state->tabs[i].active_pane_index = pane_count <= 0
       ? 0
       : std::clamp(state->tabs[i].active_pane_index, 0, pane_count - 1);
@@ -444,6 +446,7 @@ void resize_tab_pane_state(TabUiState *tab_state, size_t pane_count) {
   if (tab_state == nullptr) return;
   tab_state->map_panes.resize(pane_count);
   tab_state->camera_panes.resize(pane_count);
+  tab_state->plot_panes.resize(pane_count);
 }
 
 void sync_route_buffers(UiState *state, const AppSession &session) {
@@ -1614,7 +1617,7 @@ void draw_pane_windows(AppSession *session, UiState *state) {
       } else if (pane.kind == PaneKind::Camera) {
         draw_camera_pane(session, state, tab_state, static_cast<int>(i), pane);
       } else {
-        draw_plot(*session, &pane, state);
+        draw_plot(*session, &pane, state, tab_state, static_cast<int>(i));
       }
       draw_pane_frame_overlay(content_min, content_max);
       close_pane_requested = draw_pane_close_button_overlay(content_min, content_max);

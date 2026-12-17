@@ -530,6 +530,70 @@ struct AppSession {
   bool stream_paused = false;
   bool layout_custom_python_trusted = true;
   std::optional<double> stream_time_offset;
+  uint64_t data_generation = 0;
+};
+
+struct PreparedCurve {
+  int pane_curve_index = -1;
+  std::string label;
+  std::array<uint8_t, 3> color = {160, 170, 180};
+  float line_weight = 2.0f;
+  bool stairs = false;
+  const EnumInfo *enum_info = nullptr;
+  SeriesFormat display_info;
+  std::optional<double> legend_value;
+  bool has_y_range = false;
+  double y_min = 0.0;
+  double y_max = 1.0;
+  bool bool_like = false;
+  std::vector<double> xs;
+  std::vector<double> ys;
+};
+
+struct StateBlock {
+  double t0 = 0.0;
+  double t1 = 0.0;
+  int value = 0;
+  std::string label;
+};
+
+struct PlotCurveCacheKey {
+  uint64_t data_generation = 0;
+  bool has_shared_range = false;
+  double x_view_min = 0.0;
+  double x_view_max = 0.0;
+  int max_points = 0;
+  std::string name;
+  std::string label;
+  bool derivative = false;
+  double derivative_dt = 0.0;
+  double value_scale = 1.0;
+  double value_offset = 0.0;
+
+  bool operator==(const PlotCurveCacheKey &other) const {
+    return data_generation == other.data_generation
+        && has_shared_range == other.has_shared_range
+        && x_view_min == other.x_view_min
+        && x_view_max == other.x_view_max
+        && max_points == other.max_points
+        && name == other.name
+        && label == other.label
+        && derivative == other.derivative
+        && derivative_dt == other.derivative_dt
+        && value_scale == other.value_scale
+        && value_offset == other.value_offset;
+  }
+};
+
+struct CachedPlotCurve {
+  PlotCurveCacheKey key;
+  bool populated = false;
+  bool has_curve = false;
+  size_t slice_begin = 0;
+  size_t slice_end = 0;
+  PreparedCurve prepared;
+  bool state_blocks_valid = false;
+  std::vector<StateBlock> state_blocks;
 };
 
 struct TabUiState {
@@ -545,12 +609,17 @@ struct TabUiState {
     bool fit_to_pane = true;
   };
 
+  struct PlotPaneCache {
+    std::vector<CachedPlotCurve> curves;
+  };
+
   bool dock_needs_build = true;
   int active_pane_index = 0;
   int runtime_id = 0;
   ImVec2 last_dockspace_size = ImVec2(0.0f, 0.0f);
   std::vector<MapPaneState> map_panes;
   std::vector<CameraPaneState> camera_panes;
+  std::vector<PlotPaneCache> plot_panes;
 };
 
 struct CustomSeriesEditorState {
@@ -783,6 +852,11 @@ void save_layout_json(const SketchLayout &layout, const std::filesystem::path &p
 
 void rebuild_route_index(AppSession *session);
 void rebuild_browser_nodes(AppSession *session, UiState *state);
+SeriesFormat compute_series_format(const double *values,
+                                   size_t count,
+                                   bool enum_like = false,
+                                   double value_scale = 1.0,
+                                   double value_offset = 0.0);
 SeriesFormat compute_series_format(const std::vector<double> &values, bool enum_like = false);
 std::string format_display_value(double display_value,
                                  const SeriesFormat &format,
