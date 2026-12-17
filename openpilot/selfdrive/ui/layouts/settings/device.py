@@ -1,3 +1,4 @@
+import html
 import os
 import math
 
@@ -9,6 +10,7 @@ from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.layouts.training_guide import TrainingGuide
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
+from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
 from openpilot.system.ui.lib.application import FontWeight, gui_app
 from openpilot.system.ui.lib.multilang import multilang, tr, tr_noop
 from openpilot.system.ui.widgets import Widget, DialogResult
@@ -17,6 +19,12 @@ from openpilot.system.ui.widgets.html_render import HtmlModal
 from openpilot.system.ui.widgets.list_view import text_item, button_item, dual_button_item
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
+
+PROVIDER_NAMES = {
+  "google": "Google",
+  "github": "GitHub",
+  "apple": "Apple",
+}
 
 # Description constants
 DESCRIPTIONS = {
@@ -46,6 +54,12 @@ class DeviceLayout(Widget):
                                         callback=lambda: gui_app.push_widget(PairingDialog()))
     self._pair_device_btn.set_visible(lambda: not ui_state.prime_state.is_paired())
 
+    self._prime_account_btn = button_item(lambda: tr("comma prime"), self._get_prime_button_text,
+                                          self._get_prime_account_description,
+                                          callback=lambda: gui_app.push_widget(PrimeDialog()))
+    self._prime_account_btn.action_item.set_value(self._get_prime_account_summary)
+    self._prime_account_btn.set_visible(ui_state.prime_state.is_paired)
+
     self._reset_calib_btn = button_item(lambda: tr("Reset Calibration"), lambda: tr("RESET"), lambda: tr(DESCRIPTIONS['reset_calibration']),
                                         callback=self._reset_calibration_prompt)
     self._reset_calib_btn.set_description_opened_callback(self._update_calib_description)
@@ -57,6 +71,7 @@ class DeviceLayout(Widget):
       text_item(lambda: tr("Dongle ID"), self._params.get("DongleId") or (lambda: tr("N/A"))),
       text_item(lambda: tr("Serial"), self._params.get("HardwareSerial") or (lambda: tr("N/A"))),
       self._pair_device_btn,
+      self._prime_account_btn,
       button_item(lambda: tr("Cabin Camera"), lambda: tr("PREVIEW"), lambda: tr(DESCRIPTIONS['cabin_camera']),
                   callback=lambda: gui_app.push_widget(CabinCameraDialog()), enabled=ui_state.is_offroad),
       self._reset_calib_btn,
@@ -78,6 +93,38 @@ class DeviceLayout(Widget):
 
   def _render(self, rect):
     self._scroller.render(rect)
+
+  @staticmethod
+  def _get_prime_status() -> str:
+    if ui_state.prime_state.is_prime():
+      return tr("prime") if ui_state.prime_state.is_full_prime() else tr("prime lite")
+    return tr("not subscribed")
+
+  @staticmethod
+  def _get_prime_button_text() -> str:
+    if ui_state.prime_state.is_prime():
+      return tr("MANAGE")
+    if ui_state.prime_state.can_claim_prime_trial():
+      return tr("TRIAL")
+    return tr("UPGRADE")
+
+  def _get_prime_account_summary(self) -> str:
+    account = ui_state.prime_state.get_pairing_account()
+    status = self._get_prime_status()
+    return f"{account} • {status}"
+
+  def _get_prime_account_description(self) -> str:
+    account = html.escape(ui_state.prime_state.get_pairing_account())
+    provider = ui_state.prime_state.get_pairing_provider()
+    provider_display = html.escape(PROVIDER_NAMES.get(provider, provider)) if provider else tr("Unknown")
+    status = self._get_prime_status()
+    commacare = tr("Active") if ui_state.prime_state.has_commacare() else tr("Not active")
+    return "<br>".join([
+      f"{tr('Account')}: {account}",
+      f"{tr('Login provider')}: {provider_display}",
+      f"{tr('Subscription')}: {status}",
+      f"{tr('commacare')}: {commacare}",
+    ])
 
   def _show_language_dialog(self):
     def handle_language_selection(result: DialogResult):

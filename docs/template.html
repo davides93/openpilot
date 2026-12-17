@@ -32,6 +32,27 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 0.35rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.skip-link:hover { text-decoration: none; }
+
 header.site {
   display: flex; align-items: center; gap: 0.75rem;
   min-height: 3rem;
@@ -59,7 +80,8 @@ nav.sidebar {
   position: sticky; top: 3rem; align-self: start;
   max-height: calc(100vh - 3rem); overflow-y: auto;
 }
-nav.sidebar .nav-section { font-weight: 600; margin: 1.15rem 0.8rem 0.45rem; }
+nav.sidebar ul, nav.sidebar li { list-style: none; margin: 0; padding: 0; }
+nav.sidebar .nav-section { display: block; font-weight: 600; margin: 1.15rem 0.8rem 0.45rem; }
 nav.sidebar a {
   display: block; padding: 0.28rem 0.8rem; border-radius: 0.45rem;
   color: var(--fg); line-height: 1.35;
@@ -67,13 +89,15 @@ nav.sidebar a {
 nav.sidebar a:hover { background: var(--bg-hover); text-decoration: none; }
 nav.sidebar a.active { background: var(--bg-hover); color: var(--accent); font-weight: 600; }
 
-main.content { width: min(100%, 46.5rem); min-width: 0; padding: 2.7rem 2rem 5rem; }
+main.content { width: min(100%, 46.5rem); min-width: 0; padding: 2.7rem 2rem 5rem; scroll-margin-top: 3rem; }
 main.content h1, main.content h2, main.content h3 { line-height: 1.25; margin-top: 1.8rem; }
 main.content h1 { margin-top: 0; }
 main.content img { max-width: 100%; }
 main.content table { border-collapse: collapse; display: block; overflow-x: auto; }
 main.content th, main.content td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; }
 main.content th { background: var(--bg-elev); }
+main.content h1#supported-cars ~ table:first-of-type th:nth-child(9),
+main.content h1#supported-cars ~ table:first-of-type td:nth-child(9) { min-width: 14rem; }
 main.content pre {
   position: relative;
   background: var(--bg-elev);
@@ -160,6 +184,7 @@ main.content pre:hover .copy-btn { opacity: 1; }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site">
     <a class="brand" href="{{HOME_HREF}}">
       <img src="{{ROOT}}assets/comma-logo.png" alt="">
@@ -190,11 +215,11 @@ main.content pre:hover .copy-btn { opacity: 1; }
   </header>
 
   <div class="layout">
-    <nav class="sidebar">
+    <nav class="sidebar" aria-label="Documentation">
       {{NAV}}
     </nav>
 
-    <main class="content">
+    <main id="main-content" class="content" tabindex="-1">
       {{BODY}}
       <div class="edit-link">
         <a href="{{EDIT_URL}}">Edit this page on GitHub</a>

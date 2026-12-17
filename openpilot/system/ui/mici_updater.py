@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import sys
-import subprocess
 import threading
 import raylib_nb as rl
 
@@ -8,11 +7,12 @@ from openpilot.common.realtime import config_realtime_process, set_core_affinity
 from openpilot.common.hardware import HARDWARE, COMMA_HARDWARE
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignmentVertical
+from openpilot.system.ui.lib.setup_updater import NetworkConnectivityMonitor, run_updater_process
 from openpilot.system.ui.widgets.nav_widget import NavWidget
 from openpilot.system.ui.widgets.scroller import Scroller
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton, BigPillButton
-from openpilot.system.ui.mici_setup import NetworkSetupPage, FailedPage, NetworkConnectivityMonitor
+from openpilot.system.ui.mici_setup import NetworkSetupPage, FailedPage
 
 
 class UpdaterNetworkSetupPage(NetworkSetupPage):
@@ -69,9 +69,9 @@ class Updater(Scroller):
 
     self.progress_value = 0
     self.progress_text = "loading"
-    self.process = None
     self.update_thread = None
     self._update_failed = False
+    self._update_failed_reason: str | None = None
 
     self._network_monitor = NetworkConnectivityMonitor()
     self._network_monitor.start()
@@ -104,6 +104,9 @@ class Updater(Scroller):
 
     if self._update_failed:
       self._update_failed = False
+      reason = self._update_failed_reason or "Update failed."
+      self._update_failed_reason = None
+      self._failed_page.set_reason(reason)
       self.show_event()
       gui_app.pop_widgets_to(self, lambda: gui_app.push_widget(self._failed_page))
 
@@ -119,30 +122,16 @@ class Updater(Scroller):
     self._progress_page.set_shown_callback(start_update)
     gui_app.push_widget(self._progress_page)
 
+  def _on_progress(self, text: str, value: int):
+    self.progress_text = text.lower()
+    self.progress_value = value
+
   def _run_update_process(self):
-    # TODO: just import it and run in a thread without a subprocess
-    try:
-      cmd = [self.updater, "--swap", self.manifest]
-      self.process = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                      text=True, bufsize=1, universal_newlines=True)
-    except Exception:
-      self._update_failed = True
-      return
-
-    if self.process.stdout is not None:
-      for line in self.process.stdout:
-        parts = line.strip().split(":")
-        if len(parts) == 2:
-          self.progress_text = parts[0].lower()
-          try:
-            self.progress_value = int(float(parts[1]))
-          except ValueError:
-            pass
-
-    exit_code = self.process.wait()
-    if exit_code == 0:
+    result = run_updater_process(self.updater, self.manifest, progress_callback=self._on_progress)
+    if result.success:
       HARDWARE.reboot()
     else:
+      self._update_failed_reason = result.error or "Update failed."
       self._update_failed = True
 
   def close(self):
