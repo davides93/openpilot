@@ -74,6 +74,10 @@ class NetworkLayoutMici(NavScroller):
     self._esim_ui = EsimUI(
       self._cellular_manager,
       lambda: not ui_state.prime_state.is_full_prime(),
+      lock_reason=lambda: (
+        "Full comma prime manages your cellular connection. "
+        + "Switch to comma prime lite or cancel prime at connect.comma.ai to use third-party eSIM profiles."
+      ) if ui_state.prime_state.is_full_prime() else None,
     )
     self._esim_button = EsimNetworkButton(self._cellular_manager)
     self._esim_button.set_click_callback(lambda: gui_app.push_widget(self._esim_ui))

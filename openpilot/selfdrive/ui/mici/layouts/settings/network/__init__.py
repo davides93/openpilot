@@ -5,11 +5,12 @@ from openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui import WifiIco
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.system.ui.lib.cellular_manager import CellularManager
+from openpilot.system.ui.lib.cellular_manager import CellularManager, OperationKind, PollState
 from openpilot.system.ui.lib.wifi_manager import WifiManager, ConnectStatus, SecurityType, normalize_ssid
 
 NetworkStrength = log.DeviceState.NetworkStrength
 NetworkType = log.DeviceState.NetworkType
+_CONNECTING_MODEM_STATES = {"connecting", "searching", "initializing", "enabling", "registering"}
 
 
 class EsimNetworkButton(BigButton):
@@ -32,20 +33,35 @@ class EsimNetworkButton(BigButton):
     self.set_value(value)
     self.set_icon(icon)
 
+  def _connection_status(self) -> str:
+    cm = self._cellular_manager
+    ip = cm.modem_state.get("ip_address")
+    if ip:
+      return ip
+    state = str(cm.modem_state.get("state") or "").strip().lower()
+    if state in _CONNECTING_MODEM_STATES or cm.modem_state.get("connected") or cm.active_operation == OperationKind.SWITCH:
+      return "connecting..."
+    return "not connected"
+
   def _compute_state(self):
     cm = self._cellular_manager
     none_icon = self._cell_icons[NetworkStrength.unknown]
-    ip = cm.modem_state.get("ip_address") or "connecting..."
+    status = self._connection_status()
     if cm.is_euicc is False:
       iccid = cm.modem_state.get("iccid") or ""
       if not iccid:
         return "sim", "no sim", none_icon
-      return f"sim (...{iccid[-4:]})", ip, self._cell_icon()
+      return f"sim (...{iccid[-4:]})", status, self._cell_icon()
+
+    if cm.poll_state == PollState.POLL_ERROR:
+      return "esim", "unavailable", none_icon
 
     active = cm.active_profile
     if active is None:
-      return "esim", "loading...", none_icon
-    return active.display_name, ip, self._cell_icon()
+      if cm.poll_state == PollState.INITIALIZING:
+        return "esim", "loading...", none_icon
+      return "esim", "no active profile", none_icon
+    return active.display_name, status, self._cell_icon()
 
   def _cell_icon(self):
     # read directly from HARDWARE so it reflects modem state even when wifi is the active connection
