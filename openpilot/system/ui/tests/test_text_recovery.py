@@ -253,8 +253,25 @@ class TestSupportQRAndImportSafety(unittest.TestCase):
     assert decoded == url
 
   def test_no_compiled_module_imports(self):
-    assert "openpilot.common.params" not in sys.modules
-    assert "openpilot.cereal.messaging" not in sys.modules
+    # Verify text_window and text UI import cleanly even when compiled
+    # extensions (libparams_c.so, msgq._ipc) are unavailable, e.g. after a
+    # failed scons build.
+    code = "\n".join([
+      "import sys",
+      "BLOCKED = ('openpilot.common.params', 'openpilot.cereal.messaging', 'msgq')",
+      "class _BlockCompiled:",
+      "  def find_spec(self, fullname, path, target=None):",
+      "    if fullname == 'msgq' or fullname.startswith(('openpilot.common.params', 'openpilot.cereal.messaging', 'msgq.')):",
+      "      raise OSError(f'simulated missing compiled extension: {fullname}')",
+      "    return None",
+      "sys.meta_path.insert(0, _BlockCompiled())",
+      "import openpilot.common.text_window",
+      "import openpilot.system.ui.text",
+      "loaded = [m for m in BLOCKED if m in sys.modules]",
+      "assert not loaded, f'unexpectedly imported: {loaded}'",
+    ])
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, f"stdout={result.stdout}\nstderr={result.stderr}"
 
 
 if __name__ == "__main__":
