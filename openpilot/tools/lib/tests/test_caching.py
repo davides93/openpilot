@@ -1,5 +1,6 @@
 import http.server
 import os
+import re
 import shutil
 import socket
 import tempfile
@@ -8,7 +9,7 @@ from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.test.helpers import http_server_context
 from openpilot.common.hardware.hw import Paths
-from openpilot.tools.lib.url_file import URLFile, prune_cache
+from openpilot.tools.lib.url_file import CHUNK_SIZE, URLFile, hash_url, prune_cache
 import openpilot.tools.lib.url_file as url_file_module
 
 
@@ -29,6 +30,48 @@ class CachingTestRequestHandler(http.server.BaseHTTPRequestHandler):
     else:
       self.send_response(404)
     self.end_headers()
+
+
+def make_range_handler(payload: bytes, ignore_range: bool = False):
+  requests_log: dict[str, list[str | None]] = {"HEAD": [], "GET": []}
+
+  class RangeTestRequestHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, format, *args):  # noqa: A002
+      pass
+
+    def do_HEAD(self):
+      requests_log["HEAD"].append(self.headers.get("Range"))
+      self.send_response(200)
+      self.send_header("Content-Length", str(len(payload)))
+      self.send_header("Accept-Ranges", "bytes")
+      self.end_headers()
+
+    def do_GET(self):
+      range_hdr = self.headers.get("Range")
+      requests_log["GET"].append(range_hdr)
+      total = len(payload)
+      if not ignore_range and range_hdr:
+        m = re.match(r"bytes=(\d+)-(\d*)", range_hdr)
+        if m:
+          start = int(m.group(1))
+          end = int(m.group(2)) if m.group(2) else total - 1
+          end = min(end, total - 1)
+          body = payload[start:end + 1]
+          self.send_response(206)
+          self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+          self.send_header("Content-Length", str(len(body)))
+          self.end_headers()
+          self.wfile.write(body)
+          return
+      self.send_response(200)
+      self.send_header("Content-Length", str(total))
+      self.end_headers()
+      try:
+        self.wfile.write(payload)
+      except (BrokenPipeError, ConnectionResetError):
+        pass
+
+  return RangeTestRequestHandler, requests_log
 
 
 def host():
@@ -138,6 +181,95 @@ class TestFileDownload(OpenpilotTestCase):
     length = URLFile(file_url).get_length()
     assert length == 4
 
+  def test_coalesced_cold_read(self, monkeypatch):
+    payload = bytes(i % 251 for i in range(3 * CHUNK_SIZE + CHUNK_SIZE // 2))
+    handler, requests_log = make_range_handler(payload)
+    prune_calls = []
+    orig_prune = url_file_module.prune_cache
+
+    def spy_prune(new_entry=None):
+      prune_calls.append(new_entry)
+      return orig_prune(new_entry)
+
+    monkeypatch.setattr(url_file_module, "prune_cache", spy_prune)
+    os.environ.pop("DISABLE_FILEREADER_CACHE", None)
+
+    with http_server_context(handler=handler) as (srv_host, srv_port):
+      url = f"http://{srv_host}:{srv_port}/multi_chunk.bin"
+      f = URLFile(url, cache=True)
+      data = f.read()
+
+    assert data == payload
+    assert f.tell() == len(payload)
+    assert len(requests_log["HEAD"]) == 1
+    assert requests_log["GET"] == [f"bytes=0-{4 * CHUNK_SIZE - 1}"]
+    assert len(prune_calls) == 1
+
+    url_hash = hash_url(url)
+    for chunk_idx in range(4):
+      chunk_path = os.path.join(Paths.download_cache_root(), f"{url_hash}_{float(chunk_idx)}")
+      assert os.path.exists(chunk_path)
+      with open(chunk_path, "rb") as cf:
+        assert cf.read() == payload[chunk_idx * CHUNK_SIZE:(chunk_idx + 1) * CHUNK_SIZE]
+
+  def test_partial_read_mixed_cache(self, monkeypatch):
+    payload = bytes((i * 7) % 251 for i in range(6 * CHUNK_SIZE))
+    handler, requests_log = make_range_handler(payload)
+    prune_calls = []
+    orig_prune = url_file_module.prune_cache
+
+    def spy_prune(new_entry=None):
+      prune_calls.append(new_entry)
+      return orig_prune(new_entry)
+
+    monkeypatch.setattr(url_file_module, "prune_cache", spy_prune)
+    os.environ.pop("DISABLE_FILEREADER_CACHE", None)
+
+    with http_server_context(handler=handler) as (srv_host, srv_port):
+      url = f"http://{srv_host}:{srv_port}/mixed_cache.bin"
+      url_hash = hash_url(url)
+      os.makedirs(Paths.download_cache_root(), exist_ok=True)
+      for cached_chunk in (1, 4):
+        chunk_path = os.path.join(Paths.download_cache_root(), f"{url_hash}_{float(cached_chunk)}")
+        with open(chunk_path, "wb") as cf:
+          cf.write(payload[cached_chunk * CHUNK_SIZE:(cached_chunk + 1) * CHUNK_SIZE])
+
+      start = 250_000
+      read_len = 5 * CHUNK_SIZE
+      f_cached = URLFile(url, cache=True)
+      f_cached.seek(start)
+      cached_data = f_cached.read(ll=read_len)
+
+      assert requests_log["GET"] == [
+        f"bytes=0-{CHUNK_SIZE - 1}",
+        f"bytes={2 * CHUNK_SIZE}-{4 * CHUNK_SIZE - 1}",
+        f"bytes={5 * CHUNK_SIZE}-{6 * CHUNK_SIZE - 1}",
+      ]
+      assert len(prune_calls) == 1
+      assert f_cached.tell() == start + read_len
+
+      f_direct = URLFile(url, cache=False)
+      f_direct.seek(start)
+      assert cached_data == f_direct.read(ll=read_len)
+
+  def test_http_200_fallback(self):
+    payload = bytes((i * 13) % 251 for i in range(3 * CHUNK_SIZE + 500_000))
+    handler, requests_log = make_range_handler(payload, ignore_range=True)
+    os.environ.pop("DISABLE_FILEREADER_CACHE", None)
+
+    with http_server_context(handler=handler) as (srv_host, srv_port):
+      url = f"http://{srv_host}:{srv_port}/no_range.bin"
+      f = URLFile(url, cache=True)
+      f.seek(CHUNK_SIZE + 250_000)
+      part1 = f.read(ll=CHUNK_SIZE + 500_000)
+      assert part1 == payload[CHUNK_SIZE + 250_000:2 * CHUNK_SIZE + 750_000]
+
+      # Subsequent read on the same pool must succeed cleanly even after early close of a 200 response
+      f.seek(0)
+      part2 = f.read(ll=500_000)
+      assert part2 == payload[:500_000]
+      assert len(requests_log["GET"]) == 2
+
 
 class TestCache(OpenpilotTestCase):
   def test_prune_cache(self, monkeypatch):
@@ -169,3 +301,13 @@ class TestCache(OpenpilotTestCase):
       assert len(remaining) < 4
       # newest file should remain
       assert manifest_lines[2].split()[0] in remaining
+
+  def test_prune_cache_batch(self, monkeypatch):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      monkeypatch.setattr(Paths, 'download_cache_root', staticmethod(lambda: tmpdir + "/"))
+
+      prune_cache(["hash_a", "hash_b"])
+      prune_cache("hash_c")
+      with open(tmpdir + "/manifest.txt") as f:
+        entries = {line.split()[0] for line in f if line.strip()}
+      assert entries == {"hash_a", "hash_b", "hash_c"}

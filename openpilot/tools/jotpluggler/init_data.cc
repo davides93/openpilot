@@ -71,7 +71,7 @@ void draw_init_data_tab(AppSession *session, UiState *state) {
       || lowercase_copy(row.second).find(query) != std::string::npos;
   };
   bool found = false;
-  if (ImGui::BeginChild("##init_data_content", ImVec2(0, 0), false)) {
+  if (ImGui::BeginChild("##init_data_content", ImVec2(0, 0), ImGuiChildFlags_None)) {
     for (const auto &section : session->route_data.init_data->sections) {
       const size_t count = std::count_if(section.values.begin(), section.values.end(), matches);
       if (!query.empty() && count == 0) continue;
