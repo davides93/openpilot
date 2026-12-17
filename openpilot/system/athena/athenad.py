@@ -692,6 +692,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
   items: list[UploadItemDict] = []
   failed: list[str] = []
+  queued_urls = {item.url.split('?')[0] for item in _active_upload_items()}
   for file in files:
     path = os.path.join(Paths.log_root(), file.fn)
     if not os.path.exists(path) and not os.path.exists(strip_zst_extension(path)):
@@ -700,7 +701,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
     # Skip item if already in queue
     url = file.url.split('?')[0]
-    if any(url == item['url'].split('?')[0] for item in listUploadQueue()):
+    if url in queued_urls:
       continue
 
     item = UploadItem(
@@ -714,6 +715,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
     )
     upload_id = hashlib.sha1(str(item).encode()).hexdigest()
     item = replace(item, id=upload_id)
+    queued_urls.add(url)
     upload_queue.put_nowait(item)
     items.append(asdict(item))
 
@@ -727,10 +729,14 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
   return resp
 
 
+def _active_upload_items() -> list[UploadItem]:
+  items = list(upload_queue.queue) + list(cur_upload_items.values())
+  return [i for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+
+
 @dispatcher.add_method
 def listUploadQueue() -> list[UploadItemDict]:
-  items = list(upload_queue.queue) + list(cur_upload_items.values())
-  return [asdict(i) for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+  return [asdict(i) for i in _active_upload_items()]
 
 
 @dispatcher.add_method(upload_id=either(UPLOAD_ID, list_of(UPLOAD_ID)))

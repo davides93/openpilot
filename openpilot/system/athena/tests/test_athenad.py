@@ -329,6 +329,72 @@ class TestAthenadMethods(OpenpilotTestCase):
     resp = dispatcher["uploadFileToUrl"]("qlog.zst", url2, {})
     assert resp == {'enqueued': 0, 'items': []}
 
+  def test_upload_files_to_urls_deduplicates_within_batch(self, host):
+    self._create_file('qlog.zst')
+    self._create_file('rlog.zst')
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig1", "headers": {}},
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig2", "headers": {}},
+      {"fn": "rlog.zst", "url": f"{host}/rlog.zst?sig=sig3", "headers": {}},
+    ])
+    assert resp['enqueued'] == 2
+    assert [item['url'] for item in resp['items']] == [f"{host}/qlog.zst?sig=sig1", f"{host}/rlog.zst?sig=sig3"]
+    assert athenad.upload_queue.qsize() == 2
+
+  def test_upload_files_to_urls_deduplicates_active_upload(self, host):
+    fn = self._create_file('qlog.zst')
+    self._create_file('rlog.zst')
+
+    athenad.cur_upload_items[0] = None
+    athenad.cur_upload_items[1] = athenad.UploadItem(
+      path=fn, url=f"{host}/qlog.zst?sig=active", headers={},
+      created_at=int(time.time() * 1000), id='active-id', current=True,  # noqa: TID251
+    )
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=new", "headers": {}},
+      {"fn": "rlog.zst", "url": f"{host}/rlog.zst?sig=new", "headers": {}},
+    ])
+    assert resp['enqueued'] == 1
+    assert [item['url'] for item in resp['items']] == [f"{host}/rlog.zst?sig=new"]
+    assert athenad.upload_queue.qsize() == 1
+
+  def test_upload_files_to_urls_reenqueues_cancelled_item(self, host):
+    self._create_file('qlog.zst')
+
+    first_resp = dispatcher["uploadFileToUrl"]("qlog.zst", f"{host}/qlog.zst?sig=sig1", {})
+    assert first_resp['enqueued'] == 1
+    first_id = first_resp['items'][0]['id']
+    assert dispatcher["cancelUpload"](first_id) == {"success": 1}
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig2", "headers": {}},
+    ])
+    assert resp['enqueued'] == 1
+    assert resp['items'][0]['url'] == f"{host}/qlog.zst?sig=sig2"
+    assert resp['items'][0]['id'] != first_id
+
+  def test_upload_files_to_urls_linear_asdict(self, mocker, host):
+    for i in range(5):
+      athenad.upload_queue.put_nowait(athenad.UploadItem(
+        path=f"queued_{i}.zst", url=f"{host}/queued_{i}.zst?sig=q{i}", headers={},
+        created_at=int(time.time() * 1000), id=f"queued-{i}",  # noqa: TID251
+      ))
+
+    files_data = []
+    for i in range(20):
+      fn = f"batch_{i}.zst"
+      self._create_file(fn)
+      files_data.append({"fn": fn, "url": f"{host}/{fn}?sig=s{i}", "headers": {}})
+
+    mocker.patch.object(athenad.UploadQueueCache, "cache")
+    asdict_spy = mocker.patch.object(athenad, "asdict", wraps=asdict)
+
+    resp = dispatcher["uploadFilesToUrls"](files_data)
+    assert resp['enqueued'] == len(files_data)
+    assert asdict_spy.call_count == len(files_data)
+
   def test_upload_file_to_url_does_not_exist(self, host):
     not_exists_resp = dispatcher["uploadFileToUrl"]("does_not_exist.zst", "http://localhost:1238", {})
     assert not_exists_resp == {'enqueued': 0, 'items': [], 'failed': ['does_not_exist.zst']}
