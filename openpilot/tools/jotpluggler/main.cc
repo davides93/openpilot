@@ -23,6 +23,7 @@ void print_usage(const char *argv0) {
       << "  --show\n"
       << "  --sync-load\n"
       << "  --no-migration\n"
+      << "  --trust-layout\n"
       << "\n"
       << "Examples:\n"
       << "  " << argv0 << "\n"
@@ -97,6 +98,8 @@ int main(int argc, char *argv[]) {
       options.sync_load = true;
     } else if (arg == "--no-migration") {
       options.migrate = false;
+    } else if (arg == "--trust-layout") {
+      options.trust_layout = true;
     } else if (arg == "--help" || arg == "-h") {
       print_usage(argv[0]);
       return 0;

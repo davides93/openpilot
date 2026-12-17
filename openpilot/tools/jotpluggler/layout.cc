@@ -447,6 +447,57 @@ void draw_axis_limits_popup(AppSession *session, UiState *state) {
   ImGui::EndPopup();
 }
 
+void draw_trust_layout_popup(AppSession *session, UiState *state) {
+  if (!app_begin_popup_modal("Trust External Layout")) {
+    return;
+  }
+  ImGui::TextWrapped("External layout \"%s\" contains embedded custom Python scripts. "
+                     "Review the scripts below before allowing execution.",
+                     session->layout_path.string().c_str());
+  ImGui::Separator();
+  if (ImGui::BeginChild("##trust_layout_scripts", ImVec2(760.0f, 340.0f), true)) {
+    app_push_mono_font();
+    for (const WorkspaceTab &tab : session->layout.tabs) {
+      for (const Pane &pane : tab.panes) {
+        for (const Curve &curve : pane.curves) {
+          if (!curve.custom_python.has_value()) {
+            continue;
+          }
+          ImGui::TextDisabled("[%s] %s", tab.tab_name.c_str(), app_curve_display_name(curve).c_str());
+          if (!curve.custom_python->globals_code.empty()) {
+            ImGui::TextUnformatted("# globals:");
+            ImGui::TextUnformatted(curve.custom_python->globals_code.c_str());
+          }
+          if (!curve.custom_python->function_code.empty()) {
+            ImGui::TextUnformatted("# function:");
+            ImGui::TextUnformatted(curve.custom_python->function_code.c_str());
+          }
+          ImGui::Separator();
+        }
+      }
+    }
+    app_pop_mono_font();
+  }
+  ImGui::EndChild();
+  ImGui::Spacing();
+  switch (draw_modal_action_row("Trust & Run", "Keep Disabled", 140.0f)) {
+    case ModalAction::Primary:
+      session->layout_custom_python_trusted = true;
+      refresh_all_custom_curves(session, state);
+      state->status_text = "Trusted custom Python scripts in " + session->layout_path.filename().string();
+      ImGui::CloseCurrentPopup();
+      break;
+    case ModalAction::Secondary:
+      session->layout_custom_python_trusted = false;
+      state->status_text = "Skipped untrusted custom Python scripts";
+      ImGui::CloseCurrentPopup();
+      break;
+    case ModalAction::None:
+      break;
+  }
+  ImGui::EndPopup();
+}
+
 void draw_error_popup(UiState *state) {
   if (state->open_error_popup) {
     ImGui::OpenPopup("Error");
@@ -473,6 +524,11 @@ bool reset_layout(AppSession *session, UiState *state) {
     }
     clear_layout_autosave(*session);
     session->layout = load_sketch_layout(session->layout_path);
+    session->layout_custom_python_trusted = !layout_has_custom_python(session->layout)
+      || is_builtin_layout_path(session->layout_path);
+    if (!session->layout_custom_python_trusted) {
+      state->open_trust_layout_popup = true;
+    }
     state->layout_dirty = false;
     session->autosave_path = autosave_path_for_layout(session->layout_path);
     state->undo.reset(session->layout);
@@ -499,6 +555,11 @@ bool reload_layout(AppSession *session, UiState *state, const std::string &layou
     const bool load_draft = fs::exists(session->autosave_path);
     session->layout = load_sketch_layout(load_draft ? session->autosave_path : layout_path);
     session->layout_path = layout_path;
+    session->layout_custom_python_trusted = !layout_has_custom_python(session->layout)
+      || is_builtin_layout_path(layout_path);
+    if (!session->layout_custom_python_trusted) {
+      state->open_trust_layout_popup = true;
+    }
     state->layout_dirty = load_draft;
     state->undo.reset(session->layout);
     refresh_replaced_layout_ui(session, state, true);
@@ -689,6 +750,7 @@ void draw_popups(AppSession *session, UiState *state) {
   }
   open_queued_popup(state->open_load_layout, "Load Layout");
   open_queued_popup(state->open_save_layout, "Save Layout");
+  open_queued_popup(state->open_trust_layout_popup, "Trust External Layout");
   open_queued_popup(state->open_preferences, "Preferences");
   open_queued_popup(state->dbc_editor.open, "DBC Editor");
   open_queued_popup(state->open_find_signal, "Find Signal");
@@ -698,6 +760,7 @@ void draw_popups(AppSession *session, UiState *state) {
   draw_stream_popup(session, state);
   draw_load_layout_popup(session, state);
   draw_save_layout_popup(session, state);
+  draw_trust_layout_popup(session, state);
   draw_preferences_popup(session, state);
   draw_dbc_editor_popup(session, state);
   draw_find_signal_popup(session, state);
