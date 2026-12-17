@@ -1,4 +1,5 @@
 import os
+import shutil
 import threading
 import logging
 import json
@@ -6,7 +7,10 @@ from pathlib import Path
 from openpilot.common.hardware.hw import Paths
 
 from openpilot.common.swaglog import cloudlog
+import openpilot.system.loggerd.uploader as uploader_mod
+import openpilot.system.loggerd.xattr_cache as xattr_cache
 from openpilot.system.loggerd.uploader import clear_locks, main, Uploader, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
+from openpilot.system.loggerd.xattr_cache import setxattr
 
 from openpilot.system.loggerd.tests.loggerd_tests_common import UploaderTestCase
 
@@ -179,3 +183,133 @@ class TestUploader(UploaderTestCase):
     for f_path in f_paths:
       lock_path = f_path.with_suffix(f_path.suffix + ".lock")
       assert not lock_path.is_file(), "File lock not cleared on startup"
+
+  def test_immediate_folders_priority_over_segments(self):
+    self.make_file_with_data(self.seg_dir, "qlog", 0.01)
+    self.make_file_with_data(self.seg_dir, "qcamera.ts", 0.01)
+    self.make_file_with_data("crash", "crash_0", 0.01)
+    self.make_file_with_data("boot", "boot_0", 0.01)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    uploaded_keys = []
+    while (candidate := uploader.next_file_to_upload(metered=False)) is not None:
+      _, key, fn = candidate
+      uploaded_keys.append(key)
+      setxattr(fn, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE)
+
+    assert uploaded_keys == [
+      "boot/boot_0",
+      "crash/crash_0",
+      f"{self.seg_dir}/qlog",
+      f"{self.seg_dir}/qcamera.ts",
+    ]
+    assert "boot" not in uploader._completed_segments
+    assert "crash" not in uploader._completed_segments
+
+    # New boot/crash files added later must still be picked up
+    self.make_file_with_data("crash", "crash_1", 0.01)
+    next_candidate = uploader.next_file_to_upload(metered=False)
+    assert next_candidate is not None and next_candidate[1] == "crash/crash_1"
+
+  def test_qlog_priority_over_qcamera(self):
+    seg0 = self.seg_format.format(0)
+    seg1 = self.seg_format.format(1)
+    self.make_file_with_data(seg0, "qcamera.ts", 0.01)
+    self.make_file_with_data(seg0, "qlog", 0.01)
+    self.make_file_with_data(seg1, "qcamera.ts", 0.01)
+    self.make_file_with_data(seg1, "qlog.zst", 0.01)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    uploaded_keys = []
+    while (candidate := uploader.next_file_to_upload(metered=False)) is not None:
+      _, key, fn = candidate
+      uploaded_keys.append(key)
+      setxattr(fn, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE)
+
+    assert uploaded_keys == [
+      f"{seg0}/qlog",
+      f"{seg0}/qcamera.ts",
+      f"{seg1}/qlog.zst",
+      f"{seg1}/qcamera.ts",
+    ]
+
+  def test_metered_deferred_files_upload_on_unmetered(self):
+    self.make_file_with_data(self.seg_dir, "qlog", 0.01)
+    self.make_file_with_data(self.seg_dir, "qcamera.ts", 0.01)
+    self.make_file_with_data("boot", "boot_recent", 0.01)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+
+    # On metered connection, qlog uploads while recent boot/ and unrequested qcamera.ts defer
+    first = uploader.next_file_to_upload(metered=True)
+    assert first is not None and first[1] == f"{self.seg_dir}/qlog"
+    setxattr(first[2], UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE)
+
+    assert uploader.next_file_to_upload(metered=True) is None
+    assert self.seg_dir not in uploader._completed_segments
+
+    # Switching to unmetered uploads the deferred boot/ file and qcamera.ts
+    unmetered_keys = []
+    while (candidate := uploader.next_file_to_upload(metered=False)) is not None:
+      _, key, fn = candidate
+      unmetered_keys.append(key)
+      setxattr(fn, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE)
+
+    assert unmetered_keys == ["boot/boot_recent", f"{self.seg_dir}/qcamera.ts"]
+    assert self.seg_dir in uploader._completed_segments
+
+  def test_completed_segments_pruned_when_deleted(self):
+    seg0 = self.seg_format.format(0)
+    seg1 = self.seg_format.format(1)
+    self.make_file_with_data(seg0, "qlog", 0.01, upload_xattr=UPLOAD_ATTR_VALUE)
+    self.make_file_with_data(seg1, "qlog", 0.01, upload_xattr=UPLOAD_ATTR_VALUE)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    assert uploader.next_file_to_upload(metered=False) is None
+    assert uploader._completed_segments == {seg0, seg1}
+
+    shutil.rmtree(Path(Paths.log_root()) / seg0)
+    assert uploader.next_file_to_upload(metered=False) is None
+    assert uploader._completed_segments == {seg1}
+
+  def test_unmetered_scan_avoids_getctime_non_eligible_xattr_and_completed_rescan(self, mocker):
+    completed_segs = [self.seg_format.format(i) for i in range(5)]
+    backlog_segs = [self.seg_format.format(i) for i in range(5, 7)]
+
+    for seg in completed_segs:
+      for fname in ("qlog", "qcamera.ts"):
+        self.make_file_with_data(seg, fname, 0.01, upload_xattr=UPLOAD_ATTR_VALUE)
+      for fname in ("fcamera.hevc", "rlog.zst"):
+        self.make_file_with_data(seg, fname, 0.01)
+
+    for seg in backlog_segs:
+      for fname in ("qlog", "qcamera.ts", "fcamera.hevc", "rlog.zst"):
+        self.make_file_with_data(seg, fname, 0.01)
+
+    xattr_cache._cached_attributes.clear()
+
+    getctime_spy = mocker.patch.object(os.path, "getctime", wraps=os.path.getctime)
+    getxattr_spy = mocker.patch.object(uploader_mod, "getxattr", wraps=uploader_mod.getxattr)
+    listdir_spy = mocker.patch.object(os, "listdir", wraps=os.listdir)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    drained = []
+    while (candidate := uploader.next_file_to_upload(metered=False)) is not None:
+      _, key, fn = candidate
+      drained.append(key)
+      setxattr(fn, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE)
+
+    assert len(drained) == 4
+    assert getctime_spy.call_count == 0, "Unmetered scan must not call os.path.getctime"
+
+    queried_basenames = {os.path.basename(call.args[0]) for call in getxattr_spy.call_args_list}
+    assert "fcamera.hevc" not in queried_basenames, "getxattr must not be called on fcamera.hevc"
+    assert "rlog.zst" not in queried_basenames, "getxattr must not be called on rlog.zst"
+
+    cached_basenames = {os.path.basename(path) for path, _ in xattr_cache._cached_attributes}
+    assert cached_basenames.isdisjoint({"fcamera.hevc", "rlog.zst"})
+
+    listdir_paths = [call.args[0] for call in listdir_spy.call_args_list]
+    for seg in completed_segs:
+      seg_path = os.path.join(Paths.log_root(), seg)
+      assert listdir_paths.count(seg_path) == 1, f"Completed segment {seg} was rescanned across backlog steps"
