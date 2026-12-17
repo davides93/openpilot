@@ -1,3 +1,4 @@
+from enum import IntEnum
 import math
 import numpy as np
 import raylib_nb as rl
@@ -14,9 +15,68 @@ from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.common.version import terms_version, training_version
 from openpilot.selfdrive.ui.ui_state import ui_state, device
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationCircleButton
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationCircleButton, BigDialog
 from openpilot.selfdrive.ui.mici.onroad.driver_state import DriverStateRenderer
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import BaseCabinCameraDialog
+
+
+class DMGazeStatus(IntEnum):
+  CAMERA_STARTING = 0
+  NO_FACE = 1
+  LOOK_AHEAD = 2
+  HOLD_STEADY = 3
+  COMPLETE = 4
+
+
+def _draw_step_progress(rect: rl.Rectangle, step_index: int, total_steps: int) -> None:
+  if total_steps <= 1:
+    return
+  dot_h = 8.0
+  dot_w = 8.0
+  active_w = 18.0
+  gap = 8.0
+  pad_x = 10.0
+  pad_y = 4.0
+  content_w = (total_steps - 1) * dot_w + active_w + (total_steps - 1) * gap
+  pill_w = content_w + 2 * pad_x
+  pill_h = dot_h + 2 * pad_y
+  pill_x = rect.x + (rect.width - pill_w) / 2
+  pill_y = rect.y + 16.0
+
+  rl.draw_rectangle_rounded(rl.Rectangle(pill_x, pill_y, pill_w, pill_h), 1.0, 8, rl.Color(0, 0, 0, 140))
+
+  x = pill_x + pad_x
+  y = pill_y + pad_y
+  for i in range(total_steps):
+    w = active_w if i == step_index else dot_w
+    if i == step_index:
+      color = rl.Color(255, 255, 255, 245)
+    elif i < step_index:
+      color = rl.Color(255, 255, 255, 165)
+    else:
+      color = rl.Color(255, 255, 255, 75)
+    rl.draw_rectangle_rounded(rl.Rectangle(x, y, w, dot_h), 1.0, 6, color)
+    x += w + gap
+
+
+class _StepProgressMixin:
+  _step_progress: tuple[int, int] | None = None
+
+  def set_step_progress(self, step_index: int, total_steps: int) -> None:
+    self._step_progress = (step_index, total_steps)
+
+  def _render_step_progress(self, rect: rl.Rectangle) -> None:
+    if self._step_progress is not None:
+      _draw_step_progress(rect, self._step_progress[0], self._step_progress[1])
+
+
+class _StepProgressScrollerMixin(_StepProgressMixin):
+  _rect: rl.Rectangle
+
+  def _render(self, rect):
+    ret = super()._render(rect)  # type: ignore[misc]
+    self._render_step_progress(self._rect)
+    return ret
 
 
 class CabinCameraSetupDialog(BaseCabinCameraDialog):
@@ -49,7 +109,7 @@ class CabinCameraSetupDialog(BaseCabinCameraDialog):
     rl.end_scissor_mode()
 
 
-class TrainingGuidePreDMTutorial(NavScroller):
+class TrainingGuidePreDMTutorial(_StepProgressScrollerMixin, NavScroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -86,7 +146,7 @@ class DMBadFaceDetected(NavScroller):
     ])
 
 
-class TrainingGuideDMTutorial(NavWidget):
+class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
   PROGRESS_DURATION = 4
   LOOKING_THRESHOLD_DEG = 30.0
 
@@ -105,6 +165,7 @@ class TrainingGuideDMTutorial(NavWidget):
     self._progress = FirstOrderFilter(0.0, 0.5, 1 / gui_app.target_fps)
     self._dialog = CabinCameraSetupDialog()
     self._bad_face_page = DMBadFaceDetected()
+    self._gaze_status = DMGazeStatus.CAMERA_STARTING
 
     # Disable driver monitoring model when device times out for inactivity
     def inactivity_callback():
@@ -116,6 +177,18 @@ class TrainingGuideDMTutorial(NavWidget):
     super().show_event()
     self._dialog.show_event()
     self._progress.x = 0.0
+    self._gaze_status = DMGazeStatus.CAMERA_STARTING
+
+  def _get_status_prompt(self) -> tuple[str, rl.Color]:
+    if self._gaze_status == DMGazeStatus.COMPLETE:
+      return tr("Done! Tap check"), rl.Color(120, 255, 140, 255)
+    if self._gaze_status == DMGazeStatus.HOLD_STEADY:
+      return tr("Hold steady..."), rl.WHITE
+    if self._gaze_status == DMGazeStatus.LOOK_AHEAD:
+      return tr("Look straight ahead"), rl.Color(255, 190, 90, 255)
+    if self._gaze_status == DMGazeStatus.NO_FACE:
+      return tr("Face not detected"), rl.Color(255, 190, 90, 255)
+    return tr("Camera starting..."), rl.Color(255, 255, 255, 220)
 
   def _update_state(self):
     super()._update_state()
@@ -123,6 +196,7 @@ class TrainingGuideDMTutorial(NavWidget):
       ui_state.params.put_bool("IsDriverViewEnabled", True)
 
     if not ui_state.received_since_started("driverMonitoringState"):
+      self._gaze_status = DMGazeStatus.CAMERA_STARTING
       return
 
     dm_state = ui_state.sm["driverMonitoringState"]
@@ -146,6 +220,17 @@ class TrainingGuideDMTutorial(NavWidget):
       self._progress.update(0.0)
 
     self._good_button.set_enabled(self._progress.x >= 0.999)
+
+    if not self._dialog._camera_view.frame:
+      self._gaze_status = DMGazeStatus.CAMERA_STARTING
+    elif self._progress.x >= 0.999:
+      self._gaze_status = DMGazeStatus.COMPLETE
+    elif not dm_state.visionPolicyState.faceDetected:
+      self._gaze_status = DMGazeStatus.NO_FACE
+    elif not looking_center:
+      self._gaze_status = DMGazeStatus.LOOK_AHEAD
+    else:
+      self._gaze_status = DMGazeStatus.HOLD_STEADY
 
   def _render(self, _):
     self._dialog.render(self._rect)
@@ -191,12 +276,25 @@ class TrainingGuideDMTutorial(NavWidget):
     )
 
     if self._dialog._camera_view.frame:
-      self._back_button.render(rl.Rectangle(
+      back_rect = rl.Rectangle(
         self._rect.x + 8,
         self._rect.y + self._rect.height - self._back_button.rect.height,
         self._back_button.rect.width,
         self._back_button.rect.height,
-      ))
+      )
+      self._back_button.render(back_rect)
+
+      help_pill_w = 68.0
+      help_pill_h = 24.0
+      help_rect = rl.Rectangle(
+        back_rect.x + (back_rect.width - help_pill_w) / 2,
+        self._rect.y + self._rect.height - help_pill_h - 4,
+        help_pill_w,
+        help_pill_h,
+      )
+      rl.draw_rectangle_rounded(help_rect, 1.0, 6, rl.Color(0, 0, 0, 185))
+      gui_label(help_rect, tr("Help"), font_size=20, color=rl.WHITE,
+                font_weight=FontWeight.SEMI_BOLD, alignment=TextAlignment.CENTER)
 
       self._good_button.render(rl.Rectangle(
         self._rect.x + self._rect.width - self._good_button.rect.width - 8,
@@ -205,13 +303,26 @@ class TrainingGuideDMTutorial(NavWidget):
         self._good_button.rect.height,
       ))
 
+    status_text, status_color = self._get_status_prompt()
+    status_rect = rl.Rectangle(
+      self._rect.x + 114,
+      self._rect.y + self._rect.height - 56,
+      max(self._rect.width - 228, 1.0),
+      40,
+    )
+    rl.draw_rectangle_rounded(status_rect, 0.5, 8, rl.Color(0, 0, 0, 165))
+    gui_label(status_rect, status_text, font_size=26, color=status_color,
+              font_weight=FontWeight.SEMI_BOLD, alignment=TextAlignment.CENTER)
+
+    self._render_step_progress(self._rect)
+
     # rounded border
     rl.begin_scissor_mode(int(self._rect.x), int(self._rect.y), int(self._rect.width), int(self._rect.height))
     rl.draw_rectangle_rounded_lines_ex(self._rect, 0.2 * 1.02, 10, 50, rl.BLACK)
     rl.end_scissor_mode()
 
 
-class TrainingGuideRecordFront(NavScroller):
+class TrainingGuideRecordFront(_StepProgressScrollerMixin, NavScroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -238,7 +349,7 @@ class TrainingGuideRecordFront(NavScroller):
     ])
 
 
-class TrainingGuideAttentionNotice(Scroller):
+class TrainingGuideAttentionNotice(_StepProgressScrollerMixin, Scroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -257,7 +368,7 @@ class TrainingGuideAttentionNotice(Scroller):
     ])
 
 
-class TrainingGuideEngage(NavScroller):
+class TrainingGuideEngage(_StepProgressScrollerMixin, NavScroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -279,7 +390,7 @@ class TrainingGuideEngage(NavScroller):
     ])
 
 
-class TrainingGuideLaneChange(NavScroller):
+class TrainingGuideLaneChange(_StepProgressScrollerMixin, NavScroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -297,7 +408,7 @@ class TrainingGuideLaneChange(NavScroller):
     ])
 
 
-class TrainingGuideMaxSpeed(NavScroller):
+class TrainingGuideMaxSpeed(_StepProgressScrollerMixin, NavScroller):
   def __init__(self, continue_callback: Callable[[], None]):
     super().__init__()
 
@@ -325,7 +436,11 @@ class TrainingGuide(NavWidget):
     steps: list[Callable[..., Widget]] = [TrainingGuideAttentionNotice, TrainingGuideEngage, TrainingGuideMaxSpeed, TrainingGuideLaneChange]
     if not skip_dm:
       steps += [TrainingGuidePreDMTutorial, TrainingGuideDMTutorial, TrainingGuideRecordFront]
+    total_steps = len(steps)
     self._steps: list[Widget] = [step(continue_callback=next_step(i + 1)) for i, step in enumerate(steps)]
+    for i, step_widget in enumerate(self._steps):
+      if isinstance(step_widget, _StepProgressMixin):
+        step_widget.set_step_progress(i, total_steps)
 
     self._child(self._steps[0])
     self._steps[0].set_enabled(lambda: self.enabled and not self.is_dismissing)  # for nav stack
@@ -384,9 +499,13 @@ class OnboardingWindow(Widget):
 
     # skip terms if they're already accepted, e.g. when only the training guide was updated
     self._first_page = self._training_guide.first_step if self._accepted_terms else self._terms
+    self._uninstalling = False
 
   def _on_uninstall(self):
+    self._uninstalling = True
+    gui_app.push_widget(BigDialog(tr("uninstalling"), tr("Uninstalling openpilot...")))
     ui_state.params.put_bool("DoUninstall", True, block=True)
+    gui_app.request_close()
 
   def show_event(self):
     super().show_event()
@@ -417,4 +536,8 @@ class OnboardingWindow(Widget):
 
   def _render(self, _):
     rl.draw_rectangle_rec(self._rect, rl.BLACK)
+    if self._uninstalling:
+      gui_label(self._rect, tr("Uninstalling openpilot..."), font_size=44, font_weight=FontWeight.BOLD,
+                alignment=TextAlignment.CENTER)
+      return
     self._first_page.render(self._rect)
