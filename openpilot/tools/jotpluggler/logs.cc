@@ -357,7 +357,9 @@ void draw_logs_tab(AppSession *session, UiState *state) {
   const int active_pos = have_tracker ? find_active_log_position(route_data, filtered_indices, state->tracker_time) : -1;
 
   ImGui::SameLine();
-  ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - 110.0f));
+  const float cursor_x = ImGui::GetCursorPosX();
+  const float content_max_x = cursor_x + ImGui::GetContentRegionAvail().x;
+  ImGui::SetCursorPosX(std::max(cursor_x, content_max_x - 110.0f));
   ImGui::Text("%zu / %zu", filtered_indices.size(), route_data.logs.size());
   ImGui::PopStyleVar();
 
@@ -369,7 +371,7 @@ void draw_logs_tab(AppSession *session, UiState *state) {
     return;
   }
 
-  if (ImGui::BeginChild("##logs_table_child", ImVec2(0.0f, 0.0f), false)) {
+  if (ImGui::BeginChild("##logs_table_child", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None)) {
     if (have_tracker && std::abs(logs_state.last_auto_scroll_time - state->tracker_time) > 1.0e-6) {
       const float row_height = ImGui::GetTextLineHeightWithSpacing() + 6.0f;
       const float visible_h = std::max(1.0f, ImGui::GetWindowHeight());

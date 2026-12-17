@@ -76,9 +76,17 @@ msgstr "20 mph (32 km/h) 이상에서 방향지시등을 켜고 핸들을 살짝
 msgid "Access the device remotely using your SSH keys."
 msgstr "SSH 키를 사용하여 장치에 원격으로 접속합니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "계정"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "과도한 작동을 확인"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "활성"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Adjust the Max Speed"
@@ -111,6 +119,10 @@ msgstr "셀룰러 데이터 로밍을 허용합니다."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
 msgstr "이 경로와 함께 차선은 흰색으로, 도로 가장자리는 빨간색으로 표시됩니다."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "commacare 연장 기기 보증도 포함됩니다"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -213,6 +225,10 @@ msgstr "차량 전원이 켜져 있으면 이 설정을 변경할 때 openpilot�
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "차선이 비어 있는지 확인하세요. 시작되면 openpilot은 다른 차량을 위해 멈추지 않습니다."
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "connect.comma.ai에서 comma prime 30일 무료 체험을 시작하세요"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
@@ -555,6 +571,10 @@ msgstr "20 mph (32 km/h) 이상으로 주행 중일 때 openpilot이 차선 변�
 msgid "Improve Driver Monitoring"
 msgstr "운전자 모니터링 개선"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "24시간 LTE 연결, 1년 주행 데이터 저장 및 원격 액세스 포함"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
 msgstr "초기 최고 속도"
@@ -615,9 +635,17 @@ msgstr "복습해 봅시다. openpilot이 할 수 있는 일:"
 msgid "Limited Features"
 msgstr "제한된 기능"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "로그인 제공자"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "롱컨 기동 모드"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "관리"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
@@ -636,6 +664,14 @@ msgstr "최고 속도 유지."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Maintain a safe distance from a lead car."
 msgstr "앞차와의 안전한 거리 유지."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "comma prime 관리"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "구독, 결제 및 commacare 관리"
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
@@ -695,6 +731,10 @@ msgstr "사용자 '{}'의 SSH 키를 찾을 수 없습니다"
 msgid "No release notes available."
 msgstr "릴리스 노트가 없습니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "비활성"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "오프라인"
@@ -727,6 +767,10 @@ msgstr "방향지시등 없이 31 mph (50 km/h) 이상에서만 작동합니다.
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "열기"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "connect.comma.ai에서 기기의 prime 설정 열기"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -769,6 +813,7 @@ msgstr "전방 주시"
 msgid "Perform Lane Change"
 msgstr "차선 변경 수행"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "초기 페어링을 완료하려면 Wi‑Fi에 연결하세요"
@@ -815,6 +860,7 @@ msgstr "실내 카메라를 미리 보아 운전자 모니터링 시야가 양�
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QR 코드 오류"
 
@@ -942,6 +988,18 @@ msgstr "선택"
 msgid "SSH Keys"
 msgstr "SSH 키"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "오른쪽 QR 코드를 스캔하여 30일 무료 체험 시작"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "오른쪽 QR 코드를 스캔하여 connect.comma.ai에서 업그레이드"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "휴대폰으로 오른쪽 QR 코드를 스캔하세요"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi‑Fi 네트워크 검색 중..."
@@ -1010,6 +1068,10 @@ msgstr "표준 모드를 권장합니다."
 msgid "Stay engaged while the driver is distracted."
 msgstr "운전자가 주의 산만한 상태에서 작동을 유지하는 것."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "구독"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "시스템 응답 없음"
@@ -1021,6 +1083,10 @@ msgstr "즉시 수동 조작하세요"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "TEMP"
 msgstr "온도"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "체험"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1049,6 +1115,22 @@ msgstr "계속하려면 최고 속도를 탭하세요"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the steering wheel to continue"
 msgstr "계속하려면 핸들을 탭하세요"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "탭하여 30일 무료 체험 시작"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "탭하여 관리"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "탭하여 기기 페어링"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "탭하여 QR 코드 스캔"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
@@ -1102,6 +1184,14 @@ msgstr "openpilot에 대해 더 알아보려면 github.com/commaai/openpilot을 
 msgid "Toggles"
 msgstr "토글"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "comma prime 체험하기"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "comma prime 30일 무료 체험"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
 msgstr "경로 지도가 포함된 턴바이턴 내비게이션입니다. comma connect에서 목적지를 설정하세요."
@@ -1118,10 +1208,15 @@ msgstr "제거"
 msgid "UPDATE"
 msgstr "업데이트"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "업그레이드"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "제거"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "알수없음"
@@ -1137,6 +1232,10 @@ msgstr "업데이트는 차량 전원이 꺼져 있을 때만 다운로드됩니
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Upgrade Now"
 msgstr "지금 업그레이드"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "comma prime으로 업그레이드"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Upload cabin camera data to help improve driver monitoring."
@@ -1359,9 +1458,18 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime 체험 신청"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "comma 프라임"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "connect"
@@ -1712,6 +1820,7 @@ msgstr "범위 밖"
 msgid "not set"
 msgstr "미설정"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "not subscribed"
 msgstr "미구독"
@@ -1812,6 +1921,10 @@ msgstr "잠시 기다려 주세요"
 msgid "power off"
 msgstr "전원 끄기"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
 msgstr "prime은 장치에 24/7 LTE와 connect 1년 클라우드 저장소를 추가합니다."
@@ -1823,6 +1936,10 @@ msgstr "prime에는 commacare 연장 보증도 포함됩니다."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime lets you view live video and GPS location remotely in connect."
 msgstr "prime을 사용하면 connect에서 실시간 영상과 GPS 위치를 원격으로 볼 수 있습니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"
@@ -2113,4 +2230,8 @@ msgstr[0] "{}분 전"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 구독됨"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 

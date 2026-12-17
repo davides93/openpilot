@@ -76,9 +76,17 @@ msgstr "20 mph (32 km/s) üzerinde sinyal verip direksiyonu hafifçe iterek baş
 msgid "Access the device remotely using your SSH keys."
 msgstr "SSH anahtarlarınızı kullanarak cihaza uzaktan erişin."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "Hesap"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "Aşırı Müdahaleyi Onayla"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "Aktif"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Adjust the Max Speed"
@@ -111,6 +119,10 @@ msgstr "Hücresel veri dolaşımına izin verin."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
 msgstr "Bu yol boyunca şerit çizgileri beyaz, yol kenarları kırmızı gösterilir."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "Ayrıca commacare uzatılmış cihaz garantisini de içerir"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -213,6 +225,10 @@ msgstr " Bu ayarı değiştirmek, araç çalışıyorsa openpilot'u yeniden baş
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Şeridin boş olduğunu kontrol edin. Başladıktan sonra openpilot diğer araçlar için durmaz."
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "connect.comma.ai adresinden 30 günlük ücretsiz comma prime denemenizi başlatın"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
@@ -555,6 +571,10 @@ msgstr "20 mph (32 km/s) üzerinde seyrederken openpilot şerit değiştirebilir
 msgid "Improve Driver Monitoring"
 msgstr "Sürücü İzlemeyi Geliştir"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "7/24 LTE bağlantısı, 1 yıllık sürüş depolama ve uzaktan erişim içerir"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
 msgstr "Başlangıç Azami Hızı"
@@ -615,9 +635,17 @@ msgstr "Gözden geçirelim. openpilot şunları yapabilir:"
 msgid "Limited Features"
 msgstr "Sınırlı Özellikler"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "Giriş sağlayıcı"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Boylamsal Manevra Modu"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "YÖNET"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
@@ -636,6 +664,14 @@ msgstr "Azami hızı korumak."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Maintain a safe distance from a lead car."
 msgstr "Öndeki araçla güvenli mesafeyi korumak."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "comma prime aboneliğinizi yönetin"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "Aboneliğinizi, faturalandırmanızı ve commacare'i yönetin"
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
@@ -695,6 +731,10 @@ msgstr "'{}' kullanıcısı için SSH anahtarı bulunamadı"
 msgid "No release notes available."
 msgstr "Sürüm notu mevcut değil."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "Aktif değil"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "ÇEVRİMDIŞI"
@@ -727,6 +767,10 @@ msgstr "Yalnızca 31 mph (50 km/s) üzerinde ve sinyal kapalıyken."
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "Aç"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "Cihazınızın prime ayarlarını connect.comma.ai üzerinde açın"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -769,6 +813,7 @@ msgstr "Dikkat Edin"
 msgid "Perform Lane Change"
 msgstr "Şerit Değiştirme"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "İlk eşleştirmeyi tamamlamak için lütfen Wi‑Fi'a bağlanın"
@@ -815,6 +860,7 @@ msgstr "Sürücü izlemenin iyi bir görüşe sahip olduğundan emin olmak için
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QR Kod Hatası"
 
@@ -942,6 +988,18 @@ msgstr "SEÇ"
 msgid "SSH Keys"
 msgstr "SSH Anahtarları"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "30 günlük ücretsiz denemenizi başlatmak için sağdaki QR kodu tarayın"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "connect.comma.ai üzerinden yükseltmek için sağdaki QR kodu tarayın"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "Sağdaki QR kodu telefonunuzla tarayın"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi‑Fi ağları taranıyor..."
@@ -1010,6 +1068,10 @@ msgstr "Standart önerilir."
 msgid "Stay engaged while the driver is distracted."
 msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "Abonelik"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Sistem Yanıt Vermiyor"
@@ -1021,6 +1083,10 @@ msgstr "HEMEN KONTROLÜ DEVRALIN"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "TEMP"
 msgstr "SIC."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "DENEME"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1049,6 +1115,22 @@ msgstr "Devam etmek için azami hıza dokunun"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the steering wheel to continue"
 msgstr "Devam etmek için direksiyona dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "30 günlük ücretsiz deneme için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "Yönetmek için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "Cihazı eşleştirmek için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "QR kodu taramak için dokunun"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
@@ -1102,6 +1184,14 @@ msgstr "openpilot hakkında daha fazla bilgi için github.com/commaai/openpilot 
 msgid "Toggles"
 msgstr "Seçenekler"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "comma prime'ı deneyin"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "comma prime'ı 30 gün ücretsiz deneyin"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
 msgstr "Rota haritalı adım adım navigasyon. Hedefi comma connect'ten ayarlayın."
@@ -1118,10 +1208,15 @@ msgstr "KALDIR"
 msgid "UPDATE"
 msgstr "GÜNCELLE"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "YÜKSELT"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Kaldır"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "Bilinmiyor"
@@ -1137,6 +1232,10 @@ msgstr "Güncellemeler yalnızca araç kapalıyken indirilir."
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Upgrade Now"
 msgstr "Şimdi Yükselt"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "comma prime'a yükseltin"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Upload cabin camera data to help improve driver monitoring."
@@ -1359,9 +1458,18 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime deneme al"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "comma prime"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "connect"
@@ -1712,6 +1820,7 @@ msgstr "kapsama dışında"
 msgid "not set"
 msgstr "ayarlanmadı"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "not subscribed"
 msgstr "abone değil"
@@ -1812,6 +1921,10 @@ msgstr "lütfen bekleyin"
 msgid "power off"
 msgstr "kapat"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
 msgstr "prime cihaza 7/24 LTE ve connect'te 1 yıl bulut depolama ekler."
@@ -1823,6 +1936,10 @@ msgstr "prime ayrıca commacare uzatılmış cihaz garantisini içerir."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime lets you view live video and GPS location remotely in connect."
 msgstr "prime connect'te canlı video ve GPS konumunu uzaktan görmenizi sağlar."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"
@@ -2119,4 +2236,8 @@ msgstr[1] "{} dakika önce"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ABONE"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 

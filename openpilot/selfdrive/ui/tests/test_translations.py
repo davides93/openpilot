@@ -1,6 +1,7 @@
 import json
 import re
 import string
+import tempfile
 from pathlib import Path
 
 
@@ -9,7 +10,7 @@ from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.ui.translations.potools import extract_strings, parse_po
 from openpilot.selfdrive.ui.translations.update_translations import get_translatable_files
-from openpilot.system.ui.lib.multilang import LANGUAGES_FILE, TRANSLATIONS_DIR
+from openpilot.system.ui.lib.multilang import LANGUAGES_FILE, TRANSLATIONS_DIR, load_translations
 
 PERCENT_PLACEHOLDER_RE = re.compile(r"%(?:n|\d+)")
 BAD_ENTITY_RE = re.compile(r'@(\w+);')
@@ -150,3 +151,105 @@ class TestTranslations(OpenpilotTestCase):
         empty.append(entry.msgid)
     assert not empty, f"{po_path.name}: {len(empty)} untranslated entries: {empty[:10]}"
 
+  def test_load_translations_singular_and_plural(self):
+    po_content = "\n".join([
+      'msgid ""',
+      'msgstr "Content-Type: text/plain; charset=UTF-8\\n"',
+      '',
+      'msgid "Hello"',
+      'msgstr "Greeting"',
+      '',
+      'msgid "Untranslated"',
+      'msgstr ""',
+      '',
+      'msgid "%n minute"',
+      'msgid_plural "%n minutes"',
+      'msgstr[0] "%n translated minute"',
+      'msgstr[1] "%n translated minutes"',
+      '',
+      'msgid "%n item"',
+      'msgid_plural "%n items"',
+      'msgstr[0] "%n translated item"',
+      'msgstr[2] "%n translated items"',
+      '',
+    ])
+    with tempfile.TemporaryDirectory() as tmpdir:
+      po_path = Path(tmpdir) / "sample.po"
+      po_path.write_text(po_content, encoding='utf-8')
+
+      for target in (po_path, str(po_path)):
+        translations, plurals = load_translations(target)
+        assert "" not in translations
+        assert translations == {
+          "Hello": "Greeting",
+          "Untranslated": "",
+        }
+        assert plurals == {
+          "%n minute": ["%n translated minute", "%n translated minutes"],
+          "%n item": ["%n translated item", "", "%n translated items"],
+        }
+
+  def test_load_translations_multiline_and_escapes(self):
+    po_content = "\n".join([
+      'msgid ""',
+      '"Line 1\\n"',
+      '"Line 2\\t\\"quoted\\" \\\\ \\z"',
+      'msgstr ""',
+      '"Translated 1\\n"',
+      '"Translated 2\\t\\"quoted\\" \\\\ \\z"',
+      '',
+      'msgid ""',
+      '"%n day\\n"',
+      '"left"',
+      'msgid_plural ""',
+      '"%n days\\n"',
+      '"left"',
+      'msgstr[0] ""',
+      '"%n translated day\\n"',
+      '"remaining"',
+      'msgstr[1] ""',
+      '"%n translated days\\n"',
+      '"remaining"',
+      '',
+    ])
+    with tempfile.TemporaryDirectory() as tmpdir:
+      po_path = Path(tmpdir) / "multiline.po"
+      po_path.write_text(po_content, encoding='utf-8')
+
+      translations, plurals = load_translations(po_path)
+      assert translations == {
+        'Line 1\nLine 2\t"quoted" \\ \\z': 'Translated 1\nTranslated 2\t"quoted" \\ \\z',
+      }
+      assert plurals == {
+        "%n day\nleft": ["%n translated day\nremaining", "%n translated days\nremaining"],
+      }
+
+  def test_load_translations_missing_file(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      missing_path = Path(tmpdir) / "app_missing.po"
+      for target in (missing_path, str(missing_path), TRANSLATIONS_DIR.joinpath("app_nonexistent.po")):
+        with self.assertRaises(FileNotFoundError):
+          load_translations(target)
+
+  @parameterized.expand(sorted(PO_DIR.glob("app_*.po")), ids=lambda p: p.name)
+  def test_load_translations_matches_parse_po(self, po_path: Path):
+    traversable_path = TRANSLATIONS_DIR.joinpath(po_path.name)
+    _, entries = parse_po(po_path)
+    _, traversable_entries = parse_po(traversable_path)
+    assert traversable_entries == entries
+
+    expected_translations: dict[str, str] = {}
+    expected_plurals: dict[str, list[str]] = {}
+    for entry in entries:
+      if not entry.msgid:
+        continue
+      if entry.is_plural:
+        max_idx = max(entry.msgstr_plural.keys()) if entry.msgstr_plural else 0
+        expected_plurals[entry.msgid] = [entry.msgstr_plural.get(i, '') for i in range(max_idx + 1)]
+      else:
+        expected_translations[entry.msgid] = entry.msgstr
+
+    for target in (traversable_path, po_path, str(po_path)):
+      translations, plurals = load_translations(target)
+      assert translations == expected_translations
+      assert plurals == expected_plurals

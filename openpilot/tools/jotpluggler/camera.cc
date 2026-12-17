@@ -5,11 +5,9 @@
 
 namespace {
 
-bool draw_camera_fit_toggle_overlay(bool fit_to_pane) {
-  const ImVec2 window_pos = ImGui::GetWindowPos();
-  const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-  const ImRect rect(ImVec2(window_pos.x + content_min.x + 8.0f, window_pos.y + content_min.y + 8.0f),
-                    ImVec2(window_pos.x + content_min.x + 58.0f, window_pos.y + content_min.y + 28.0f));
+bool draw_camera_fit_toggle_overlay(bool fit_to_pane, const ImVec2 &content_min) {
+  const ImRect rect(ImVec2(content_min.x + 8.0f, content_min.y + 8.0f),
+                    ImVec2(content_min.x + 58.0f, content_min.y + 28.0f));
   const bool hovered = ImGui::IsMouseHoveringRect(rect.Min, rect.Max, false);
   const bool held = hovered && ImGui::IsMouseDown(ImGuiMouseButton_Left);
   if (hovered) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -44,11 +42,12 @@ void draw_camera_pane(AppSession *session, UiState *state, TabUiState *tab_state
   if (state->has_tracker_time) {
     feed->update(state->tracker_time);
   }
+  const ImVec2 content_min = ImGui::GetCursorScreenPos();
   feed->drawSized(ImGui::GetContentRegionAvail(), session->async_route_loading, fit_to_pane);
   if (tab_state != nullptr
       && pane_index >= 0
       && pane_index < static_cast<int>(tab_state->camera_panes.size())
-      && draw_camera_fit_toggle_overlay(fit_to_pane)) {
+      && draw_camera_fit_toggle_overlay(fit_to_pane, content_min)) {
     tab_state->camera_panes[static_cast<size_t>(pane_index)].fit_to_pane = !fit_to_pane;
   }
 }

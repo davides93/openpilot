@@ -50,6 +50,8 @@ VERSION=$(cat "$SOURCE_DIR/openpilot/common/version.h" | awk -F\" '{print $2}')
 echo -n "$GIT_HASH" > git_src_commit
 echo -n "$GIT_COMMIT_DATE" > git_src_commit_date
 
+"$SOURCE_DIR/tools/release/generate_sha256sums.sh"
+
 echo "[-] committing version $VERSION T=$SECONDS"
 # writing larger objects is faster than compressing them on-device
 git -c core.compression=0 add -f .

@@ -24,6 +24,11 @@ extern "C" {
 
 namespace {
 
+struct AVPacketDeleter {
+  void operator()(AVPacket *p) const { av_packet_free(&p); }
+};
+using AVPacketPtr = std::unique_ptr<AVPacket, AVPacketDeleter>;
+
 constexpr double SEGMENT_DURATION = 60.0;
 constexpr int CLIP_FPS = 20;
 constexpr double PARALLEL_CLIP_MIN_DURATION = 2 * SEGMENT_DURATION;
@@ -112,33 +117,39 @@ int encode_clip_worker(const std::vector<std::string> &inputs, int width, int he
     AVFormatContext *ctx = nullptr;
     int stream_index = -1;
     if (!open_input(input, &ctx, &stream_index)) { failed = true; break; }
-    AVPacket packet = {};
-    while (input_frame < end_frame && av_read_frame(ctx, &packet) >= 0) {
-      if (packet.stream_index != stream_index) {
-        av_packet_unref(&packet);
+    AVPacketPtr packet(av_packet_alloc());
+    if (!packet) {
+      LOGE("failed to allocate AVPacket");
+      avformat_close_input(&ctx);
+      failed = true;
+      break;
+    }
+    while (input_frame < end_frame && av_read_frame(ctx, packet.get()) >= 0) {
+      if (packet->stream_index != stream_index) {
+        av_packet_unref(packet.get());
         continue;
       }
-      if (packet.size <= 0 || (size_t)packet.size > decoder.maxPacketSize()) {
-        LOGE("decoder packet too large: %d > %zu", packet.size, decoder.maxPacketSize());
-        av_packet_unref(&packet);
+      if (packet->size <= 0 || (size_t)packet->size > decoder.maxPacketSize()) {
+        LOGE("decoder packet too large: %d > %zu", packet->size, decoder.maxPacketSize());
+        av_packet_unref(packet.get());
         failed = true;
         break;
       }
 
       // Keep several compressed packets in flight so the firmware can sustain
       // decode/encode overlap and does not downclock due to a shallow queue.
-      while (!decoder.queuePacket(&packet, input_frame + 1)) {
+      while (!decoder.queuePacket(packet.get(), input_frame + 1)) {
         if (!pump_decoder(-1)) {
           failed = true;
           break;
         }
       }
-      av_packet_unref(&packet);
+      av_packet_unref(packet.get());
       if (failed) break;
 
       ++input_frame;
     }
-    av_packet_unref(&packet);
+    av_packet_unref(packet.get());
     avformat_close_input(&ctx);
     // Only the final loggerd segment may be shorter than SEGMENT_DURATION. A
     // short intermediate segment would silently close a gap in the source.

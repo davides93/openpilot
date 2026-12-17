@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 
 #define __STDC_CONSTANT_MACROS
 
@@ -18,6 +19,15 @@ extern "C" {
 #include "common/swaglog.h"
 #include "common/util.h"
 #include "common/yuv.h"
+
+namespace {
+
+struct AVPacketDeleter {
+  void operator()(AVPacket *p) const { av_packet_free(&p); }
+};
+using AVPacketPtr = std::unique_ptr<AVPacket, AVPacketDeleter>;
+
+}  // namespace
 
 const int env_debug_encoder = (getenv("DEBUG_ENCODER") != NULL) ? atoi(getenv("DEBUG_ENCODER")) : 0;
 
@@ -123,11 +133,10 @@ int FfmpegEncoder::encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra) {
     ret = -1;
   }
 
-  AVPacket pkt = {};
-  pkt.data = NULL;
-  pkt.size = 0;
+  AVPacketPtr pkt(av_packet_alloc());
+  assert(pkt);
   while (ret >= 0) {
-    err = avcodec_receive_packet(this->codec_ctx, &pkt);
+    err = avcodec_receive_packet(this->codec_ctx, pkt.get());
     if (err == AVERROR_EOF) {
       break;
     } else if (err == AVERROR(EAGAIN)) {
@@ -141,16 +150,16 @@ int FfmpegEncoder::encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra) {
     }
 
     if (env_debug_encoder) {
-      printf("%20s got %8d bytes flags %8x idx %4d id %8d\n", encoder_info.publish_name, pkt.size, pkt.flags, counter, extra->frame_id);
+      printf("%20s got %8d bytes flags %8x idx %4d id %8d\n", encoder_info.publish_name, pkt->size, pkt->flags, counter, extra->frame_id);
     }
 
     publisher_publish(segment_num, counter, *extra,
-      (pkt.flags & AV_PKT_FLAG_KEY) ? V4L2_BUF_FLAG_KEYFRAME : 0,
-      kj::arrayPtr<capnp::byte>(pkt.data, (size_t)0), // TODO: get the header
-      kj::arrayPtr<capnp::byte>(pkt.data, pkt.size));
+      (pkt->flags & AV_PKT_FLAG_KEY) ? V4L2_BUF_FLAG_KEYFRAME : 0,
+      kj::arrayPtr<capnp::byte>(pkt->data, (size_t)0), // TODO: get the header
+      kj::arrayPtr<capnp::byte>(pkt->data, pkt->size));
 
     counter++;
   }
-  av_packet_unref(&pkt);
+  av_packet_unref(pkt.get());
   return ret;
 }

@@ -35,6 +35,7 @@ struct Options {
   bool sync_load = false;
   bool stream = false;
   bool migrate = true;
+  bool trust_layout = false;
   double stream_buffer_seconds = 30.0;
 };
 
@@ -527,6 +528,7 @@ struct AppSession {
   bool async_route_loading = false;
   double next_stream_custom_refresh_time = 0.0;
   bool stream_paused = false;
+  bool layout_custom_python_trusted = true;
   std::optional<double> stream_time_offset;
 };
 
@@ -676,6 +678,7 @@ struct UiState {
   bool open_stream = false;
   bool open_load_layout = false;
   bool open_save_layout = false;
+  bool open_trust_layout_popup = false;
   bool open_preferences = false;
   bool open_find_signal = false;
   bool request_close = false;

@@ -8,6 +8,7 @@ import ast
 import os
 import re
 from dataclasses import dataclass, field
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 
@@ -56,9 +57,9 @@ def _parse_quoted(s: str) -> str:
   return ''.join(result)
 
 
-def parse_po(path: str | Path) -> tuple[POEntry | None, list[POEntry]]:
+def parse_po(path: str | Path | Traversable) -> tuple[POEntry | None, list[POEntry]]:
   """Parse a .po/.pot file. Returns (header_entry, entries)."""
-  with open(path, encoding='utf-8') as f:
+  with (open(path, encoding='utf-8') if isinstance(path, (str, Path)) else path.open(encoding='utf-8')) as f:
     lines = f.readlines()
 
   entries: list[POEntry] = []

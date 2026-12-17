@@ -99,6 +99,43 @@ fs::path autosave_path_for_layout(const fs::path &layout_path) {
   return autosave_dir() / (sanitize_layout_stem(stem) + ".json");
 }
 
+bool is_builtin_layout_path(const fs::path &layout_path) {
+  if (layout_path.empty()) {
+    return true;
+  }
+  std::error_code ec;
+  const fs::path canonical_layout = fs::weakly_canonical(layout_path, ec);
+  if (ec) {
+    return false;
+  }
+  const fs::path canonical_layouts_dir = fs::weakly_canonical(layouts_dir(), ec);
+  if (ec) {
+    return false;
+  }
+  const fs::path rel = canonical_layout.lexically_relative(canonical_layouts_dir);
+  if (rel.empty()) {
+    return false;
+  }
+  auto it = rel.begin();
+  if (it == rel.end() || *it == ".." || *it == ".jotpluggler_autosave") {
+    return false;
+  }
+  return true;
+}
+
+bool layout_has_custom_python(const SketchLayout &layout) {
+  for (const WorkspaceTab &tab : layout.tabs) {
+    for (const Pane &pane : tab.panes) {
+      for (const Curve &curve : pane.curves) {
+        if (curve.custom_python.has_value()) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 std::vector<std::string> available_layout_names() {
   std::vector<std::string> names;
   const fs::path root = layouts_dir();
@@ -129,6 +166,7 @@ void start_new_layout(AppSession *session, UiState *state, const std::string &st
   session->layout = make_empty_layout();
   session->layout_path.clear();
   session->autosave_path.clear();
+  session->layout_custom_python_trusted = true;
   state->undo.reset(session->layout);
   state->layout_dirty = false;
   state->status_text = status_text;
@@ -866,7 +904,7 @@ void draw_sidebar(AppSession *session, const UiMetrics &ui, UiState *state, bool
     const float browser_height = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_height);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6.0f, 2.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 3.0f));
-    if (ImGui::BeginChild("##timeseries_browser", ImVec2(0.0f, browser_height), true)) {
+    if (ImGui::BeginChild("##timeseries_browser", ImVec2(0.0f, browser_height), ImGuiChildFlags_Borders)) {
       const std::string filter = lowercase_copy(state->browser_filter);
       std::vector<std::string> visible_paths;
       for (const BrowserNode &node : session->browser_nodes) {
@@ -1192,14 +1230,14 @@ void draw_inline_tab_editor(AppSession *session, UiState *state, const ImRect &t
 }
 
 
-std::optional<PaneDropAction> draw_pane_drop_target(int tab_index, int pane_index, const Pane &target_pane) {
+std::optional<PaneDropAction> draw_pane_drop_target(int tab_index,
+                                                    int pane_index,
+                                                    const Pane &target_pane,
+                                                    const ImVec2 &content_min,
+                                                    const ImVec2 &content_max) {
   if (ImGui::GetDragDropPayload() == nullptr) return std::nullopt;
 
-  const ImVec2 window_pos = ImGui::GetWindowPos();
-  const ImVec2 content_min = ImGui::GetWindowContentRegionMin();
-  const ImVec2 content_max = ImGui::GetWindowContentRegionMax();
-  ImRect content_rect(ImVec2(window_pos.x + content_min.x, window_pos.y + content_min.y),
-                      ImVec2(window_pos.x + content_max.x, window_pos.y + content_max.y));
+  ImRect content_rect(content_min, content_max);
   content_rect.Expand(ImVec2(-6.0f, -6.0f));
   if (content_rect.GetWidth() < 60.0f || content_rect.GetHeight() < 60.0f) {
     return std::nullopt;
@@ -1562,6 +1600,9 @@ void draw_pane_windows(AppSession *session, UiState *state) {
     const std::string window_name = pane_window_name(tab_state->runtime_id, static_cast<int>(i), pane);
     const bool opened = ImGui::Begin(window_name.c_str(), nullptr, flags);
     if (opened) {
+      const ImVec2 content_min = ImGui::GetCursorScreenPos();
+      const ImVec2 content_avail = ImGui::GetContentRegionAvail();
+      const ImVec2 content_max(content_min.x + content_avail.x, content_min.y + content_avail.y);
       if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)
           || (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) && ImGui::IsMouseClicked(0))) {
         tab_state->active_pane_index = static_cast<int>(i);
@@ -1575,10 +1616,10 @@ void draw_pane_windows(AppSession *session, UiState *state) {
       } else {
         draw_plot(*session, &pane, state);
       }
-      draw_pane_frame_overlay();
-      close_pane_requested = draw_pane_close_button_overlay();
+      draw_pane_frame_overlay(content_min, content_max);
+      close_pane_requested = draw_pane_close_button_overlay(content_min, content_max);
       menu_action = draw_pane_context_menu(*tab, static_cast<int>(i));
-      drop_action = draw_pane_drop_target(state->active_tab_index, static_cast<int>(i), pane);
+      drop_action = draw_pane_drop_target(state->active_tab_index, static_cast<int>(i), pane, content_min, content_max);
     }
     ImGui::End();
     ImGui::PopStyleVar();
@@ -1841,6 +1882,17 @@ int run(const Options &options) {
   if (!layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path)) {
     session.layout = load_sketch_layout(session.autosave_path);
     ui_state.layout_dirty = true;
+  }
+  const bool has_custom_python = layout_has_custom_python(session.layout);
+  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(layout_path) || options.trust_layout;
+  if (!session.layout_custom_python_trusted) {
+    if (!options.show) {
+      std::cerr << "Refusing to execute untrusted custom_python scripts in external layout \""
+                << layout_path.string()
+                << "\" in headless mode. Pass --trust-layout to explicitly allow execution.\n";
+      return 1;
+    }
+    ui_state.open_trust_layout_popup = true;
   }
   ui_state.undo.reset(session.layout);
   sync_ui_state(&ui_state, session.layout);

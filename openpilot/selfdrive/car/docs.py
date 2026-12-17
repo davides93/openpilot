@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
 import argparse
+import html
 import os
 from string import Template
 
 from openpilot.common.basedir import BASEDIR
 from opendbc.car.docs import get_all_car_docs, get_all_footnotes
-from opendbc.car.docs_definitions import Column, SupportType
+from opendbc.car.docs_definitions import Column, Star, SupportType
 
 CARS_MD_OUT = os.path.join(BASEDIR, "docs", "CARS.md")
 CARS_MD_TEMPLATE = os.path.join(BASEDIR, "openpilot/selfdrive", "car", "CARS_template.md")
 
 FOOTNOTE_TAG = '[<sup>{}</sup>](#footnotes)'
-STAR_ICON = '[![star](assets/icon-star-{}.svg)](##)'
-VIDEO_ICON = '<a href="{}" target="_blank"><img height="18px" src="assets/icon-youtube.svg" /></a>'
-# Force hardware column wider by using a blank image with max width.
-HARDWARE_COL_NAME = 'Hardware Needed'
-WIDE_HARDWARE_COL_NAME = f'<a href="##"><img width=2000></a>{HARDWARE_COL_NAME}<br>&nbsp;'
+STAR_ALT_TEXT = {
+  Star.FULL: "Full support",
+  Star.HALF: "Partial support",
+  Star.EMPTY: "Not supported",
+}
+STAR_ICON = '![{alt}](assets/icon-star-{{}}.svg)'
+VIDEO_ICON = '<a href="{{}}" target="_blank"><img height="18px" src="assets/icon-youtube.svg" alt="{alt}" /></a>'
+
+
+def _star_icon(item: object) -> str:
+  alt = STAR_ALT_TEXT[item] if isinstance(item, Star) else "Support level"
+  return STAR_ICON.format(alt=alt)
+
+
+def _video_icon(car_name: str, column: Column) -> str:
+  alt = html.escape(f"{car_name} {column.value}", quote=True).replace("{", "{{").replace("}", "}}")
+  return VIDEO_ICON.format(alt=alt)
 
 
 def _build_cars_table(upstream_cars) -> tuple[str, str, str]:
   columns = list(Column)
-  header_cells = [
-    WIDE_HARDWARE_COL_NAME if col.value == HARDWARE_COL_NAME else col.value
-    for col in columns
-  ]
+  header_cells = [col.value for col in columns]
   table_header = "|" + "|".join(header_cells) + "|"
 
   # First three columns left-aligned (---), remaining centered (:---:)
@@ -32,7 +42,10 @@ def _build_cars_table(upstream_cars) -> tuple[str, str, str]:
 
   rows = []
   for car_docs in upstream_cars:
-    cells = [car_docs.get_column(column, STAR_ICON, VIDEO_ICON, FOOTNOTE_TAG) for column in columns]
+    cells = [
+      car_docs.get_column(column, _star_icon(car_docs.row[column]), _video_icon(car_docs.name, column), FOOTNOTE_TAG)
+      for column in columns
+    ]
     rows.append("|" + "|".join(cells) + "|")
   table_rows = "\n".join(rows) + ("\n" if rows else "")
 

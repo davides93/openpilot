@@ -6,7 +6,24 @@ from dataclasses import dataclass
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
-from openpilot.selfdrive.selfdrived.events import Alert, EmptyAlert
+from openpilot.selfdrive.selfdrived.events import Alert, EmptyAlert, ET, EVENT_NAME, EventName
+
+COLLISION_ALERT_TYPES = frozenset({
+  f"{EVENT_NAME[EventName.fcw]}/{ET.PERMANENT}",
+  f"{EVENT_NAME[EventName.aeb]}/{ET.PERMANENT}",
+  f"{EVENT_NAME[EventName.stockAeb]}/{ET.PERMANENT}",
+})
+PROCESS_CRASH_ALERT_TYPES = frozenset({
+  f"{EVENT_NAME[EventName.processNotRunning]}/{ET.IMMEDIATE_DISABLE}",
+})
+
+
+def _alert_tie_breaker(alert: Alert) -> int:
+  if alert.alert_type in COLLISION_ALERT_TYPES:
+    return 2
+  if alert.alert_type in PROCESS_CRASH_ALERT_TYPES:
+    return 1
+  return 0
 
 
 with open(os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")) as f:
@@ -59,8 +76,11 @@ class AlertManager:
       if v.alert.event_type in clear_event_types:
         v.end_frame = -1
 
-      # sort by priority first and then by start_frame
-      greater = ae.alert is None or (v.alert.priority, v.start_frame) > (ae.alert.priority, ae.start_frame)
+      # sort by priority first, then tie-breaker rank, then start_frame
+      greater = ae.alert is None or (
+        (v.alert.priority, _alert_tie_breaker(v.alert), v.start_frame)
+        > (ae.alert.priority, _alert_tie_breaker(ae.alert), ae.start_frame)
+      )
       if v.active(frame) and greater:
         ae = v
 

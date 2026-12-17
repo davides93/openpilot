@@ -3,6 +3,7 @@ import os
 import re
 import socket
 import time
+from collections.abc import Iterable
 from hashlib import md5
 from urllib3 import PoolManager, Retry
 from urllib3.response import BaseHTTPResponse
@@ -24,7 +25,7 @@ def hash_url(link: str) -> str:
   return md5(link.split("?", maxsplit=1)[0].encode('utf-8')).hexdigest()
 
 
-def prune_cache(new_entry: str | None = None) -> None:
+def prune_cache(new_entry: str | Iterable[str] | None = None) -> None:
   """Evicts oldest cache files (LRU) until cache is under the size limit."""
   # we use a manifest to avoid tons of os.stat syscalls (slow)
   manifest = {}
@@ -34,17 +35,21 @@ def prune_cache(new_entry: str | None = None) -> None:
       manifest = {parts[0]: int(parts[1]) for line in f if (parts := line.strip().split()) and len(parts) == 2}
 
   if new_entry:
-    manifest[new_entry] = int(time.time())  # noqa: TID251
+    now = int(time.time())  # noqa: TID251
+    entries = (new_entry,) if isinstance(new_entry, str) else new_entry
+    for entry in entries:
+      manifest[entry] = now
 
   # evict the least recently used files until under limit
-  sorted_items = sorted(manifest.items(), key=lambda x: x[1])
-  while len(manifest) * CHUNK_SIZE > CACHE_SIZE and sorted_items:
-    key, _ = sorted_items.pop(0)
-    try:
-      os.remove(Paths.download_cache_root() + key)
-    except OSError:
-      pass
-    manifest.pop(key, None)
+  if len(manifest) * CHUNK_SIZE > CACHE_SIZE:
+    for key, _ in sorted(manifest.items(), key=lambda x: x[1]):
+      if len(manifest) * CHUNK_SIZE <= CACHE_SIZE:
+        break
+      try:
+        os.remove(Paths.download_cache_root() + key)
+      except OSError:
+        pass
+      manifest.pop(key, None)
 
   # write out manifest
   with atomic_write(manifest_path, mode="w", overwrite=True) as f:
@@ -88,9 +93,9 @@ class URLFile:
   def __exit__(self, exc_type, exc_value, traceback) -> None:
     pass
 
-  def _request(self, method: str, url: str, headers: dict[str, str] | None = None) -> BaseHTTPResponse:
+  def _request(self, method: str, url: str, headers: dict[str, str] | None = None, preload_content: bool = True) -> BaseHTTPResponse:
     try:
-      return URLFile.pool_manager().request(method, url, timeout=self._timeout, headers=headers)
+      return URLFile.pool_manager().request(method, url, timeout=self._timeout, headers=headers, preload_content=preload_content)
     except MaxRetryError as e:
       raise URLFileException(f"Failed to {method} {url}: {e}") from e
 
@@ -118,6 +123,63 @@ class URLFile:
         file_length.write(str(self._length))
     return self._length
 
+  def _download_chunk_run(
+    self,
+    run_start: int,
+    run_end: int,
+    file_begin: int,
+    file_end: int,
+    url_hash: str,
+    cache_root: str,
+    response_parts: list[bytes],
+    new_entries: list[str],
+  ) -> None:
+    range_start = run_start * CHUNK_SIZE
+    range_end = (run_end + 1) * CHUNK_SIZE - 1
+    r = self._request("GET", self._url, headers={"Range": f"bytes={range_start}-{range_end}"}, preload_content=False)
+    fully_consumed = False
+    try:
+      if r.status not in (200, 206):
+        raise URLFileException(f"Expected 206 or 200 response {r.status} ({self._url})")
+
+      stream_chunk = 0 if r.status == 200 else run_start
+      buf = bytearray()
+
+      def flush_chunk(chunk_idx: int, chunk_data: bytes) -> None:
+        if chunk_idx < run_start or chunk_idx > run_end:
+          return
+        file_name = f"{url_hash}_{float(chunk_idx)}"
+        full_path = os.path.join(cache_root, file_name)
+        with atomic_write(full_path, mode="wb", overwrite=True) as new_cached_file:
+          new_cached_file.write(chunk_data)
+        new_entries.append(file_name)
+        position = chunk_idx * CHUNK_SIZE
+        response_parts.append(chunk_data[max(0, file_begin - position): min(CHUNK_SIZE, file_end - position)])
+
+      for piece in r.stream(CHUNK_SIZE):
+        if not piece:
+          continue
+        buf.extend(piece)
+        while len(buf) >= CHUNK_SIZE:
+          chunk_data = bytes(buf[:CHUNK_SIZE])
+          del buf[:CHUNK_SIZE]
+          flush_chunk(stream_chunk, chunk_data)
+          stream_chunk += 1
+          if stream_chunk > run_end:
+            break
+        if stream_chunk > run_end:
+          break
+      else:
+        fully_consumed = True
+        if buf and stream_chunk <= run_end:
+          flush_chunk(stream_chunk, bytes(buf))
+        elif not buf and r.status == 206 and stream_chunk == run_start:
+          flush_chunk(run_start, b"")
+    finally:
+      if not fully_consumed:
+        r.close()
+      r.release_conn()
+
   def read(self, ll: int | None = None) -> bytes:
     if self._force_download:
       return self.read_aux(ll=ll)
@@ -125,31 +187,45 @@ class URLFile:
     file_begin = self._pos
     file_end = self._pos + ll if ll is not None else self.get_length()
     assert file_end != -1, f"Remote file is empty or doesn't exist: {self._url}"
-    #  We have to align with chunks we store. Position is the beginning of the latest chunk that starts before or at our file
-    position = (file_begin // CHUNK_SIZE) * CHUNK_SIZE
-    response = b""
-    while True:
-      self._pos = position
-      chunk_number = self._pos / CHUNK_SIZE
-      file_name = hash_url(self._url) + "_" + str(chunk_number)
-      full_path = os.path.join(Paths.download_cache_root(), str(file_name))
-      data = None
-      #  If we don't have a file, download it
-      if not os.path.exists(full_path):
-        data = self.read_aux(ll=CHUNK_SIZE)
-        with atomic_write(full_path, mode="wb", overwrite=True) as new_cached_file:
-          new_cached_file.write(data)
-        prune_cache(file_name)
-      else:
-        with open(full_path, "rb") as cached_file:
-          data = cached_file.read()
+    if file_end <= file_begin:
+      return b""
 
-      response += data[max(0, file_begin - position): min(CHUNK_SIZE, file_end - position)]
+    first_chunk = file_begin // CHUNK_SIZE
+    last_chunk = (file_end - 1) // CHUNK_SIZE
+    url_hash = hash_url(self._url)
+    cache_root = Paths.download_cache_root()
 
-      position += CHUNK_SIZE
-      if position >= file_end:
-        self._pos = file_end
-        return response
+    response_parts: list[bytes] = []
+    new_entries: list[str] = []
+    try:
+      chunk_idx = first_chunk
+      while chunk_idx <= last_chunk:
+        file_name = f"{url_hash}_{float(chunk_idx)}"
+        full_path = os.path.join(cache_root, file_name)
+        if os.path.exists(full_path):
+          with open(full_path, "rb") as cached_file:
+            data = cached_file.read()
+          position = chunk_idx * CHUNK_SIZE
+          response_parts.append(data[max(0, file_begin - position): min(CHUNK_SIZE, file_end - position)])
+          chunk_idx += 1
+        else:
+          run_start = chunk_idx
+          run_end = chunk_idx
+          while run_end + 1 <= last_chunk:
+            next_path = os.path.join(cache_root, f"{url_hash}_{float(run_end + 1)}")
+            if os.path.exists(next_path):
+              break
+            run_end += 1
+          self._download_chunk_run(
+            run_start, run_end, file_begin, file_end, url_hash, cache_root, response_parts, new_entries
+          )
+          chunk_idx = run_end + 1
+    finally:
+      if new_entries:
+        prune_cache(new_entries)
+
+    self._pos = file_end
+    return b"".join(response_parts)
 
   def read_aux(self, ll: int | None = None) -> bytes:
     if ll is None:
