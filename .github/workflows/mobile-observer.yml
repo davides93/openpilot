@@ -1,0 +1,66 @@
+name: mobile-observer
+
+on:
+  push:
+    branches: [claude/project-thread-zeec6g]
+    paths: ['mobile_observer/**', '.github/workflows/mobile-observer.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scarica i pesi (LFS su bucket Hugging Face)
+        run: python3 lfs.py pull
+      - run: pip install onnxruntime numpy pytest zstandard setproctitle
+      - name: Ispeziona modelli
+        run: python3 mobile_observer/tools/inspect_model.py openpilot/selfdrive/modeld/models/driving_supercombo.onnx
+      - name: Test (con modello vero)
+        run: python3 -m pytest -q -s mobile_observer/tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driving_supercombo.onnx
+          path: openpilot/selfdrive/modeld/models/driving_supercombo.onnx
+          retention-days: 1
+
+  android:
+    needs: model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: driving_supercombo.onnx
+          path: mobile_observer/android/app/src/main/assets
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Unit test e build APK
+        working-directory: mobile_observer/android
+        run: gradle --no-daemon -PversionCode=${{ github.run_number }} testDebugUnitTest assembleDebug
+      - name: Rinomina APK
+        run: cp mobile_observer/android/app/build/outputs/apk/debug/app-debug.apk openpilot-observer-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openpilot-observer-apk
+          path: openpilot-observer-debug.apk
+      - name: Pubblica su GitHub Release (prerelease dev-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dev-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create dev-latest openpilot-observer-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "OpenPilot Observer (build dev ${{ github.run_number }})" \
+            --notes "APK debug firmato con chiave di debug. Solo osservazione: nessun comando al veicolo. Build ${{ github.run_number }}, commit $GITHUB_SHA."
