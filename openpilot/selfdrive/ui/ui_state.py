@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import time
 import threading
@@ -22,6 +23,9 @@ BACKLIGHT_MIN = 30  # the lowest backlight the display shows properly
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
 BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6 if HARDWARE.get_device_type() == "mici" else BACKLIGHT_MIN
 PARAM_UPDATE_TIME = 1 / 5.0
+CHESTNUT_ALERT_KEYS: tuple[str, ...] = tuple(
+  k for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0
+)
 
 
 class UIStatus(Enum):
@@ -118,6 +122,14 @@ class UIState:
     self.light_sensor: float = -1.0
 
     self._params_thread: threading.Thread | None = None
+    self._params_dir: str = self.params.get_param_path()
+    self._car_params_path: str = self.params.get_param_path("CarParamsPersistent")
+    self._nav_destination_path: str = self.params.get_param_path("NavDestination")
+    self._params_dir_stat: tuple[int, int] | None = None
+    self._car_params_stat: tuple[int, int, int] | None = None
+    self._car_params_bytes: bytes | None = None
+    self._nav_destination_stat: tuple[int, int, int] | None = None
+    self._record_audio_param: bool = False
 
     # Callbacks
     self._offroad_transition_callbacks: list[Callable[[], None]] = []
@@ -162,7 +174,8 @@ class UIState:
   def _params_refresh_worker(self):
     drop_realtime()
     while True:
-      self.update_params()
+      self.update_params(force=False)
+      self._update_usb_state()
       time.sleep(PARAM_UPDATE_TIME)
 
   def _update_state(self) -> None:
@@ -247,27 +260,7 @@ class UIState:
     else:
       self.chestnut_state = ChestnutState.ACTIVE
 
-  def update_params(self) -> None:
-    # For slower operations
-    # Update longitudinal control state
-    CP_bytes = self.params.get("CarParamsPersistent")
-    if CP_bytes is not None:
-      self.CP = messaging.log_from_bytes(CP_bytes, car.CarParams)
-      if self.CP.alphaLongitudinalAvailable:
-        self.has_longitudinal_control = self.params.get_bool("AlphaLongitudinalEnabled")
-      else:
-        self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
-
-    self.recording_audio = self.params.get_bool("RecordAudio") and self.started
-    self.is_metric = self.params.get_bool("IsMetric")
-    self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
-    self.always_on_dm = self.params.get_bool("AlwaysOnDM")
-    self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
-    self.navigation_enabled = self.params.get_bool("NavigationEnabled")
-    self.nav_destination_set = self.params.get("NavDestination") is not None
-    self.chestnut_active = self.params.get("ChestnutActive")
-    self.chestnut_loading = self.params.get_bool("ChestnutLoading")
-    self.chestnut_alert = any(self.params.get(k) is not None for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0)
+  def _update_usb_state(self) -> None:
     now = time.monotonic()
     if cable_connected():
       self.usb_disconnected_ts = None
@@ -285,6 +278,67 @@ class UIState:
         self.usb_connected = False
         self.usb_connected_ts = None
         self.usb_unknown = False
+
+  def update_params(self, force: bool = True) -> None:
+    # For slower operations
+    try:
+      dir_st = os.stat(self._params_dir)
+      dir_stat: tuple[int, int] | None = (dir_st.st_mtime_ns, dir_st.st_ino)
+    except OSError:
+      dir_stat = None
+      self._params_dir_stat = None
+
+    if not force and dir_stat is not None and dir_stat == self._params_dir_stat:
+      self.recording_audio = self._record_audio_param and self.started
+      return
+
+    # Update longitudinal control state
+    try:
+      cp_st = os.stat(self._car_params_path)
+      cp_stat: tuple[int, int, int] | None = (cp_st.st_mtime_ns, cp_st.st_size, cp_st.st_ino)
+    except OSError:
+      cp_stat = None
+      self._car_params_stat = None
+
+    if cp_stat is None or cp_stat != self._car_params_stat:
+      CP_bytes = self.params.get("CarParamsPersistent")
+      if CP_bytes is not None:
+        self._car_params_stat = cp_stat
+        if CP_bytes != self._car_params_bytes:
+          self.CP = messaging.log_from_bytes(CP_bytes, car.CarParams)
+          self._car_params_bytes = CP_bytes
+      else:
+        self._car_params_stat = None
+
+    if self.CP is not None:
+      if self.CP.alphaLongitudinalAvailable:
+        self.has_longitudinal_control = self.params.get_bool("AlphaLongitudinalEnabled")
+      else:
+        self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
+
+    self._record_audio_param = self.params.get_bool("RecordAudio")
+    self.recording_audio = self._record_audio_param and self.started
+    self.is_metric = self.params.get_bool("IsMetric")
+    self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.always_on_dm = self.params.get_bool("AlwaysOnDM")
+    self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
+    self.navigation_enabled = self.params.get_bool("NavigationEnabled")
+
+    try:
+      nav_st = os.stat(self._nav_destination_path)
+      nav_stat: tuple[int, int, int] | None = (nav_st.st_mtime_ns, nav_st.st_size, nav_st.st_ino)
+    except OSError:
+      nav_stat = None
+      self._nav_destination_stat = None
+
+    if nav_stat is None or nav_stat != self._nav_destination_stat:
+      self.nav_destination_set = self.params.get("NavDestination") is not None
+      self._nav_destination_stat = nav_stat
+
+    self.chestnut_active = self.params.get("ChestnutActive")
+    self.chestnut_loading = self.params.get_bool("ChestnutLoading")
+    self.chestnut_alert = any(self.params.get(k) is not None for k in CHESTNUT_ALERT_KEYS)
+    self._params_dir_stat = dir_stat
 
 
 class Device:
