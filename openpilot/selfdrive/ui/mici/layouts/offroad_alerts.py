@@ -336,7 +336,7 @@ class MiciOffroadAlerts(NavScroller):
     update_alert_data = AlertData(key="UpdateAvailable", text="", severity=-1)
     self.sorted_alerts.append(update_alert_data)
     update_alert_item = AlertItem(update_alert_data)
-    update_alert_item.set_click_callback(lambda: HARDWARE.reboot())
+    update_alert_item.set_click_callback(self._confirm_reboot)
     self.alert_items.append(update_alert_item)
     self._scroller.add_widget(update_alert_item)
 
@@ -349,14 +349,23 @@ class MiciOffroadAlerts(NavScroller):
       # Create alert item widget
       alert_item = AlertItem(alert_data)
       if key == "Offroad_ExcessiveActuation":
-        alert_item.set_click_callback(self._confirm_uninstall)
+        alert_item.set_click_callback(self._confirm_acknowledge_excessive_actuation)
+      elif key == "Offroad_ConnectivityNeeded":
+        alert_item.set_click_callback(self._confirm_snooze_update)
       self.alert_items.append(alert_item)
       self._scroller.add_widget(alert_item)
 
-  def _confirm_uninstall(self):
-    icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
-    gui_app.push_widget(BigConfirmationDialog("slide to\nuninstall", icon, lambda: self.params.put_bool("DoUninstall", True, block=True),
-                                              exit_on_confirm=False))
+  def _confirm_reboot(self):
+    icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
+    gui_app.push_widget(BigConfirmationDialog("slide to\nreboot", icon, lambda: HARDWARE.reboot(), exit_on_confirm=False))
+
+  def _confirm_acknowledge_excessive_actuation(self):
+    icon = gui_app.texture("icons_mici/offroad_alerts/red_warning.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog("slide to\nacknowledge", icon, lambda: self.params.remove("Offroad_ExcessiveActuation")))
+
+  def _confirm_snooze_update(self):
+    icon = gui_app.texture("icons_mici/offroad_alerts/orange_warning.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog("slide to\nsnooze update", icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
 
   def _params_worker(self):
     drop_realtime()
