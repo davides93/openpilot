@@ -345,10 +345,10 @@ class TestComma3XOffroadAlertActions(unittest.TestCase):
     import openpilot.selfdrive.ui.widgets.offroad_alerts as mod
 
     fake_params = _FakeParams(initial_params)
-    with (
-      patch.object(mod, "Params", return_value=fake_params),
-      patch.object(mod.gui_app, "font", return_value=MagicMock()),
-    ):
+    font_patch = patch.object(mod.gui_app, "font", return_value=MagicMock())
+    font_patch.start()
+    self.addCleanup(font_patch.stop)
+    with patch.object(mod, "Params", return_value=fake_params):
       widget = mod.OffroadAlert()
     return widget, fake_params, mod
 
