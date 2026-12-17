@@ -1,6 +1,7 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
-from openpilot.tools.lib.comma_car_segments import get_url as get_comma_segments_url
+from openpilot.tools.lib.comma_car_segments import get_urls as get_comma_segments_urls
 from openpilot.tools.lib.openpilotci import get_url
 from openpilot.tools.lib.filereader import DATA_ENDPOINT, file_exists, internal_source_available
 from openpilot.tools.lib.route import Route, SegmentRange, FileName
@@ -10,6 +11,7 @@ FileNames = tuple[str, ...]
 Source = Callable[[SegmentRange, list[int], FileNames], dict[int, str]]
 
 InternalUnavailableException = Exception("Internal source not available")
+EVAL_SOURCE_MAX_WORKERS = 16
 
 
 def comma_api_source(sr: SegmentRange, seg_idxs: list[int], fns: FileNames, /) -> dict[int, str]:
@@ -37,21 +39,35 @@ def openpilotci_source(sr: SegmentRange, seg_idxs: list[int], fns: FileNames, /)
 
 
 def comma_car_segments_source(sr: SegmentRange, seg_idxs: list[int], fns: FileNames, /) -> dict[int, str]:
-  return eval_source({seg: get_comma_segments_url(sr.route_name, seg) for seg in seg_idxs})
+  files: dict[int, list[str] | str] = dict(get_comma_segments_urls(sr.route_name, seg_idxs))
+  return eval_source(files)
+
+
+def _find_first_valid(urls: list[str] | str) -> str | None:
+  if isinstance(urls, str):
+    urls = [urls]
+
+  # Return first valid file URL
+  for url in urls:
+    if file_exists(url):
+      return url
+  return None
 
 
 def eval_source(files: dict[int, list[str] | str]) -> dict[int, str]:
   # Returns valid file URLs given a list of possible file URLs for each segment (e.g. rlog.bz2, rlog.zst)
   valid_files: dict[int, str] = {}
 
-  for seg_idx, urls in files.items():
-    if isinstance(urls, str):
-      urls = [urls]
+  if len(files) <= 1:
+    for seg_idx, urls in files.items():
+      valid_url = _find_first_valid(urls)
+      if valid_url is not None:
+        valid_files[seg_idx] = valid_url
+    return valid_files
 
-    # Add first valid file URL
-    for url in urls:
-      if file_exists(url):
-        valid_files[seg_idx] = url
-        break
+  with ThreadPoolExecutor(max_workers=min(EVAL_SOURCE_MAX_WORKERS, len(files))) as executor:
+    for seg_idx, valid_url in zip(files.keys(), executor.map(_find_first_valid, files.values()), strict=True):
+      if valid_url is not None:
+        valid_files[seg_idx] = valid_url
 
   return valid_files
