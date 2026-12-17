@@ -1,12 +1,13 @@
 import raylib_nb as rl
-import time
 
 from openpilot.common.params import Params
+from openpilot.selfdrive.ui.lib.pairing import PairingController, PairingState
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, GreyBigButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.scroller import NavScroller
 
 
@@ -96,12 +97,16 @@ class PrimeManagementScroller(NavScroller):
 class PrimeScroller(NavScroller):
   """Pairing flow or paired account information with access to prime management."""
 
-  QR_REFRESH_INTERVAL = 300  # 5 minutes in seconds
+  QR_REFRESH_INTERVAL = PairingController.QR_REFRESH_INTERVAL
+  ERROR_RETRY_INTERVAL = PairingController.ERROR_RETRY_INTERVAL
+  PAIRED_CONFIRM_DURATION = PairingController.PAIRED_CONFIRM_DURATION
 
   def __init__(self):
     super().__init__()
     self.initial_is_paired = ui_state.prime_state.is_paired()
-    self._last_pairing_qr_generation = float("-inf")
+    self._dismissed = False
+    self._controller: PairingController | None = None
+    self._paired_card: GreyBigButton | None = None
 
     self._manage_icon = gui_app.texture("icons_mici/settings/comma_icon.png", 33, 60)
     if not ui_state.prime_state.is_prime():
@@ -117,15 +122,52 @@ class PrimeScroller(NavScroller):
         self._manage_prime,
       ])
     else:
-      self._qr = QR(ui_state.prime_state.get_pairing_url())
-      self._last_pairing_qr_generation = time.monotonic()
+      self._controller = PairingController(url_provider=ui_state.prime_state.get_pairing_url)
+      self._qr = QR(None, retry_callback=self._retry_qr)
+      self._retry_btn = BigButton(tr("retry"), tr("generate pairing QR code"))
+      self._retry_btn.set_click_callback(self._retry_qr)
+      self._retry_btn.set_visible(lambda: self._controller is not None and self._controller.state == PairingState.ERROR)
+      self._paired_card = GreyBigButton(tr("paired"), tr("device linked to comma connect"))
+
+      self._sync_pairing_state()
+
       self._scroller.scroll_indicator_start_after = self._qr
       self._scroller.add_widgets([
         self._qr,
+        self._retry_btn,
         GreyBigButton("finish setup", "scan QR code or visit connect.comma.ai",
                       gui_app.texture("icons_mici/settings/device/green_settings.png", 64, 64)),
         GreyBigButton("", "connect lets you review recent driving footage and bookmark events."),
       ])
+
+  def _sync_qr(self) -> None:
+    if self._controller is None:
+      return
+    if self._controller.state == PairingState.READY and self._controller.pairing_url:
+      if self._qr.set_url(self._controller.pairing_url):
+        self._qr.set_error_text(None)
+      else:
+        self._controller.mark_qr_error()
+        self._qr.set_error_text(self._controller.error_message)
+    else:
+      self._qr.set_url(None)
+      self._qr.set_error_text(self._controller.error_message)
+
+  def _retry_qr(self) -> None:
+    if self._controller is None:
+      return
+    self._controller.retry()
+    self._sync_qr()
+
+  def _sync_pairing_state(self) -> None:
+    if self._controller is None:
+      return
+    needs_qr = self._controller.update(ui_state.prime_state.is_paired())
+    if needs_qr:
+      self._sync_qr()
+    elif self._controller.state == PairingState.ERROR:
+      self._qr.set_url(None)
+      self._qr.set_error_text(self._controller.error_message)
 
   def _update_layout_rects(self):
     super()._update_layout_rects()
@@ -133,19 +175,24 @@ class PrimeScroller(NavScroller):
       self._qr.set_rect(rl.Rectangle(self._qr.rect.x, self._qr.rect.y, self._rect.height, self._rect.height))
 
   def _render(self, rect: rl.Rectangle):
-    if not self.initial_is_paired:
-      current_time = time.monotonic()
-      if current_time - self._last_pairing_qr_generation >= self.QR_REFRESH_INTERVAL:
-        self._qr._url = ui_state.prime_state.get_pairing_url()
-        if self._qr._texture and self._qr._texture.id != 0:
-          rl.unload_texture(self._qr._texture)
-        self._qr._texture = self._qr._generate_qr_code()
-        self._last_pairing_qr_generation = current_time
+    if not self.initial_is_paired and self._controller is not None and self._controller.state == PairingState.PAIRED and self._paired_card is not None:
+      self._paired_card.render(rl.Rectangle(
+        self._rect.x + self._rect.width / 2 - self._paired_card.rect.width / 2,
+        self._rect.y + self._rect.height / 2 - self._paired_card.rect.height / 2,
+        self._paired_card.rect.width,
+        self._paired_card.rect.height,
+      ))
+      return
     super()._render(rect)
 
   def _update_state(self):
     super()._update_state()
-    if self.initial_is_paired != ui_state.prime_state.is_paired() and gui_app.get_active_widget() is self:
+    if not self.initial_is_paired and self._controller is not None:
+      self._sync_pairing_state()
+      if self._controller.should_dismiss and not self._dismissed and gui_app.get_active_widget() is self:
+        self._dismissed = True
+        self.dismiss()
+    elif self.initial_is_paired != ui_state.prime_state.is_paired() and gui_app.get_active_widget() is self:
       self.dismiss()
 
 
