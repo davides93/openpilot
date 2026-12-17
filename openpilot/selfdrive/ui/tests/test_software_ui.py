@@ -1,11 +1,8 @@
 import dataclasses
 import datetime
-import os
 import unittest
 from typing import Any, cast
-from unittest.mock import patch
-
-os.environ.setdefault("RAYLIB_BACKEND", "headless")
+from unittest.mock import MagicMock, patch
 
 import raylib_nb as rl
 
@@ -68,9 +65,18 @@ class FakeParams:
     self.values[key] = bool(val)
 
 
-def _ensure_window():
-  if not rl.is_window_ready():
-    gui_app.init_window("test_software_ui")
+def _patch_ui_resources(test_case: unittest.TestCase) -> None:
+  mock_font = MagicMock()
+  mock_texture = MagicMock()
+  mock_texture.width = 64
+  mock_texture.height = 64
+  for patcher in (
+    patch.object(gui_app, "font", return_value=mock_font),
+    patch.object(gui_app, "texture", return_value=mock_texture),
+    patch.object(rl, "measure_text_ex", return_value=rl.Vector2(100, 50)),
+  ):
+    patcher.start()
+    test_case.addCleanup(patcher.stop)
 
 
 class TestSoftwareParamsSnapshot(unittest.TestCase):
@@ -213,11 +219,8 @@ class TestSoftwareParamsSnapshot(unittest.TestCase):
 
 
 class TestBigUISoftwareLayout(unittest.TestCase):
-  @classmethod
-  def setUpClass(cls):
-    _ensure_window()
-
   def setUp(self):
+    _patch_ui_resources(self)
     self._orig_params = ui_state.params
     self._orig_snapshot = ui_state.software_params
     self._orig_started = ui_state.started
@@ -337,11 +340,8 @@ class TestBigUISoftwareLayout(unittest.TestCase):
 
 
 class TestMiciUISoftwareLayout(unittest.TestCase):
-  @classmethod
-  def setUpClass(cls):
-    _ensure_window()
-
   def setUp(self):
+    _patch_ui_resources(self)
     self._orig_params = ui_state.params
     self._orig_snapshot = ui_state.software_params
     self._orig_started = ui_state.started
