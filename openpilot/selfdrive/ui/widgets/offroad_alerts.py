@@ -204,7 +204,7 @@ class OffroadAlert(AbstractAlert):
     self.sorted_alerts: list[AlertData] = []
     self._open_settings_callback: Callable[[PanelType], None] | None = None
 
-  def set_open_settings_callback(self, callback: Callable[[PanelType], None]):
+  def set_open_settings_callback(self, callback: Callable[[PanelType], None] | None):
     self._open_settings_callback = callback
 
   def handle_action(self, action_id: OffroadAlertActionId):

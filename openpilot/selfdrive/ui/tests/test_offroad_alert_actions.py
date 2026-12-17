@@ -5,6 +5,7 @@ import os
 import sys
 import types
 import unittest
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from openpilot.common.basedir import BASEDIR
@@ -18,11 +19,16 @@ from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
 OFFROAD_ALERTS_PATH = os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")
 
 
+def _stub_module(name: str, **attrs: Any) -> Any:
+  mod: Any = types.ModuleType(name)
+  for key, value in attrs.items():
+    setattr(mod, key, value)
+  return mod
+
+
 def _install_native_stubs_if_missing() -> None:
   """Provide minimal stubs only when native openpilot extensions are unavailable."""
   if "raylib_nb" not in sys.modules and importlib.util.find_spec("raylib_nb") is None:
-    rl = types.ModuleType("raylib_nb")
-
     class Color:
       def __init__(self, r=0, g=0, b=0, a=255):
         self.r, self.g, self.b, self.a = r, g, b, a
@@ -39,66 +45,68 @@ def _install_native_stubs_if_missing() -> None:
       def __init__(self, width=64, height=64):
         self.width, self.height = width, height
 
-    rl.Color = Color  # type: ignore[attr-defined]
-    rl.Rectangle = Rectangle  # type: ignore[attr-defined]
-    rl.Vector2 = Vector2  # type: ignore[attr-defined]
-    rl.Texture = Texture  # type: ignore[attr-defined]
-    rl.Font = object  # type: ignore[attr-defined]
-    rl.WHITE = Color(255, 255, 255, 255)  # type: ignore[attr-defined]
-    rl.BLACK = Color(0, 0, 0, 255)  # type: ignore[attr-defined]
-    rl.GRAY = Color(128, 128, 128, 255)  # type: ignore[attr-defined]
-    rl.RED = Color(255, 0, 0, 255)  # type: ignore[attr-defined]
-    rl.get_time = lambda: 0.0  # type: ignore[attr-defined]
-    rl.draw_rectangle_rounded = MagicMock()  # type: ignore[attr-defined]
-    rl.draw_text_ex = MagicMock()  # type: ignore[attr-defined]
-    rl.draw_texture_ex = MagicMock()  # type: ignore[attr-defined]
-    rl.begin_scissor_mode = MagicMock()  # type: ignore[attr-defined]
-    rl.end_scissor_mode = MagicMock()  # type: ignore[attr-defined]
-    rl.check_collision_point_rec = MagicMock(return_value=False)  # type: ignore[attr-defined]
-    rl.get_collision_rec = MagicMock(side_effect=lambda a, b: a)  # type: ignore[attr-defined]
-    rl.__getattr__ = lambda name: MagicMock(name=f"rl.{name}")  # type: ignore[attr-defined]
-    sys.modules["raylib_nb"] = rl
+    sys.modules["raylib_nb"] = _stub_module(
+      "raylib_nb",
+      Color=Color,
+      Rectangle=Rectangle,
+      Vector2=Vector2,
+      Texture=Texture,
+      Font=object,
+      WHITE=Color(255, 255, 255, 255),
+      BLACK=Color(0, 0, 0, 255),
+      GRAY=Color(128, 128, 128, 255),
+      RED=Color(255, 0, 0, 255),
+      get_time=lambda: 0.0,
+      draw_rectangle_rounded=MagicMock(),
+      draw_text_ex=MagicMock(),
+      draw_texture_ex=MagicMock(),
+      begin_scissor_mode=MagicMock(),
+      end_scissor_mode=MagicMock(),
+      check_collision_point_rec=MagicMock(return_value=False),
+      get_collision_rec=MagicMock(side_effect=lambda a, b: a),
+      __getattr__=lambda name: MagicMock(name=f"rl.{name}"),
+    )
 
   if "numpy" not in sys.modules and importlib.util.find_spec("numpy") is None:
-    np_mod = types.ModuleType("numpy")
-    np_mod.ndarray = object  # type: ignore[attr-defined]
-    np_mod.interp = lambda x, xp, fp: float(fp[0])  # type: ignore[attr-defined]
-    np_mod.__getattr__ = lambda name: MagicMock(name=f"np.{name}")  # type: ignore[attr-defined]
-    sys.modules["numpy"] = np_mod
+    sys.modules["numpy"] = _stub_module(
+      "numpy",
+      ndarray=object,
+      interp=lambda x, xp, fp: float(fp[0]),
+      __getattr__=lambda name: MagicMock(name=f"np.{name}"),
+    )
 
   if "capnp" not in sys.modules and importlib.util.find_spec("capnp") is None:
-    capnp_mod = types.ModuleType("capnp")
-    capnp_mod.__getattr__ = lambda name: MagicMock(name=f"capnp.{name}")  # type: ignore[attr-defined]
-    sys.modules["capnp"] = capnp_mod
+    sys.modules["capnp"] = _stub_module(
+      "capnp",
+      __getattr__=lambda name: MagicMock(name=f"capnp.{name}"),
+    )
 
   if "setproctitle" not in sys.modules and importlib.util.find_spec("setproctitle") is None:
-    spt = types.ModuleType("setproctitle")
-    spt.getproctitle = lambda: "pytest"  # type: ignore[attr-defined]
-    sys.modules["setproctitle"] = spt
+    sys.modules["setproctitle"] = _stub_module("setproctitle", getproctitle=lambda: "pytest")
 
   if "zstandard" not in sys.modules and importlib.util.find_spec("zstandard") is None:
-    sys.modules["zstandard"] = types.ModuleType("zstandard")
+    sys.modules["zstandard"] = _stub_module("zstandard")
 
   for pkg_name in ("jeepney", "jeepney.bus_messages", "jeepney.wrappers", "jeepney.io", "jeepney.io.blocking", "jeepney.io.threading", "jeepney.low_level",
                    "msgq", "msgq.visionipc", "qrcode", "jwt", "requests", "PIL", "PIL.Image", "av", "scipy", "scipy.interpolate"):
     root_name = pkg_name.split(".")[0]
     if pkg_name not in sys.modules and (root_name in sys.modules or importlib.util.find_spec(root_name) is None):
-      stub = types.ModuleType(pkg_name)
-      stub.__path__ = []  # type: ignore[attr-defined]
-      stub.__getattr__ = lambda name, p=pkg_name: MagicMock(name=f"{p}.{name}")  # type: ignore[attr-defined]
-      sys.modules[pkg_name] = stub
+      sys.modules[pkg_name] = _stub_module(
+        pkg_name,
+        __path__=[],
+        __getattr__=lambda name, p=pkg_name: MagicMock(name=f"{p}.{name}"),
+      )
 
   if "opendbc" not in sys.modules and importlib.util.find_spec("opendbc") is None:
-    opendbc_pkg = types.ModuleType("opendbc")
-    opendbc_pkg.__path__ = []  # type: ignore[attr-defined]
-    car_pkg = types.ModuleType("opendbc.car")
-    car_pkg.__path__ = []  # type: ignore[attr-defined]
-    car_pkg.ACCELERATION_DUE_TO_GRAVITY = 9.81  # type: ignore[attr-defined]
-    car_pkg.__getattr__ = lambda name: MagicMock(name=f"opendbc.car.{name}")  # type: ignore[attr-defined]
-    structs_mod = types.ModuleType("opendbc.car.structs")
-    structs_mod.car = MagicMock()  # type: ignore[attr-defined]
-    car_pkg.structs = structs_mod  # type: ignore[attr-defined]
-    opendbc_pkg.car = car_pkg  # type: ignore[attr-defined]
+    structs_mod = _stub_module("opendbc.car.structs", car=MagicMock())
+    car_pkg = _stub_module(
+      "opendbc.car",
+      __path__=[],
+      ACCELERATION_DUE_TO_GRAVITY=9.81,
+      __getattr__=lambda name: MagicMock(name=f"opendbc.car.{name}"),
+      structs=structs_mod,
+    )
+    opendbc_pkg = _stub_module("opendbc", __path__=[], car=car_pkg)
     sys.modules["opendbc"] = opendbc_pkg
     sys.modules["opendbc.car"] = car_pkg
     sys.modules["opendbc.car.structs"] = structs_mod
@@ -110,40 +118,41 @@ def _install_native_stubs_if_missing() -> None:
     except Exception:
       with open(OFFROAD_ALERTS_PATH) as f:
         alerts = json.load(f)
-      am = types.ModuleType("openpilot.selfdrive.selfdrived.alertmanager")
-      am.OFFROAD_ALERTS = alerts  # type: ignore[attr-defined]
-      am.OFFROAD_ALERT_ACTIONS = load_offroad_alert_actions(alerts)  # type: ignore[attr-defined]
-      am.OffroadAlertAction = OffroadAlertAction  # type: ignore[attr-defined]
-      am.OffroadAlertActionId = OffroadAlertActionId  # type: ignore[attr-defined]
-      am.parse_offroad_alert_actions = parse_offroad_alert_actions  # type: ignore[attr-defined]
-      am.set_offroad_alert = MagicMock()  # type: ignore[attr-defined]
-      sys.modules["openpilot.selfdrive.selfdrived.alertmanager"] = am
+      sys.modules["openpilot.selfdrive.selfdrived.alertmanager"] = _stub_module(
+        "openpilot.selfdrive.selfdrived.alertmanager",
+        OFFROAD_ALERTS=alerts,
+        OFFROAD_ALERT_ACTIONS=load_offroad_alert_actions(alerts),
+        OffroadAlertAction=OffroadAlertAction,
+        OffroadAlertActionId=OffroadAlertActionId,
+        parse_offroad_alert_actions=parse_offroad_alert_actions,
+        set_offroad_alert=MagicMock(),
+      )
 
   # Stub native Params / Hardware / ui_state / messaging if compiled extensions are missing
   if "openpilot.common.params" not in sys.modules:
     try:
       importlib.import_module("openpilot.common.params")
     except Exception:
-      params_mod = types.ModuleType("openpilot.common.params")
-      params_mod.Params = MagicMock  # type: ignore[attr-defined]
-      sys.modules["openpilot.common.params"] = params_mod
+      sys.modules["openpilot.common.params"] = _stub_module("openpilot.common.params", Params=MagicMock)
 
   if "openpilot.common.hardware" not in sys.modules:
     try:
       importlib.import_module("openpilot.common.hardware")
     except Exception:
-      hw_pkg = types.ModuleType("openpilot.common.hardware")
-      hw_pkg.__path__ = []  # type: ignore[attr-defined]
-      hw_pkg.HARDWARE = MagicMock()  # type: ignore[attr-defined]
-      hw_pkg.PC = True  # type: ignore[attr-defined]
-      hw_pkg.TICI = False  # type: ignore[attr-defined]
-      hw_pkg.MICI = False  # type: ignore[attr-defined]
-      hw_pkg.COMMA_HARDWARE = False  # type: ignore[attr-defined]
-      hw_sub = types.ModuleType("openpilot.common.hardware.hw")
-      hw_sub.Paths = MagicMock()  # type: ignore[attr-defined]
-      hw_sub.Paths.swaglog_root = lambda: "/tmp"
-      hw_sub.Paths.swaglog_ipc = lambda: "/tmp/swaglog_test"
-      hw_pkg.hw = hw_sub  # type: ignore[attr-defined]
+      paths_stub = MagicMock()
+      paths_stub.swaglog_root = lambda: "/tmp"
+      paths_stub.swaglog_ipc = lambda: "/tmp/swaglog_test"
+      hw_sub = _stub_module("openpilot.common.hardware.hw", Paths=paths_stub)
+      hw_pkg = _stub_module(
+        "openpilot.common.hardware",
+        __path__=[],
+        HARDWARE=MagicMock(),
+        PC=True,
+        TICI=False,
+        MICI=False,
+        COMMA_HARDWARE=False,
+        hw=hw_sub,
+      )
       sys.modules["openpilot.common.hardware"] = hw_pkg
       sys.modules["openpilot.common.hardware.hw"] = hw_sub
 
@@ -151,18 +160,24 @@ def _install_native_stubs_if_missing() -> None:
     try:
       importlib.import_module("openpilot.cereal.messaging")
     except Exception:
-      cereal_mod = types.ModuleType("openpilot.cereal")
-      cereal_mod.__path__ = []  # type: ignore[attr-defined]
-      cereal_mod.log = MagicMock()  # type: ignore[attr-defined]
-      msg_mod = types.ModuleType("openpilot.cereal.messaging")
-      msg_mod.PubMaster = MagicMock  # type: ignore[attr-defined]
-      msg_mod.SubMaster = MagicMock  # type: ignore[attr-defined]
-      msg_mod.new_message = MagicMock()  # type: ignore[attr-defined]
-      msg_mod.__getattr__ = lambda name: MagicMock(name=f"messaging.{name}")  # type: ignore[attr-defined]
-      cereal_mod.messaging = msg_mod  # type: ignore[attr-defined]
-      vipc_mod = types.ModuleType("openpilot.cereal.visionipc")
-      vipc_mod.__getattr__ = lambda name: MagicMock(name=f"visionipc.{name}")  # type: ignore[attr-defined]
-      cereal_mod.visionipc = vipc_mod  # type: ignore[attr-defined]
+      msg_mod = _stub_module(
+        "openpilot.cereal.messaging",
+        PubMaster=MagicMock,
+        SubMaster=MagicMock,
+        new_message=MagicMock(),
+        __getattr__=lambda name: MagicMock(name=f"messaging.{name}"),
+      )
+      vipc_mod = _stub_module(
+        "openpilot.cereal.visionipc",
+        __getattr__=lambda name: MagicMock(name=f"visionipc.{name}"),
+      )
+      cereal_mod = _stub_module(
+        "openpilot.cereal",
+        __path__=[],
+        log=MagicMock(),
+        messaging=msg_mod,
+        visionipc=vipc_mod,
+      )
       sys.modules["openpilot.cereal"] = cereal_mod
       sys.modules["openpilot.cereal.messaging"] = msg_mod
       sys.modules["openpilot.cereal.visionipc"] = vipc_mod
@@ -172,8 +187,6 @@ def _install_native_stubs_if_missing() -> None:
       importlib.import_module("openpilot.system.ui.lib.application")
     except Exception:
       from enum import IntEnum
-
-      app_mod = types.ModuleType("openpilot.system.ui.lib.application")
 
       class FontWeight(IntEnum):
         NORMAL = 0
@@ -207,37 +220,41 @@ def _install_native_stubs_if_missing() -> None:
           self.left_down = left_down
           self.t = t
 
-      app_mod.FontWeight = FontWeight  # type: ignore[attr-defined]
-      app_mod.TextAlignment = TextAlignment  # type: ignore[attr-defined]
-      app_mod.TextAlignmentVertical = TextAlignmentVertical  # type: ignore[attr-defined]
-      app_mod.MousePos = MousePos  # type: ignore[attr-defined]
-      app_mod.MouseEvent = MouseEvent  # type: ignore[attr-defined]
-      app_mod.FONT_SCALE = 0.8  # type: ignore[attr-defined]
-      app_mod.MAX_TOUCH_SLOTS = 2  # type: ignore[attr-defined]
-      app_mod.DEFAULT_TEXT_SIZE = 60  # type: ignore[attr-defined]
-      app_mod.DEFAULT_TEXT_COLOR = sys.modules["raylib_nb"].WHITE  # type: ignore[attr-defined]
-      app_mod.font_fallback = lambda font, *a, **kw: font  # type: ignore[attr-defined]
-      app_mod.ASSETS_DIR = MagicMock()  # type: ignore[attr-defined]
-      app_mod.__getattr__ = lambda name: MagicMock(name=f"application.{name}")  # type: ignore[attr-defined]
       gui_app_stub = MagicMock()
       gui_app_stub.width = 536
       gui_app_stub.height = 240
       gui_app_stub.target_fps = 60
       gui_app_stub.show_touches = False
       gui_app_stub.mouse_events = []
-      app_mod.gui_app = gui_app_stub  # type: ignore[attr-defined]
-      sys.modules["openpilot.system.ui.lib.application"] = app_mod
+      rl_mod: Any = sys.modules["raylib_nb"]
+      sys.modules["openpilot.system.ui.lib.application"] = _stub_module(
+        "openpilot.system.ui.lib.application",
+        FontWeight=FontWeight,
+        TextAlignment=TextAlignment,
+        TextAlignmentVertical=TextAlignmentVertical,
+        MousePos=MousePos,
+        MouseEvent=MouseEvent,
+        FONT_SCALE=0.8,
+        MAX_TOUCH_SLOTS=2,
+        DEFAULT_TEXT_SIZE=60,
+        DEFAULT_TEXT_COLOR=rl_mod.WHITE,
+        font_fallback=lambda font, *a, **kw: font,
+        ASSETS_DIR=MagicMock(),
+        __getattr__=lambda name: MagicMock(name=f"application.{name}"),
+        gui_app=gui_app_stub,
+      )
 
   if "openpilot.selfdrive.ui.ui_state" not in sys.modules:
     try:
       importlib.import_module("openpilot.selfdrive.ui.ui_state")
     except Exception:
-      ui_state_mod = types.ModuleType("openpilot.selfdrive.ui.ui_state")
-      ui_state_mod.ui_state = MagicMock()  # type: ignore[attr-defined]
-      ui_state_mod.device = MagicMock(awake=True)  # type: ignore[attr-defined]
-      ui_state_mod.ChestnutState = MagicMock()  # type: ignore[attr-defined]
-      ui_state_mod.__getattr__ = lambda name: MagicMock(name=f"ui_state.{name}")  # type: ignore[attr-defined]
-      sys.modules["openpilot.selfdrive.ui.ui_state"] = ui_state_mod
+      sys.modules["openpilot.selfdrive.ui.ui_state"] = _stub_module(
+        "openpilot.selfdrive.ui.ui_state",
+        ui_state=MagicMock(),
+        device=MagicMock(awake=True),
+        ChestnutState=MagicMock(),
+        __getattr__=lambda name: MagicMock(name=f"ui_state.{name}"),
+      )
 
 
 class _FakeParams:
@@ -411,12 +428,9 @@ class TestComma3XOffroadAlertActions(unittest.TestCase):
       NETWORK = 1
       SOFTWARE = 3
 
-    fake_settings_mod = types.ModuleType("openpilot.selfdrive.ui.layouts.settings.settings")
-    fake_settings_mod.PanelType = FakePanelType  # type: ignore[attr-defined]
-    fake_cabin_mod = types.ModuleType("openpilot.selfdrive.ui.onroad.cabin_camera_dialog")
-    fake_cabin_mod.CabinCameraDialog = MagicMock(name="CabinCameraDialog")  # type: ignore[attr-defined]
-    fake_pairing_mod = types.ModuleType("openpilot.selfdrive.ui.widgets.pairing_dialog")
-    fake_pairing_mod.PairingDialog = MagicMock(name="PairingDialog")  # type: ignore[attr-defined]
+    fake_settings_mod = _stub_module("openpilot.selfdrive.ui.layouts.settings.settings", PanelType=FakePanelType)
+    fake_cabin_mod = _stub_module("openpilot.selfdrive.ui.onroad.cabin_camera_dialog", CabinCameraDialog=MagicMock(name="CabinCameraDialog"))
+    fake_pairing_mod = _stub_module("openpilot.selfdrive.ui.widgets.pairing_dialog", PairingDialog=MagicMock(name="PairingDialog"))
 
     widget.set_open_settings_callback(lambda panel: opened_panels.append(panel))
     widget.set_dismiss_callback(lambda: dismissed.append(True))
@@ -464,7 +478,7 @@ class TestComma3XOffroadAlertActions(unittest.TestCase):
       assert len(dismissed) == 2
 
       # Fallback Dongle ID dialog when open_settings callback is not wired
-      widget.set_open_settings_callback(None)  # type: ignore[arg-type]
+      widget.set_open_settings_callback(None)
       with patch.object(mod, "alert_dialog", side_effect=lambda msg: ("alert_dialog", msg)):
         widget.handle_action(OffroadAlertActionId.SHOW_DONGLE_ID)
       assert pushed_widgets[-1][0] == "alert_dialog"
