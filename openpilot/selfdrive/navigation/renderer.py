@@ -4,8 +4,8 @@ Styled after the training map renderer: 1 m per pixel, the ego three quarters
 down the frame, pure white roads whose casings are part of the stroke, bridges cutting over the roads beneath
 them, a grey route and a white ego arrow.
 """
+from collections import OrderedDict
 import math
-from functools import lru_cache
 
 import numpy as np
 
@@ -15,6 +15,9 @@ from openpilot.selfdrive.navigation.vector_tile import Road, decode_roads
 
 SIZE = 256
 ZOOM = 15  # tile zoom; the style zoom is derived from the 1 m per pixel scale instead
+LOOKAHEAD_DISTANCE = 10_000.0  # meters ahead of current route progress to prefetch
+PREFETCH_STRIDE = 2_000.0  # meters of progress before refilling the lookahead window
+ROADS_CACHE_SIZE = 128
 FORWARD_OFFSET = 64.0  # the ego sits three quarters down the frame
 EGO = np.array([SIZE / 2, SIZE / 2 + FORWARD_OFFSET])  # pixel position of the ego
 EARTH_CIRCUMFERENCE = 40075016.68557849  # equatorial, for Web Mercator
@@ -134,15 +137,55 @@ def draw_vehicle(image: np.ndarray):
   draw_segments(image, arrow, np.roll(arrow, -1, axis=0), ARROW_OUTLINE / 2, 0, overlay=True)
 
 
+def view_tiles(longitude: float, latitude: float, zoom: int = ZOOM) -> list[tuple[int, int]]:
+  """Tiles covering the view at a point for every heading."""
+  origin = mercator(np.array([[longitude, latitude]]))[0]
+  # A bounding circle includes all headings, forward offset and road stroke widths.
+  radius = (SIZE / math.sqrt(2) + FORWARD_OFFSET + 16) / (EARTH_CIRCUMFERENCE * math.cos(math.radians(latitude)))
+  count = 1 << zoom
+  low = np.floor((origin - radius) * count).astype(int)
+  high = np.floor((origin + radius) * count).astype(int)
+  return [(x % count, y) for y in range(low[1], high[1] + 1) for x in range(low[0], high[0] + 1) if 0 <= y < count]
+
+
+def route_tiles(route: np.ndarray, zoom: int = ZOOM, start: float = 0.0, length: float = LOOKAHEAD_DISTANCE) -> set[tuple[int, int]]:
+  """Tiles the view can show along a bounded lookahead window of the route, sampled every 100 m."""
+  distance = cumulative_distance(route)
+  total = float(distance[-1])
+  start = min(max(0.0, start), total)
+  stop = min(total, start + length)
+  sample_distances = np.arange(start, stop, 100.0)
+  if not len(sample_distances) or sample_distances[-1] < stop:
+    sample_distances = np.append(sample_distances, stop)
+  samples = np.column_stack([np.interp(sample_distances, distance, route[:, axis]) for axis in (0, 1)])
+  in_window = route[(distance >= start) & (distance <= stop)]
+  points = np.vstack((samples, in_window)) if len(in_window) else samples
+  return {tile for lon, lat in points.tolist() for tile in view_tiles(lon, lat, zoom)}
+
+
 class MapRenderer:
-  def __init__(self, archive: PMTiles):
+  def __init__(self, archive: PMTiles, *, cache_only: bool = False):
     self.archive = archive
+    self.cache_only = cache_only
     self.zoom = min(max(ZOOM, archive.min_zoom), archive.max_zoom)
-    self.roads = lru_cache(maxsize=128)(self._load_roads)
+    self._roads_cache: OrderedDict[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = OrderedDict()
+
+  def roads(self, x: int, y: int):
+    key = (x, y)
+    cached = self._roads_cache.get(key)
+    if cached is not None:
+      self._roads_cache.move_to_end(key)
+      return cached
+    loaded = self._load_roads(x, y)
+    if loaded is not None:
+      self._roads_cache[key] = loaded
+      if len(self._roads_cache) > ROADS_CACHE_SIZE:
+        self._roads_cache.popitem(last=False)
+    return loaded
 
   def _load_roads(self, x: int, y: int):
     """A tile's visible road segments as flat arrays: mercator starts/ends, style index, level and polyline end flags."""
-    tile = self.archive.get(self.zoom, x, y)
+    tile = self.archive.get(self.zoom, x, y, cache_only=True) if self.cache_only else self.archive.get(self.zoom, x, y)
     if tile is None:
       return None
     starts, ends, styles, levels, caps = [np.empty((0, 2))], [np.empty((0, 2))], [np.empty(0, int)], [np.empty(0, int)], [np.empty((0, 2), bool)]
@@ -163,22 +206,14 @@ class MapRenderer:
 
   def view_tiles(self, longitude: float, latitude: float) -> list[tuple[int, int]]:
     """Tiles covering the view at a point for every heading."""
-    origin = mercator(np.array([[longitude, latitude]]))[0]
-    # A bounding circle includes all headings, forward offset and road stroke widths.
-    radius = (SIZE / math.sqrt(2) + FORWARD_OFFSET + 16) / (EARTH_CIRCUMFERENCE * math.cos(math.radians(latitude)))
-    count = 1 << self.zoom
-    low = np.floor((origin - radius) * count).astype(int)
-    high = np.floor((origin + radius) * count).astype(int)
-    return [(x % count, y) for y in range(low[1], high[1] + 1) for x in range(low[0], high[0] + 1) if 0 <= y < count]
+    return view_tiles(longitude, latitude, self.zoom)
 
-  def route_tiles(self, route: np.ndarray) -> set[tuple[int, int]]:
-    """Every tile the view can show while the pose is snapped onto the route, sampled every 100 m."""
-    distance = cumulative_distance(route)
-    samples = np.column_stack([np.interp(np.arange(0, distance[-1], 100), distance, route[:, axis]) for axis in (0, 1)])
-    return {tile for lon, lat in np.vstack((samples, route)).tolist() for tile in self.view_tiles(lon, lat)}
+  def route_tiles(self, route: np.ndarray, start: float = 0.0, length: float = LOOKAHEAD_DISTANCE) -> set[tuple[int, int]]:
+    """Tiles the view can show along a bounded lookahead window of the route, sampled every 100 m."""
+    return route_tiles(route, self.zoom, start=start, length=length)
 
-  def prefetch(self, route: np.ndarray):
-    self.archive.prefetch((self.zoom, x, y) for x, y in self.route_tiles(route))
+  def prefetch(self, route: np.ndarray, start: float = 0.0, length: float = LOOKAHEAD_DISTANCE):
+    self.archive.prefetch((self.zoom, x, y) for x, y in self.route_tiles(route, start=start, length=length))
 
   def render(self, longitude: float, latitude: float, bearing: float, route: np.ndarray) -> tuple[np.ndarray, bool]:
     """The map image at a position and bearing, and whether every tile was present with a road near the ego."""
