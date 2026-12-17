@@ -1,12 +1,12 @@
 import raylib_nb as rl
 
 from openpilot.cereal import log
-from openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui import WifiIcon
+from openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui import WifiIcon, WIFI_ERROR_LABELS
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.cellular_manager import CellularManager
-from openpilot.system.ui.lib.wifi_manager import WifiManager, ConnectStatus, SecurityType, normalize_ssid
+from openpilot.system.ui.lib.wifi_manager import WifiManager, ConnectStatus, ScanState, SecurityType, WifiError, normalize_ssid
 
 NetworkStrength = log.DeviceState.NetworkStrength
 NetworkType = log.DeviceState.NetworkType
@@ -69,8 +69,7 @@ class WifiNetworkButton(BigButton):
   def _update_state(self):
     super()._update_state()
 
-    # Update wi-fi button with ssid and ip address
-    # TODO: make sure we handle hidden ssids
+    # Update wi-fi button with ssid and ip address (including hidden SSIDs)
     wifi_state = self._wifi_manager.wifi_state
     display_network = next((n for n in self._wifi_manager.networks if n.ssid == wifi_state.ssid), None)
     if wifi_state.status == ConnectStatus.CONNECTING:
@@ -79,6 +78,14 @@ class WifiNetworkButton(BigButton):
     elif wifi_state.status == ConnectStatus.CONNECTED:
       self.set_text(normalize_ssid(wifi_state.ssid or "wi-fi"))
       self.set_value(self._wifi_manager.ipv4_address or "obtaining IP...")
+    elif wifi_state.error != WifiError.NONE and wifi_state.error_ssid:
+      display_network = None
+      self.set_text(normalize_ssid(wifi_state.error_ssid))
+      self.set_value(WIFI_ERROR_LABELS.get(wifi_state.error, "connection failed"))
+    elif self._wifi_manager.scan_state == ScanState.UNAVAILABLE:
+      display_network = None
+      self.set_text("wi-fi")
+      self.set_value("unavailable")
     else:
       display_network = None
       self.set_text("wi-fi")
@@ -88,10 +95,10 @@ class WifiNetworkButton(BigButton):
       strength = WifiIcon.get_strength_icon_idx(display_network.strength)
       self.set_icon(self._wifi_full_txt if strength == 2 else self._wifi_medium_txt if strength == 1 else self._wifi_low_txt)
       self._draw_lock = display_network.security_type not in (SecurityType.OPEN, SecurityType.UNSUPPORTED)
-    elif self._wifi_manager.is_tethering_active():
-      # takes a while to get Network
+    elif self._wifi_manager.is_tethering_active() or wifi_state.status in (ConnectStatus.CONNECTING, ConnectStatus.CONNECTED):
+      # takes a while to get Network or connecting to a hidden SSID
       self.set_icon(self._wifi_full_txt)
-      self._draw_lock = True
+      self._draw_lock = self._wifi_manager.is_tethering_active()
     else:
       self.set_icon(self._wifi_slash_txt)
       self._draw_lock = False
