@@ -330,7 +330,7 @@ class TestBigUISoftwareLayout(unittest.TestCase):
       ui_state._params_wakeup_event.clear()
       dialog._callback(DialogResult.CONFIRM)
 
-    self.assertIn(("UpdaterTargetBranch", "devel", True), self.fake_params.put_calls)
+    assert ("UpdaterTargetBranch", "devel", True) in self.fake_params.put_calls
     self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
     self.assertTrue(ui_state._params_wakeup_event.is_set())
     mock_run.assert_called_once()
@@ -453,7 +453,7 @@ class TestMiciUISoftwareLayout(unittest.TestCase):
     with patch.object(self.branch_btn._check_update_btn, "check_for_update") as mock_check:
       self.branch_btn._on_select("devel")
 
-    self.assertIn(("UpdaterTargetBranch", "devel", True), self.fake_params.put_calls)
+    assert ("UpdaterTargetBranch", "devel", True) in self.fake_params.put_calls
     self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
     self.assertTrue(ui_state._params_wakeup_event.is_set())
     mock_check.assert_called_once()
