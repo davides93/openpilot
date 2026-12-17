@@ -10,6 +10,7 @@
 #include <thread>
 
 #include "common/tests/native_test.h"
+#include "selfdrive/pandad/can_framing.h"
 #include "tools/cabana/dbc/dbcfile.h"
 #include "tools/cabana/core/heatmap.h"
 #include "tools/cabana/dbc/dbcmanager.h"
@@ -436,7 +437,119 @@ void test_heatmap_counts() {
   REQUIRE(HeatmapCounts(0).bits.empty());
 }
 
+void test_panda_can_framing() {
+  auto make_packet = [](uint32_t addr, uint8_t bus, uint8_t dlc, const std::string &payload,
+                        bool rejected = false, bool returned = false) {
+    REQUIRE(payload.size() == dlc_to_len[dlc]);
+    can_header header = {};
+    header.addr = addr;
+    header.extended = (addr >= 0x800) ? 1 : 0;
+    header.data_len_code = dlc;
+    header.bus = bus;
+    header.rejected = rejected ? 1 : 0;
+    header.returned = returned ? 1 : 0;
+    header.checksum = 0;
+
+    std::vector<uint8_t> packet(sizeof(can_header) + payload.size());
+    memcpy(packet.data(), &header, sizeof(can_header));
+    memcpy(packet.data() + sizeof(can_header), payload.data(), payload.size());
+    ((can_header *)packet.data())->checksum = calculate_checksum(packet.data(), packet.size());
+    REQUIRE(calculate_checksum(packet.data(), packet.size()) == 0);
+    return packet;
+  };
+
+  // Non-zero bus_offset with standard and CAN-FD payloads, plus rejected/returned flags
+  {
+    std::vector<uint8_t> stream;
+    auto append = [&](const std::vector<uint8_t> &pkt) {
+      stream.insert(stream.end(), pkt.begin(), pkt.end());
+    };
+    const std::string p1 = "\x01\x02\x03\x04\x05\x06\x07\x08";
+    const std::string p2(16, '\x5a');
+    const std::string p3 = "\xaa\xbb\xcc\xdd";
+    const std::string p4 = "\x11\x22";
+    const std::string p5 = "\xfe";
+
+    append(make_packet(0x123, 0, 8, p1));
+    append(make_packet(0x18daf110, 2, 10, p2));
+    append(make_packet(0x200, 1, 4, p3, true, false));
+    append(make_packet(0x201, 2, 2, p4, false, true));
+    append(make_packet(0x202, 3, 1, p5, true, true));
+
+    constexpr uint32_t kBusOffset = 4;
+    uint8_t recv_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    uint32_t recv_size = stream.size();
+    memcpy(recv_buf, stream.data(), recv_size);
+
+    std::vector<can_frame> frames;
+    REQUIRE(unpack_can_buffer(recv_buf, recv_size, frames, kBusOffset));
+    REQUIRE(recv_size == 0);
+    REQUIRE(frames.size() == 5);
+
+    REQUIRE(frames[0].address == 0x123);
+    REQUIRE(frames[0].src == 0 + kBusOffset);
+    REQUIRE(frames[0].dat == p1);
+
+    REQUIRE(frames[1].address == 0x18daf110);
+    REQUIRE(frames[1].src == 2 + kBusOffset);
+    REQUIRE(frames[1].dat == p2);
+
+    REQUIRE(frames[2].address == 0x200);
+    REQUIRE(frames[2].src == 1 + kBusOffset + CAN_REJECTED_BUS_OFFSET);
+    REQUIRE(frames[2].dat == p3);
+
+    REQUIRE(frames[3].address == 0x201);
+    REQUIRE(frames[3].src == 2 + kBusOffset + CAN_RETURNED_BUS_OFFSET);
+    REQUIRE(frames[3].dat == p4);
+
+    REQUIRE(frames[4].address == 0x202);
+    REQUIRE(frames[4].src == 3 + kBusOffset + CAN_REJECTED_BUS_OFFSET + CAN_RETURNED_BUS_OFFSET);
+    REQUIRE(frames[4].dat == p5);
+
+    // Chunked reads across header and payload boundaries
+    uint8_t chunk_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    uint32_t chunk_buf_size = 0;
+    std::vector<can_frame> chunked_frames;
+    for (size_t offset = 0; offset < stream.size(); offset += 5) {
+      const size_t n = std::min<size_t>(5, stream.size() - offset);
+      memcpy(&chunk_buf[chunk_buf_size], &stream[offset], n);
+      chunk_buf_size += n;
+      REQUIRE(unpack_can_buffer(chunk_buf, chunk_buf_size, chunked_frames, kBusOffset));
+    }
+    REQUIRE(chunk_buf_size == 0);
+    REQUIRE(chunked_frames.size() == frames.size());
+    for (size_t i = 0; i < frames.size(); ++i) {
+      REQUIRE(chunked_frames[i].address == frames[i].address);
+      REQUIRE(chunked_frames[i].src == frames[i].src);
+      REQUIRE(chunked_frames[i].dat == frames[i].dat);
+    }
+  }
+
+  // Checksum failure resets buffer size to 0 and returns false
+  {
+    const std::string good_payload = "\x10\x20\x30\x40";
+    const std::string bad_payload = "\xde\xad\xbe\xef";
+    auto good_pkt = make_packet(0x300, 1, 4, good_payload);
+    auto bad_pkt = make_packet(0x301, 2, 4, bad_payload);
+    bad_pkt.back() ^= 0xff;
+
+    uint8_t recv_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    memcpy(recv_buf, good_pkt.data(), good_pkt.size());
+    memcpy(recv_buf + good_pkt.size(), bad_pkt.data(), bad_pkt.size());
+    uint32_t recv_size = good_pkt.size() + bad_pkt.size();
+
+    std::vector<can_frame> frames;
+    REQUIRE(!unpack_can_buffer(recv_buf, recv_size, frames, 8));
+    REQUIRE(recv_size == 0);
+    REQUIRE(frames.size() == 1);
+    REQUIRE(frames[0].address == 0x300);
+    REQUIRE(frames[0].src == 1 + 8);
+    REQUIRE(frames[0].dat == good_payload);
+  }
+}
+
 void test_cabana_core() {
+  test_panda_can_framing();
   test_heatmap_counts();
   test_pixel_envelope();
   test_format_seconds();
