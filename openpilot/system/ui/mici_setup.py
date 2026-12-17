@@ -274,8 +274,12 @@ class NetworkSetupPageBase(NavScroller):
 
     self._wifi_manager.process_callbacks()
 
-    # Dismiss WiFi UI and scroll on WiFi connect or internet gain
-    if (has_internet and not self._prev_has_internet) or (wifi_connected and not self._prev_wifi_connected):
+    active_widget = gui_app.get_active_widget()
+    gained_internet = has_internet and not self._prev_has_internet
+    gained_wifi = wifi_connected and not self._prev_wifi_connected
+
+    # Dismiss WiFi UI on WiFi connect, or scroll on this page when internet/WiFi connects
+    if (active_widget is self and (gained_internet or gained_wifi)) or (active_widget is self._wifi_ui and gained_wifi):
       # TODO: cancel if connect is transient
       self._pending_has_internet_scroll = rl.get_time()
 
@@ -283,12 +287,15 @@ class NetworkSetupPageBase(NavScroller):
     self._prev_wifi_connected = wifi_connected
 
     if self._pending_has_internet_scroll is not None:
-      # Scrolls over to continue button, then grows once in view
-      elapsed = rl.get_time() - self._pending_has_internet_scroll
-      if elapsed > 0.7 or gui_app.get_active_widget() is self:  # instant scroll + grow if not popping
-        # Animate WifiUi down first before scroll
+      if active_widget is not self and active_widget is not self._wifi_ui:
         self._pending_has_internet_scroll = None
-        gui_app.pop_widgets_to(self, self._scroll_to_end_and_grow)
+      else:
+        # Scrolls over to continue button, then grows once in view
+        elapsed = rl.get_time() - self._pending_has_internet_scroll
+        if elapsed > 0.7 or active_widget is self:  # instant scroll + grow if not popping
+          # Animate WifiUi down first before scroll
+          self._pending_has_internet_scroll = None
+          gui_app.pop_widgets_to(self, self._scroll_to_end_and_grow)
 
   def _scroll_to_end_and_grow(self):
     self._scroller._layout()
