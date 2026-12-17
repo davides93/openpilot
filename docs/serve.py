@@ -280,7 +280,7 @@ def _list_info(line: str) -> tuple[int, str, str] | None:
   return None if not m else (len(m.group(1)) // 4, "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
 
 
-def _render_blocks(text: str, page: str) -> str:
+def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str:
   lines, out, i, n = text.splitlines(), [], 0, 0
   n = len(lines)
   while i < n:
@@ -299,13 +299,15 @@ def _render_blocks(text: str, page: str) -> str:
         i += 1
       code = html.escape("\n".join(body) + ("\n" if body else ""))
       cls = f' class="language-{html.escape(lang)}"' if lang else ""
-      out.append(f"<pre><code{cls}>{code}</code></pre>")
+      out.append(f'<pre tabindex="0"><code{cls}>{code}</code></pre>')
       continue
 
     if m := _HEADING.match(s):
       content, level = m.group(2).rstrip("#").strip(), len(m.group(1))
       sid = slugify(content)
-      out.append(f'<h{level} id="{sid}">{render_inline(content, page)}<a class="headerlink" href="#{sid}" title="Permanent link">#</a></h{level}>')
+      rendered = render_inline(content, page)
+      last_heading = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", rendered))).strip() or last_heading
+      out.append(f'<h{level} id="{sid}">{rendered}<a class="headerlink" href="#{sid}" title="Permanent link">#</a></h{level}>')
       i += 1
       continue
 
@@ -321,8 +323,9 @@ def _render_blocks(text: str, page: str) -> str:
       while i < n and "|" in lines[i] and lines[i].strip():
         rows.append(_trow(lines[i]))
         i += 1
+      label = html.escape(last_heading or "Scrollable table", quote=True)
       parts = (
-        ["<table>", "<thead>", "<tr>"]
+        [f'<div class="table-scroll" role="region" tabindex="0" aria-label="{label}">', "<table>", "<thead>", "<tr>"]
         + [f"<th{aligns[j] if j < len(aligns) else ''}>{render_inline(h, page)}</th>" for j, h in enumerate(headers)]
         + ["</tr>", "</thead>", "<tbody>"]
       )
@@ -331,7 +334,7 @@ def _render_blocks(text: str, page: str) -> str:
         for j in range(len(headers)):
           parts.append(f"<td{aligns[j] if j < len(aligns) else ''}>{render_inline(row[j] if j < len(row) else '', page)}</td>")
         parts.append("</tr>")
-      out.append("\n".join(parts + ["</tbody>", "</table>"]))
+      out.append("\n".join(parts + ["</tbody>", "</table>", "</div>"]))
       continue
 
     if _list_info(line):
@@ -390,7 +393,7 @@ def _render_blocks(text: str, page: str) -> str:
       if m:
         kind = m.group(1).lower()
         title = m.group(1).capitalize()
-        body = _render_blocks("\n".join(q[1:]), page)
+        body = _render_blocks("\n".join(q[1:]), page, last_heading)
         out.append(f'<div class="admonition {kind}">\n<p class="admonition-title">{title}</p>\n{body}\n</div>')
       else:
         out.append(f"<blockquote>\n<p>{render_inline(chr(10).join(q), page)}</p>\n</blockquote>")
