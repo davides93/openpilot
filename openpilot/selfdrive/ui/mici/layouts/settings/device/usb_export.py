@@ -132,4 +132,4 @@ class UsbExportScroller(NavScroller):
         self._host_connected = connected
         self._refresh_cards()
       if connected:
-        device.reset_interactive_timeout()
+        device.set_override_interactive_timeout(300)

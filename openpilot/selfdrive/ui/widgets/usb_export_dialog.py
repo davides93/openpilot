@@ -103,7 +103,7 @@ class UsbExportDialog(Widget):
       self._host_connected = usb_host_connected()
       self._last_host_poll = now
       if self._host_connected:
-        device.reset_interactive_timeout()
+        device.set_override_interactive_timeout(300)
 
   def _status_text_and_color(self) -> tuple[str, rl.Color]:
     if self._blocked_reason:
