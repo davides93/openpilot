@@ -4,7 +4,9 @@ from collections.abc import Callable
 from typing import Union
 import raylib_nb as rl
 
-from openpilot.system.ui.lib.application import gui_app, FontWeight, DEFAULT_TEXT_SIZE, DEFAULT_TEXT_COLOR, FONT_SCALE, TextAlignment, TextAlignmentVertical
+from openpilot.system.ui.lib.application import (
+  gui_app, FontWeight, DEFAULT_TEXT_SIZE, DEFAULT_TEXT_COLOR, FONT_SCALE, TextAlignment, TextAlignmentVertical, font_fallback,
+)
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.emoji import emoji_texture, replace_emoji
@@ -102,23 +104,35 @@ class Label(Widget):
     self._line_scale = line_scale
 
     self._text = text
-    self.set_text(text)
+    self._text_wrapped: list[str] = []
+    self._text_size: list[rl.Vector2] = []
+    self._layout_cache_key: tuple | None = None
 
   def set_text(self, text):
     self._text = text
-    self._update_text(self._text)
 
   def set_text_color(self, color):
     self._text_color = color
 
   def set_font_size(self, size):
     self._font_size = size
-    self._update_text(self._text)
 
   def _update_text(self, text):
-    self._text_size = []
     text = _resolve_value(text)
+    font = font_fallback(self._font)
+    layout_key = (
+      text,
+      font.texture.id,
+      self._font_size,
+      self._rect.width,
+      self._text_padding,
+      self._elide_right,
+      self._icon.width if self._icon else 0,
+    )
+    if layout_key == self._layout_cache_key:
+      return
 
+    self._text_size = []
     if self._elide_right:
       display_text = text
 
@@ -147,9 +161,9 @@ class Label(Widget):
     for t in self._text_wrapped:
       self._text_size.append(measure_text_cached(self._font, t, self._font_size))
 
+    self._layout_cache_key = layout_key
+
   def _render(self, _):
-    # Text can be a callable
-    # TODO: cache until text changed
     self._update_text(self._text)
 
     text_size = self._text_size[0] if self._text_size else rl.Vector2(0.0, 0.0)
