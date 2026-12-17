@@ -2,11 +2,12 @@ import subprocess
 import time
 import datetime
 from openpilot.common.time_helpers import system_time_valid
+from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets import Widget, DialogResult
-from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
+from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
 from openpilot.system.ui.widgets.list_view import button_item, text_item, ListItem
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
@@ -63,6 +64,8 @@ class SoftwareLayout(Widget):
     # Track waiting-for-updater transition to avoid brief re-enable while still idle
     self._waiting_for_updater = False
     self._waiting_start_ts: float = 0.0
+    self._waiting_state: str = ""
+    self._updater_timed_out = False
 
     # Branch switcher
     self._branch_btn = button_item(lambda: tr("Target Branch"), lambda: tr("SELECT"), callback=self._on_select_branch)
@@ -81,6 +84,7 @@ class SoftwareLayout(Widget):
 
   def show_event(self):
     super().show_event()
+    self._updater_timed_out = False
     self._scroller.show_event()
 
   def _render(self, rect):
@@ -107,13 +111,26 @@ class SoftwareLayout(Widget):
     if updater_state != "idle":
       # Updater responded
       self._waiting_for_updater = False
+      self._updater_timed_out = False
       self._download_btn.action_item.set_enabled(False)
       # Use the mapping, with a fallback to the original state string
       display_text = STATE_TO_DISPLAY_TEXT.get(updater_state, updater_state)
       self._download_btn.action_item.set_value(display_text)
     else:
-      if failed_count > 0:
-        self._download_btn.action_item.set_value(tr("failed to check for update"))
+      # If we've been waiting too long without a state change, reset state and report timeout
+      if self._waiting_for_updater and (time.monotonic() - self._waiting_start_ts > UPDATED_TIMEOUT):
+        self._waiting_for_updater = False
+        self._updater_timed_out = True
+
+      if self._waiting_for_updater:
+        display_text = STATE_TO_DISPLAY_TEXT.get(self._waiting_state, tr("checking..."))
+        self._download_btn.action_item.set_value(display_text)
+      elif self._updater_timed_out:
+        self._download_btn.action_item.set_value(tr("updater failed to respond"))
+        self._download_btn.action_item.set_text(tr("DOWNLOAD") if fetch_available else tr("CHECK"))
+      elif failed_count > 0:
+        error_text = classify_update_exception(ui_state.params.get("LastUpdateException")) or tr("failed to check for update")
+        self._download_btn.action_item.set_value(error_text)
         self._download_btn.action_item.set_text(tr("CHECK"))
       elif fetch_available:
         self._download_btn.action_item.set_value(tr("update available"))
@@ -126,10 +143,6 @@ class SoftwareLayout(Widget):
         else:
           self._download_btn.action_item.set_value(tr("up to date, last checked never"))
         self._download_btn.action_item.set_text(tr("CHECK"))
-
-      # If we've been waiting too long without a state change, reset state
-      if self._waiting_for_updater and (time.monotonic() - self._waiting_start_ts > UPDATED_TIMEOUT):
-        self._waiting_for_updater = False
 
       # Only enable if we're not waiting for updater to flip out of idle
       self._download_btn.action_item.set_enabled(not self._waiting_for_updater)
@@ -152,17 +165,24 @@ class SoftwareLayout(Widget):
       self._install_btn.set_visible(False)
 
   def _on_download_update(self):
+    if not system_time_valid() or ui_state.sm["deviceState"].networkType == 0:
+      gui_app.push_widget(alert_dialog(tr("Please connect to Wi-Fi to update.")))
+      return
+
     # Check if we should start checking or start downloading
     self._download_btn.action_item.set_enabled(False)
+    self._updater_timed_out = False
+    self._waiting_for_updater = True
+    self._waiting_start_ts = time.monotonic()
     if self._download_btn.action_item.text == tr("CHECK"):
       # Start checking for updates
-      self._waiting_for_updater = True
-      self._waiting_start_ts = time.monotonic()
+      self._waiting_state = "checking..."
+      self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["checking..."])
       subprocess.run("pkill -SIGUSR1 -f openpilot.system.updated.updated", shell=True)
     else:
       # Start downloading
-      self._waiting_for_updater = True
-      self._waiting_start_ts = time.monotonic()
+      self._waiting_state = "downloading..."
+      self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["downloading..."])
       subprocess.run("pkill -SIGHUP -f openpilot.system.updated.updated", shell=True)
 
   def _on_uninstall(self):
@@ -183,6 +203,9 @@ class SoftwareLayout(Widget):
     current_git_branch = ui_state.params.get("GitBranch") or ""
     branches_str = ui_state.params.get("UpdaterAvailableBranches") or ""
     branches = [b for b in branches_str.split(",") if b]
+    if not branches:
+      gui_app.push_widget(alert_dialog(tr("Failed to get available branches. Ensure you're connected to the internet and try again.")))
+      return
 
     for b in [current_git_branch, "devel-staging", "devel", "nightly", "nightly-dev", "master"]:
       if b in branches:
@@ -198,8 +221,11 @@ class SoftwareLayout(Widget):
         ui_state.params.put("UpdaterTargetBranch", selection, block=True)
         self._branch_btn.action_item.set_value(selection)
         self._download_btn.action_item.set_enabled(False)
+        self._updater_timed_out = False
         self._waiting_for_updater = True
         self._waiting_start_ts = time.monotonic()
+        self._waiting_state = "checking..."
+        self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["checking..."])
         subprocess.run("pkill -SIGUSR1 -f openpilot.system.updated.updated", shell=True)
       self._branch_dialog = None
 
