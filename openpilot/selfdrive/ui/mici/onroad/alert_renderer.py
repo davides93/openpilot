@@ -17,6 +17,7 @@ from openpilot.system.ui.widgets.label import UnifiedLabel
 AlertStatus = log.SelfdriveState.AlertStatus
 
 ALERT_MARGIN = 20
+ICON_TEXT_GAP = 8
 ALERT_TITLE_LETTER_SPACING = -0.02
 ALERT_TITLE_MIN_FONT = 64
 
@@ -141,12 +142,14 @@ class AlertRenderer(Widget):
     # create text rect based on icon presence
     text_x = self._rect.x + ALERT_MARGIN
     text_width = self._rect.width - 2 * ALERT_MARGIN
-    if icon_side == 'left':
-      text_x = self._rect.x + self._txt_turn_signal_right.width
-      text_width = self._rect.width - ALERT_MARGIN - self._txt_turn_signal_right.width
-    elif icon_side == 'right':
-      text_x = self._rect.x + ALERT_MARGIN
-      text_width = self._rect.width - ALERT_MARGIN - self._txt_turn_signal_right.width
+    if txt_icon is not None and icon_side is not None:
+      icon_reserved = txt_icon.width + icon_margin_x + ICON_TEXT_GAP
+      if icon_side == IconSide.left:
+        text_x = self._rect.x + icon_reserved
+        text_width = max(0.0, self._rect.width - ALERT_MARGIN - icon_reserved)
+      elif icon_side == IconSide.right:
+        text_x = self._rect.x + ALERT_MARGIN
+        text_width = max(0.0, self._rect.width - ALERT_MARGIN - icon_reserved)
 
     text_rect = rl.Rectangle(
       text_x,

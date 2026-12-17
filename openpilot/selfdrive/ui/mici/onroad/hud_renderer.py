@@ -179,8 +179,7 @@ class HudRenderer(Widget):
 
     self._torque_bar.render(rect)
 
-    if self.is_cruise_set:
-      self._draw_set_speed(rect)
+    self._draw_set_speed(rect)
 
     self._draw_model_source(rect)
 
@@ -238,7 +237,7 @@ class HudRenderer(Widget):
     """Draw the MAX speed indicator box."""
     visible = 0 < rl.get_time() - self._set_speed_changed_time < SET_SPEED_PERSISTENCE and self._can_draw_top_icons
     engaged = 1 - self._status.weight(UIStatus.DISENGAGED)
-    alpha = self._set_speed_alpha_filter.update(visible and not self._show_personality) * engaged
+    alpha = self._set_speed_alpha_filter.update(visible and self.is_cruise_set and not self._show_personality) * engaged
     personality_alpha = self._personality_alpha_filter.update(visible and self._show_personality)
     self._set_speed_alpha = max(alpha, personality_alpha)
 
