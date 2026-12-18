@@ -322,6 +322,14 @@ msgstr "Kalibrasyonu Sıfırlamak için Devreden Çıkın"
 msgid "Disengage to {}"
 msgstr "{} için devre dışı bırakın"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ana ekrana dönmek için bu bildirimi kapatın."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "Hızı mph yerine km/h olarak göster."
@@ -755,6 +763,10 @@ msgstr "Sürüm notu mevcut değil."
 msgid "Not active"
 msgstr "Etkin değil"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Bildirim"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "ÇEVRİMDIŞI"
@@ -879,6 +891,7 @@ msgid "Preview the cabin camera to ensure that driver monitoring has good visibi
 msgstr "Sürücü izlemenin iyi bir görüşe sahip olduğundan emin olmak için kabin kamerasını önizleyin. (araç kapalı olmalıdır)"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1151,6 +1164,10 @@ msgstr "Cihazı eşleştirmek için dokunun"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Tap to scan QR code"
 msgstr "QR kodu taramak için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Görüntülemek veya kapatmak için dokunun"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"

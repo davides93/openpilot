@@ -322,6 +322,14 @@ msgstr "Désengager pour réinitialiser la calibration"
 msgid "Disengage to {}"
 msgstr "Désactiver pour {}"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Ignorer"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ignorez cette notification pour revenir à l'écran d'accueil."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "Afficher la vitesse en km/h au lieu de mph."
@@ -755,6 +763,10 @@ msgstr "Aucune note de version disponible."
 msgid "Not active"
 msgstr "Inactif"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Notification"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "HORS LIGNE"
@@ -879,6 +891,7 @@ msgid "Preview the cabin camera to ensure that driver monitoring has good visibi
 msgstr "Prévisualisez la caméra habitacle pour vérifier la visibilité. (véhicule éteint)"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1151,6 +1164,10 @@ msgstr "Appuyez pour associer l'appareil"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Tap to scan QR code"
 msgstr "Appuyez pour scanner le QR code"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Appuyez pour afficher ou ignorer"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"

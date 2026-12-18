@@ -322,6 +322,14 @@ msgstr "脫離以重設校正"
 msgid "Disengage to {}"
 msgstr "退出以{}"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "關閉"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "關閉此通知以返回主畫面。"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "以 km/h 顯示速度（非 mph）。"
@@ -755,6 +763,10 @@ msgstr "無可用發行說明。"
 msgid "Not active"
 msgstr "未啟用"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "通知"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "離線"
@@ -879,6 +891,7 @@ msgid "Preview the cabin camera to ensure that driver monitoring has good visibi
 msgstr "預覽車內攝影機以確保駕駛員監控視野良好。（車輛需熄火）"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1151,6 +1164,10 @@ msgstr "點選配對裝置"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Tap to scan QR code"
 msgstr "點選掃描 QR code"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "點擊查看或關閉"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
