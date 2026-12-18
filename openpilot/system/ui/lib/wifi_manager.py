@@ -106,6 +106,7 @@ class Network:
   strength: int
   security_type: SecurityType
   is_tethering: bool
+  is_hidden: bool = False
 
   @classmethod
   def from_dbus(cls, ssid: str, aps: list["AccessPoint"], is_tethering: bool) -> "Network":
@@ -157,10 +158,42 @@ class ConnectStatus(IntEnum):
   CONNECTED = 2
 
 
+class WifiError(IntEnum):
+  NONE = 0
+  WRONG_PASSWORD = 1
+  SSID_NOT_FOUND = 2
+  IP_CONFIG_UNAVAILABLE = 3
+  TIMEOUT = 4
+  CONNECTION_FAILED = 5
+  UNAVAILABLE = 6
+
+
+class ScanState(IntEnum):
+  INITIALIZING = 0
+  SCANNING = 1
+  READY = 2
+  UNAVAILABLE = 3
+
+
+def _map_failed_reason(change_reason: int) -> WifiError:
+  if change_reason == NMDeviceStateReason.NO_SECRETS:
+    return WifiError.WRONG_PASSWORD
+  elif change_reason == NMDeviceStateReason.SSID_NOT_FOUND:
+    return WifiError.SSID_NOT_FOUND
+  elif change_reason == NMDeviceStateReason.IP_CONFIG_UNAVAILABLE:
+    return WifiError.IP_CONFIG_UNAVAILABLE
+  elif change_reason == NMDeviceStateReason.SUPPLICANT_TIMEOUT:
+    return WifiError.TIMEOUT
+  return WifiError.CONNECTION_FAILED
+
+
 @dataclass(frozen=True)
 class WifiState:
   ssid: str | None = None
   status: ConnectStatus = ConnectStatus.DISCONNECTED
+  error: WifiError = WifiError.NONE
+  error_ssid: str | None = None
+  hidden: bool = False
 
 
 class WifiManager:
@@ -170,6 +203,8 @@ class WifiManager:
     self._exit = False
 
     # DBus connections
+    self._scan_state: ScanState = ScanState.INITIALIZING
+    self._last_scan: int = 0
     try:
       self._router_main = DBusRouter(open_dbus_connection_threading(bus="SYSTEM"))  # used by scanner / general method calls
       _wrap_router(self._router_main)
@@ -178,6 +213,7 @@ class WifiManager:
     except Exception:
       # missing, or too slow to answer: AGNOS runs D-Bus in the background, which can be starved or out of memory
       cloudlog.exception("Failed to connect to system D-Bus")
+      self._scan_state = ScanState.UNAVAILABLE
       self._exit = True
 
     # Store wifi device path
@@ -185,6 +221,7 @@ class WifiManager:
 
     # State
     self._connections: dict[str, str] = {}  # ssid -> connection path, updated via NM signals
+    self._hidden_ssids: dict[str, SecurityType] = {}  # hidden ssid -> security type
     self._wifi_state: WifiState = WifiState()
     self._user_epoch: int = 0
     self._ipv4_address: str = ""
@@ -207,6 +244,7 @@ class WifiManager:
     self._forgotten: list[Callable[[str | None], None]] = []
     self._networks_updated: list[Callable[[list[Network]], None]] = []
     self._disconnected: list[Callable[[], None]] = []
+    self._settings_updated: list[Callable[[], None]] = []
 
     self._scan_lock = threading.Lock()
     self._scan_pending = False
@@ -256,7 +294,11 @@ class WifiManager:
       epoch = self._user_epoch
 
       dev_addr = DBusAddress(self._wifi_device, bus_name=NM, interface=NM_DEVICE_IFACE)
-      dev_state = self._router_main.send_and_get_reply(Properties(dev_addr).get('State')).body[0][1]
+      state_reply = self._router_main.send_and_get_reply(Properties(dev_addr).get('State'))
+      if state_reply.header.message_type == MessageType.error:
+        cloudlog.warning(f"Failed to get WiFi device state: {state_reply}")
+        return
+      dev_state = state_reply.body[0][1]
 
       ssid: str | None = None
       status = ConnectStatus.DISCONNECTED
@@ -273,7 +315,19 @@ class WifiManager:
       if self._user_epoch != epoch:
         return
 
-      self._wifi_state = WifiState(ssid=ssid, status=status)
+      prev_error = self._wifi_state.error
+      prev_error_ssid = self._wifi_state.error_ssid
+      if ssid is not None and ssid == prev_error_ssid:
+        prev_error = WifiError.NONE
+        prev_error_ssid = None
+
+      self._wifi_state = WifiState(
+        ssid=ssid,
+        status=status,
+        error=prev_error,
+        error_ssid=prev_error_ssid,
+        hidden=bool(ssid and ssid in self._hidden_ssids),
+      )
 
     if block:
       worker()
@@ -284,7 +338,8 @@ class WifiManager:
                     activated: Callable[[], None] | None = None,
                     forgotten: Callable[[str | None], None] | None = None,
                     networks_updated: Callable[[list[Network]], None] | None = None,
-                    disconnected: Callable[[], None] | None = None):
+                    disconnected: Callable[[], None] | None = None,
+                    settings_updated: Callable[[], None] | None = None):
     if need_auth is not None:
       self._need_auth.append(need_auth)
     if activated is not None:
@@ -295,15 +350,53 @@ class WifiManager:
       self._networks_updated.append(networks_updated)
     if disconnected is not None:
       self._disconnected.append(disconnected)
+    if settings_updated is not None:
+      self._settings_updated.append(settings_updated)
 
   @property
   def networks(self) -> list[Network]:
+    networks = list(self._networks)
+    seen_ssids = {n.ssid for n in networks}
+
+    extra_hidden_ssids: list[str] = []
+    for ssid in (self._wifi_state.ssid, self._wifi_state.error_ssid):
+      if ssid and ssid not in seen_ssids and (ssid in self._hidden_ssids or (ssid == self._wifi_state.ssid and self._wifi_state.hidden)):
+        extra_hidden_ssids.append(ssid)
+        seen_ssids.add(ssid)
+
+    for ssid in self._hidden_ssids:
+      if ssid not in seen_ssids and ssid in self._connections:
+        extra_hidden_ssids.append(ssid)
+        seen_ssids.add(ssid)
+
+    for ssid in extra_hidden_ssids:
+      networks.append(Network(
+        ssid=ssid,
+        strength=100,
+        security_type=self._hidden_ssids.get(ssid, SecurityType.WPA),
+        is_tethering=False,
+        is_hidden=True,
+      ))
+
     # Sort by connected/connecting, then known, then strength, then alphabetically. This is a pure UI ordering and should not affect underlying state.
-    return sorted(self._networks, key=lambda n: (n.ssid != self._wifi_state.ssid, not self.is_connection_saved(n.ssid), -n.strength, n.ssid.lower()))
+    return sorted(networks, key=lambda n: (n.ssid != self._wifi_state.ssid, not self.is_connection_saved(n.ssid), -n.strength, n.ssid.lower()))
 
   @property
   def wifi_state(self) -> WifiState:
     return self._wifi_state
+
+  @property
+  def scan_state(self) -> ScanState:
+    return self._scan_state
+
+  def get_error_for_ssid(self, ssid: str) -> WifiError:
+    wifi_state = self._wifi_state
+    return wifi_state.error if wifi_state.error_ssid == ssid else WifiError.NONE
+
+  def clear_error(self, ssid: str | None = None):
+    wifi_state = self._wifi_state
+    if wifi_state.error != WifiError.NONE and (ssid is None or wifi_state.error_ssid == ssid):
+      self._wifi_state = replace(wifi_state, error=WifiError.NONE, error_ssid=None)
 
   @property
   def ipv4_address(self) -> str:
@@ -331,10 +424,24 @@ class WifiManager:
   def tethering_password(self) -> str:
     return self._tethering_password
 
-  def _set_connecting(self, ssid: str | None):
+  def _set_connecting(self, ssid: str | None, hidden: bool = False):
     # Called by user action, or sequentially from state change handler
     self._user_epoch += 1
-    self._wifi_state = WifiState(ssid=ssid, status=ConnectStatus.DISCONNECTED if ssid is None else ConnectStatus.CONNECTING)
+    self._wifi_state = WifiState(
+      ssid=ssid,
+      status=ConnectStatus.DISCONNECTED if ssid is None else ConnectStatus.CONNECTING,
+      hidden=bool(ssid and (hidden or ssid in self._hidden_ssids)),
+    )
+
+  def _set_failed(self, failed_ssid: str | None, error: WifiError):
+    self._user_epoch += 1
+    self._wifi_state = WifiState(
+      ssid=None,
+      status=ConnectStatus.DISCONNECTED,
+      error=error,
+      error_ssid=failed_ssid,
+    )
+    self._enqueue_callbacks(self._disconnected)
 
   def _enqueue_callbacks(self, cbs: list[Callable], *args):
     for cb in cbs:
@@ -429,9 +536,6 @@ class WifiManager:
     # DEACTIVATING clears CONNECTED on CONNECTION_REMOVED, CONNECTION_REMOVED guard),
     # all known race windows are closed.
 
-    # TODO: Handle (FAILED, SSID_NOT_FOUND) and emit for UI to show error
-    #  Happens when network drops off after starting connection
-
     if new_state == NMDeviceState.DISCONNECTED:
       if change_reason == NMDeviceStateReason.NEW_ACTIVATION:
         return
@@ -443,13 +547,25 @@ class WifiManager:
         self._wifi_state.ssid in self._connections):
         return
 
+      # NM always follows FAILED with DISCONNECTED(NONE). Preserve the typed failure state
+      # and avoid emitting a duplicate disconnected callback.
+      if (prev_state == NMDeviceState.FAILED and self._wifi_state.status == ConnectStatus.DISCONNECTED and
+          self._wifi_state.error != WifiError.NONE):
+        return
+
+      was_active = self._wifi_state.status != ConnectStatus.DISCONNECTED
       self._set_connecting(None)
+      if was_active:
+        self._enqueue_callbacks(self._disconnected)
 
     elif new_state in (NMDeviceState.PREPARE, NMDeviceState.CONFIG):
       epoch = self._user_epoch
 
       if self._wifi_state.ssid is not None:
-        self._wifi_state = replace(self._wifi_state, status=ConnectStatus.CONNECTING)
+        if self._wifi_state.ssid == self._wifi_state.error_ssid:
+          self._wifi_state = replace(self._wifi_state, status=ConnectStatus.CONNECTING, error=WifiError.NONE, error_ssid=None)
+        else:
+          self._wifi_state = replace(self._wifi_state, status=ConnectStatus.CONNECTING)
         return
 
       # Auto-connection when NetworkManager connects to known networks on its own (ssid=None): look up ssid from NM
@@ -464,7 +580,10 @@ class WifiManager:
       if conn_path is None:
         cloudlog.warning("Failed to get active wifi connection during PREPARE/CONFIG state")
       else:
-        wifi_state = replace(wifi_state, ssid=next((s for s, p in self._connections.items() if p == conn_path), None))
+        ssid = next((s for s, p in self._connections.items() if p == conn_path), None)
+        wifi_state = replace(wifi_state, ssid=ssid, hidden=bool(ssid and ssid in self._hidden_ssids))
+        if ssid is not None and ssid == wifi_state.error_ssid:
+          wifi_state = replace(wifi_state, error=WifiError.NONE, error_ssid=None)
 
       self._wifi_state = wifi_state
 
@@ -480,11 +599,19 @@ class WifiManager:
       # Stale NEED_AUTH from a prior connection during network switching arrives with
       # prev_state=DISCONNECTED and must be ignored to avoid a false wrong-password callback.
       if self._wifi_state.ssid:
-        self._enqueue_callbacks(self._need_auth, self._wifi_state.ssid)
-        self._set_connecting(None)
+        failed_ssid = self._wifi_state.ssid
+        self._enqueue_callbacks(self._need_auth, failed_ssid)
+        self._set_failed(failed_ssid, WifiError.WRONG_PASSWORD)
+
+    elif new_state == NMDeviceState.FAILED:
+      error = _map_failed_reason(change_reason)
+      if self._wifi_state.ssid is not None:
+        self._set_failed(self._wifi_state.ssid, error)
+      elif self._wifi_state.status != ConnectStatus.DISCONNECTED:
+        self._set_failed(None, error)
 
     elif new_state in (NMDeviceState.NEED_AUTH, NMDeviceState.IP_CONFIG, NMDeviceState.IP_CHECK,
-                       NMDeviceState.SECONDARIES, NMDeviceState.FAILED):
+                       NMDeviceState.SECONDARIES):
       pass
 
     elif new_state == NMDeviceState.ACTIVATED:
@@ -501,7 +628,11 @@ class WifiManager:
       if conn_path is None:
         cloudlog.warning("Failed to get active wifi connection during ACTIVATED state")
       else:
-        wifi_state = replace(wifi_state, ssid=next((s for s, p in self._connections.items() if p == conn_path), None))
+        ssid = next((s for s, p in self._connections.items() if p == conn_path), None)
+        wifi_state = replace(wifi_state, ssid=ssid, hidden=bool(ssid and ssid in self._hidden_ssids))
+
+      if wifi_state.ssid is not None and wifi_state.ssid == wifi_state.error_ssid:
+        wifi_state = replace(wifi_state, error=WifiError.NONE, error_ssid=None)
 
       self._wifi_state = wifi_state
       self._enqueue_callbacks(self._activated)
@@ -521,6 +652,7 @@ class WifiManager:
       # Only clear CONNECTED — CONNECTING must be preserved for forget-A-connect-B.
       if change_reason == NMDeviceStateReason.CONNECTION_REMOVED and self._wifi_state.status == ConnectStatus.CONNECTED:
         self._set_connecting(None)
+        self._enqueue_callbacks(self._disconnected)
 
   def _network_scanner(self):
     while not self._exit:
@@ -535,7 +667,9 @@ class WifiManager:
       device_path = self._get_adapter(NM_DEVICE_TYPE_WIFI)
       if device_path is not None:
         self._wifi_device = device_path
+        self._scan_state = ScanState.SCANNING
         break
+      self._scan_state = ScanState.UNAVAILABLE
       time.sleep(1)
 
   def _get_adapter(self, adapter_type: int) -> str | None:
@@ -567,18 +701,24 @@ class WifiManager:
         continue
 
       if "802-11-wireless" in settings:
-        ssid = settings['802-11-wireless']['ssid'][1].decode("utf-8", "replace")
+        wireless = settings['802-11-wireless']
+        ssid = wireless['ssid'][1].decode("utf-8", "replace")
         if ssid != "":
           conns[ssid] = conn_path
+          if bool(wireless.get('hidden', ('b', False))[1]):
+            self._hidden_ssids[ssid] = SecurityType.WPA if '802-11-wireless-security' in settings else SecurityType.OPEN
     self._connections = conns
 
   def _new_connection(self, conn_path: str):
     settings = self._get_connection_settings(conn_path)
 
     if "802-11-wireless" in settings:
-      ssid = settings['802-11-wireless']['ssid'][1].decode("utf-8", "replace")
+      wireless = settings['802-11-wireless']
+      ssid = wireless['ssid'][1].decode("utf-8", "replace")
       if ssid != "":
         self._connections[ssid] = conn_path
+        if bool(wireless.get('hidden', ('b', False))[1]):
+          self._hidden_ssids[ssid] = SecurityType.WPA if '802-11-wireless-security' in settings else SecurityType.OPEN
 
   def _connection_removed(self, conn_path: str):
     self._connections = {ssid: path for ssid, path in self._connections.items() if path != conn_path}
@@ -664,12 +804,29 @@ class WifiManager:
     if reply is not None and getattr(reply, 'body', None) and hasattr(self, '_connections'):
       self._connections[self._tethering_ssid] = str(reply.body[0])
 
+  def _recover_worker_error(self, ssid: str, epoch: int, error: WifiError):
+    if self._wifi_device is not None:
+      self._init_wifi_state()
+    if self._user_epoch != epoch:
+      return
+    wifi_state = self._wifi_state
+    if wifi_state.status == ConnectStatus.CONNECTING and wifi_state.ssid == ssid:
+      wifi_state = WifiState(ssid=None, status=ConnectStatus.DISCONNECTED)
+    self._wifi_state = replace(wifi_state, error=error, error_ssid=ssid)
+    self._enqueue_callbacks(self._disconnected)
+
   def connect_to_network(self, ssid: str, password: str, hidden: bool = False):
-    self._set_connecting(ssid)
+    is_hidden = hidden or ssid in self._hidden_ssids
+    if is_hidden:
+      self._hidden_ssids[ssid] = SecurityType.WPA if password else SecurityType.OPEN
+    self._set_connecting(ssid, hidden=is_hidden)
+    epoch = self._user_epoch
+    if is_hidden:
+      self._enqueue_callbacks(self._networks_updated, self.networks)
 
     def worker():
       # Clear all connections that may already exist to the network we are connecting to
-      self.forget_connection(ssid, block=True)
+      self.forget_connection(ssid, block=True, keep_hidden=is_hidden)
 
       connection = {
         'connection': {
@@ -680,7 +837,7 @@ class WifiManager:
         },
         '802-11-wireless': {
           'ssid': ('ay', ssid.encode("utf-8")),
-          'hidden': ('b', hidden),
+          'hidden': ('b', is_hidden),
           'mode': ('s', 'infrastructure'),
         },
         'ipv4': {
@@ -701,21 +858,24 @@ class WifiManager:
       # Persisted to disk on ACTIVATED via Save()
       if self._wifi_device is None:
         cloudlog.warning("No WiFi device found")
-        # TODO: expose a failed connection state in the UI
-        self._init_wifi_state()
+        self._recover_worker_error(ssid, epoch, WifiError.UNAVAILABLE)
         return
 
-      reply = self._router_main.send_and_get_reply(new_method_call(self._nm, 'AddAndActivateConnection2', 'a{sa{sv}}ooa{sv}',
-                                                                   (connection, self._wifi_device, "/", {'persist': ('s', 'volatile')})))
+      try:
+        reply = self._router_main.send_and_get_reply(new_method_call(self._nm, 'AddAndActivateConnection2', 'a{sa{sv}}ooa{sv}',
+                                                                     (connection, self._wifi_device, "/", {'persist': ('s', 'volatile')})))
+      except Exception:
+        cloudlog.exception(f"D-Bus error adding and activating connection for {ssid}")
+        self._recover_worker_error(ssid, epoch, WifiError.CONNECTION_FAILED)
+        return
 
       if reply.header.message_type == MessageType.error:
         cloudlog.warning(f"Failed to add and activate connection for {ssid}: {reply}")
-        # TODO: expose a failed connection state in the UI
-        self._init_wifi_state()
+        self._recover_worker_error(ssid, epoch, WifiError.CONNECTION_FAILED)
 
     self._requests.put(worker)
 
-  def forget_connection(self, ssid: str, block: bool = False):
+  def forget_connection(self, ssid: str, block: bool = False, keep_hidden: bool = False):
     def worker():
       conn_path = self._connections.get(ssid, None)
       if conn_path is None:
@@ -723,6 +883,12 @@ class WifiManager:
       else:
         conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
         self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Delete'))
+
+      was_hidden = ssid in self._hidden_ssids
+      if not keep_hidden and was_hidden:
+        self._hidden_ssids.pop(ssid, None)
+        self.clear_error(ssid)
+        self._enqueue_callbacks(self._networks_updated, self.networks)
 
       self._enqueue_callbacks(self._forgotten, ssid)
 
@@ -732,23 +898,31 @@ class WifiManager:
       self._requests.put(worker)
 
   def activate_connection(self, ssid: str, block: bool = False):
-    self._set_connecting(ssid)
+    self._set_connecting(ssid, hidden=ssid in self._hidden_ssids)
+    epoch = self._user_epoch
 
     def worker():
       conn_path = self._connections.get(ssid, None)
-      if conn_path is None or self._wifi_device is None:
-        cloudlog.warning(f"Failed to activate connection for {ssid}: conn_path={conn_path}, wifi_device={self._wifi_device}")
-        # TODO: expose a failed connection state in the UI
-        self._init_wifi_state()
+      if self._wifi_device is None:
+        cloudlog.warning(f"Failed to activate connection for {ssid}: wifi_device=None")
+        self._recover_worker_error(ssid, epoch, WifiError.UNAVAILABLE)
+        return
+      if conn_path is None:
+        cloudlog.warning(f"Failed to activate connection for {ssid}: conn_path=None")
+        self._recover_worker_error(ssid, epoch, WifiError.CONNECTION_FAILED)
         return
 
-      reply = self._router_main.send_and_get_reply(new_method_call(self._nm, 'ActivateConnection', 'ooo',
-                                                                   (conn_path, self._wifi_device, "/")))
+      try:
+        reply = self._router_main.send_and_get_reply(new_method_call(self._nm, 'ActivateConnection', 'ooo',
+                                                                     (conn_path, self._wifi_device, "/")))
+      except Exception:
+        cloudlog.exception(f"D-Bus error activating connection for {ssid}")
+        self._recover_worker_error(ssid, epoch, WifiError.CONNECTION_FAILED)
+        return
 
       if reply.header.message_type == MessageType.error:
         cloudlog.warning(f"Failed to activate connection for {ssid}: {reply}")
-        # TODO: expose a failed connection state in the UI
-        self._init_wifi_state()
+        self._recover_worker_error(ssid, epoch, WifiError.CONNECTION_FAILED)
 
     if block:
       worker()
@@ -792,27 +966,30 @@ class WifiManager:
 
   def set_tethering_password(self, password: str, block: bool = False):
     def worker():
-      conn_path = self._connections.get(self._tethering_ssid, None)
-      if conn_path is None:
-        cloudlog.warning('No tethering connection found')
-        return
+      try:
+        conn_path = self._connections.get(self._tethering_ssid, None)
+        if conn_path is None:
+          cloudlog.warning('No tethering connection found')
+          return
 
-      settings = self._get_connection_settings(conn_path)
-      if len(settings) == 0:
-        cloudlog.warning(f'Failed to get tethering settings for {conn_path}')
-        return
+        settings = self._get_connection_settings(conn_path)
+        if len(settings) == 0:
+          cloudlog.warning(f'Failed to get tethering settings for {conn_path}')
+          return
 
-      settings.setdefault('802-11-wireless-security', {})['psk'] = ('s', password)
+        settings.setdefault('802-11-wireless-security', {})['psk'] = ('s', password)
 
-      conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
-      reply = self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Update', 'a{sa{sv}}', (settings,)))
-      if reply.header.message_type == MessageType.error:
-        cloudlog.warning(f'Failed to update tethering settings: {reply}')
-        return
+        conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
+        reply = self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Update', 'a{sa{sv}}', (settings,)))
+        if reply.header.message_type == MessageType.error:
+          cloudlog.warning(f'Failed to update tethering settings: {reply}')
+          return
 
-      self._tethering_password = password
-      if self.is_tethering_active():
-        self.activate_connection(self._tethering_ssid, block=True)
+        self._tethering_password = password
+        if self.is_tethering_active():
+          self.activate_connection(self._tethering_ssid, block=True)
+      finally:
+        self._enqueue_callbacks(self._settings_updated)
 
     if block:
       worker()
@@ -845,41 +1022,50 @@ class WifiManager:
 
   def set_tethering_active(self, active: bool):
     def worker():
-      if active:
-        self.activate_connection(self._tethering_ssid, block=True)
+      try:
+        if active:
+          self.activate_connection(self._tethering_ssid, block=True)
 
-        if not self._ipv4_forward:
-          def disable_forward():
-            cloudlog.warning("net.ipv4.ip_forward = 0")
-            subprocess.run(["sudo", "sysctl", "net.ipv4.ip_forward=0"], check=False)
-          threading.Timer(5, disable_forward).start()
-      else:
-        self._deactivate_connection(self._tethering_ssid)
+          if not self._ipv4_forward and self.is_tethering_active():
+            def disable_forward():
+              cloudlog.warning("net.ipv4.ip_forward = 0")
+              subprocess.run(["sudo", "sysctl", "net.ipv4.ip_forward=0"], check=False)
+            threading.Timer(5, disable_forward).start()
+        else:
+          self._deactivate_connection(self._tethering_ssid)
+      finally:
+        self._enqueue_callbacks(self._settings_updated)
 
     self._requests.put(worker)
 
   def set_current_network_metered(self, metered: MeteredType):
     def worker():
-      if self.is_tethering_active():
-        return
+      try:
+        if self.is_tethering_active():
+          return
 
-      conn_path, _ = self._get_active_wifi_connection()
-      if conn_path is None:
-        cloudlog.warning('No active WiFi connection found')
-        return
+        conn_path, _ = self._get_active_wifi_connection()
+        if conn_path is None:
+          cloudlog.warning('No active WiFi connection found')
+          return
 
-      settings = self._get_connection_settings(conn_path)
+        settings = self._get_connection_settings(conn_path)
 
-      if len(settings) == 0:
-        cloudlog.warning(f'Failed to get connection settings for {conn_path}')
-        return
+        if len(settings) == 0:
+          cloudlog.warning(f'Failed to get connection settings for {conn_path}')
+          return
 
-      settings['connection']['metered'] = ('i', int(metered))
+        settings['connection']['metered'] = ('i', int(metered))
 
-      conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
-      reply = self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Update', 'a{sa{sv}}', (settings,)))
-      if reply.header.message_type == MessageType.error:
-        cloudlog.warning(f'Failed to update metered settings: {reply}')
+        conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
+        reply = self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Update', 'a{sa{sv}}', (settings,)))
+        if reply.header.message_type == MessageType.error:
+          cloudlog.warning(f'Failed to update metered settings: {reply}')
+          return
+
+        self._current_network_metered = metered
+      finally:
+        self._enqueue_callbacks(self._settings_updated)
 
     self._requests.put(worker)
 
@@ -887,6 +1073,9 @@ class WifiManager:
     if self._wifi_device is None:
       cloudlog.warning("No WiFi device found")
       return
+
+    if self._scan_state == ScanState.INITIALIZING:
+      self._scan_state = ScanState.SCANNING
 
     wifi_addr = DBusAddress(self._wifi_device, bus_name=NM, interface=NM_WIRELESS_IFACE)
     reply = self._router_main.send_and_get_reply(new_method_call(wifi_addr, 'RequestScan', 'a{sv}', ({},)))
@@ -905,6 +1094,9 @@ class WifiManager:
 
       result = self._fetch_networks_and_connection_info()
       if result is None:
+        with self._scan_lock:
+          if not self._networks:
+            self._scan_state = ScanState.UNAVAILABLE
         return
 
       networks, ipv4_address, metered = result
@@ -913,6 +1105,10 @@ class WifiManager:
         self._networks = networks
         self._ipv4_address = ipv4_address
         self._current_network_metered = metered
+        if len(networks) > 0 or self._last_scan != -1:
+          self._scan_state = ScanState.READY
+        else:
+          self._scan_state = ScanState.SCANNING
 
       self._enqueue_callbacks(self._networks_updated, self.networks)  # sorted
 
@@ -957,9 +1153,10 @@ class WifiManager:
     managed_objects = om_reply.body[0]
     wifi_props = managed_objects.get(self._wifi_device, {}).get(NM_WIRELESS_IFACE)
     if wifi_props is None:
-      cloudlog.warning(f"WiFi device {self._wifi_device} not found in managed objects")
-      return None
+      cloudlog.warning(f"WiFi device {self._wifi_device} not found in managed objects, falling back to per-object queries")
+      return self._fetch_networks_legacy()
 
+    self._last_scan = wifi_props.get('LastScan', ('x', 0))[1]
     ap_paths = wifi_props.get('AccessPoints', ('ao', []))[1]
     aps: dict[str, list[AccessPoint]] = {}
 
@@ -983,6 +1180,7 @@ class WifiManager:
       cloudlog.warning(f"Failed to get WiFi properties: {wifi_props_reply}")
       return None
 
+    self._last_scan = wifi_props_reply.body[0].get('LastScan', ('x', 0))[1]
     ap_paths = wifi_props_reply.body[0].get('AccessPoints', ('ao', []))[1]
     aps: dict[str, list[AccessPoint]] = {}
 

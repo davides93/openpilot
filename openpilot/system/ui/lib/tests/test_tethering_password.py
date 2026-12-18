@@ -55,6 +55,8 @@ def _make_wm(router: CapturingRouter, ssid: str = "weedle-1234",
   mgr._tethering_password = ""
   mgr._connections = dict(connections or {})
   mgr._wifi_state = WifiState()
+  mgr._callback_queue = []
+  mgr._settings_updated = []
   mgr._router_main = cast(Any, router)
   return mgr
 
