@@ -3,10 +3,18 @@ name: jenkins scan
 on:
   issue_comment:
     types: [created, edited]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
 
 jobs:
   cleanup-branches:
     runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'commaai/openpilot' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     concurrency:
       group: ${{ github.workflow }}-cleanup-branches
       cancel-in-progress: false
@@ -48,7 +56,7 @@ jobs:
 
   scan-comments:
     runs-on: ubuntu-latest
-    if: ${{ github.event.issue.pull_request }}
+    if: ${{ github.event_name == 'issue_comment' && github.event.issue.pull_request }}
     concurrency:
       group: ${{ github.workflow }}-pr-${{ github.event.issue.number }}
       cancel-in-progress: false
