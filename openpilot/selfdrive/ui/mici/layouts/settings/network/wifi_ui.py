@@ -7,9 +7,19 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigInputDialog, BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, LABEL_COLOR
 from openpilot.system.ui.lib.application import gui_app, MousePos, FontWeight
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.scroller import NavScroller
-from openpilot.system.ui.lib.wifi_manager import WifiManager, Network, SecurityType, normalize_ssid
+from openpilot.system.ui.lib.wifi_manager import WifiManager, Network, SecurityType, ScanState, WifiError, normalize_ssid
+
+WIFI_ERROR_LABELS: dict[WifiError, str] = {
+  WifiError.WRONG_PASSWORD: "wrong password",
+  WifiError.SSID_NOT_FOUND: "network not found",
+  WifiError.IP_CONFIG_UNAVAILABLE: "ip setup failed",
+  WifiError.TIMEOUT: "timed out",
+  WifiError.UNAVAILABLE: "wi-fi unavailable",
+  WifiError.CONNECTION_FAILED: "connection failed",
+}
 
 
 class LoadingAnimation(Widget):
@@ -98,7 +108,7 @@ class WifiButton(BigButton):
     # Eager state (not sourced from Network)
     self._network_missing = False
     self._network_forgetting = False
-    self._wrong_password = False
+    self._last_error: WifiError = WifiError.NONE
 
   def update_network(self, network: Network):
     self._network = network
@@ -107,8 +117,6 @@ class WifiButton(BigButton):
     # We can assume network is not missing if got new Network
     self._network_missing = False
     self._wifi_icon.set_network_missing(False)
-    if self._is_connected or self._is_connecting:
-      self._wrong_password = False
 
   @property
   def network_forgetting(self) -> bool:
@@ -129,7 +137,6 @@ class WifiButton(BigButton):
     self._wifi_icon.set_network_missing(missing)
 
   def set_wrong_password(self):
-    self._wrong_password = True
     self.trigger_shake()
 
   @property
@@ -137,11 +144,15 @@ class WifiButton(BigButton):
     return self._network
 
   @property
+  def _error(self) -> WifiError:
+    return self._wifi_manager.get_error_for_ssid(self._network.ssid)
+
+  @property
   def _show_forget_btn(self):
     if self._network.is_tethering or self._network_forgetting:
       return False
 
-    return (self._is_saved and not self._wrong_password) or self._is_connecting
+    return (self._is_saved and self._error != WifiError.WRONG_PASSWORD) or self._is_connecting
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     if self._show_forget_btn and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._forget_btn.rect):
@@ -207,6 +218,11 @@ class WifiButton(BigButton):
   def _update_state(self):
     super()._update_state()
 
+    error = self._error
+    if error != WifiError.NONE and error != self._last_error:
+      self.trigger_shake()
+    self._last_error = error
+
     if any((self._network_missing, self._is_connecting, self._is_connected, self._network_forgetting,
             self._network.security_type == SecurityType.UNSUPPORTED)):
       self.set_enabled(False)
@@ -214,19 +230,22 @@ class WifiButton(BigButton):
       self._sub_label.set_font_weight(FontWeight.ROMAN)
 
       if self._network_forgetting:
-        self.set_value("forgetting...")
+        self.set_value(tr("forgetting..."))
       elif self._is_connecting:
-        self.set_value("starting..." if self._network.is_tethering else "connecting...")
+        self.set_value(tr("starting...") if self._network.is_tethering else tr("connecting..."))
       elif self._is_connected:
-        self.set_value("tethering" if self._network.is_tethering else "connected")
+        self.set_value(tr("tethering") if self._network.is_tethering else tr("connected"))
       elif self._network_missing:
         # after connecting/connected since NM will still attempt to connect/stay connected for a while
-        self.set_value("not in range")
+        self.set_value(tr("not in range"))
       else:
-        self.set_value("unsupported")
+        self.set_value(tr("unsupported"))
 
-    else:  # saved, wrong password, or unknown
-      self.set_value("wrong password" if self._wrong_password else "connect")
+    else:  # saved, error (tap to retry), or unknown
+      if error == WifiError.WRONG_PASSWORD:
+        self.set_value(tr("wrong password"))
+      else:
+        self.set_value(WIFI_ERROR_LABELS.get(error, tr("connect")))
       self.set_enabled(True)
       self._sub_label.set_color(rl.Color(255, 255, 255, int(255 * 0.9)))
       self._sub_label.set_font_weight(FontWeight.SEMI_BOLD)
@@ -246,7 +265,7 @@ class ForgetButton(Widget):
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
-    dlg = BigConfirmationDialog("slide to forget", gui_app.texture("icons_mici/settings/network/new/trash.png", 54, 64), self._forget_network, red=True)
+    dlg = BigConfirmationDialog(tr("slide to forget"), gui_app.texture("icons_mici/settings/network/new/trash.png", 54, 64), self._forget_network, red=True)
     gui_app.push_widget(dlg)
 
   def _render(self, _):
@@ -261,17 +280,23 @@ class ForgetButton(Widget):
 
 class ScanningButton(BigButton):
   def __init__(self):
-    super().__init__("", "searching for networks")
+    super().__init__("", tr("searching for networks"))
     self.set_enabled(False)
     self._loading_animation = LoadingAnimation()
+    self._show_animation = True
+
+  def set_status(self, text: str, show_animation: bool):
+    self.set_value(text)
+    self._show_animation = show_animation
 
   def _draw_content(self, btn_y: float):
     super()._draw_content(btn_y)
-    anim = self._loading_animation
-    x = self._rect.x + self._rect.width - anim.rect.width - 40
-    y = btn_y + self._rect.height - anim.rect.height - 30
-    anim.set_position(x, y)
-    anim.render()
+    if self._show_animation:
+      anim = self._loading_animation
+      x = self._rect.x + self._rect.width - anim.rect.width - 40
+      y = btn_y + self._rect.height - anim.rect.height - 30
+      anim.set_position(x, y)
+      anim.render()
 
 
 class WifiUIMici(NavScroller):
@@ -333,9 +358,12 @@ class WifiUIMici(NavScroller):
       items.append(items.pop(items.index(self._scanning_btn)))
     else:
       self._scroller.add_widget(self._scanning_btn)
+    self._update_scan_status()
 
   def _connect_with_password(self, ssid: str, password: str):
-    self._wifi_manager.connect_to_network(ssid, password)
+    network = self._networks.get(ssid)
+    hidden = network.is_hidden if network is not None else False
+    self._wifi_manager.connect_to_network(ssid, password, hidden=hidden)
     self._move_network_to_front(ssid, scroll=True)
 
   def _connect_to_network(self, ssid: str):
@@ -347,7 +375,7 @@ class WifiUIMici(NavScroller):
     if self._wifi_manager.is_connection_saved(network.ssid):
       self._wifi_manager.activate_connection(network.ssid)
     elif network.security_type == SecurityType.OPEN:
-      self._wifi_manager.connect_to_network(network.ssid, "")
+      self._wifi_manager.connect_to_network(network.ssid, "", hidden=network.is_hidden)
     else:
       self._on_need_auth(network.ssid, False)
       return
@@ -356,13 +384,16 @@ class WifiUIMici(NavScroller):
 
   def _on_need_auth(self, ssid, incorrect_password=True):
     if incorrect_password:
+      if ssid not in self._networks:
+        self._networks = {n.ssid: n for n in self._wifi_manager.networks}
+        self._update_buttons()
       for btn in self._scroller.items:
         if isinstance(btn, WifiButton) and btn.network.ssid == ssid:
           btn.set_wrong_password()
           break
       return
 
-    dlg = BigInputDialog("enter password...", "", minimum_length=8,
+    dlg = BigInputDialog(tr("enter password..."), "", minimum_length=8,
                          confirm_callback=lambda _password: self._connect_with_password(ssid, _password))
     gui_app.push_widget(dlg)
 
@@ -385,7 +416,17 @@ class WifiUIMici(NavScroller):
         # Scroll to the new position of the network
         self._scroller.scroll_to(self._scroller.scroll_panel.get_offset(), smooth=True, block_widget_interaction=True)
 
+  def _update_scan_status(self):
+    scan_state = self._wifi_manager.scan_state
+    if scan_state == ScanState.UNAVAILABLE:
+      self._scanning_btn.set_status("wi-fi unavailable", False)
+    elif scan_state == ScanState.READY and not self._networks:
+      self._scanning_btn.set_status("no networks found", False)
+    else:
+      self._scanning_btn.set_status("searching for networks", True)
+
   def _update_state(self):
     super()._update_state()
 
+    self._update_scan_status()
     self._move_network_to_front(self._wifi_manager.wifi_state.ssid)

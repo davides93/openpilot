@@ -275,7 +275,7 @@ class NotificationItem(Widget):
         icon = gui_app.texture("icons_mici/setup/small_slider/slider_arrow.png", 64, 56, flip_x=True) if card.get("icon") == "arrow" else None
         scroller._scroller.add_widget(GreyBigButton(card["title"], card["text"], icon))
       elif card["button"] == "dismiss":
-        button = BigPillButton("dismiss")
+        button = BigPillButton(tr("dismiss"))
         button.set_click_callback(dismiss)
         scroller._scroller.add_widget(button)
       else:
@@ -357,15 +357,15 @@ class MiciOffroadAlerts(NavScroller):
 
   def _confirm_reboot(self):
     icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
-    gui_app.push_widget(BigConfirmationDialog("slide to\nreboot", icon, lambda: HARDWARE.reboot(), exit_on_confirm=False))
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nreboot"), icon, lambda: HARDWARE.reboot(), exit_on_confirm=False))
 
   def _confirm_acknowledge_excessive_actuation(self):
     icon = gui_app.texture("icons_mici/offroad_alerts/red_warning.png", 64, 64)
-    gui_app.push_widget(BigConfirmationDialog("slide to\nacknowledge", icon, lambda: self.params.remove("Offroad_ExcessiveActuation")))
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nacknowledge"), icon, lambda: self.params.remove("Offroad_ExcessiveActuation")))
 
   def _confirm_snooze_update(self):
     icon = gui_app.texture("icons_mici/offroad_alerts/orange_warning.png", 64, 64)
-    gui_app.push_widget(BigConfirmationDialog("slide to\nsnooze update", icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nsnooze update"), icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
 
   def _params_worker(self):
     drop_realtime()
@@ -389,8 +389,8 @@ class MiciOffroadAlerts(NavScroller):
       if update_available:
         # format: "version / branch / commit / date"
         parts = (pending_params["UpdaterNewDescription"] or "").split(" / ")
-        version = f"openpilot {parts[0]} ({parts[3]}) is ready to install. " if len(parts) > 3 else ""
-        update_alert_data.text = f"Update available. {version}Tap to update. Read the release notes at blog.comma.ai."
+        version = tr("openpilot {} ({}) is ready to install. ").format(parts[0], parts[3]) if len(parts) > 3 else ""
+        update_alert_data.text = tr("Update available. {}Tap to update. Read the release notes at blog.comma.ai.").format(version)
         update_alert_data.visible = True
         active_count += 1
       else:
