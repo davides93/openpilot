@@ -10,6 +10,8 @@ from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.mici_keyboard import MiciKeyboard
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos
+from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.wrap_text import wrap_text
 from openpilot.system.ui.widgets.slider import RedBigSlider, BigSlider
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.mici.widgets.button import BigCircleButton, GreyBigButton
@@ -42,24 +44,31 @@ class BigDialog(BigDialogBase):
 class SettingDescriptionDialog(NavScroller):
   def __init__(self, title: str, description: str, icon: Union[rl.Texture, None] = None):
     super().__init__()
-    cards = [GreyBigButton(title, "scroll for details", icon or gui_app.texture("icons_mici/setup/green_info.png", 64, 64))]
-    # Explicit lines are authored cards; otherwise prefer sentence boundaries.
-    paragraphs = description.splitlines() if "\n" in description else re.split(r"(?<=[.!?])\s+", description.strip())
-    # Measure each card so longer text still fits with the actual font and padding.
+    cards = [GreyBigButton(title, tr("scroll for details"), icon or gui_app.texture("icons_mici/setup/green_info.png", 64, 64))]
+    # Explicit lines are authored cards; otherwise prefer sentence boundaries (including CJK punctuation).
+    paragraphs = description.splitlines() if "\n" in description else re.split(r"(?<=[.!?])\s+|(?<=[。！？])\s*", description.strip())
+    # Wrap and group lines so each card fits within its vertical budget for any script.
     for sentence in paragraphs:
+      sentence = sentence.strip()
+      if not sentence:
+        continue
       card = GreyBigButton("", "")
-      words: list[str] = []
-      for word in sentence.split():
-        card.set_value(" ".join([*words, word]))
-        height = card._sub_label.get_content_height(card._subtitle_width_hint())
-        if words and height > card.rect.height - 2 * card.LABEL_VERTICAL_PADDING:
-          card.set_value(" ".join(words))
+      max_width = card._subtitle_width_hint()
+      max_height = card.rect.height - 2 * card.LABEL_VERTICAL_PADDING
+      lines = wrap_text(card._sub_label._font, sentence, card._sub_label.font_size, max_width, card._sub_label._spacing_pixels)
+      current_lines: list[str] = []
+      for line in lines:
+        card.set_value("\n".join([*current_lines, line]))
+        height = card._sub_label.get_content_height(max_width)
+        if current_lines and height > max_height:
+          card.set_value("\n".join(current_lines))
           cards.append(card)
           card = GreyBigButton("", "")
-          words = []
-        words.append(word)
-      if words:
-        card.set_value(" ".join(words))
+          current_lines = [line]
+        else:
+          current_lines.append(line)
+      if current_lines:
+        card.set_value("\n".join(current_lines))
         cards.append(card)
     self._scroller.add_widgets(cards)
 
