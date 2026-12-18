@@ -5,9 +5,11 @@ import tempfile
 from pathlib import Path
 
 
+from openpilot.common.basedir import BASEDIR
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
-from openpilot.selfdrive.ui.translations.potools import parse_po
+from openpilot.selfdrive.ui.translations.potools import extract_strings, parse_po
+from openpilot.selfdrive.ui.translations.update_translations import get_translatable_files
 from openpilot.system.ui.lib.multilang import LANGUAGES_FILE, TRANSLATIONS_DIR, load_translations
 
 PERCENT_PLACEHOLDER_RE = re.compile(r"%(?:n|\d+)")
@@ -207,3 +209,47 @@ class TestTranslations(OpenpilotTestCase):
       translations, plurals = load_translations(target)
       assert translations == expected_translations
       assert plurals == expected_plurals
+  def test_pot_matches_extracted_strings(self):
+    files = get_translatable_files()
+    assert any("selfdrive/ui/mici/" in f for f in files), "mici UI files must be included in translation extraction"
+    assert not any("selfdrive/ui/mici/tests/" in f for f in files), "mici test files must be excluded from translation extraction"
+
+    extracted = extract_strings(files, BASEDIR)
+    _, pot_entries = parse_po(PO_DIR / "app.pot")
+
+    extracted_by_id = {e.msgid: e for e in extracted}
+    pot_by_id = {e.msgid: e for e in pot_entries}
+
+    missing = sorted(set(extracted_by_id) - set(pot_by_id))
+    stale = sorted(set(pot_by_id) - set(extracted_by_id))
+    assert not missing and not stale, (
+      "app.pot is out of sync with live extract_strings (run update_translations.py): "
+      + f"missing={missing[:10]} ({len(missing)}), stale={stale[:10]} ({len(stale)})"
+    )
+
+    for msgid, ext_entry in extracted_by_id.items():
+      pot_entry = pot_by_id[msgid]
+      assert pot_entry.msgid_plural == ext_entry.msgid_plural, (
+        f"app.pot plural mismatch for {msgid!r}: {pot_entry.msgid_plural!r} != {ext_entry.msgid_plural!r}"
+      )
+
+  @parameterized.expand(sorted(PO_DIR.glob("app_*.po")), ids=lambda p: p.name)
+  def test_translations_are_complete(self, po_path: Path):
+    _, pot_entries = parse_po(PO_DIR / "app.pot")
+    _, po_entries = parse_po(po_path)
+
+    pot_ids = {e.msgid for e in pot_entries}
+    po_by_id = {e.msgid: e for e in po_entries}
+
+    missing = sorted(pot_ids - set(po_by_id))
+    assert not missing, f"{po_path.name}: missing {len(missing)} entries from app.pot: {missing[:10]}"
+
+    empty = []
+    for entry in po_entries:
+      if entry.is_plural:
+        if not entry.msgstr_plural or any(not v.strip() for v in entry.msgstr_plural.values()):
+          empty.append(entry.msgid)
+      elif not entry.msgstr.strip():
+        empty.append(entry.msgid)
+    assert not empty, f"{po_path.name}: {len(empty)} untranslated entries: {empty[:10]}"
+
