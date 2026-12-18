@@ -48,6 +48,18 @@ msgstr "<br><br>Direksiyon gecikmesi kalibrasyonu tamamlandı."
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>Direksiyon gecikmesi kalibrasyonu %{} tamamlandı."
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A driver assistance system is not a self-driving car."
+msgstr "Sürücü destek sistemi otonom bir araç değildir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A green border will appear around the screen whenever openpilot is engaged."
+msgstr "openpilot etkin olduğunda ekranın etrafında yeşil bir çerçeve görünür."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "AKTİF"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "EKLE"
@@ -56,9 +68,33 @@ msgstr "EKLE"
 msgid "APN Setting"
 msgstr "APN Ayarı"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
+msgstr "20 mph (32 km/s) üzerinde sinyal verip direksiyonu hafifçe iterek başlatın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Access the device remotely using your SSH keys."
+msgstr "SSH anahtarlarınızı kullanarak cihaza uzaktan erişin."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "Hesap"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "Aşırı Müdahaleyi Onayla"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "Etkin"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Adjust the Max Speed"
+msgstr "Azami Hızı Ayarlayın"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Adjust the max speed using your cruise control buttons."
+msgstr "Hız sabitleyici düğmelerini kullanarak azami hızı ayarlayın."
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Advanced"
@@ -68,9 +104,25 @@ msgstr "Gelişmiş"
 msgid "Aggressive"
 msgstr "Agresif"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Aggressive follows closer, with firmer gas and braking."
+msgstr "Agresif mod daha yakından takip eder, daha sert gaz ve fren uygular."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Agree"
 msgstr "Kabul et"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Allow cellular data roaming."
+msgstr "Hücresel veri dolaşımına izin verin."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
+msgstr "Bu yol boyunca şerit çizgileri beyaz, yol kenarları kırmızı gösterilir."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "commacare genişletilmiş cihaz garantisini de içerir"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -92,7 +144,16 @@ msgstr "Kalibrasyonu sıfırlamak istediğinizden emin misiniz?"
 msgid "Are you sure you want to uninstall?"
 msgstr "Kaldırmak istediğinizden emin misiniz?"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Audio is included in dashcam videos in comma connect."
+msgstr "comma connect içindeki araç kamerası videolarına ses dahil edilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Avoid construction barriers, cones, or pedestrians."
+msgstr "İnşaat bariyerlerinden, konilerden veya yayalardan kaçınmak."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "Geri"
@@ -101,9 +162,21 @@ msgstr "Geri"
 msgid "Become a comma prime member at connect.comma.ai"
 msgstr "connect.comma.ai adresinde comma prime üyesi olun"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Before we continue, please confirm the following:"
+msgstr "Devam etmeden önce lütfen şunları onaylayın:"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Begin Training"
+msgstr "Eğitime Başla"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "connect.comma.ai'yi ana ekranınıza ekleyerek bir uygulama gibi kullanın"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
+msgstr "Fren pedalına veya aracınızın iptal düğmesine basana kadar hem direksiyon hem de öndeki araçla mesafe openpilot tarafından yönetilir."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
@@ -124,7 +197,7 @@ msgstr "BAĞLANIYOR..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Cabin Camera"
-msgstr ""
+msgstr "Kabin Kamerası"
 
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -141,9 +214,21 @@ msgstr "Sayaçlı Hücresel"
 msgid "Change Language"
 msgstr "Dili Değiştir"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Change lanes with driver assistance."
+msgstr "Sürücü desteği ile şerit değiştirmek."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr " Bu ayarı değiştirmek, araç çalışıyorsa openpilot'u yeniden başlatacaktır."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
+msgstr "Şeridin boş olduğunu kontrol edin. Başladıktan sonra openpilot diğer araçlar için durmaz."
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "connect.comma.ai üzerinde comma prime için 30 günlük ücretsiz deneme sürenizi etkinleştirin"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
@@ -152,6 +237,26 @@ msgstr "\"add new device\" düğmesine tıklayın ve sağdaki QR kodunu tarayın
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Congratulations! You have completed openpilot training."
+msgstr "Tebrikler! openpilot eğitimini tamamladınız."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Connect it to a good USB-C adapter and Wi-Fi."
+msgstr "İyi bir USB-C adaptöre ve Wi-Fi ağına bağlayın."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection failed"
+msgstr "Bağlantı başarısız"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection timed out"
+msgstr "Bağlantı zaman aşımına uğradı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Control the car with a joystick for debugging."
+msgstr "Hata ayıklama için aracı joystick ile kontrol edin."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -169,6 +274,10 @@ msgstr "Reddet"
 msgid "Decline, uninstall openpilot"
 msgstr "Reddet, openpilot'u kaldır"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Determine a path to drive."
+msgstr "Sürüş rotası belirlemek."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Developer"
 msgstr "Geliştirici"
@@ -177,9 +286,33 @@ msgstr "Geliştirici"
 msgid "Device"
 msgstr "Cihaz"
 
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "Cihaz Eşleştirildi"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr "Eşleştirme için cihazın comma.ai sunucusuna kayıtlı olması gerekir."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "Cihaz imzalama anahtarı kullanılamıyor. Eşleştirmek için lütfen yeniden başlatın veya kurulumu tamamlayın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Disable to use your car's stock driver assistance."
+msgstr "Aracınızın standart sürücü desteğini kullanmak için devre dışı bırakın."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Disengage at any time by pressing the brake or your car's cancel button."
+msgstr "Frene veya aracınızın iptal düğmesine basarak istediğiniz zaman devre dışı bırakın."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "Gaz Pedalında Devreden Çık"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Disengage openpilot"
+msgstr "openpilot'u Devre Dışı Bırak"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Disengage to Power Off"
@@ -193,9 +326,17 @@ msgstr "Yeniden Başlatmak için Devreden Çıkın"
 msgid "Disengage to Reset Calibration"
 msgstr "Kalibrasyonu Sıfırlamak için Devreden Çıkın"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Disengage to {}"
+msgstr "{} için devre dışı bırakın"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "Hızı mph yerine km/h olarak göster."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Distracted Driving"
+msgstr "Dikkat Dağınık Sürüş"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -204,6 +345,14 @@ msgstr "Dongle kimliği"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Download"
 msgstr "İndir"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Distracted"
+msgstr "Sürücü Dikkati Dağınık"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Monitoring"
+msgstr "Sürücü İzleme"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -253,6 +402,26 @@ msgstr "openpilot devrede değilken bile sürücü izlemesini etkinleştir."
 msgid "Enable openpilot"
 msgstr "openpilot'u etkinleştir"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Enable to use openpilot driver assistance."
+msgstr "openpilot sürücü desteğini kullanmak için etkinleştirin."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr "Bunu etkinleştirmek openpilot boylamsal kontrolüne geçer."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Engage openpilot"
+msgstr "openpilot'u Etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Engage openpilot with your cruise control buttons."
+msgstr "Hız sabitleyici düğmelerinizle openpilot'u etkinleştirin."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "Ensure you're connected to the internet and try again."
+msgstr "İnternete bağlı olduğunuzdan emin olun ve tekrar deneyin."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter APN"
 msgstr "APN girin"
@@ -281,9 +450,17 @@ msgstr "Hata"
 msgid "FORGETTING..."
 msgstr "UNUTULUYOR..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
+msgstr "Kullanılabilir dallar alınamadı. İnternete bağlı olduğunuzdan emin olun ve tekrar deneyin."
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Kurulumu Bitir"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Finish Training"
+msgstr "Eğitimi Bitir"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -293,6 +470,18 @@ msgstr "Yoğun veri akışı"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Firehose Mode"
 msgstr "Firehose Modu"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."
+msgstr "Firehose Modu, bir erişim noktasına veya sınırsız SIM karta bağlıysa sürüş sırasında da çalışabilir."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
+msgstr "Firehose Modu, openpilot'u geliştirmek için eğitim verisi yüklemelerini en üst düzeye çıkarır."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "For maximum effectiveness, bring your device inside weekly."
+msgstr "Maksimum verim için cihazınızı haftalık olarak içeri alın."
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
@@ -306,17 +495,57 @@ msgstr "\"{}\" Wi‑Fi ağı unutulsun mu?"
 msgid "GOOD"
 msgstr "İYİ"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "GPS fix"
+msgstr "GPS bağlantısı"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
 msgstr "Telefonunuzda https://connect.comma.ai adresine gidin"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr "GitHub ayarlarınızdaki tüm açık anahtarlara SSH erişimi verin. Yalnızca kendi kullanıcı adınızı girin."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "YÜKSEK"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Help improve driver monitoring by including your driving data in the training data set."
+msgstr "Sürüş verilerinizi eğitim veri setine dahil ederek sürücü izlemeyi geliştirmeye yardımcı olun."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Gizli Ağ"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to change lanes with openpilot"
+msgstr "openpilot ile şerit nasıl değiştirilir"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to disengage openpilot"
+msgstr "openpilot nasıl devre dışı bırakılır"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to engage and control openpilot"
+msgstr "openpilot nasıl etkinleştirilir ve kontrol edilir"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time!"
+msgstr "Her an kontrolü devralmaya hazır olacağım!"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time."
+msgstr "Her an kontrolü devralmaya hazır olacağım."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will keep my eyes on the road."
+msgstr "Gözlerimi yoldan ayırmayacağım."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "PASİF: sınırsız bir ağa bağlanın"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "INSTALL"
@@ -326,17 +555,81 @@ msgstr "YÜKLE"
 msgid "IP Address"
 msgstr "IP Adresi"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "IP setup failed"
+msgstr "IP kurulumu başarısız"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "If it does not have a clear view of the driver, unplug and remount."
+msgstr "Sürücüyü net göremiyorsa fişini çekip yeniden monte edin."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If no triangle is present, your car may be using its stock ACC system, and some openpilot features may not be available."
+msgstr "Üçgen yoksa aracınız standart ACC sistemini kullanıyor olabilir ve bazı openpilot özellikleri kullanılamayabilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If openpilot senses that your eyes aren't on the road, the system will go through a series of alerts and actions."
+msgstr "openpilot gözlerinizin yolda olmadığını algılarsa sistem bir dizi uyarı ve işlem uygular."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If the problem persists, the system will begin decelerating the vehicle."
+msgstr "Sorun devam ederse sistem aracı yavaşlatmaya başlar."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "If you are already driving faster, your current speed is used."
+msgstr "Zaten daha hızlı gidiyorsanız mevcut hızınız kullanılır."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are distracted, openpilot will show alerts of increasing severity, and you will be locked out from engaging."
+msgstr "Dikkatiniz dağılırsa openpilot giderek şiddetlenen uyarılar gösterir ve etkinleştirme kilitlenir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are traveling above 20 mph (32 km/h), openpilot can perform a lane change."
+msgstr "20 mph (32 km/s) üzerinde seyrederken openpilot şerit değiştirebilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Improve Driver Monitoring"
+msgstr "Sürücü İzlemeyi Geliştir"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "7/24 LTE bağlantısı, 1 yıl sürüş depolama alanı ve uzaktan erişim içerir"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
-msgstr ""
+msgstr "Başlangıç Azami Hızı"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "Güncellemeyi Yükle"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It can assist with steering, accelerating, and braking."
+msgstr "Direksiyon, hızlanma ve frenleme konusunda destek olabilir."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It can slow for curves, stop for stop signs, stop for red lights, and more."
+msgstr "Virajlarda yavaşlayabilir, dur işaretlerinde ve kırmızı ışıklarda durabilir."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It works with an attentive driver, not without one. You must be ready to take over at all times."
+msgstr "Dikkatli bir sürücüyle çalışır, sürücüsüz değil. Her zaman devralmaya hazır olmalısınız."
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Joystick Debug Mode"
 msgstr "Joystick Hata Ayıklama Modu"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "KPH"
+msgstr "km/s"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that it is not capable of checking if a lane change is safe. This is your job."
+msgstr "Şerit değiştirmenin güvenli olup olmadığını kontrol edemediğini unutmayın. Bu sizin görevinizdir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
+msgstr "openpilot'un inşaat alanları, ani araya girmeler veya yayalar gibi bazı durumları tanımayacağını unutmayın."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -348,21 +641,89 @@ msgstr "LTE"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
-msgstr ""
+msgstr "Yanal Manevra Modu"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review the functionality and limitations of openpilot before getting started."
+msgstr "Başlamadan önce openpilot'un işlevlerini ve sınırlamalarını gözden geçirelim."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review. openpilot can:"
+msgstr "Gözden geçirelim. openpilot şunları yapabilir:"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Limited Features"
+msgstr "Sınırlı Özellikler"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "Oturum açma sağlayıcısı"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Boylamsal Manevra Modu"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "YÖNET"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "MAX"
 msgstr "MAKS"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "MPH"
+msgstr "mph"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a maximum speed."
+msgstr "Azami hızı korumak."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a safe distance from a lead car."
+msgstr "Öndeki araçla güvenli mesafeyi korumak."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "comma prime'ınızı yönetin"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "Aboneliğinizi, faturalandırmanızı ve commacare'i yönetin"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Map frames"
+msgstr "Harita kareleri"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "Max speed when engaging openpilot."
+msgstr "openpilot etkinleştirildiğinde azami hız."
 
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "openpilot'un sürüş modellerini iyileştirmek için eğitim veri yüklemelerinizi en üst düzeye çıkarın."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
+msgstr "Tarifeli mod bu Wi-Fi bağlantısında büyük yüklemeleri önler. Varsayılan, ağın algılanan ayarını kullanır."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr "openpilot etkin değilken bile sürücüyü izleyin."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "More data means bigger models, which means better driving."
+msgstr "Daha fazla veri daha büyük modeller ve daha iyi sürüş demektir."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
+msgstr "Cihazı sola/sağa 4°, yukarı 5° veya aşağı 9° içinde monte edin. openpilot sürekli kalibre olur; sıfırlama nadiren gerekir ve öğrenilen kalibrasyonu siler."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "N/A"
 msgstr "Yok"
 
@@ -374,13 +735,33 @@ msgstr "HAYIR"
 msgid "Network"
 msgstr "Ağ"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "Network not found"
+msgstr "Ağ bulunamadı"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Next, we'll confirm comma four can see you."
+msgstr "Sırada comma four'un sizi görebildiğini doğrulayacağız."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "No"
+msgstr "Hayır"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "'{}' kullanıcısı için SSH anahtarı bulunamadı"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "No Wi-Fi networks found"
+msgstr "Wi-Fi ağı bulunamadı"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "Sürüm notu mevcut değil."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "Etkin değil"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
@@ -395,9 +776,29 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "ÇEVRİMİÇİ"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "On certain supported cars, openpilot controls your speed."
+msgstr "Desteklenen bazı araçlarda openpilot hızınızı kontrol eder."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr "Bu araçta openpilot varsayılan olarak standart yerleşik ACC sistemini kullanır."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Once initiated, openpilot will change lanes regardless if another vehicle is present."
+msgstr "Başlatıldığında başka bir araç olsa bile openpilot şerit değiştirir."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Only above 31 mph (50 km/h), with no turn signal."
+msgstr "Yalnızca 31 mph (50 km/s) üzerinde ve sinyal kapalıyken."
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "Aç"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "connect.comma.ai üzerinde cihazınızın prime ayarlarını açın"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -432,13 +833,34 @@ msgstr "Cihazınızı comma hesabınızla eşleştirin"
 msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
 msgstr "Cihazınızı comma connect (connect.comma.ai) ile eşleştirin ve comma prime teklifinizi alın."
 
-#: openpilot/selfdrive/ui/widgets/setup.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Pay Attention"
+msgstr "Dikkat Edin"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Perform Lane Change"
+msgstr "Şerit Değiştirme"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "İlk eşleştirmeyi tamamlamak için lütfen Wi‑Fi'a bağlanın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr "Anahtarınızı almak için lütfen Wi-Fi'ye bağlanın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Please connect to Wi-Fi to update."
+msgstr "Güncellemek için lütfen Wi-Fi'ye bağlanın."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
+msgstr "Sol üst köşede gösterilen azami hızı ayarlamak için hız sabitleyicide + veya - tuşuna basın."
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Prevent large data uploads when on a metered Wi-Fi connection"
@@ -448,13 +870,26 @@ msgstr "Sayaçlı bir Wi‑Fi bağlantısındayken büyük veri yüklemelerini e
 msgid "Prevent large data uploads when on a metered cellular connection"
 msgstr "Sayaçlı bir hücresel bağlantıdayken büyük veri yüklemelerini engelle"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Prevent large uploads over the cellular connection."
+msgstr "Hücresel bağlantı üzerinden büyük yüklemeleri önleyin."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr "Sürücü izleme görüşünü kontrol etmek için kabin kamerasını önizleyin. Araç kapalı olmalıdır."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
-msgstr ""
+msgstr "Sürücü izlemenin iyi bir görüşe sahip olduğundan emin olmak için kabin kamerasını önizleyin. (araç kapalı olmalıdır)"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QR Kod Hatası"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "QR kodu kullanılamıyor. Yeniden Dene'ye dokunun."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -467,6 +902,14 @@ msgstr "SIFIRLA"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "REVIEW"
 msgstr "GÖZDEN GEÇİR"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "React to unsafe situations like close vehicle cut-ins or road hazards."
+msgstr "Ani araya girmeler veya yol tehlikeleri gibi güvensiz durumlara tepki vermek."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Read more at docs.comma.ai/limitations."
+msgstr "Daha fazla bilgi için docs.comma.ai/limitations adresini okuyun."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reboot"
@@ -482,7 +925,7 @@ msgstr "Yeniden Başlat ve Güncelle"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
-msgstr ""
+msgstr "Kabin Kamerasını Kaydet ve Yükle"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Microphone Audio"
@@ -492,6 +935,10 @@ msgstr "Mikrofon Sesini Kaydet ve Yükle"
 msgid "Record and store microphone audio while driving. The audio will be included in the dashcam video in comma connect."
 msgstr "Sürüş sırasında mikrofon sesini kaydedip saklayın. Ses, comma connect'teki ön kamera videosuna dahil edilecektir."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Record microphone audio while driving."
+msgstr "Sürüş sırasında mikrofon sesini kaydedin."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Regulatory"
 msgstr "Mevzuat"
@@ -500,6 +947,10 @@ msgstr "Mevzuat"
 msgid "Relaxed"
 msgstr "Rahat"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Relaxed follows at the same distance as Standard, with gentler acceleration."
+msgstr "Rahat mod Standart ile aynı mesafeyi korur, daha yumuşak hızlanır."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote access"
 msgstr "Uzaktan erişim"
@@ -507,6 +958,14 @@ msgstr "Uzaktan erişim"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote snapshots"
 msgstr "Uzaktan anlık görüntüler"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr "Yüzünüz engelleniyorsa veya sürücü izleme yüzünüzü takip etmekte zorlanıyorsa yeniden monte edin."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Remove openpilot from this device."
+msgstr "openpilot'u bu cihazdan kaldırın."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
@@ -520,6 +979,19 @@ msgstr "Sıfırla"
 msgid "Reset Calibration"
 msgstr "Kalibrasyonu Sıfırla"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Restart"
+msgstr "Yeniden Başlat"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "Resume restores the previous max speed."
+msgstr "Devam tuşu önceki azami hızı geri yükler."
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "Yeniden Dene"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
 msgstr "Eğitim Kılavuzunu İncele"
@@ -527,6 +999,18 @@ msgstr "Eğitim Kılavuzunu İncele"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review the rules, features, and limitations of openpilot"
 msgstr "openpilot'un kurallarını, özelliklerini ve sınırlamalarını gözden geçirin"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Route"
+msgstr "Rota"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run lateral maneuvers for testing steering control."
+msgstr "Direksiyon kontrolünü test etmek için yanal manevralar çalıştırın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr "Gaz ve fren kontrolünü test etmek için boylamsal manevralar çalıştırın."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
@@ -536,9 +1020,29 @@ msgstr "SEÇ"
 msgid "SSH Keys"
 msgstr "SSH Anahtarları"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "30 günlük ücretsiz denemenizi etkinleştirmek için sağdaki QR kodu tarayın"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "connect.comma.ai üzerinde yükseltmek için sağdaki QR kodu tarayın"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "Sağdaki QR kodu telefonunuzla tarayın"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi‑Fi ağları taranıyor..."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "See other cars during a lane change."
+msgstr "Şerit değiştirme sırasında diğer araçları görmek."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "See your car's manual for info and limits that may apply."
+msgstr "Geçerli olabilecek bilgi ve sınırlar için aracınızın kılavuzuna bakın."
 
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Select"
@@ -552,9 +1056,29 @@ msgstr "Bir dal seçin"
 msgid "Select a language"
 msgstr "Bir dil seçin"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Select the software branch to download on the next update check."
+msgstr "Bir sonraki güncelleme kontrolünde indirilecek yazılım dalını seçin."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Serial"
 msgstr "Seri"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr "Operatörünüzün gerektirdiği erişim noktası adını (APN) ayarlayın. Otomatik yapılandırma için boş bırakın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr "Cihazın internet bağlantısını Wi-Fi erişim noktası üzerinden paylaşın."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr "Verilerinizi comma ile paylaşmak openpilot'u herkes için geliştirmeye yardımcı olur."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Show touch locations and the UI frame rate."
+msgstr "Dokunma konumlarını ve arayüz kare hızını gösterin."
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Snooze Update"
@@ -568,6 +1092,18 @@ msgstr "Yazılım"
 msgid "Standard"
 msgstr "Standart"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Standard is recommended."
+msgstr "Standart önerilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Stay engaged while the driver is distracted."
+msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "Abonelik"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Sistem Yanıt Vermiyor"
@@ -580,6 +1116,58 @@ msgstr "HEMEN KONTROLÜ DEVRALIN"
 msgid "TEMP"
 msgstr "SIC."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "DENEME"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the alert to continue"
+msgstr "Devam etmek için uyarıya dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the brake pedal to continue"
+msgstr "Devam etmek için fren pedalına dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driver to continue"
+msgstr "Devam etmek için sürücüye dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driving path to continue"
+msgstr "Devam etmek için sürüş yoluna dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the lead car indicator"
+msgstr "Öndeki araç göstergesine dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the max speed to continue"
+msgstr "Devam etmek için azami hıza dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the steering wheel to continue"
+msgstr "Devam etmek için direksiyona dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "30 günlük ücretsiz denemeyi etkinleştirmek için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "Yönetmek için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "Cihazı eşleştirmek için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "QR kodu taramak için dokunun"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap “SET” in the image to continue"
+msgstr "Devam etmek için görseldeki “SET”e dokunun"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Target Branch"
 msgstr "Hedef Dal"
@@ -588,9 +1176,57 @@ msgstr "Hedef Dal"
 msgid "Tethering Password"
 msgstr "İnternet Paylaşımı Şifresi"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Driving Path"
+msgstr "Sürüş Yolu"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Lead Car Indicator"
+msgstr "Öndeki Araç Göstergesi"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The lead car indicator is displayed as a triangle under the lead car."
+msgstr "Öndeki araç göstergesi, öndeki aracın altında bir üçgen olarak görünür."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The sequence of turn signal and wheel nudge will prompt openpilot to change lanes."
+msgstr "Sinyal ve direksiyonu hafifçe itme sırası openpilot'u şerit değiştirmeye yönlendirir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "These are usually located on the steering wheel or on a control lever near the steering column."
+msgstr "Bunlar genellikle direksiyonda veya direksiyon kolonu yakınındaki bir kolda bulunur."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This guide can be replayed at any time from the device settings."
+msgstr "Bu kılavuz cihaz ayarlarından istenildiği zaman yeniden oynatılabilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This is only a maximum, not a set speed. openpilot may drive slower for curves, the road scene, red lights, and stop signs."
+msgstr "Bu yalnızca bir azami hızdır, sabit hız değildir. openpilot virajlarda, yol koşullarında, kırmızı ışıklarda ve dur işaretlerinde daha yavaş gidebilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This means openpilot is designed to work with you, not without you."
+msgstr "Bu, openpilot'un sizsiz değil, sizinle birlikte çalışmak üzere tasarlandığı anlamına gelir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
+msgstr "openpilot hakkında daha fazla bilgi için github.com/commaai/openpilot adresini ziyaret edin ve discord.comma.ai topluluğuna katılın."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Seçenekler"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "comma prime'ı deneyin"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "comma prime'ı 30 gün ücretsiz deneyin"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr "Rota haritalı adım adım navigasyon. Hedefi comma connect'ten ayarlayın."
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "UI Debug Mode"
@@ -604,13 +1240,31 @@ msgstr "KALDIR"
 msgid "UPDATE"
 msgstr "GÜNCELLE"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "YÜKSELT"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "Eşleştirme kodu oluşturulamadı. Tekrar denemek için Yeniden Dene'ye dokunun."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "Eşleştirme QR kodu oluşturulamadı. Tekrar denemek için Yeniden Dene'ye dokunun."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Kaldır"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "Bilinmiyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Update available. {}Tap to update. Read the release notes at blog.comma.ai."
+msgstr "Güncelleme mevcut. {}Güncellemek için dokunun. Sürüm notlarını blog.comma.ai adresinde okuyun."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
@@ -620,13 +1274,33 @@ msgstr "Güncellemeler yalnızca araç kapalıyken indirilir."
 msgid "Upgrade Now"
 msgstr "Şimdi Yükselt"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "comma prime'a yükseltin"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr "Sürücü izlemeyi geliştirmeye yardımcı olmak için kabin kamerası verilerini yükleyin."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
-msgstr ""
+msgstr "Kabin kamerasından veri yükleyin ve sürücü izleme algoritmasını geliştirmeye yardımcı olun."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr "USB veya ağ üzerinden Android Debug Bridge (ADB) kullanın."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
 msgstr "Metrik Sistemi Kullan"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency Braking (AEB)."
+msgstr "Standart ACC yerine alfa openpilot boylamsal kontrolünü kullanın. Bu, Otomatik Acil Frenlemeyi (AEB) devre dışı bırakabilir."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Use the steering wheel distance button on supported cars."
+msgstr "Desteklenen araçlarda direksiyondaki mesafe düğmesini kullanın."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "VEHICLE"
@@ -636,17 +1310,54 @@ msgstr "ARAÇ"
 msgid "VIEW"
 msgstr "GÖRÜNTÜLE"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr "UYARI: alfa boylamsal kontrol Otomatik Acil Frenlemeyi (AEB) devre dışı bırakabilir"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for route"
+msgstr "Rota bekleniyor"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "Başlatma bekleniyor"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Warn when you drift across a detected lane line."
+msgstr "Algılanan bir şerit çizgisinden saptığınızda uyarır."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Welcome to openpilot"
 msgstr "openpilot'a hoş geldiniz"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "What is openpilot?"
+msgstr "openpilot nedir?"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "When enabled, pressing the accelerator pedal will disengage openpilot."
 msgstr "Etkinleştirildiğinde, gaz pedalına basmak openpilot'u devreden çıkarır."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When it's safe, gently nudge the steering wheel towards your desired lane."
+msgstr "Güvenli olduğunda direksiyonu istediğiniz şeride doğru hafifçe itin."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When you are ready to engage openpilot at a comfortable speed, engage the cruise control system and press “SET” to begin."
+msgstr "Rahat bir hızda openpilot'u etkinleştirmeye hazır olduğunuzda hız sabitleyiciyi açın ve başlamak için “SET”e basın."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "While engaged, you can override the accelerator and steering at any time."
+msgstr "Etkin durumdayken gaz ve direksiyona istediğiniz zaman müdahale edebilirsiniz."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, disengage at any time by pressing the brake pedal or your car's cancel button."
+msgstr "openpilot etkinken fren pedalına veya aracınızın iptal düğmesine basarak istediğiniz zaman devre dışı bırakın."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
+msgstr "openpilot etkinken gaz ve direksiyona istediğiniz zaman müdahale edebilirsiniz."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Wi-Fi"
@@ -657,8 +1368,24 @@ msgid "Wi-Fi Network Metered"
 msgstr "Sayaçlı Wi‑Fi Ağı"
 
 #: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi unavailable"
+msgstr "Wi-Fi kullanılamıyor"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "With openpilot engaged, turn on your signal and check your surroundings."
+msgstr "openpilot etkinken sinyalinizi açın ve çevrenizi kontrol edin."
+
+#: openpilot/system/ui/widgets/network.py
 msgid "Wrong password"
 msgstr "Yanlış şifre"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Yes"
+msgstr "Evet"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr "openpilot'u kullanmak için Şartlar ve Koşulları kabul etmelisiniz."
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "You must accept the Terms and Conditions in order to use openpilot."
@@ -668,46 +1395,380 @@ msgstr "openpilot'u kullanmak için Şartlar ve Koşulları kabul etmelisiniz."
 msgid "You must accept the Terms and Conditions to use openpilot. Read the latest terms at https://comma.ai/terms before continuing."
 msgstr "openpilot'u kullanmak için Şartlar ve Koşulları kabul etmelisiniz. Devam etmeden önce en güncel şartları https://comma.ai/terms adresinde okuyun."
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must pay attention at all times."
+msgstr "Her zaman dikkat etmelisiniz."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must stay alert and be ready to retake control of the vehicle at all times."
+msgstr "Her zaman uyanık kalmalı ve aracın kontrolünü devralmaya hazır olmalısınız."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your attention is required at all times to drive with openpilot."
+msgstr "openpilot ile sürüş için dikkatiniz her zaman gereklidir."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "Cihazınız artık comma connect ile eşleştirildi."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
+msgstr "Tercihiniz Ayarlar'dan her zaman değiştirilebilir. Verilerinizi paylaşmak ister misiniz?"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"accept\n"
+"terms"
+msgstr ""
+"şartları\n"
+"kabul et"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "account"
+msgstr "hesap"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "active"
+msgstr "aktif"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "add profile"
+msgstr "profil ekle"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "aggressive"
+msgstr "agresif"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "allow data uploading"
+msgstr "veri yüklemeye izin ver"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "alpha longitudinal"
+msgstr "alfa boylamsal"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on driver monitor"
+msgstr "sürekli sürücü izleme"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "apn settings"
+msgstr "APN ayarları"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "back"
+msgstr "geri"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "branch"
+msgstr "dal"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "cabin camera data"
+msgstr "kabin kamerası verisi"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 #: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
 msgid "camera starting"
 msgstr "kamera başlatılıyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "cellular metered"
+msgstr "tarifeli hücresel"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"changing\n"
+"lanes"
+msgstr ""
+"şerit\n"
+"değiştirme"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "check for update"
+msgstr "güncelleme denetle"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "kontrol ediliyor..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"claim\n"
+"prime trial"
+msgstr ""
+"prime deneme\n"
+"al"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "claim prime trial"
+msgstr "prime deneme al"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "comma prime"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connect"
+msgstr "connect"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr "connect son sürüş kayıtlarını incelemenizi ve olayları işaretlemenizi sağlar."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid ""
+"connect to an\n"
+"unmetered network"
+msgstr ""
+"sınırsız bir ağa\n"
+"bağlanın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connected"
+msgstr "bağlı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connecting..."
+msgstr "bağlanıyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"decline &\n"
+"uninstall"
+msgstr ""
+"reddet ve\n"
+"kaldır"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "default"
 msgstr "varsayılan"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "developer"
+msgstr "geliştirici"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "device"
+msgstr "cihaz"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "device ID"
+msgstr "cihaz kimliği"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "cihaz comma connect'e bağlandı"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "dismiss"
+msgstr "kapat"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "do you want to share video data for training?"
+msgstr "eğitim için video verisi paylaşmak ister misiniz?"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "down"
 msgstr "aşağı"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "download update"
+msgstr "güncellemeyi indir"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "indiriliyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"driver\n"
+"camera preview"
+msgstr ""
+"sürücü kamera\n"
+"önizleme"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "driver detected"
+msgstr "sürücü algılandı"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"driver monitoring\n"
+"check"
+msgstr ""
+"sürücü izleme\n"
+"kontrolü"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "driving"
+msgstr "sürüş"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+msgid "driving personality"
+msgstr "sürüş karakteri"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "edit"
+msgstr "düzenle"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable ADB"
+msgstr "ADB'yi etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable SSH"
+msgstr "SSH'yi etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"enable alpha\n"
+"longitudinal"
+msgstr ""
+"alfa boylamsalı\n"
+"etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "enable openpilot"
+msgstr "openpilot'u etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable roaming"
+msgstr "dolaşımı etkinleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable tethering"
+msgstr "erişim noktasını aç"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enabling alpha longitudinal"
+msgstr "alfa boylamsal açılıyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"engaging\n"
+"openpilot"
+msgstr ""
+"openpilot\n"
+"etkinleştirme"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enter APN..."
+msgstr "APN girin..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enter GitHub username..."
+msgstr "GitHub kullanıcı adı girin..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "enter a nickname..."
+msgstr "takma ad girin..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "enter password..."
+msgstr "parola girin..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "esim"
+msgstr "eSIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "esim error"
+msgstr "eSIM hatası"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
 msgstr "güncelleme kontrolü başarısız"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "failed to update"
+msgstr "güncelleme başarısız"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "güncelleme tamamlanıyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "finish setup"
+msgstr "kurulumu bitir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "firehose"
+msgstr "firehose"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "firehose mode"
+msgstr "firehose modu"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "\"{}\" için"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "forgetting..."
+msgstr "unutuluyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "eşleştirme QR kodu oluştur"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "hold QR code to camera"
+msgstr "QR kodu kameraya tutun"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "initial max speed"
+msgstr "başlangıç azami hızı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install now"
+msgstr "şimdi yükle"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "installing profile"
+msgstr "profil yükleniyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"joystick debug\n"
+"mode"
+msgstr ""
+"joystick hata\n"
+"ayıklama"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "kph"
+msgstr "km/s"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lane departure warnings"
+msgstr "şerit takip uyarıları"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "lateral maneuver mode"
+msgstr "yanal manevra modu"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -717,22 +1778,117 @@ msgstr "otomatik yapılandırma için boş bırakın"
 msgid "left"
 msgstr "sol"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "loading..."
+msgstr "yükleniyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "longitudinal maneuver mode"
+msgstr "boylamsal manevra modu"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "looking for driver"
+msgstr "sürücü aranıyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"make sure comma\n"
+"four can see your face"
+msgstr ""
+"comma four'un yüzünüzü\n"
+"gördüğünden emin olun"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "manage prime"
+msgstr "prime yönet"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "sayaçlı"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
 msgstr "mph"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "navigation (alpha)"
+msgstr "navigasyon (alfa)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "network"
+msgstr "ağ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "network usage"
+msgstr "ağ kullanımı"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "asla"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "next"
+msgstr "ileri"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "nickname"
+msgstr "takma ad"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "no"
+msgstr "hayır"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "no alerts"
+msgstr "uyarı yok"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "no sim"
+msgstr "SIM yok"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "no, don't upload"
+msgstr "hayır, yükleme"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "not a self-driving car"
+msgstr "otonom bir araç değildir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "not an LPA code"
+msgstr "LPA kodu değil"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
+msgstr "bağlı değil"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "not in range"
+msgstr "kapsama dışında"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "not set"
+msgstr "ayarlanmadı"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "not subscribed"
+msgstr "abone değil"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "şimdi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "obtaining IP..."
+msgstr "IP alınıyor..."
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -742,21 +1898,317 @@ msgstr "openpilot Boylamsal Kontrol (Alfa)"
 msgid "openpilot Unavailable"
 msgstr "openpilot Kullanılamıyor"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot adaptive cruise control"
+msgstr "openpilot uyarlanabilir hız"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."
+msgstr "openpilot aynı anda 2 aracı algılayabilir. Araya giren araç algılandığında ikinci üçgen görünür."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot can perform assisted lane changes."
+msgstr "openpilot destekli şerit değiştirme yapabilir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot cannot:"
+msgstr "openpilot şunları yapamaz:"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot is a driver assistance system."
+msgstr "openpilot bir sürücü destek sistemidir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is an advanced driver assistance system."
+msgstr "openpilot gelişmiş bir sürücü destek sistemidir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is controlled using your car's cruise control inputs."
+msgstr "openpilot aracınızın hız sabitleyici düğmeleriyle kontrol edilir."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot is not a self-driving car. You are fully responsible for driving the car."
+msgstr "openpilot otonom bir araç değildir. Aracı sürmekten tamamen siz sorumlusunuz."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "openpilot learns to drive by watching humans, like you, drive."
+msgstr "openpilot sizin gibi insanların sürüşünü izleyerek sürmeyi öğrenir."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot monitors your awareness through the device's driver-facing camera."
+msgstr "openpilot cihazın sürücüye bakan kamerasıyla dikkatinizi izler."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilot, cihazın sağa/sola 4° ve yukarı 5° veya aşağı 9° içinde monte edilmesini gerektirir."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot uses the cabin camera to monitor driver attentiveness."
+msgstr "openpilot sürücü dikkatini izlemek için kabin kamerasını kullanır."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot uses the road-facing camera to plan the best path to drive."
+msgstr "openpilot en iyi sürüş yolunu planlamak için ön kamerayı kullanır."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot uses your set speed as a maximum, not a target speed to drive."
+msgstr "openpilot ayarladığınız hızı hedef değil azami hız olarak kullanır."
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "openpilot {} ({}) is ready to install. "
+msgstr "openpilot {} ({}) yüklenmeye hazır. "
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "or go to https://comma.ai/terms"
+msgstr "veya https://comma.ai/terms adresine gidin"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "pair to connect"
+msgstr "connect ile eşleştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "paired"
+msgstr "eşleştirildi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "please wait"
+msgstr "lütfen bekleyin"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "power off"
+msgstr "kapat"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr "prime cihaza 7/24 LTE ve connect'te 1 yıl bulut depolama ekler."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr "prime ayrıca commacare uzatılmış cihaz garantisini içerir."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr "prime connect'te canlı video ve GPS konumunu uzaktan görmenizi sağlar."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "read more about openpilot limitations"
+msgstr "openpilot sınırlamaları hakkında bilgi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reboot"
+msgstr "yeniden başlat"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "record & upload cabin camera"
+msgstr "kabin kamerası kaydet/yükle"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "record & upload mic audio"
+msgstr "mikrofon sesi kaydet/yükle"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "regulatory info"
+msgstr "yasal bilgiler"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "relaxed"
+msgstr "rahat"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reset"
+msgstr "sıfırla"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reset calibration"
+msgstr "kalibrasyonu sıfırla"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "yeniden dene"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"review\n"
+"training guide"
+msgstr ""
+"eğitim\n"
+"kılavuzu"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "right"
 msgstr "sağ"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "scan QR code"
+msgstr "QR kodu tara"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "scan QR code or visit connect.comma.ai"
+msgstr "QR tara veya connect.comma.ai'ye git"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "scan to claim trial"
+msgstr "deneme için tara"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to manage\n"
+"prime status"
+msgstr ""
+"prime durumunu\n"
+"yönetmek için tara"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+"cihaz prime ayarları\n"
+"için tara"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "scroll for details"
+msgstr "ayrıntılar için kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "scroll to continue"
+msgstr "devam için kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "searching for networks"
+msgstr "ağlar aranıyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "serial"
+msgstr "seri no"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "sim"
+msgstr "SIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid ""
+"slide to\n"
+"uninstall"
+msgstr ""
+"kaldırmak için\n"
+"kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"slide to\n"
+"{}"
+msgstr ""
+"{} için\n"
+"kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "slide to delete"
+msgstr "silmek için kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "slide to forget"
+msgstr "unutmak için kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "software"
+msgstr "yazılım"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "ssh keys"
+msgstr "SSH anahtarları"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "standard"
+msgstr "standart"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "starting"
+msgstr "başlatılıyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "starting..."
+msgstr "başlatılıyor..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "status"
+msgstr "durum"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "swipe for QR code"
+msgstr "QR kod için kaydırın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "switch"
+msgstr "değiştir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "target branch"
+msgstr "hedef dal"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"terms &\n"
+"conditions"
+msgstr ""
+"şartlar ve\n"
+"koşullar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "tethering"
+msgstr "erişim noktası"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "tethering password"
+msgstr "erişim noktası parolası"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"try prime for\n"
+"30 days"
+msgstr ""
+"prime'ı 30 gün\n"
+"dene"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "ui debug mode"
+msgstr "UI hata ayıklama"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "uninstall"
+msgstr "kaldır"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "uninstall openpilot"
+msgstr "openpilot'u kaldır"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "unmetered"
 msgstr "sayaçsız"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "unsupported"
+msgstr "desteklenmiyor"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "up"
 msgstr "yukarı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "up to date"
+msgstr "güncel"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "up to date, last checked never"
@@ -769,6 +2221,55 @@ msgstr "güncel, son kontrol {}"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
 msgstr "güncelleme mevcut"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"updater failed\n"
+"to respond"
+msgstr ""
+"güncelleyici\n"
+"yanıt vermedi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"upgrade\n"
+"to prime"
+msgstr ""
+"prime'a\n"
+"yükselt"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "upgrade to prime"
+msgstr "prime'a yükselt"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "uploaded segments:"
+msgstr "yüklenen segmentler:"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "use metric units"
+msgstr "metrik birim kullan"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "version"
+msgstr "sürüm"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "welcome to openpilot"
+msgstr "openpilot'a hoş geldiniz"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "wi-fi"
+msgstr "Wi-Fi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "wrong password"
+msgstr "yanlış parola"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "yes"
+msgstr "evet"
 
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
@@ -797,4 +2298,8 @@ msgstr[1] "{} dakika önce"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ABONE"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 
