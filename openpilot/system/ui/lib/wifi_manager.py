@@ -1126,8 +1126,8 @@ class WifiManager:
     managed_objects = om_reply.body[0]
     wifi_props = managed_objects.get(self._wifi_device, {}).get(NM_WIRELESS_IFACE)
     if wifi_props is None:
-      cloudlog.warning(f"WiFi device {self._wifi_device} not found in managed objects")
-      return None
+      cloudlog.warning(f"WiFi device {self._wifi_device} not found in managed objects, falling back to per-object queries")
+      return self._fetch_networks_legacy()
 
     ap_paths = wifi_props.get('AccessPoints', ('ao', []))[1]
     aps: dict[str, list[AccessPoint]] = {}
