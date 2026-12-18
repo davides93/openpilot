@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "走行データを1年間保存"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. このデバイスとWindows、macOS、またはLinuxパソコンをUSB-Cケーブルで接続します。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. OPENPILOTドライブを開き、Bookmarked/ または Routes/ からクリップをコピーします。"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "24時間365日のLTE接続"
@@ -31,6 +39,10 @@ msgstr "24時間365日のLTE接続"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. USBエクスポートモードを終了する前に、パソコンからドライブを安全に取り外してください。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -48,6 +60,22 @@ msgstr "<br><br>ステアリング遅延のキャリブレーションが完了�
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>ステアリング遅延のキャリブレーションは{}%完了しました。"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A driver assistance system is not a self-driving car."
+msgstr "運転支援システムは自動運転車ではありません。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A green border will appear around the screen whenever openpilot is engaged."
+msgstr "openpilotが作動しているときは、画面の周囲に緑色の枠が表示されます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "有効"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB経由のADBは一時停止されており、終了時に復元されます。"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "追加"
@@ -56,9 +84,41 @@ msgstr "追加"
 msgid "APN Setting"
 msgstr "APN設定"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
+msgstr "時速20マイル（32 km/h）以上で、ウインカーを出しハンドルを軽く動かすと開始します。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Windows、macOS、またはLinuxで、USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。（車両の電源がオフである必要があります）"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。車両の電源がオフである必要があります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Access the device remotely using your SSH keys."
+msgstr "SSHキーを使用してデバイスにリモートアクセスします。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "アカウント"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "過度な作動を承認"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "有効"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Adjust the Max Speed"
+msgstr "最高速度の調整"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Adjust the max speed using your cruise control buttons."
+msgstr "クルーズコントロールボタンで最高速度を調整します。"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Advanced"
@@ -68,9 +128,25 @@ msgstr "詳細設定"
 msgid "Aggressive"
 msgstr "アグレッシブ"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Aggressive follows closer, with firmer gas and braking."
+msgstr "アグレッシブは車間距離を詰め、より強い加減速を行います。"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Agree"
 msgstr "同意する"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Allow cellular data roaming."
+msgstr "モバイルデータローミングを許可します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
+msgstr "この経路に沿って、車線は白、路肩は赤で表示されます。"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "commacare の延長デバイス保証も含まれます"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -92,7 +168,16 @@ msgstr "本当にキャリブレーションをリセットしますか？"
 msgid "Are you sure you want to uninstall?"
 msgstr "本当にアンインストールしますか？"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Audio is included in dashcam videos in comma connect."
+msgstr "comma connectのドライブレコーダー映像に音声が含まれます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Avoid construction barriers, cones, or pedestrians."
+msgstr "工事用バリケード、コーン、歩行者を回避すること。"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "戻る"
@@ -101,9 +186,21 @@ msgstr "戻る"
 msgid "Become a comma prime member at connect.comma.ai"
 msgstr "connect.comma.aiで comma prime に加入"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Before we continue, please confirm the following:"
+msgstr "続行する前に、以下を確認してください："
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Begin Training"
+msgstr "トレーニングを開始"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "connect.comma.aiをホーム画面に追加してアプリのように使いましょう"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
+msgstr "ブレーキペダルまたは車両のキャンセルボタンを押すまで、操舵と先行車との車間距離はopenpilotが制御します。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
@@ -124,7 +221,7 @@ msgstr "接続中..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Cabin Camera"
-msgstr ""
+msgstr "車内カメラ"
 
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -141,9 +238,21 @@ msgstr "従量課金の携帯回線"
 msgid "Change Language"
 msgstr "言語を変更"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Change lanes with driver assistance."
+msgstr "運転支援による車線変更。"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr "車が起動中の場合、この設定を変更するとopenpilotが再起動します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
+msgstr "車線が空いていることを確認してください。開始すると、openpilotは他車のために停止しません。"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "connect.comma.ai で comma prime の30日間無料トライアルを利用する"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
@@ -152,6 +261,30 @@ msgstr "\"add new device\"を押して右側のQRコードをスキャン"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr "閉じる"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Congratulations! You have completed openpilot training."
+msgstr "おめでとうございます！openpilotのトレーニングを完了しました。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Connect it to a good USB-C adapter and Wi-Fi."
+msgstr "信頼できるUSB-CアダプターとWi-Fiに接続してください。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "パソコンに接続済み（読み取り専用）"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection failed"
+msgstr "接続に失敗しました"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection timed out"
+msgstr "接続がタイムアウトしました"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Control the car with a joystick for debugging."
+msgstr "デバッグ用にジョイスティックで車両を制御します。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -169,6 +302,10 @@ msgstr "拒否する"
 msgid "Decline, uninstall openpilot"
 msgstr "拒否してopenpilotをアンインストール"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Determine a path to drive."
+msgstr "走行経路の決定。"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Developer"
 msgstr "開発者"
@@ -177,9 +314,29 @@ msgstr "開発者"
 msgid "Device"
 msgstr "デバイス"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr "ペアリングするには、デバイスがcomma.aiバックエンドに登録されている必要があります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Disable to use your car's stock driver assistance."
+msgstr "無効にすると車両標準の運転支援を使用します。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "USBエクスポートモードを使用する前に、プライマリUSB-CポートからChestnutを取り外してください。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Disengage at any time by pressing the brake or your car's cancel button."
+msgstr "ブレーキまたは車両のキャンセルボタンを押すことでいつでも解除できます。"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "アクセルで解除"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Disengage openpilot"
+msgstr "openpilotの解除"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Disengage to Power Off"
@@ -193,9 +350,17 @@ msgstr "解除して再起動"
 msgid "Disengage to Reset Calibration"
 msgstr "解除してキャリブレーションをリセット"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Disengage to {}"
+msgstr "解除して{}"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "速度をmphではなくkm/hで表示します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Distracted Driving"
+msgstr "わき見運転"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -204,6 +369,14 @@ msgstr "ドングルID"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Download"
 msgstr "ダウンロード"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Distracted"
+msgstr "ドライバーの注意散漫"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Monitoring"
+msgstr "ドライバー監視"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -253,6 +426,26 @@ msgstr "openpilotが未作動でもドライバーモニタリングを有効に
 msgid "Enable openpilot"
 msgstr "openpilotを有効化"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Enable to use openpilot driver assistance."
+msgstr "有効にするとopenpilot運転支援を使用します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr "有効にするとopenpilot縦方向制御に切り替わります。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Engage openpilot"
+msgstr "openpilotの作動"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Engage openpilot with your cruise control buttons."
+msgstr "クルーズコントロールボタンでopenpilotを作動させます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "Ensure you're connected to the internet and try again."
+msgstr "インターネットに接続していることを確認して再試行してください。"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter APN"
 msgstr "APNを入力"
@@ -277,13 +470,25 @@ msgstr "GitHubユーザー名を入力"
 msgid "Error"
 msgstr "エラー"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USBエクスポートモードを終了"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "削除中..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
+msgstr "利用可能なブランチを取得できませんでした。インターネットに接続して再試行してください。"
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "セットアップを完了"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Finish Training"
+msgstr "トレーニングを終了"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -293,6 +498,18 @@ msgstr "大量配信"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Firehose Mode"
 msgstr "Firehoseモード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."
+msgstr "ホットスポットまたは無制限SIMカードに接続していれば、走行中でもファイアホースモードを使用できます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
+msgstr "ファイアホースモードはopenpilot改善のための学習データアップロードを最大化します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "For maximum effectiveness, bring your device inside weekly."
+msgstr "最大の効果を得るため、毎週デバイスを室内に持ち込んでください。"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
@@ -306,17 +523,57 @@ msgstr "Wi‑Fiネットワーク「{}」を削除しますか？"
 msgid "GOOD"
 msgstr "良好"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "GPS fix"
+msgstr "GPS測位"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
 msgstr "スマートフォンで https://connect.comma.ai にアクセス"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr "GitHub設定内のすべての公開鍵にSSHアクセスを許可します。自分のユーザー名のみを入力してください。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "高温"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Help improve driver monitoring by including your driving data in the training data set."
+msgstr "運転データを学習データセットに含めてドライバー監視の改善に協力します。"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "非公開ネットワーク"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to change lanes with openpilot"
+msgstr "openpilotで車線変更する方法"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to disengage openpilot"
+msgstr "openpilotを解除する方法"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to engage and control openpilot"
+msgstr "openpilotを作動・操作する方法"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time!"
+msgstr "いつでも運転を引き継げる準備をしておきます！"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time."
+msgstr "いつでも運転を引き継げる準備をしておきます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will keep my eyes on the road."
+msgstr "常に前方を注視します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "無効：従量制でないネットワークに接続してください"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "INSTALL"
@@ -326,17 +583,81 @@ msgstr "インストール"
 msgid "IP Address"
 msgstr "IPアドレス"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "IP setup failed"
+msgstr "IP設定に失敗しました"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "If it does not have a clear view of the driver, unplug and remount."
+msgstr "ドライバーがはっきり映らない場合は、ケーブルを抜いて取り付け直してください。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If no triangle is present, your car may be using its stock ACC system, and some openpilot features may not be available."
+msgstr "三角形が表示されない場合、車両標準のACCを使用している可能性があり、一部のopenpilot機能が利用できない場合があります。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If openpilot senses that your eyes aren't on the road, the system will go through a series of alerts and actions."
+msgstr "openpilotが前方から目を離していると検知すると、一連の警告と動作を行います。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If the problem persists, the system will begin decelerating the vehicle."
+msgstr "状態が続く場合、システムは車両の減速を開始します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "If you are already driving faster, your current speed is used."
+msgstr "すでにそれより速く走行している場合は、現在の速度が使用されます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are distracted, openpilot will show alerts of increasing severity, and you will be locked out from engaging."
+msgstr "わき見をすると、openpilotは段階的に強い警告を表示し、作動がロックされます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are traveling above 20 mph (32 km/h), openpilot can perform a lane change."
+msgstr "時速20マイル（32 km/h）以上で走行中、openpilotは車線変更を実行できます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Improve Driver Monitoring"
+msgstr "ドライバー監視を改善"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "24時間365日のLTE接続、1年分のドライブストレージ、リモートアクセスを含みます"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
-msgstr ""
+msgstr "初期最高速度"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "アップデートをインストール"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It can assist with steering, accelerating, and braking."
+msgstr "操舵、加速、ブレーキを支援できます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It can slow for curves, stop for stop signs, stop for red lights, and more."
+msgstr "カーブでの減速、一時停止標識や赤信号での停止などを行えます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "It works with an attentive driver, not without one. You must be ready to take over at all times."
+msgstr "注意深いドライバーと共に機能します。常に運転を引き継げる状態にしておいてください。"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Joystick Debug Mode"
 msgstr "ジョイスティックデバッグモード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "KPH"
+msgstr "km/h"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that it is not capable of checking if a lane change is safe. This is your job."
+msgstr "車線変更の安全確認はできないことに注意してください。安全確認はドライバーの責任です。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
+msgstr "openpilotは工事区間、急な割り込み、歩行者などの状況を認識しない点に注意してください。"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -348,21 +669,89 @@ msgstr "LTE"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
-msgstr ""
+msgstr "横方向マニューバモード"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review the functionality and limitations of openpilot before getting started."
+msgstr "開始前にopenpilotの機能と制限事項を確認しましょう。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review. openpilot can:"
+msgstr "確認しましょう。openpilotができること："
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Limited Features"
+msgstr "制限された機能"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "ログインプロバイダー"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "縦制御マヌーバーモード"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "管理"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "MAX"
 msgstr "最大"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "MPH"
+msgstr "mph"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a maximum speed."
+msgstr "最高速度の維持。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a safe distance from a lead car."
+msgstr "先行車との安全な車間距離の維持。"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "comma prime を管理"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "サブスクリプション、請求、commacare を管理"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Map frames"
+msgstr "地図フレーム"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "Max speed when engaging openpilot."
+msgstr "openpilot作動時の最高速度。"
 
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "学習データのアップロードを最大化してopenpilotの運転モデルを改善しましょう。"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
+msgstr "従量制にするとこのWi-Fi接続での大容量アップロードを防ぎます。デフォルトはネットワークの検出設定を使用します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr "openpilotが作動していないときもドライバーを監視します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "More data means bigger models, which means better driving."
+msgstr "データが増えるほどモデルが大きくなり、より良い運転につながります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
+msgstr "左右4°、上5°、下9°以内にデバイスを取り付けてください。openpilotは継続的にキャリブレーションを行うためリセットはほとんど不要です。リセットすると学習済みのキャリブレーションが消去されます。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "N/A"
 msgstr "該当なし"
 
@@ -374,13 +763,33 @@ msgstr "いいえ"
 msgid "Network"
 msgstr "ネットワーク"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "Network not found"
+msgstr "ネットワークが見つかりません"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Next, we'll confirm comma four can see you."
+msgstr "次に、comma fourがあなたを認識できるか確認します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "No"
+msgstr "いいえ"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "ユーザー'{}'のSSH鍵が見つかりません"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "No Wi-Fi networks found"
+msgstr "Wi-Fi ネットワークが見つかりません"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "リリースノートはありません。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "無効"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
@@ -395,9 +804,33 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "オンライン"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "開く"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "On certain supported cars, openpilot controls your speed."
+msgstr "一部の対応車種では、openpilotが速度を制御します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr "この車両では、openpilotは標準システム内蔵のACCをデフォルトで使用します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Once initiated, openpilot will change lanes regardless if another vehicle is present."
+msgstr "開始すると、他車の有無にかかわらずopenpilotは車線変更を行います。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Only above 31 mph (50 km/h), with no turn signal."
+msgstr "時速31マイル（50 km/h）以上、ウインカー未使用時のみ。"
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "開く"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "connect.comma.ai でデバイスの prime 設定を開く"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -432,13 +865,38 @@ msgstr "デバイスをあなたの comma アカウントにペアリング"
 msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
 msgstr "デバイスを comma connect（connect.comma.ai）とペアリングして、comma prime 特典を受け取りましょう。"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Pay Attention"
+msgstr "前方に注意"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Perform Lane Change"
+msgstr "車線変更の実行"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "初回ペアリングを完了するにはWi‑Fiに接続してください"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Please connect to Wi-Fi to complete initial pairing."
+msgstr "初期ペアリングを完了するにはWi-Fiに接続してください。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr "キーを取得するにはWi-Fiに接続してください。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Please connect to Wi-Fi to update."
+msgstr "アップデートするにはWi-Fiに接続してください。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "電源オフ"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
+msgstr "クルーズコントロールの＋または－を押して、左上に表示される最高速度を調整します。"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Prevent large data uploads when on a metered Wi-Fi connection"
@@ -448,11 +906,21 @@ msgstr "従量課金のWi‑Fi接続時は大きなデータのアップロー�
 msgid "Prevent large data uploads when on a metered cellular connection"
 msgstr "従量課金の携帯回線接続時は大きなデータのアップロードを抑制"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Prevent large uploads over the cellular connection."
+msgstr "モバイル通信での大容量アップロードを防ぎます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr "車内カメラをプレビューしてドライバー監視の視界を確認します。車両の電源をオフにしてください。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
-msgstr ""
+msgstr "車内カメラをプレビューしてドライバー監視の視界が良好か確認します。（車両電源オフ時）"
 
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QRコードエラー"
 
@@ -468,6 +936,14 @@ msgstr "リセット"
 msgid "REVIEW"
 msgstr "確認"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "React to unsafe situations like close vehicle cut-ins or road hazards."
+msgstr "急な割り込みや道路上の危険などの危険な状況への対応。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Read more at docs.comma.ai/limitations."
+msgstr "詳細はdocs.comma.ai/limitationsをご覧ください。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reboot"
 msgstr "再起動"
@@ -482,7 +958,7 @@ msgstr "再起動して更新"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
-msgstr ""
+msgstr "車内カメラの録画とアップロード"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Microphone Audio"
@@ -492,6 +968,10 @@ msgstr "マイク音声を記録してアップロード"
 msgid "Record and store microphone audio while driving. The audio will be included in the dashcam video in comma connect."
 msgstr "走行中にマイク音声を記録・保存します。音声は comma connect のドライブレコーダー動画に含まれます。"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Record microphone audio while driving."
+msgstr "走行中のマイク音声を録音します。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Regulatory"
 msgstr "規制情報"
@@ -500,6 +980,10 @@ msgstr "規制情報"
 msgid "Relaxed"
 msgstr "リラックス"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Relaxed follows at the same distance as Standard, with gentler acceleration."
+msgstr "リラックスは標準と同じ車間距離で、より穏やかに加速します。"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote access"
 msgstr "リモートアクセス"
@@ -507,6 +991,14 @@ msgstr "リモートアクセス"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote snapshots"
 msgstr "リモートスナップショット"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr "顔が隠れている場合やドライバー監視が顔を認識しにくい場合は取り付け直してください。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Remove openpilot from this device."
+msgstr "このデバイスからopenpilotを削除します。"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
@@ -520,6 +1012,14 @@ msgstr "リセット"
 msgid "Reset Calibration"
 msgstr "キャリブレーションをリセット"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Restart"
+msgstr "再起動"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "Resume restores the previous max speed."
+msgstr "レジュームで前回の最高速度を復元します。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
 msgstr "トレーニングガイドを確認"
@@ -527,6 +1027,18 @@ msgstr "トレーニングガイドを確認"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review the rules, features, and limitations of openpilot"
 msgstr "openpilotのルール、機能、制限を確認"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Route"
+msgstr "ルート"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run lateral maneuvers for testing steering control."
+msgstr "操舵制御テスト用の横方向マニューバを実行します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr "加減速制御テスト用の縦方向マニューバを実行します。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
@@ -536,9 +1048,29 @@ msgstr "選択"
 msgid "SSH Keys"
 msgstr "SSH鍵"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "右の QR コードをスキャンして30日間の無料トライアルを利用"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "右の QR コードをスキャンして connect.comma.ai でアップグレード"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "右の QR コードをスマートフォンでスキャン"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi‑Fiネットワークを検索中..."
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "See other cars during a lane change."
+msgstr "車線変更中に他の車両を確認すること。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "See your car's manual for info and limits that may apply."
+msgstr "適用される詳細や制限については車両の取扱説明書をご確認ください。"
 
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Select"
@@ -552,9 +1084,29 @@ msgstr "ブランチを選択"
 msgid "Select a language"
 msgstr "言語を選択"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Select the software branch to download on the next update check."
+msgstr "次回のアップデート確認時にダウンロードするソフトウェアブランチを選択します。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Serial"
 msgstr "シリアル"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr "携帯キャリア指定のアクセスポイント名を設定します。自動設定する場合は空欄にしてください。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr "Wi-Fiホットスポットでデバイスのインターネット接続を共有します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr "データをcommaと共有すると、すべての人のopenpilot改善に役立ちます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Show touch locations and the UI frame rate."
+msgstr "タッチ位置とUIフレームレートを表示します。"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Snooze Update"
@@ -568,6 +1120,18 @@ msgstr "ソフトウェア"
 msgid "Standard"
 msgstr "スタンダード"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Standard is recommended."
+msgstr "標準をおすすめします。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Stay engaged while the driver is distracted."
+msgstr "ドライバーの注意散漫中に作動を継続すること。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "サブスクリプション"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "システムが応答しません"
@@ -580,6 +1144,58 @@ msgstr "すぐに手動介入してください"
 msgid "TEMP"
 msgstr "温度"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "トライアル"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the alert to continue"
+msgstr "警告をタップして続行"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the brake pedal to continue"
+msgstr "ブレーキペダルをタップして続行"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driver to continue"
+msgstr "ドライバーをタップして続行"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driving path to continue"
+msgstr "走行経路をタップして続行"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the lead car indicator"
+msgstr "先行車インジケーターをタップ"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the max speed to continue"
+msgstr "最高速度をタップして続行"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the steering wheel to continue"
+msgstr "ハンドルをタップして続行"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "タップして30日間の無料トライアルを利用"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "タップして管理"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "タップしてデバイスをペアリング"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "タップして QR コードをスキャン"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap “SET” in the image to continue"
+msgstr "画像内の「SET」をタップして続行"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Target Branch"
 msgstr "対象ブランチ"
@@ -588,9 +1204,57 @@ msgstr "対象ブランチ"
 msgid "Tethering Password"
 msgstr "テザリングのパスワード"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Driving Path"
+msgstr "走行経路"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Lead Car Indicator"
+msgstr "先行車インジケーター"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The lead car indicator is displayed as a triangle under the lead car."
+msgstr "先行車インジケーターは先行車の下に三角形で表示されます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The sequence of turn signal and wheel nudge will prompt openpilot to change lanes."
+msgstr "ウインカーを出してハンドルを軽く動かすと、openpilotが車線変更を行います。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "These are usually located on the steering wheel or on a control lever near the steering column."
+msgstr "通常、ハンドルまたはステアリングコラム付近のレバーに配置されています。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This guide can be replayed at any time from the device settings."
+msgstr "このガイドはデバイス設定からいつでも再生できます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This is only a maximum, not a set speed. openpilot may drive slower for curves, the road scene, red lights, and stop signs."
+msgstr "これは上限速度であり設定速度ではありません。openpilotはカーブ、道路状況、赤信号、一時停止標識で減速することがあります。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This means openpilot is designed to work with you, not without you."
+msgstr "つまりopenpilotはあなたの代わりにではなく、あなたと共に運転するよう設計されています。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
+msgstr "openpilotの詳細はgithub.com/commaai/openpilotをご覧いただき、discord.comma.aiのコミュニティにご参加ください。"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "トグル"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "comma prime を試す"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "comma prime を30日間無料で試す"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr "ルートマップ付きのターンバイターン案内。comma connectから目的地を設定します。"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "UI Debug Mode"
@@ -604,13 +1268,35 @@ msgstr "アンインストール"
 msgid "UPDATE"
 msgstr "更新"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "アップグレード"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USBエクスポートモード"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USBエクスポートモードは車両の電源がオフのときのみ利用できます。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "利用不可"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "アンインストール"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "不明"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Update available. {}Tap to update. Read the release notes at blog.comma.ai."
+msgstr "アップデートがあります。{}タップして更新。リリースノートはblog.comma.aiをご覧ください。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
@@ -620,13 +1306,33 @@ msgstr "アップデートは車両の電源が切れている間のみダウン
 msgid "Upgrade Now"
 msgstr "今すぐアップグレード"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "comma prime にアップグレード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr "車内カメラデータをアップロードしてドライバー監視の改善に協力します。"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
-msgstr ""
+msgstr "車内カメラのデータをアップロードしてドライバー監視アルゴリズムの改善に協力します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr "USBまたはネットワーク経由でAndroid Debug Bridge（ADB）を使用します。"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
 msgstr "メートル法を使用"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency Braking (AEB)."
+msgstr "標準ACCの代わりにアルファ版openpilot縦方向制御を使用します。自動緊急ブレーキ（AEB）が無効になる場合があります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Use the steering wheel distance button on supported cars."
+msgstr "対応車種ではハンドルの車間距離ボタンを使用します。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "VEHICLE"
@@ -636,17 +1342,58 @@ msgstr "車両"
 msgid "VIEW"
 msgstr "表示"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr "警告：アルファ版縦方向制御により自動緊急ブレーキ（AEB）が無効になる場合があります"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "USB-Cパソコン接続を待機中..."
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for route"
+msgstr "ルート待機中"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "開始待機中"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Warn when you drift across a detected lane line."
+msgstr "検出された車線を逸脱したときに警告します。"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Welcome to openpilot"
 msgstr "openpilotへようこそ"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "What is openpilot?"
+msgstr "openpilotとは？"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "When enabled, pressing the accelerator pedal will disengage openpilot."
 msgstr "有効にすると、アクセルを踏むとopenpilotが解除されます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When it's safe, gently nudge the steering wheel towards your desired lane."
+msgstr "安全を確認したら、変更したい車線方向へハンドルを軽く動かします。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When you are ready to engage openpilot at a comfortable speed, engage the cruise control system and press “SET” to begin."
+msgstr "安全な速度でopenpilotを作動させる準備ができたら、クルーズコントロールを有効にして「SET」を押します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "While engaged, you can override the accelerator and steering at any time."
+msgstr "作動中でも、いつでもアクセルとハンドル操作で上書きできます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, disengage at any time by pressing the brake pedal or your car's cancel button."
+msgstr "openpilot作動中でも、ブレーキペダルまたは車両のキャンセルボタンを押せばいつでも解除できます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
+msgstr "openpilot作動中でも、いつでもアクセルとハンドル操作で上書きできます。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Wi-Fi"
@@ -657,8 +1404,24 @@ msgid "Wi-Fi Network Metered"
 msgstr "Wi‑Fiネットワーク（従量課金）"
 
 #: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi unavailable"
+msgstr "Wi-Fi 利用不可"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "With openpilot engaged, turn on your signal and check your surroundings."
+msgstr "openpilot作動中にウインカーを出し、周囲を確認してください。"
+
+#: openpilot/system/ui/widgets/network.py
 msgid "Wrong password"
 msgstr "パスワードが違います"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Yes"
+msgstr "はい"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr "openpilotを使用するには利用規約に同意する必要があります。"
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "You must accept the Terms and Conditions in order to use openpilot."
@@ -668,46 +1431,368 @@ msgstr "openpilotを使用するには、利用規約に同意する必要があ
 msgid "You must accept the Terms and Conditions to use openpilot. Read the latest terms at https://comma.ai/terms before continuing."
 msgstr "openpilotを使用するには利用規約に同意する必要があります。続行する前に https://comma.ai/terms の最新の規約をお読みください。"
 
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must pay attention at all times."
+msgstr "常に前方に注意を払う必要があります。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must stay alert and be ready to retake control of the vehicle at all times."
+msgstr "常に注意を保ち、いつでも車両の制御を引き継げるようにしてください。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your attention is required at all times to drive with openpilot."
+msgstr "openpilotでの運転中は常にあなたの注意が必要です。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
+msgstr "設定はいつでも変更できます。データを共有しますか？"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"accept\n"
+"terms"
+msgstr ""
+"規約に\n"
+"同意"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "account"
+msgstr "アカウント"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "active"
+msgstr "有効"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "add profile"
+msgstr "プロファイル追加"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "aggressive"
+msgstr "アグレッシブ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "allow data uploading"
+msgstr "データアップロード許可"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "alpha longitudinal"
+msgstr "アルファ縦制御"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on driver monitor"
+msgstr "常時ドライバー監視"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "apn settings"
+msgstr "APN設定"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "back"
+msgstr "戻る"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "branch"
+msgstr "ブランチ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "cabin camera data"
+msgstr "車内カメラデータ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 #: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
 msgid "camera starting"
 msgstr "カメラを起動中"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "cellular metered"
+msgstr "モバイル従量制"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"changing\n"
+"lanes"
+msgstr ""
+"車線\n"
+"変更"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "check for update"
+msgstr "アップデート確認"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "チェック中..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"claim\n"
+"prime trial"
+msgstr ""
+"prime試用\n"
+"を申請"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "claim prime trial"
+msgstr "prime試用を申請"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "comma prime"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connect"
+msgstr "connect"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr "connectでは最近の走行映像の確認やイベントのブックマークができます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid ""
+"connect to an\n"
+"unmetered network"
+msgstr ""
+"無制限ネットワークに\n"
+"接続してください"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connected"
+msgstr "接続済み"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "connecting..."
+msgstr "接続中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"decline &\n"
+"uninstall"
+msgstr ""
+"拒否して\n"
+"削除"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "default"
 msgstr "既定"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "developer"
+msgstr "開発者"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "device"
+msgstr "デバイス"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "device ID"
+msgstr "デバイスID"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "dismiss"
+msgstr "閉じる"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "do you want to share video data for training?"
+msgstr "学習用に映像データを共有しますか？"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "down"
 msgstr "下"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "download update"
+msgstr "更新をダウンロード"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "ダウンロード中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"driver\n"
+"camera preview"
+msgstr ""
+"ドライバーカメラ\n"
+"プレビュー"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "driver detected"
+msgstr "ドライバー検出"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"driver monitoring\n"
+"check"
+msgstr ""
+"ドライバー監視\n"
+"チェック"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "driving"
+msgstr "運転"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+msgid "driving personality"
+msgstr "運転パーソナリティ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "edit"
+msgstr "編集"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable ADB"
+msgstr "ADBを有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enable SSH"
+msgstr "SSHを有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"enable alpha\n"
+"longitudinal"
+msgstr ""
+"アルファ縦制御\n"
+"を有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "enable openpilot"
+msgstr "openpilotを有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable roaming"
+msgstr "ローミング有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enable tethering"
+msgstr "テザリング有効化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enabling alpha longitudinal"
+msgstr "アルファ縦制御を有効化中"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"engaging\n"
+"openpilot"
+msgstr ""
+"openpilot\n"
+"作動"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "enter APN..."
+msgstr "APNを入力..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "enter GitHub username..."
+msgstr "GitHubユーザー名を入力..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "enter a nickname..."
+msgstr "ニックネームを入力..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "enter password..."
+msgstr "パスワードを入力..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "esim"
+msgstr "eSIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "esim error"
+msgstr "eSIMエラー"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
 msgstr "アップデートの確認に失敗しました"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "failed to update"
+msgstr "更新に失敗"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "アップデートを終了しています..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "finish setup"
+msgstr "設定を完了"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "firehose"
+msgstr "ファイアホース"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "firehose mode"
+msgstr "ファイアホースモード"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "「{}」向け"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "forgetting..."
+msgstr "削除中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "hold QR code to camera"
+msgstr "QRコードをカメラにかざす"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "initial max speed"
+msgstr "初期最高速度"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install now"
+msgstr "今すぐインストール"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "installing profile"
+msgstr "プロファイル導入中"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid ""
+"joystick debug\n"
+"mode"
+msgstr ""
+"ジョイスティック\n"
+"デバッグ"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+msgid "kph"
+msgstr "km/h"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lane departure warnings"
+msgstr "車線逸脱警告"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "lateral maneuver mode"
+msgstr "横方向マニューバ"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -717,22 +1802,117 @@ msgstr "自動設定の場合は空欄のままにしてください"
 msgid "left"
 msgstr "左"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "loading..."
+msgstr "読み込み中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "longitudinal maneuver mode"
+msgstr "縦方向マニューバ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "looking for driver"
+msgstr "ドライバーを検出中"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"make sure comma\n"
+"four can see your face"
+msgstr ""
+"comma fourに顔が\n"
+"映るか確認"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "manage prime"
+msgstr "prime管理"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "従量"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
 msgstr "mph"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "navigation (alpha)"
+msgstr "ナビ (アルファ)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "network"
+msgstr "ネットワーク"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "network usage"
+msgstr "通信使用量"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "なし"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "next"
+msgstr "次へ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "nickname"
+msgstr "ニックネーム"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "no"
+msgstr "いいえ"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "no alerts"
+msgstr "アラートなし"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "no sim"
+msgstr "SIMなし"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "no, don't upload"
+msgstr "アップロードしない"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "not a self-driving car"
+msgstr "自動運転車ではありません"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "not an LPA code"
+msgstr "LPAコードではありません"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
+msgstr "未接続"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "not in range"
+msgstr "範囲外"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "not set"
+msgstr "未設定"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "not subscribed"
+msgstr "未契約"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "今"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "obtaining IP..."
+msgstr "IP取得中..."
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -742,21 +1922,310 @@ msgstr "openpilot 縦制御（アルファ）"
 msgid "openpilot Unavailable"
 msgstr "openpilotは利用できません"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot adaptive cruise control"
+msgstr "openpilotアダプティブクルーズ"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."
+msgstr "openpilotは同時に2台の車両を検出できます。割り込みが検出されると2つ目の三角形が表示されます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot can perform assisted lane changes."
+msgstr "openpilotは支援付き車線変更を行えます。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot cannot:"
+msgstr "openpilotができないこと："
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot is a driver assistance system."
+msgstr "openpilotは運転支援システムです。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is an advanced driver assistance system."
+msgstr "openpilotは高度な運転支援システムです。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is controlled using your car's cruise control inputs."
+msgstr "openpilotは車両のクルーズコントロール操作で制御します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot is not a self-driving car. You are fully responsible for driving the car."
+msgstr "openpilotは自動運転車ではありません。運転のすべての責任はあなたにあります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "openpilot learns to drive by watching humans, like you, drive."
+msgstr "openpilotはあなたのような人間の運転を見て学習します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot monitors your awareness through the device's driver-facing camera."
+msgstr "openpilotはデバイスの車内向けカメラでドライバーの注意状態を監視します。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilotでは、デバイスの取り付け角度が左右±4°、上方向5°以内、下方向9°以内である必要があります。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot uses the cabin camera to monitor driver attentiveness."
+msgstr "openpilotは車内カメラを使用してドライバーの注意力を監視します。"
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot uses the road-facing camera to plan the best path to drive."
+msgstr "openpilotは前方カメラを使用して最適な走行経路を計画します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "openpilot uses your set speed as a maximum, not a target speed to drive."
+msgstr "openpilotは設定速度を目標速度ではなく最高速度として使用します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "openpilot {} ({}) is ready to install. "
+msgstr "openpilot {} ({}) のインストール準備ができました。"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "or go to https://comma.ai/terms"
+msgstr "または https://comma.ai/terms を確認"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "pair to connect"
+msgstr "connectとペアリング"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "paired"
+msgstr "ペアリング済み"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "please wait"
+msgstr "お待ちください"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "power off"
+msgstr "電源オフ"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr "primeは24時間LTE通信とconnectでの1年間クラウド保存を追加します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr "primeにはcommacare延長保証も含まれます。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr "primeではconnectからライブ映像とGPS位置をリモート確認できます。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "read more about openpilot limitations"
+msgstr "openpilotの制限事項を詳しく見る"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reboot"
+msgstr "再起動"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "record & upload cabin camera"
+msgstr "車内カメラ録画・送信"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "record & upload mic audio"
+msgstr "マイク音声録音・送信"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "regulatory info"
+msgstr "規制情報"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "relaxed"
+msgstr "リラックス"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reset"
+msgstr "リセット"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "reset calibration"
+msgstr "キャリブレーション初期化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"review\n"
+"training guide"
+msgstr ""
+"トレーニング\n"
+"ガイド確認"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "right"
 msgstr "右"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "scan QR code"
+msgstr "QRコードをスキャン"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "scan QR code or visit connect.comma.ai"
+msgstr "QRコードをスキャンするかconnect.comma.aiへ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "scan to claim trial"
+msgstr "スキャンして試用申請"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to manage\n"
+"prime status"
+msgstr ""
+"スキャンして\n"
+"prime状態を管理"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+"スキャンして\n"
+"prime設定を開く"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "scroll for details"
+msgstr "スクロールして詳細表示"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "scroll to continue"
+msgstr "スクロールして続行"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "searching for networks"
+msgstr "ネットワークを検索中"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "serial"
+msgstr "シリアル"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "sim"
+msgstr "SIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid ""
+"slide to\n"
+"uninstall"
+msgstr ""
+"スライドして\n"
+"アンインストール"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"slide to\n"
+"{}"
+msgstr ""
+"スライドして\n"
+"{}"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "slide to delete"
+msgstr "スライドして削除"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "slide to forget"
+msgstr "スライドして削除"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "software"
+msgstr "ソフトウェア"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "ssh keys"
+msgstr "SSHキー"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "standard"
+msgstr "標準"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "starting"
+msgstr "開始中"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "starting..."
+msgstr "開始中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "status"
+msgstr "ステータス"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "swipe for QR code"
+msgstr "スワイプでQR表示"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "switch"
+msgstr "切替"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "target branch"
+msgstr "対象ブランチ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"terms &\n"
+"conditions"
+msgstr "利用規約"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "tethering"
+msgstr "テザリング"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "tethering password"
+msgstr "テザリングパスワード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"try prime for\n"
+"30 days"
+msgstr ""
+"primeを30日間\n"
+"無料体験"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+msgid "ui debug mode"
+msgstr "UIデバッグ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "uninstall"
+msgstr "削除"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "uninstall openpilot"
+msgstr "openpilotを削除"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "unmetered"
 msgstr "非従量"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "unsupported"
+msgstr "非対応"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "up"
 msgstr "上"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "up to date"
+msgstr "最新です"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "up to date, last checked never"
@@ -769,6 +2238,63 @@ msgstr "最新です。最終確認: {}"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
 msgstr "更新があります"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"updater failed\n"
+"to respond"
+msgstr ""
+"アップデータが\n"
+"応答しません"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"upgrade\n"
+"to prime"
+msgstr ""
+"primeに\n"
+"アップグレード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "upgrade to prime"
+msgstr "primeにアップグレード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "uploaded segments:"
+msgstr "アップロード済みセグメント:"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USBエクスポート\n"
+"モード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "use metric units"
+msgstr "メートル法を使用"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "version"
+msgstr "バージョン"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "welcome to openpilot"
+msgstr "openpilotへようこそ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "wi-fi"
+msgstr "Wi-Fi"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
+msgid "wrong password"
+msgstr "パスワードが違います"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "yes"
+msgstr "はい"
 
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
@@ -790,7 +2316,15 @@ msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{}分前"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} セグメント（{} ブックマーク）• {} 動画ファイル • 読み取り専用"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 登録済み"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 

@@ -4,6 +4,8 @@ on:
     - cron: '30 1 * * *'
   workflow_dispatch:
 
+permissions: {}
+
 env:
   DAYS_BEFORE_PR_CLOSE: 7
   DAYS_BEFORE_PR_STALE: 24
@@ -12,6 +14,9 @@ env:
 jobs:
   stale:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10
         with:
@@ -33,6 +38,9 @@ jobs:
   # same as above, but give draft PRs more time
   stale_drafts:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10
         with:
