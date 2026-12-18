@@ -59,18 +59,35 @@ header.site {
   padding: 0.5rem max(1.25rem, calc((100% - var(--max-width)) / 2));
   background: var(--bg);
   border-bottom: 1px solid var(--border);
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: 0; z-index: 25;
 }
+header.site .nav-toggle {
+  display: none;
+  align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px;
+  padding: 0; margin: 0;
+  border: 0; border-radius: 0.45rem;
+  background: transparent; color: var(--fg);
+  cursor: pointer; flex-shrink: 0;
+}
+header.site .nav-toggle:hover { background: var(--bg-hover); color: var(--accent); }
+header.site .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+header.site .nav-toggle svg { width: 1.5rem; height: 1.5rem; stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
+header.site .nav-toggle .icon-close { display: none; }
+header.site .nav-toggle[aria-expanded="true"] .icon-menu { display: none; }
+header.site .nav-toggle[aria-expanded="true"] .icon-close { display: block; }
 header.site img { display: block; height: 24px; filter: invert(1); }
-header.site .brand { display: flex; align-items: center; gap: 0.75rem; color: var(--fg); }
+header.site .brand { display: flex; align-items: center; gap: 0.75rem; min-width: 0; color: var(--fg); }
 header.site .brand:hover { text-decoration: none; }
-header.site .site-name { font-weight: 600; font-size: 1.05rem; }
-header.site .spacer { flex: 1; }
-header.site .social { display: flex; gap: 1rem; }
+header.site .site-name { font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+header.site .spacer { flex: 1; min-width: 0; }
+header.site .social { display: flex; gap: 1rem; flex-shrink: 0; }
 header.site .social a { display: flex; color: var(--fg); }
 header.site .social a:hover { color: var(--accent); }
 header.site .social svg { width: 1.75rem; height: 1.75rem; fill: currentColor; }
 header.site .social a[aria-label="Discord"] svg { transform: scale(1.15); }
+
+.nav-backdrop { display: none; }
 
 .layout { display: flex; width: 100%; max-width: var(--max-width); margin: 0 auto; }
 
@@ -146,8 +163,76 @@ h1:hover .headerlink, h2:hover .headerlink, h3:hover .headerlink { opacity: 1; }
 main.content pre:hover .copy-btn { opacity: 1; }
 
 @media (max-width: 48rem) {
-  nav.sidebar { display: none; }
+  header.site {
+    padding: 0.0625rem 0.5rem;
+    gap: 0.35rem;
+  }
+  header.site .nav-toggle { display: inline-flex; }
+  header.site img { height: 22px; }
+  header.site .brand { gap: 0.45rem; }
+  header.site .site-name {
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header.site .social { gap: 0.5rem; }
+  header.site .social svg { width: 1.5rem; height: 1.5rem; }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 3rem 0 0 0;
+    background: rgb(0 0 0 / 45%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 200ms ease, visibility 0s linear 200ms;
+    z-index: 15;
+  }
+  body.nav-open { overflow: hidden; }
+  body.nav-open .nav-backdrop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 200ms ease, visibility 0s linear 0s;
+  }
+  nav.sidebar {
+    position: fixed;
+    top: 3rem;
+    left: 0;
+    bottom: 0;
+    width: min(18rem, 85vw);
+    height: calc(100vh - 3rem);
+    height: calc(100dvh - 3rem);
+    max-height: none;
+    padding: 1rem 1rem 2rem;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    box-shadow: 0.5rem 0 1.5rem rgb(0 0 0 / 16%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 20;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 200ms ease, visibility 0s linear 200ms;
+  }
+  body.nav-open nav.sidebar {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 200ms ease, visibility 0s linear 0s;
+  }
+  nav.sidebar a {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.45rem 0.8rem;
+  }
   main.content { padding: 2rem 1.25rem 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav.sidebar, .nav-backdrop { transition: none; }
 }
 
 .glossary-term {
@@ -192,6 +277,17 @@ main.content pre:hover .copy-btn { opacity: 1; }
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site">
+    <button type="button" class="nav-toggle" aria-label="Navigation menu" aria-controls="site-nav" aria-expanded="false">
+      <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6" />
+        <line x1="4" y1="12" x2="20" y2="12" />
+        <line x1="4" y1="18" x2="20" y2="18" />
+      </svg>
+      <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18" />
+        <line x1="18" y1="6" x2="6" y2="18" />
+      </svg>
+    </button>
     <a class="brand" href="{{HOME_HREF}}">
       <img src="{{ROOT}}assets/comma-logo.png" alt="">
       <span class="site-name">openpilot docs</span>
@@ -220,8 +316,10 @@ main.content pre:hover .copy-btn { opacity: 1; }
     </div>
   </header>
 
+  <div class="nav-backdrop" aria-hidden="true"></div>
+
   <div class="layout">
-    <nav class="sidebar" aria-label="Documentation">
+    <nav id="site-nav" class="sidebar" aria-label="Documentation">
       {{NAV}}
     </nav>
 
@@ -249,7 +347,6 @@ main.content pre:hover .copy-btn { opacity: 1; }
         });
         el.appendChild(btn);
       });
-
       function syncScrollableFocus() {
         document.querySelectorAll('main.content .table-scroll, main.content pre').forEach(function (el) {
           if (el.scrollWidth > el.clientWidth) {
@@ -263,6 +360,95 @@ main.content pre:hover .copy-btn { opacity: 1; }
       syncScrollableFocus();
       window.addEventListener('load', syncScrollableFocus);
       window.addEventListener('resize', syncScrollableFocus);
+
+      var navToggle = document.querySelector('.nav-toggle');
+      var sidebar = document.getElementById('site-nav');
+      var backdrop = document.querySelector('.nav-backdrop');
+      if (navToggle && sidebar && backdrop) {
+        var mobileQuery = window.matchMedia('(max-width: 48rem)');
+
+        function syncSidebarAccessibility() {
+          var hideFromAT = mobileQuery.matches && !document.body.classList.contains('nav-open');
+          if (hideFromAT) {
+            sidebar.setAttribute('aria-hidden', 'true');
+            sidebar.inert = true;
+          } else {
+            sidebar.removeAttribute('aria-hidden');
+            sidebar.inert = false;
+          }
+        }
+
+        function openDrawer() {
+          if (!mobileQuery.matches) return;
+          document.body.classList.add('nav-open');
+          navToggle.setAttribute('aria-expanded', 'true');
+          syncSidebarAccessibility();
+          void sidebar.offsetHeight;
+          var firstLink = sidebar.querySelector('a');
+          if (firstLink) firstLink.focus();
+        }
+
+        function closeDrawer(restoreFocus) {
+          if (!document.body.classList.contains('nav-open')) return;
+          document.body.classList.remove('nav-open');
+          navToggle.setAttribute('aria-expanded', 'false');
+          syncSidebarAccessibility();
+          if (restoreFocus) navToggle.focus();
+        }
+
+        navToggle.addEventListener('click', function () {
+          if (document.body.classList.contains('nav-open')) {
+            closeDrawer(true);
+          } else {
+            openDrawer();
+          }
+        });
+
+        backdrop.addEventListener('click', function () {
+          closeDrawer(true);
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (!document.body.classList.contains('nav-open')) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeDrawer(true);
+            return;
+          }
+          if (e.key === 'Tab') {
+            var links = sidebar.querySelectorAll('a[href]');
+            if (!links.length) return;
+            var firstLink = links[0];
+            var lastLink = links[links.length - 1];
+            if (e.shiftKey) {
+              if (document.activeElement === firstLink) {
+                e.preventDefault();
+                navToggle.focus();
+              } else if (document.activeElement === navToggle) {
+                e.preventDefault();
+                lastLink.focus();
+              }
+            } else {
+              if (document.activeElement === lastLink) {
+                e.preventDefault();
+                navToggle.focus();
+              } else if (document.activeElement === navToggle) {
+                e.preventDefault();
+                firstLink.focus();
+              }
+            }
+          }
+        });
+
+        mobileQuery.addEventListener('change', function (e) {
+          if (!e.matches) {
+            closeDrawer(false);
+          }
+          syncSidebarAccessibility();
+        });
+
+        syncSidebarAccessibility();
+      }
     });
   </script>
 </body>
