@@ -4,13 +4,14 @@ Tests the state machine in isolation by constructing a WifiManager with mocked
 DBus, then calling _handle_state_change directly with NM state transitions.
 """
 import queue
-import unittest
+import threading
 from jeepney.low_level import MessageType
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import Mocker, OpenpilotTestCase
 from openpilot.system.ui.lib.networkmanager import NMDeviceState, NMDeviceStateReason
-from openpilot.system.ui.lib.wifi_manager import WifiManager, WifiState, ConnectStatus
+from openpilot.system.ui.lib.wifi_manager import (WifiManager, WifiState, ConnectStatus,
+                                                  WifiError, ScanState, SecurityType, MeteredType)
 
 
 def _make_wm(mocker: Mocker, connections=None):
@@ -18,13 +19,28 @@ def _make_wm(mocker: Mocker, connections=None):
   mocker.patch.object(WifiManager, '_initialize')
   wm = WifiManager.__new__(WifiManager)
   wm._exit = True  # prevent stop() from doing anything in __del__
+  wm._active = True
+  wm._wifi_device = None
   wm._conn_monitor = mocker.MagicMock()
   wm._connections = dict(connections or {})
+  wm._hidden_ssids = {}
+  wm._networks = []
   wm._wifi_state = WifiState()
+  wm._scan_state = ScanState.INITIALIZING
   wm._user_epoch = 0
+  wm._tethering_ssid = "weedle"
+  wm._tethering_password = ""
+  wm._ipv4_forward = True
+  wm._ipv4_address = ""
+  wm._current_network_metered = MeteredType.UNKNOWN
+  wm._scan_lock = threading.Lock()
   wm._callback_queue = []
   wm._need_auth = []
   wm._activated = []
+  wm._forgotten = []
+  wm._networks_updated = []
+  wm._disconnected = []
+  wm._settings_updated = []
   wm._update_networks = mocker.MagicMock()
   wm._update_active_connection_info = mocker.MagicMock()
   wm._get_active_wifi_connection = mocker.MagicMock(return_value=(None, None))
@@ -275,14 +291,13 @@ class TestNeedAuth(OpenpilotTestCase):
 
 
 class TestPassthroughStates(OpenpilotTestCase):
-  """NEED_AUTH (generic), IP_CONFIG, IP_CHECK, SECONDARIES, FAILED (generic) are no-ops."""
+  """NEED_AUTH (generic), IP_CONFIG, IP_CHECK, SECONDARIES are no-ops."""
 
   @parameterized.expand([
     NMDeviceState.NEED_AUTH,
     NMDeviceState.IP_CONFIG,
     NMDeviceState.IP_CHECK,
     NMDeviceState.SECONDARIES,
-    NMDeviceState.FAILED,
   ], names=("state",))
   def test_passthrough_is_noop(self, mocker, state):
     wm = _make_wm(mocker)
@@ -773,7 +788,6 @@ class TestFullSequences(OpenpilotTestCase):
     wm.process_callbacks()
     cb.assert_called_once_with("Hotspot")
 
-  @unittest.expectedFailure  # "TODO: FAILED(SSID_NOT_FOUND) should emit error for UI"
   def test_ssid_not_found(self, mocker):
     """Network drops off while connected — hotspot turned off.
 
@@ -783,17 +797,6 @@ class TestFullSequences(OpenpilotTestCase):
     No DEACTIVATING fires — NM goes straight from ACTIVATED to FAILED(SSID_NOT_FOUND).
     NM retries connecting (PREPARE → CONFIG → ... → FAILED(CONFIG, SSID_NOT_FOUND))
     before finally giving up with DISCONNECTED.
-
-    NOTE: turning off a hotspot during initial connection (before ACTIVATED) typically
-    produces FAILED(NO_SECRETS) instead of SSID_NOT_FOUND (see test_failed_no_secrets).
-
-    Real device sequence (hotspot turned off while connected):
-      FAILED(ACTIVATED, SSID_NOT_FOUND) → DISCONNECTED(FAILED, NONE)
-      → PREPARE → CONFIG → NEED_AUTH(CONFIG, NONE) → PREPARE(NEED_AUTH) → CONFIG
-      → NEED_AUTH(CONFIG, NONE) → PREPARE(NEED_AUTH) → CONFIG
-      → FAILED(CONFIG, SSID_NOT_FOUND) → DISCONNECTED(FAILED, NONE)
-
-    The UI error callback mechanism is intentionally deferred — for now just clear state.
     """
     wm = _make_wm(mocker, connections={"GoneNet": "/path/gone"})
     cb = mocker.MagicMock()
@@ -806,6 +809,9 @@ class TestFullSequences(OpenpilotTestCase):
 
     assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
     assert wm._wifi_state.ssid is None
+    assert wm._wifi_state.error == WifiError.SSID_NOT_FOUND
+    assert wm._wifi_state.error_ssid == "GoneNet"
+    cb.assert_not_called()
 
   def test_failed_then_disconnected_clears_state(self, mocker):
     """After FAILED, NM always transitions to DISCONNECTED to clean up.
@@ -817,11 +823,16 @@ class TestFullSequences(OpenpilotTestCase):
     wm._set_connecting("Net")
 
     fire(wm, NMDeviceState.FAILED, reason=NMDeviceStateReason.NONE)
-    assert wm._wifi_state.status == ConnectStatus.CONNECTING  # FAILED(NONE) is a no-op
-
-    fire(wm, NMDeviceState.DISCONNECTED, reason=NMDeviceStateReason.NONE)
     assert wm._wifi_state.ssid is None
     assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
+    assert wm._wifi_state.error == WifiError.CONNECTION_FAILED
+    assert wm._wifi_state.error_ssid == "Net"
+
+    fire(wm, NMDeviceState.DISCONNECTED, prev_state=NMDeviceState.FAILED, reason=NMDeviceStateReason.NONE)
+    assert wm._wifi_state.ssid is None
+    assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
+    assert wm._wifi_state.error == WifiError.CONNECTION_FAILED
+    assert wm._wifi_state.error_ssid == "Net"
 
   def test_user_requested_disconnect(self, mocker):
     """User explicitly disconnects from the network.
@@ -903,3 +914,241 @@ class TestWorkerErrorRecovery(OpenpilotTestCase):
     mock_init.assert_called_once()
     assert wm._wifi_state.ssid == "A"
     assert wm._wifi_state.status == ConnectStatus.CONNECTED
+    assert wm._wifi_state.error == WifiError.CONNECTION_FAILED
+    assert wm._wifi_state.error_ssid == "B"
+
+  def test_missing_wifi_device_sets_unavailable_error(self, mocker):
+    """connect_to_network and activate_connection set UNAVAILABLE error when _wifi_device is None."""
+    wm = _make_wm(mocker, connections={"A": "/path/A"})
+    disc_cb = mocker.MagicMock()
+    wm.add_callbacks(disconnected=disc_cb)
+
+    wm.activate_connection("A", block=True)
+    assert wm._wifi_state.ssid is None
+    assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
+    assert wm._wifi_state.error == WifiError.UNAVAILABLE
+    assert wm._wifi_state.error_ssid == "A"
+    wm.process_callbacks()
+    disc_cb.assert_called_once()
+
+  def test_connect_missing_wifi_device_sets_unavailable_error(self, mocker):
+    wm = _make_wm(mocker)
+    wm._requests = queue.Queue()
+    wm.connect_to_network("NewNet", "password123")
+    wm._requests.get_nowait()()
+
+    assert wm._wifi_state.ssid is None
+    assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
+    assert wm._wifi_state.error == WifiError.UNAVAILABLE
+    assert wm._wifi_state.error_ssid == "NewNet"
+
+  def test_worker_error_respects_user_epoch(self, mocker):
+    """If user taps C while B's worker fails, B's error must not overwrite C's CONNECTING state."""
+    wm = _make_wm(mocker, connections={"B": "/path/B", "C": "/path/C"})
+    wm._wifi_device = "/dev/wifi0"
+    wm._nm = mocker.MagicMock()
+    wm._router_main = mocker.MagicMock()
+
+    error_reply = mocker.MagicMock()
+    error_reply.header.message_type = MessageType.error
+
+    def user_taps_c_during_dbus(*args, **kwargs):
+      wm._set_connecting("C")
+      return error_reply
+
+    wm._router_main.send_and_get_reply.side_effect = user_taps_c_during_dbus
+    wm._init_wifi_state = mocker.MagicMock()
+
+    wm.activate_connection("B", block=True)
+
+    assert wm._wifi_state.ssid == "C"
+    assert wm._wifi_state.status == ConnectStatus.CONNECTING
+    assert wm._wifi_state.error == WifiError.NONE
+
+
+class TestFailedReasons(OpenpilotTestCase):
+  @parameterized.expand([
+    (NMDeviceStateReason.SSID_NOT_FOUND, WifiError.SSID_NOT_FOUND),
+    (NMDeviceStateReason.IP_CONFIG_UNAVAILABLE, WifiError.IP_CONFIG_UNAVAILABLE),
+    (NMDeviceStateReason.SUPPLICANT_TIMEOUT, WifiError.TIMEOUT),
+    (NMDeviceStateReason.UNKNOWN, WifiError.CONNECTION_FAILED),
+    (NMDeviceStateReason.NONE, WifiError.CONNECTION_FAILED),
+  ], names=("reason", "expected_error"))
+  def test_failed_reason_mapping(self, mocker, reason, expected_error):
+    wm = _make_wm(mocker)
+    disc_cb = mocker.MagicMock()
+    wm.add_callbacks(disconnected=disc_cb)
+    wm._set_connecting("TestNet")
+
+    fire(wm, NMDeviceState.FAILED, reason=reason)
+
+    assert wm._wifi_state.ssid is None
+    assert wm._wifi_state.status == ConnectStatus.DISCONNECTED
+    assert wm._wifi_state.error == expected_error
+    assert wm._wifi_state.error_ssid == "TestNet"
+    assert wm.get_error_for_ssid("TestNet") == expected_error
+    assert wm.get_error_for_ssid("OtherNet") == WifiError.NONE
+
+    # Follow-up DISCONNECTED(FAILED) preserves error and does not double-fire disconnected
+    fire(wm, NMDeviceState.DISCONNECTED, prev_state=NMDeviceState.FAILED, reason=NMDeviceStateReason.NONE)
+    assert wm._wifi_state.error == expected_error
+    assert wm._wifi_state.error_ssid == "TestNet"
+
+    wm.process_callbacks()
+    disc_cb.assert_called_once()
+
+  def test_error_preserved_when_nm_auto_reconnects_to_other_network(self, mocker):
+    wm = _make_wm(mocker, connections={"Saved": "/path/saved"})
+    wm._get_active_wifi_connection.return_value = ("/path/saved", {})
+    wm._set_connecting("Broken")
+
+    fire(wm, NMDeviceState.FAILED, reason=NMDeviceStateReason.IP_CONFIG_UNAVAILABLE)
+    fire(wm, NMDeviceState.DISCONNECTED, prev_state=NMDeviceState.FAILED)
+    fire(wm, NMDeviceState.PREPARE)
+    fire_wpa_connect(wm)
+
+    assert wm.connected_ssid == "Saved"
+    assert wm.get_error_for_ssid("Broken") == WifiError.IP_CONFIG_UNAVAILABLE
+    assert wm.get_error_for_ssid("Saved") == WifiError.NONE
+
+
+class TestDisconnectedCallback(OpenpilotTestCase):
+  def test_generic_disconnect_emits_callback(self, mocker):
+    wm = _make_wm(mocker)
+    disc_cb = mocker.MagicMock()
+    wm.add_callbacks(disconnected=disc_cb)
+    wm._wifi_state = WifiState(ssid="Net", status=ConnectStatus.CONNECTED)
+
+    fire(wm, NMDeviceState.DISCONNECTED, reason=NMDeviceStateReason.USER_REQUESTED)
+    wm.process_callbacks()
+    disc_cb.assert_called_once()
+
+  def test_deactivating_connection_removed_emits_once(self, mocker):
+    wm = _make_wm(mocker, connections={"A": "/path/A"})
+    disc_cb = mocker.MagicMock()
+    wm.add_callbacks(disconnected=disc_cb)
+    wm._wifi_state = WifiState(ssid="A", status=ConnectStatus.CONNECTED)
+
+    fire(wm, NMDeviceState.DEACTIVATING, prev_state=NMDeviceState.ACTIVATED,
+         reason=NMDeviceStateReason.CONNECTION_REMOVED)
+    fire(wm, NMDeviceState.DISCONNECTED, prev_state=NMDeviceState.DEACTIVATING,
+         reason=NMDeviceStateReason.CONNECTION_REMOVED)
+    wm.process_callbacks()
+    disc_cb.assert_called_once()
+
+
+class TestScanState(OpenpilotTestCase):
+  def test_empty_scan_transitions_to_ready(self, mocker):
+    wm = _make_wm(mocker)
+    wm._wifi_device = "/dev/wifi0"
+    wm._router_main = mocker.MagicMock()
+    wm._update_networks = WifiManager._update_networks.__get__(wm, WifiManager)
+
+    props_reply = mocker.MagicMock()
+    props_reply.header.message_type = MessageType.method_return
+    props_reply.body = [{'AccessPoints': ('ao', []), 'LastScan': ('x', 12345)}]
+    wm._router_main.send_and_get_reply.return_value = props_reply
+
+    updated = mocker.MagicMock()
+    wm.add_callbacks(networks_updated=updated)
+
+    wm._update_networks(block=True)
+
+    assert wm.scan_state == ScanState.READY
+    assert wm.networks == []
+    wm.process_callbacks()
+    updated.assert_called_once_with([])
+
+  def test_first_scan_pending_stays_scanning(self, mocker):
+    wm = _make_wm(mocker)
+    wm._wifi_device = "/dev/wifi0"
+    wm._router_main = mocker.MagicMock()
+    wm._update_networks = WifiManager._update_networks.__get__(wm, WifiManager)
+
+    props_reply = mocker.MagicMock()
+    props_reply.header.message_type = MessageType.method_return
+    props_reply.body = [{'AccessPoints': ('ao', []), 'LastScan': ('x', -1)}]
+    wm._router_main.send_and_get_reply.return_value = props_reply
+
+    wm._update_networks(block=True)
+    assert wm.scan_state == ScanState.SCANNING
+
+  def test_dbus_error_marks_unavailable(self, mocker):
+    wm = _make_wm(mocker)
+    wm._wifi_device = "/dev/wifi0"
+    wm._router_main = mocker.MagicMock()
+    wm._update_networks = WifiManager._update_networks.__get__(wm, WifiManager)
+
+    err_reply = mocker.MagicMock()
+    err_reply.header.message_type = MessageType.error
+    wm._router_main.send_and_get_reply.return_value = err_reply
+
+    wm._update_networks(block=True)
+    assert wm.scan_state == ScanState.UNAVAILABLE
+
+
+class TestHiddenNetworks(OpenpilotTestCase):
+  def test_hidden_network_tracked_in_networks_and_retry(self, mocker):
+    wm = _make_wm(mocker)
+    wm._wifi_device = "/dev/wifi0"
+    wm._nm = mocker.MagicMock()
+    wm._router_main = mocker.MagicMock()
+    ok_reply = mocker.MagicMock()
+    ok_reply.header.message_type = MessageType.method_return
+    wm._router_main.send_and_get_reply.return_value = ok_reply
+    wm._requests = queue.Queue()
+
+    updated_cb = mocker.MagicMock()
+    need_auth_cb = mocker.MagicMock()
+    wm.add_callbacks(networks_updated=updated_cb, need_auth=need_auth_cb)
+
+    wm.connect_to_network("SecretSSID", "badpass12", hidden=True)
+    assert wm.connecting_to_ssid == "SecretSSID"
+    assert wm.wifi_state.hidden is True
+    assert any(n.ssid == "SecretSSID" and n.is_hidden and n.security_type == SecurityType.WPA for n in wm.networks)
+
+    wm.process_callbacks()
+    updated_cb.assert_called_once()
+
+    # Run worker to verify hidden=True is sent
+    wm._requests.get_nowait()()
+
+    # Wrong password -> NEED_AUTH fires and hidden SSID remains in networks with error
+    fire(wm, NMDeviceState.NEED_AUTH, prev_state=NMDeviceState.CONFIG,
+         reason=NMDeviceStateReason.SUPPLICANT_DISCONNECT)
+    wm.process_callbacks()
+    need_auth_cb.assert_called_once_with("SecretSSID")
+    assert wm.get_error_for_ssid("SecretSSID") == WifiError.WRONG_PASSWORD
+    assert any(n.ssid == "SecretSSID" and n.is_hidden for n in wm.networks)
+
+    # Retry without explicit hidden=True preserves hidden flag
+    wm.connect_to_network("SecretSSID", "goodpass12")
+    assert wm.wifi_state.hidden is True
+
+    # Forgetting removes hidden SSID from networks
+    wm.forget_connection("SecretSSID", block=True)
+    assert "SecretSSID" not in wm._hidden_ssids
+
+
+class TestSettingsUpdatedCallbacks(OpenpilotTestCase):
+  def test_tethering_and_metered_notify_on_completion_and_error(self, mocker):
+    wm = _make_wm(mocker)
+    wm._requests = queue.Queue()
+    wm._router_main = mocker.MagicMock()
+    settings_cb = mocker.MagicMock()
+    wm.add_callbacks(settings_updated=settings_cb)
+
+    # Tethering password with no tethering connection -> still notifies settings_updated
+    wm.set_tethering_password("newpassword")
+    wm._requests.get_nowait()()
+
+    # Metered with no active connection -> still notifies settings_updated
+    wm.set_current_network_metered(MeteredType.YES)
+    wm._requests.get_nowait()()
+
+    # Tethering active with no wifi device -> still notifies settings_updated
+    wm.set_tethering_active(True)
+    wm._requests.get_nowait()()
+
+    wm.process_callbacks()
+    assert settings_cb.call_count == 3
