@@ -1,0 +1,17 @@
+# Mobile Observer (prototipo M0)
+
+Guida simulata: mostra a video i comandi (volante, accelerazione, frenata) che openpilot darebbe guardando la strada dal telefono, e registra video, GPS e IMU. **Solo osservazione, nessun controllo del veicolo.**
+
+- `web/index.html`: PWA di acquisizione (apri da Chrome Android via HTTPS; salva `.jsonl` + `.webm`).
+- `core/`: log JSONL, matrice di warp per camere di telefono, metriche.
+- Test: `python -m pytest mobile_observer/tests` (il test web richiede `playwright` per Python).
+
+Piano completo: `docs/mobile_observer/PIANO.md`. Formato log: `docs/mobile_observer/LOG_FORMAT.md`.
+
+## App Android (guida simulata)
+`android/`: Kotlin, CameraX + ONNX Runtime Android. Esegue `driving_supercombo.onnx` sul frame della camera posteriore e mostra l'HUD con volante, accelerazione/frenata e fase. Pulsante REC: salva un `.jsonl` (gps + cmd) in `Android/data/it.openpilot.observer/files/`.
+Il modello (non committato) viene scaricato dalla CI con `python3 lfs.py pull` e inserito negli assets.
+
+**APK**: la CI (`.github/workflows/mobile-observer.yml`) esegue i test del modello e dell'app e pubblica l'APK debug nella prerelease `dev-latest` di GitHub Releases. Installazione: abilita le origini sconosciute.
+
+**Limiti noti**: FOV camera stimato a 70° (nessuna calibrazione), inferenza su CPU (il modello è pensato per 20 Hz: sotto questa frequenza i comandi sono meno fedeli), la velocità viene dal GPS, nessuna prova su telefono reale.

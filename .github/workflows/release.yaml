@@ -4,6 +4,8 @@ on:
     - cron: '0 9 * * *'
   workflow_dispatch:
 
+permissions: {}
+
 env:
   GIT_CONFIG_COUNT: 1
   GIT_CONFIG_KEY_0: lfs.fetchexclude

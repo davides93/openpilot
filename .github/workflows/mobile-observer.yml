@@ -1,0 +1,60 @@
+name: mobile-observer
+
+on:
+  push:
+    branches: [master]
+    paths: ['mobile_observer/**', '.github/workflows/mobile-observer*.yml']
+  pull_request:
+    paths: ['mobile_observer/**', '.github/workflows/mobile-observer*.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  model:
+    name: model tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Scarica i pesi (LFS su bucket Hugging Face)
+        run: python3 lfs.py pull
+      - run: pip install onnxruntime numpy pytest zstandard setproctitle
+      - name: Test (con modello vero)
+        run: python3 -m pytest -q -s mobile_observer/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: driving_supercombo.onnx
+          path: openpilot/selfdrive/modeld/models/driving_supercombo.onnx
+          retention-days: 1
+
+  android:
+    name: android apk
+    needs: model
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: driving_supercombo.onnx
+          path: mobile_observer/android/app/src/main/assets
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '8.7'
+      - name: Unit test e build APK
+        working-directory: mobile_observer/android
+        run: gradle --no-daemon -PversionCode=${{ github.run_number }} testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openpilot-observer-apk
+          path: mobile_observer/android/app/build/outputs/apk/debug/app-debug.apk
