@@ -28,7 +28,7 @@ tools/op.sh lint
 
 ### Fast Mode and Selective Checks
 
-Run fast checks only (`ruff`, `check_shell`, `check_dependencies`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, `check_nomerge_comments`, and `check_workflow_actions`; skips `ty` and `codespell`, matching `scripts/post-commit`):
+Run fast checks only (`ruff`, `check_shell`, `check_dependencies`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, `check_nomerge_comments`, `check_workflow_actions`, and `check_workflow_permissions`; skips `ty` and `codespell`, matching `scripts/post-commit`):
 
 ```bash
 tools/op.sh lint --fast
