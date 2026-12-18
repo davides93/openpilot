@@ -7,12 +7,13 @@ from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.scroller import NavScroller
 
 
 class PairingInfoLayout(InfoLayoutMici):
   def __init__(self):
-    super().__init__("account", "", "status", "")
+    super().__init__(tr("account"), "", tr("status"), "")
     self._commacare_badge = gui_app.texture("icons_mici/settings/device/commacare.png", 27, 32)
     self._provider_icons = {provider: gui_app.texture(f"icons_mici/settings/device/{provider}.png", 32, 32)
                            for provider in ("github", "google", "apple")}
@@ -30,7 +31,7 @@ class PairingInfoLayout(InfoLayoutMici):
   def _get_prime_status() -> str:
     if ui_state.prime_state.is_prime():
       return "prime" if ui_state.prime_state.is_full_prime() else "prime lite"
-    return "not subscribed"
+    return tr("not subscribed")
 
   def _layout(self):
     super()._layout()
@@ -65,20 +66,20 @@ class PrimeManagementScroller(NavScroller):
     self._phone_icon = gui_app.texture("icons_mici/settings/device/phone.png", 85, 64)
     self._prime_qr = QR(self._get_prime_url())
     self._upgrade_card = GreyBigButton(
-      "try prime for\n30 days" if self._can_claim_trial else "upgrade to prime",
-      "scan to claim trial" if self._can_claim_trial else "scan to manage\nprime status",
+      tr("try prime for\n30 days") if self._can_claim_trial else tr("upgrade to prime"),
+      tr("scan to claim trial") if self._can_claim_trial else tr("scan to manage\nprime status"),
       self._prime_icon,
     )
     self._prime_adverts = [
       self._upgrade_card,
-      GreyBigButton("", "prime adds 24/7 LTE to device and 1 year of cloud storage in connect.",),
-      GreyBigButton("", "prime lets you view live video and GPS location remotely in connect.",),
-      GreyBigButton("", "prime also includes commacare extended device warranty.",),
+      GreyBigButton("", tr("prime adds 24/7 LTE to device and 1 year of cloud storage in connect."),),
+      GreyBigButton("", tr("prime lets you view live video and GPS location remotely in connect."),),
+      GreyBigButton("", tr("prime also includes commacare extended device warranty."),),
     ]
     self._prime_management = [
       GreyBigButton(
-        "manage prime",
-        "scan to open\ndevice prime settings",
+        tr("manage prime"),
+        tr("scan to open\ndevice prime settings"),
         self._phone_icon,
       ),
     ]
@@ -95,8 +96,8 @@ class PrimeManagementScroller(NavScroller):
     can_claim_trial = ui_state.prime_state.can_claim_prime_trial()
     if can_claim_trial != self._can_claim_trial:
       self._can_claim_trial = can_claim_trial
-      self._upgrade_card.set_text("try prime for\n30 days" if can_claim_trial else "upgrade to prime")
-      self._upgrade_card.set_value("scan to claim trial" if can_claim_trial else "scan to manage\nprime status")
+      self._upgrade_card.set_text(tr("try prime for\n30 days") if can_claim_trial else tr("upgrade to prime"))
+      self._upgrade_card.set_value(tr("scan to claim trial") if can_claim_trial else tr("scan to manage\nprime status"))
 
     is_prime = ui_state.prime_state.is_prime()
     if is_prime != self._is_prime:
@@ -142,9 +143,9 @@ class PrimeScroller(NavScroller):
       self._last_pairing_qr_generation = time.monotonic()
       self._pairing_widgets = [
         self._qr,
-        GreyBigButton("finish setup", "scan QR code or visit connect.comma.ai",
+        GreyBigButton(tr("finish setup"), tr("scan QR code or visit connect.comma.ai"),
                       gui_app.texture("icons_mici/settings/device/green_settings.png", 64, 64)),
-        GreyBigButton("", "connect lets you review recent driving footage and bookmark events."),
+        GreyBigButton("", tr("connect lets you review recent driving footage and bookmark events.")),
       ]
       for widget in self._paired_widgets:
         widget.set_visible(False)
@@ -154,8 +155,8 @@ class PrimeScroller(NavScroller):
   @staticmethod
   def _get_manage_prime_title() -> str:
     if ui_state.prime_state.is_prime():
-      return "manage prime"
-    return "claim\nprime trial" if ui_state.prime_state.can_claim_prime_trial() else "upgrade\nto prime"
+      return tr("manage prime")
+    return tr("claim\nprime trial") if ui_state.prime_state.can_claim_prime_trial() else tr("upgrade\nto prime")
 
   def _transition_to_paired(self) -> None:
     self._is_paired = True
