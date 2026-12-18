@@ -76,9 +76,17 @@ msgstr "ที่ความเร็วเกิน 20 mph (32 กม./ชม.
 msgid "Access the device remotely using your SSH keys."
 msgstr "เข้าถึงอุปกรณ์จากระยะไกลด้วยคีย์ SSH ของคุณ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "บัญชี"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "รับทราบการดำเนินการที่มากเกินไป"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "ใช้งานอยู่"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Adjust the Max Speed"
@@ -111,6 +119,10 @@ msgstr "อนุญาตให้โรมมิ่งข้อมูลมื
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
 msgstr "ตามเส้นทางนี้ เส้นเลนจะแสดงเป็นสีขาวและขอบถนนแสดงเป็นสีแดง"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "รวมการขยายประกันอุปกรณ์ commacare ด้วย"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -214,6 +226,10 @@ msgstr "การเปลี่ยนการตั้งค่านี้จ
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "ตรวจสอบว่าเลนว่าง เมื่อเริ่มแล้ว openpilot จะไม่หยุดเพื่อรถคันอื่น"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "รับทดลองใช้ comma prime ฟรี 30 วันที่ connect.comma.ai"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "คลิก \"add new device\" และสแกนโค้ด QR ทางด้านขวา"
@@ -229,6 +245,14 @@ msgstr "ยินดีด้วย! คุณผ่านการฝึกอ�
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Connect it to a good USB-C adapter and Wi-Fi."
 msgstr "เชื่อมต่อกับอะแดปเตอร์ USB-C ที่ดีและ Wi-Fi"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection failed"
+msgstr "การเชื่อมต่อล้มเหลว"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection timed out"
+msgstr "การเชื่อมต่อหมดเวลา"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Control the car with a joystick for debugging."
@@ -523,6 +547,10 @@ msgstr "ติดตั้ง"
 msgid "IP Address"
 msgstr "ที่อยู่ IP"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "IP setup failed"
+msgstr "ตั้งค่า IP ล้มเหลว"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "If it does not have a clear view of the driver, unplug and remount."
 msgstr "หากมองเห็นผู้ขับขี่ไม่ชัดเจน ให้ถอดปลั๊กแล้วติดตั้งใหม่"
@@ -554,6 +582,10 @@ msgstr "หากขับเร็วกว่า 20 mph (32 กม./ชม.) o
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Improve Driver Monitoring"
 msgstr "ปรับปรุงระบบตรวจจับผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "รวมการเชื่อมต่อ LTE 24/7 พื้นที่จัดเก็บการขับขี่ 1 ปี และการเข้าถึงระยะไกล"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
@@ -615,9 +647,17 @@ msgstr "มาทบทวนกัน openpilot สามารถ:"
 msgid "Limited Features"
 msgstr "ฟีเจอร์ที่จำกัด"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "ผู้ให้บริการลงชื่อเข้าใช้"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "โหมดทดสอบการควบคุมตามยาว"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "จัดการ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
@@ -636,6 +676,14 @@ msgstr "รักษาความเร็วสูงสุด"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Maintain a safe distance from a lead car."
 msgstr "รักษาระยะห่างที่ปลอดภัยจากรถคันหน้า"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "จัดการ comma prime ของคุณ"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "จัดการการสมัครสมาชิก การเรียกเก็บเงิน และ commacare"
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
@@ -679,6 +727,10 @@ msgstr "เลขที่"
 msgid "Network"
 msgstr "เครือข่าย"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "Network not found"
+msgstr "ไม่พบเครือข่าย"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
 msgstr "ถัดไป เราจะตรวจสอบว่า comma four มองเห็นคุณได้"
@@ -691,9 +743,17 @@ msgstr "ไม่"
 msgid "No SSH keys found for user '{}'"
 msgstr "ไม่พบคีย์ SSH สำหรับผู้ใช้ '{}'"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "No Wi-Fi networks found"
+msgstr "ไม่พบเครือข่าย Wi-Fi"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "ไม่มีบันทึกประจำรุ่น"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "ไม่ได้ใช้งาน"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
@@ -727,6 +787,10 @@ msgstr "ทำงานเฉพาะที่ความเร็วเกิ
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "เปิด"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "เปิดการตั้งค่า prime ของอุปกรณ์ที่ connect.comma.ai"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -769,6 +833,7 @@ msgstr "ตั้งใจขับขี่"
 msgid "Perform Lane Change"
 msgstr "ดำเนินการเปลี่ยนเลน"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อทำการจับคู่ครั้งแรกให้เสร็จสิ้น"
@@ -815,6 +880,7 @@ msgstr "ดูตัวอย่างกล้องในห้องโดย
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "ข้อผิดพลาดรหัส QR"
 
@@ -942,6 +1008,18 @@ msgstr "เลือก"
 msgid "SSH Keys"
 msgstr "คีย์ SSH"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "สแกน QR code ทางขวาเพื่อรับทดลองใช้ฟรี 30 วัน"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "สแกน QR code ทางขวาเพื่ออัปเกรดที่ connect.comma.ai"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "สแกน QR code ทางขวาด้วยโทรศัพท์ของคุณ"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "กำลังสแกนเครือข่าย Wi-Fi..."
@@ -1010,6 +1088,10 @@ msgstr "แนะนำให้ใช้โหมดมาตรฐาน"
 msgid "Stay engaged while the driver is distracted."
 msgstr "ทำงานต่อขณะผู้ขับขี่เสียสมาธิ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "การสมัครสมาชิก"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "ระบบไม่ตอบสนอง"
@@ -1021,6 +1103,10 @@ msgstr "เข้าควบคุมทันที"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "TEMP"
 msgstr "อุณหภูมิ"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "ทดลองใช้"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1049,6 +1135,22 @@ msgstr "แตะความเร็วสูงสุดเพื่อดำ
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the steering wheel to continue"
 msgstr "แตะพวงมาลัยเพื่อดำเนินการต่อ"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "แตะเพื่อรับทดลองใช้ฟรี 30 วัน"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "แตะเพื่อจัดการ"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "แตะเพื่อจับคู่อุปกรณ์"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "แตะเพื่อสแกน QR code"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
@@ -1102,6 +1204,14 @@ msgstr "อ่านเพิ่มเติมเกี่ยวกับ openp
 msgid "Toggles"
 msgstr "สลับ"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "ลอง comma prime"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "ลอง comma prime ฟรี 30 วัน"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
 msgstr "นำทางแบบเลี้ยวต่อเลี้ยวพร้อมแผนที่เส้นทาง ตั้งจุดหมายได้จาก comma connect"
@@ -1118,10 +1228,15 @@ msgstr "ถอนการติดตั้ง"
 msgid "UPDATE"
 msgstr "อัปเดต"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "อัปเกรด"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "ถอนการติดตั้ง"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "ไม่ทราบ"
@@ -1137,6 +1252,10 @@ msgstr "การอัพเดตจะถูกดาวน์โหลดใ
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Upgrade Now"
 msgstr "อัพเกรดทันที"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "อัปเกรดเป็น comma prime"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Upload cabin camera data to help improve driver monitoring."
@@ -1226,6 +1345,10 @@ msgstr "อินเตอร์เน็ตไร้สาย"
 #: openpilot/system/ui/widgets/network.py
 msgid "Wi-Fi Network Metered"
 msgstr "เครือข่าย Wi-Fi มีการตรวจวัด"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi unavailable"
+msgstr "Wi-Fi ใช้งานไม่ได้"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "With openpilot engaged, turn on your signal and check your surroundings."
@@ -1359,9 +1482,18 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "รับสิทธิ์ทดลอง prime"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "เครื่องหมายลูกน้ำเฉพาะ"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "connect"
@@ -1712,6 +1844,7 @@ msgstr "อยู่นอกระยะ"
 msgid "not set"
 msgstr "ยังไม่ตั้งค่า"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "not subscribed"
 msgstr "ยังไม่ได้สมัคร"
@@ -1812,6 +1945,10 @@ msgstr "โปรดรอสักครู่"
 msgid "power off"
 msgstr "ปิดเครื่อง"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
 msgstr "prime เพิ่ม LTE 24/7 และพื้นที่คลาวด์ 1 ปีใน connect"
@@ -1823,6 +1960,10 @@ msgstr "prime ยังรวมการรับประกันเพิ่
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime lets you view live video and GPS location remotely in connect."
 msgstr "prime ให้คุณดูวิดีโอสดและตำแหน่ง GPS จากระยะไกลใน connect"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"
@@ -2115,4 +2256,8 @@ msgstr[0] "{} นาทีที่แล้ว"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ สมัครแล้ว"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 

@@ -76,9 +76,17 @@ msgstr "На швидкості понад 20 mph (32 км/год) увімкн�
 msgid "Access the device remotely using your SSH keys."
 msgstr "Віддалений доступ до пристрою за допомогою ваших SSH-ключів."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr "Обліковий запис"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Acknowledge Excessive Actuation"
 msgstr "Визнайте надмірне спрацьовування"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr "Активно"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Adjust the Max Speed"
@@ -111,6 +119,10 @@ msgstr "Дозволити роумінг мобільних даних."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
 msgstr "Уздовж цієї траєкторії лінії смуг відображаються білим, а краї дороги — червоним."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr "Також включає розширену гарантію пристрою commacare"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Always-On Driver Monitoring"
@@ -214,6 +226,10 @@ msgstr "Зміна цього параметра призведе до пере�
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Переконайтеся, що смуга вільна. Після початку openpilot не зупиниться через інші авто."
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr "Активуйте 30-денний безкоштовний пробний період comma prime на connect.comma.ai"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Натисніть «add new device» і відскануйте QR-код праворуч."
@@ -229,6 +245,14 @@ msgstr "Вітаємо! Ви завершили навчання openpilot."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Connect it to a good USB-C adapter and Wi-Fi."
 msgstr "Підключіть пристрій до якісного адаптера USB-C та Wi-Fi."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection failed"
+msgstr "Не вдалося підключитися"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection timed out"
+msgstr "Тайм-аут підключення"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Control the car with a joystick for debugging."
@@ -523,6 +547,10 @@ msgstr "ВСТАНОВ."
 msgid "IP Address"
 msgstr "IP-адреса"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "IP setup failed"
+msgstr "Не вдалося налаштувати IP"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "If it does not have a clear view of the driver, unplug and remount."
 msgstr "Якщо водія не видно чітко, відключіть живлення та перевстановіть пристрій."
@@ -554,6 +582,10 @@ msgstr "На швидкості понад 20 mph (32 км/год) openpilot м�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Improve Driver Monitoring"
 msgstr "Покращити моніторинг водія"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr "Включає цілодобовий LTE-зв'язок, 1 рік зберігання поїздок і віддалений доступ"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
@@ -615,9 +647,17 @@ msgstr "Підсумуймо. openpilot може:"
 msgid "Limited Features"
 msgstr "Обмежені функції"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr "Провайдер входу"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Режим поздовжнього маневрування"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr "КЕРУВАТИ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
@@ -636,6 +676,14 @@ msgstr "Підтримувати максимальну швидкість."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Maintain a safe distance from a lead car."
 msgstr "Тримати безпечну дистанцію до авто попереду."
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr "Керувати comma prime"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr "Керуйте підпискою, оплатою та commacare"
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
@@ -679,6 +727,10 @@ msgstr "НЕМАЄ"
 msgid "Network"
 msgstr "Мережа"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "Network not found"
+msgstr "Мережу не знайдено"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
 msgstr "Далі ми перевіримо, чи comma four бачить вас."
@@ -691,9 +743,17 @@ msgstr "Ні"
 msgid "No SSH keys found for user '{}'"
 msgstr "Користувач '{}' не має ключів на GitHub"
 
+#: openpilot/system/ui/widgets/network.py
+msgid "No Wi-Fi networks found"
+msgstr "Мереж Wi-Fi не знайдено"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "Інформація про випуск відсутня."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr "Неактивно"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
@@ -727,6 +787,10 @@ msgstr "Лише понад 31 mph (50 км/год), без увімкненог
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Open"
 msgstr "ВІДКРИТИ"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr "Відкрийте налаштування prime свого пристрою на connect.comma.ai"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
@@ -769,6 +833,7 @@ msgstr "Будьте уважні"
 msgid "Perform Lane Change"
 msgstr "Виконання зміни смуги"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Будь ласка, підключіться до Wi-Fi, щоб завершити початкове сполучення."
@@ -815,6 +880,7 @@ msgstr "Перегляньте камеру салону, щоб перекон�
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "Помилка QR-коду"
 
@@ -942,6 +1008,18 @@ msgstr "ВИБРАТИ"
 msgid "SSH Keys"
 msgstr "SSH ключі"
 
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
+msgstr "Відскануйте QR-код праворуч, щоб активувати 30-денний безкоштовний пробний період"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr "Відскануйте QR-код праворуч, щоб оновити тариф на connect.comma.ai"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr "Відскануйте QR-код праворуч телефоном"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Пошук мереж..."
@@ -1010,6 +1088,10 @@ msgstr "Рекомендується стандартний режим."
 msgid "Stay engaged while the driver is distracted."
 msgstr "Залишатися активним, коли водій відволікся."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr "Підписка"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Система не реагує"
@@ -1021,6 +1103,10 @@ msgstr "КЕРМУЙТЕ НЕГАЙНО"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "TEMP"
 msgstr "ТЕМПЕР."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr "ПРОБНИЙ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1049,6 +1135,22 @@ msgstr "Торкніться макс. швидкості, щоб продовж
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the steering wheel to continue"
 msgstr "Торкніться керма, щоб продовжити"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr "Натисніть, щоб активувати 30-денний пробний період"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to manage"
+msgstr "Натисніть, щоб керувати"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr "Натисніть, щоб сполучити пристрій"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr "Натисніть, щоб сканувати QR-код"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
@@ -1102,6 +1204,14 @@ msgstr "Дізнайтеся більше про openpilot на github.com/comma
 msgid "Toggles"
 msgstr "Перемикачі"
 
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Try comma prime"
+msgstr "Спробуйте comma prime"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr "Спробуйте comma prime безкоштовно 30 днів"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
 msgstr "Покрокова навігація з картою маршруту. Вкажіть пункт призначення в comma connect."
@@ -1118,10 +1228,15 @@ msgstr "ВИДАЛИТИ"
 msgid "UPDATE"
 msgstr "ОНОВИТИ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr "ОНОВИТИ"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Видалити"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "Невідомо"
@@ -1137,6 +1252,10 @@ msgstr "Оновлення завантажуються лише тоді, ко�
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Upgrade Now"
 msgstr "Оновити зараз"
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr "Оновіть до comma prime"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Upload cabin camera data to help improve driver monitoring."
@@ -1226,6 +1345,10 @@ msgstr "Wi-Fi"
 #: openpilot/system/ui/widgets/network.py
 msgid "Wi-Fi Network Metered"
 msgstr "Трафік Wi-Fi"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi unavailable"
+msgstr "Wi-Fi недоступний"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "With openpilot engaged, turn on your signal and check your surroundings."
@@ -1359,9 +1482,18 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "отримати пробний prime"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
 msgstr "comma prime"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
+msgstr "comma prime lite"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
+msgstr "commacare"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "connect"
@@ -1710,6 +1842,7 @@ msgstr "поза зоною"
 msgid "not set"
 msgstr "не задано"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "not subscribed"
 msgstr "без підписки"
@@ -1810,6 +1943,10 @@ msgstr "зачекайте"
 msgid "power off"
 msgstr "вимкнути"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr "prime"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
 msgstr "prime додає LTE 24/7 і 1 рік хмарного сховища в connect."
@@ -1821,6 +1958,10 @@ msgstr "prime також включає розширену гарантію comm
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "prime lets you view live video and GPS location remotely in connect."
 msgstr "prime дозволяє віддалено переглядати відео та GPS у connect."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
+msgstr "prime lite"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"
@@ -2121,4 +2262,8 @@ msgstr[2] "{} хвилин тому"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ПІДПИСАНО"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr "✓ commacare"
 

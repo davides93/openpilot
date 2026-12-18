@@ -19,6 +19,14 @@ msgid "Error"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
+msgid "Wrong password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Network not found"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
 msgid "Advanced"
 msgstr ""
 
@@ -42,6 +50,14 @@ msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "CONNECTING..."
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "IP setup failed"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
@@ -77,15 +93,19 @@ msgid "Enter password"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "Scanning Wi-Fi networks..."
+msgid "Wi-Fi unavailable"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "CONNECTING..."
+msgid "FORGETTING..."
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection timed out"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
@@ -125,15 +145,19 @@ msgid "CONNECT"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "Wrong password"
+msgid "No Wi-Fi networks found"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "FORGETTING..."
+msgid "Scanning Wi-Fi networks..."
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Connection failed"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
@@ -182,11 +206,29 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Upgrade Now"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Become a comma prime member at connect.comma.ai"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to pair device"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime lite"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -214,11 +256,72 @@ msgid "✓ SUBSCRIBED"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
-msgid "comma prime"
+msgid "Tap to manage"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
-msgid "Become a comma prime member at connect.comma.ai"
+msgid "Try comma prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to claim 30-day free trial"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Tap to scan QR code"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ commacare"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Please connect to Wi-Fi to complete initial pairing"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Upgrade to comma prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your comma prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Try comma prime free for 30 days"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to upgrade on connect.comma.ai"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Also includes commacare extended device warranty"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right with your phone"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Open your device's prime settings on connect.comma.ai"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Manage your subscription, billing, and commacare"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+msgid "Scan the QR code on the right to claim your 30-day free trial"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
@@ -245,10 +348,6 @@ msgstr ""
 #: openpilot/selfdrive/ui/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Firehose Mode"
-msgstr ""
-
-#: openpilot/selfdrive/ui/widgets/setup.py
-msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
@@ -358,6 +457,7 @@ msgstr ""
 msgid "OFFLINE"
 msgstr ""
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr ""
@@ -765,6 +865,31 @@ msgid "Review the rules, features, and limitations of openpilot"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "not subscribed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "UPGRADE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "MANAGE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "TRIAL"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Active"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Not active"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Select a language"
 msgstr ""
 
@@ -810,6 +935,14 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "RESET"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "prime lite"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
@@ -872,6 +1005,22 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "N/A"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Account"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Login provider"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Subscription"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "commacare"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
@@ -1792,10 +1941,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "not subscribed"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
