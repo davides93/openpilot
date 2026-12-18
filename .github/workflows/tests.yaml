@@ -17,6 +17,8 @@ concurrency:
   group: tests-ci-run-${{ inputs.run_number }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref }}-${{ github.workflow }}-${{ github.event_name }}
   cancel-in-progress: true
 
+permissions: {}
+
 env:
   CI: 1
   PYTHONPATH: ${{ github.workspace }}
@@ -27,6 +29,8 @@ env:
 jobs:
   build_release:
     name: build release
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
@@ -66,6 +70,8 @@ jobs:
 
   build_mac:
     name: build macOS
+    permissions:
+      contents: read
     runs-on: ${{ ((github.repository == 'commaai/openpilot') && ((github.event_name != 'pull_request') || (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))) && 'namespace-profile-macos-8x14' || 'macos-latest' }}
     timeout-minutes: 60
     steps:
@@ -80,6 +86,8 @@ jobs:
 
   static_analysis:
     name: static analysis
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
@@ -96,6 +104,8 @@ jobs:
 
   unit_tests:
     name: unit tests
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
@@ -116,6 +126,8 @@ jobs:
 
   process_replay:
     name: process replay
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
@@ -181,6 +193,8 @@ jobs:
 
   simulator_driving:
     name: simulator driving
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
@@ -203,6 +217,8 @@ jobs:
 
   create_ui_report:
     name: Create UI Report
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
