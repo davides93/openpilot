@@ -1953,7 +1953,6 @@ msgid ""
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr ""
 
@@ -2005,25 +2004,7 @@ msgid "status"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime lets you view live video and GPS location remotely in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime also includes commacare extended device warranty."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "manage prime"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid ""
-"scan to open\n"
-"device prime settings"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2036,18 +2017,6 @@ msgstr ""
 msgid ""
 "upgrade\n"
 "to prime"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "retry"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "generate pairing QR code"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2067,6 +2036,32 @@ msgid ""
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "finish setup"
 msgstr ""
 
@@ -2076,6 +2071,10 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "connect lets you review recent driving footage and bookmark events."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2092,10 +2091,6 @@ msgid "wi-fi"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-msgid "not connected"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr ""
 
@@ -2109,10 +2104,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "obtaining IP..."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
@@ -2136,11 +2127,15 @@ msgid "enter a nickname..."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
+msgid "invalid eSIM QR code"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py

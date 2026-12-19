@@ -35,6 +35,7 @@ void apply_route_data(AppSession *session, UiState *state, RouteData route_data)
   state->last_plot_view_id = 0;
   state->restore_plot_view.reset();
   session->route_data = std::move(route_data);
+  ++session->data_generation;
   rebuild_route_index(session);
   rebuild_browser_nodes(session, state);
   state->browser_nodes_dirty = false;
@@ -47,6 +48,7 @@ void apply_route_data(AppSession *session, UiState *state, RouteData route_data)
 
 bool restore_undo_layout(AppSession *session, UiState *state, const SketchLayout &layout, const char *status_text) {
   session->layout = layout;
+  ++session->data_generation;
   cancel_rename_tab(state);
   state->custom_series.request_select = false;
   state->active_tab_index = std::clamp(layout.current_tab_index, 0, std::max(0, static_cast<int>(layout.tabs.size()) - 1));

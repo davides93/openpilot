@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import socket
+import threading
 import time
 from collections.abc import Iterable
 from hashlib import md5
@@ -61,18 +62,25 @@ class URLFileException(Exception):
 
 class URLFile:
   _pool_manager: PoolManager | None = None
+  _pool_manager_lock = threading.Lock()
 
   @staticmethod
   def reset() -> None:
     URLFile._pool_manager = None
+    URLFile._pool_manager_lock = threading.Lock()
 
   @staticmethod
   def pool_manager() -> PoolManager:
-    if URLFile._pool_manager is None:
-      socket_options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
-      retries = Retry(total=5, backoff_factor=0.5, status_forcelist=[409, 429, 503, 504])
-      URLFile._pool_manager = PoolManager(num_pools=10, maxsize=100, socket_options=socket_options, retries=retries)
-    return URLFile._pool_manager
+    pm = URLFile._pool_manager
+    if pm is None:
+      with URLFile._pool_manager_lock:
+        pm = URLFile._pool_manager
+        if pm is None:
+          socket_options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+          retries = Retry(total=5, backoff_factor=0.5, status_forcelist=[409, 429, 503, 504])
+          pm = PoolManager(num_pools=10, maxsize=100, socket_options=socket_options, retries=retries)
+          URLFile._pool_manager = pm
+    return pm
 
   def __init__(self, url: str, timeout: int = 10, cache: bool | None = None):
     self._url = url
