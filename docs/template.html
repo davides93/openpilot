@@ -142,8 +142,33 @@ main.content .admonition.caution { border-left-color: #cf222e; }
 main.content .admonition.caution .admonition-title { color: #cf222e; }
 main.content details { margin: 0.5rem 0; }
 main.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .headerlink { margin-left: 0.25rem; opacity: 0; font-size: 0.7em; }
-h1:hover .headerlink, h2:hover .headerlink, h3:hover .headerlink { opacity: 1; }
+h1:hover .headerlink, h2:hover .headerlink, h3:hover .headerlink,
+h4:hover .headerlink, h5:hover .headerlink, h6:hover .headerlink,
+h1:focus-within .headerlink, h2:focus-within .headerlink, h3:focus-within .headerlink,
+h4:focus-within .headerlink, h5:focus-within .headerlink, h6:focus-within .headerlink,
+.headerlink:focus,
+.headerlink:focus-visible {
+  opacity: 1;
+}
+.headerlink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.2rem;
+}
 
 .edit-link { margin-top: 3rem; font-size: 0.85rem; }
 
@@ -154,7 +179,16 @@ h1:hover .headerlink, h2:hover .headerlink, h3:hover .headerlink { opacity: 1; }
   padding: 0.2rem 0.5rem; font-size: 0.78rem; cursor: pointer;
   opacity: 0; transition: opacity 120ms;
 }
-main.content pre:hover .copy-btn { opacity: 1; }
+main.content pre:hover .copy-btn,
+main.content pre:focus-within .copy-btn,
+.copy-btn:focus,
+.copy-btn:focus-visible {
+  opacity: 1;
+}
+.copy-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 @media (max-width: 48rem) {
   header.site {
@@ -325,18 +359,76 @@ main.content pre:hover .copy-btn { opacity: 1; }
     </main>
   </div>
 
+  <div id="copy-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      var statusEl = document.getElementById('copy-status');
+      var announceTimer = null;
+
+      function announce(message) {
+        if (!statusEl) return;
+        clearTimeout(announceTimer);
+        statusEl.textContent = '';
+        announceTimer = setTimeout(function () {
+          statusEl.textContent = message;
+        }, 50);
+      }
+
+      function headingText(heading) {
+        var clone = heading.cloneNode(true);
+        clone.querySelectorAll('.headerlink').forEach(function (link) {
+          link.remove();
+        });
+        return clone.textContent.replace(/\s+/g, ' ').trim();
+      }
+
+      function findPrecedingHeading(el) {
+        var root = el.closest('main.content') || document.body;
+        var headings = root.querySelectorAll('h1, h2, h3, h4, h5, h6');
+        var nearest = null;
+        for (var i = 0; i < headings.length; i++) {
+          if (headings[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            nearest = headings[i];
+          } else {
+            break;
+          }
+        }
+        return nearest ? headingText(nearest) : '';
+      }
+
+      function buildCopyLabel(el, code) {
+        var langMatch = code && code.className ? code.className.match(/(?:^|\s)language-([^\s]+)/) : null;
+        var lang = langMatch ? langMatch[1] : '';
+        var section = findPrecedingHeading(el);
+        if (lang && section) return 'Copy ' + lang + ' code block for ' + section;
+        if (lang) return 'Copy ' + lang + ' code block';
+        if (section) return 'Copy code block for ' + section;
+        return 'Copy code block';
+      }
+
       document.querySelectorAll('pre').forEach(function (el) {
+        var code = el.querySelector('code');
         var btn = document.createElement('button');
+        var resetTimer = null;
+        btn.type = 'button';
         btn.className = 'copy-btn';
         btn.textContent = 'copy';
+        btn.setAttribute('aria-label', buildCopyLabel(el, code));
         btn.addEventListener('click', function () {
-          var code = el.querySelector('code');
-          if (!code) return;
-          navigator.clipboard.writeText(code.innerText).then(function () {
+          var codeEl = el.querySelector('code');
+          if (!codeEl) return;
+          if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            announce('Failed to copy code to clipboard.');
+            return;
+          }
+          navigator.clipboard.writeText(codeEl.innerText).then(function () {
+            clearTimeout(resetTimer);
             btn.textContent = 'copied';
-            setTimeout(function () { btn.textContent = 'copy'; }, 1200);
+            announce('Code copied to clipboard.');
+            resetTimer = setTimeout(function () { btn.textContent = 'copy'; }, 1200);
+          }, function () {
+            announce('Failed to copy code to clipboard.');
           });
         });
         el.appendChild(btn);
