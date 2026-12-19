@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "รับทราบการดำเนินการที่มากเกินไป"
+msgid "Acknowledge Safety Warning"
+msgstr "รับทราบคำเตือนด้านความปลอดภัย"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -647,6 +647,10 @@ msgstr "มาทบทวนกัน openpilot สามารถ:"
 msgid "Limited Features"
 msgstr "ฟีเจอร์ที่จำกัด"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "กำลังโหลดแผนที่..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "ผู้ให้บริการลงชื่อเข้าใช้"
@@ -719,10 +723,6 @@ msgstr "ติดตั้งอุปกรณ์ภายใน 4° ซ้า�
 msgid "N/A"
 msgstr "ไม่มี"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "เลขที่"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "เครือข่าย"
@@ -746,6 +746,10 @@ msgstr "ไม่พบคีย์ SSH สำหรับผู้ใช้ '{}
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "ไม่พบเครือข่าย Wi-Fi"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "ไม่มีเส้นทางที่ใช้งานอยู่"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -795,10 +799,6 @@ msgstr "เปิดการตั้งค่า prime ของอุปก�
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "คู่"
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "แพนด้า"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1292,6 +1292,10 @@ msgstr "ดู"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "คำเตือน: การควบคุมความเร็วแบบอัลฟาอาจปิดระบบเบรกฉุกเฉินอัตโนมัติ (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "รอสัญญาณ GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"

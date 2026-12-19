@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "Compte"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "Accuser réception d'actionnement excessif"
+msgid "Acknowledge Safety Warning"
+msgstr "Confirmer l'avertissement de sécurité"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -647,6 +647,10 @@ msgstr "Récapitulons. openpilot peut :"
 msgid "Limited Features"
 msgstr "Fonctions limitées"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "Chargement de la carte..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "Fournisseur de connexion"
@@ -719,10 +723,6 @@ msgstr "Montez l'appareil à 4° gauche/droite et 5° haut ou 9° bas. openpilot
 msgid "N/A"
 msgstr "NC"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "NON"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Réseau"
@@ -746,6 +746,10 @@ msgstr "Aucune clé SSH trouvée pour l'utilisateur '{}'"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "Aucun réseau Wi-Fi trouvé"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "Aucun itinéraire actif"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -795,10 +799,6 @@ msgstr "Ouvrez les paramètres prime de votre appareil sur connect.comma.ai"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "ASSOCIER"
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1292,6 +1292,10 @@ msgstr "VOIR"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "ATTENTION : le contrôle longitudinal alpha peut désactiver le freinage d'urgence (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "Attente du GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
