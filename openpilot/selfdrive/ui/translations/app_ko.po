@@ -1589,10 +1589,6 @@ msgstr "장치"
 msgid "device ID"
 msgstr "장치 ID"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "기기가 comma connect에 연결됨"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "닫기"
@@ -1986,7 +1982,6 @@ msgid "pair to connect"
 msgstr "connect 페어링"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "페어링됨"
 

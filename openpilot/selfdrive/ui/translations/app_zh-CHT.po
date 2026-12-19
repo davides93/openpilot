@@ -1589,10 +1589,6 @@ msgstr "裝置"
 msgid "device ID"
 msgstr "裝置 ID"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "裝置已連結至 comma connect"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "關閉"
@@ -1986,7 +1982,6 @@ msgid "pair to connect"
 msgstr "配對 connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "已配對"
 
