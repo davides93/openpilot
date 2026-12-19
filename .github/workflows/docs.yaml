@@ -15,6 +15,8 @@ concurrency:
   group: docs-tests-ci-run-${{ inputs.run_number }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref }}-${{ github.workflow }}-${{ github.event_name }}
   cancel-in-progress: true
 
+permissions: {}
+
 env:
   GIT_CONFIG_COUNT: 1
   GIT_CONFIG_KEY_0: lfs.fetchexclude
@@ -23,16 +25,18 @@ env:
 jobs:
   docs:
     name: build docs
+    permissions:
+      contents: read
     runs-on: ${{
       (github.repository == 'commaai/openpilot') &&
       ((github.event_name != 'pull_request') ||
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 30
     steps:
-    #- uses: commaai/timeout@v1  # TODO: figure out how to re-enable this. uv download is super slow right now...
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - run: ./tools/op.sh setup --python-only
 
     # Build
     - name: Build docs

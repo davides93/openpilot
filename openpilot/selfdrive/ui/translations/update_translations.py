@@ -9,15 +9,24 @@ LANGUAGES_FILE = os.path.join(str(TRANSLATIONS_DIR), "languages.json")
 POT_FILE = os.path.join(str(TRANSLATIONS_DIR), "app.pot")
 
 
-def update_translations():
+def get_translatable_files() -> list[str]:
+  mici_dir = os.path.normpath(os.path.join(str(UI_DIR), "mici"))
   files = []
-  for root, _, filenames in chain(os.walk(SYSTEM_UI_DIR),
-                                  os.walk(os.path.join(str(UI_DIR), "widgets")),
-                                  os.walk(os.path.join(str(UI_DIR), "layouts")),
-                                  os.walk(os.path.join(str(UI_DIR), "onroad"))):
-    for filename in filenames:
+  for root, dirs, filenames in chain(os.walk(SYSTEM_UI_DIR),
+                                     os.walk(os.path.join(str(UI_DIR), "lib")),
+                                     os.walk(os.path.join(str(UI_DIR), "widgets")),
+                                     os.walk(os.path.join(str(UI_DIR), "layouts")),
+                                     os.walk(os.path.join(str(UI_DIR), "onroad")),
+                                     os.walk(mici_dir)):
+    dirs[:] = sorted(d for d in dirs if not (os.path.normpath(root) == mici_dir and d == "tests"))
+    for filename in sorted(filenames):
       if filename.endswith(".py"):
         files.append(os.path.relpath(os.path.join(root, filename), BASEDIR))
+  return files
+
+
+def update_translations():
+  files = get_translatable_files()
 
   # Extract translatable strings and generate .pot template
   entries = extract_strings(files, BASEDIR)

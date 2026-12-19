@@ -13,10 +13,16 @@ on:
       - 'openpilot/system/ui/**'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+permissions: {}
+
 env:
   UI_JOB_NAME: "Create UI Report"
   REPORT_NAME: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'master' || github.event.number }}
-  SHA: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.sha || github.event.pull_request.head.sha }}
+  SHA: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.sha || github.event.pull_request.head.sha || github.sha }}
   BRANCH_NAME: "openpilot/pr-${{ github.event.number }}-ui-preview"
   REPORT_FILES_BRANCH_NAME: "mici-raylib-ui-reports"
 
@@ -25,8 +31,7 @@ env:
 
 jobs:
   preview:
-    if: false # tmp disable due to GH API rate limiting flakiness
-    #if: github.repository == 'commaai/openpilot'
+    if: github.repository == 'commaai/openpilot'
     name: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -34,6 +39,8 @@ jobs:
       contents: read
       pull-requests: write
       actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -51,7 +58,20 @@ jobs:
       - name: Getting workflow run ID
         id: get_run_id
         run: |
-          echo "run_id=$(curl https://api.github.com/repos/${{ github.repository }}/commits/${{ env.SHA }}/check-runs | jq -r '.check_runs[] | select(.name == "${{ env.UI_JOB_NAME }}") | .html_url | capture("(?<number>[0-9]+)") | .number')" >> $GITHUB_OUTPUT
+          query="head_sha=${SHA}&per_page=1"
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then
+            query="event=push&${query}"
+          elif [ "${{ github.event_name }}" = "pull_request_target" ]; then
+            query="event=pull_request&${query}"
+          fi
+          run_id=$(gh api \
+            "repos/${{ github.repository }}/actions/workflows/tests.yaml/runs?${query}" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run_id" ]; then
+            echo "No tests.yaml run found for ${SHA}" >&2
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Getting proposed ui
         uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151
@@ -168,6 +188,4 @@ jobs:
 
       - name: Comment on PR
         if: github.event_name == 'pull_request_target'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} ui_preview.json
