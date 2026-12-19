@@ -36,6 +36,10 @@ class DrivingLayoutMici(NavScroller):
     )
     always_on_dm_toggle = BigParamControl(tr("always-on driver monitor"), "AlwaysOnDM",
                                           description=tr("Monitor the driver even when openpilot is not engaged."))
+    quiet_mode_toggle = BigParamControl(
+      tr("quiet mode"), "QuietMode",
+      description=tr("Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."),
+    )
     enable_openpilot = BigParamControl(
       tr("enable openpilot"), "OpenpilotEnabledToggle", toggle_callback=restart_needed_callback,
       description="\n".join([
@@ -47,6 +51,7 @@ class DrivingLayoutMici(NavScroller):
     self._scroller.add_widgets([
       self._personality_toggle,
       self._initial_cruise_speed,
+      quiet_mode_toggle,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -54,6 +59,7 @@ class DrivingLayoutMici(NavScroller):
 
     # Toggle lists
     self._refresh_toggles = (
+      ("QuietMode", quiet_mode_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),

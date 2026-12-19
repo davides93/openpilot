@@ -902,6 +902,10 @@ msgstr "Error de código QR"
 msgid "QR code unavailable. Tap Retry."
 msgstr "Código QR no disponible. Toca Reintentar."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Quiet Mode"
+msgstr "Modo Silencioso"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
 msgstr "ELIMINAR"
@@ -949,6 +953,11 @@ msgstr "Grabar y almacenar audio del micrófono mientras conduces. El audio se i
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Record microphone audio while driving."
 msgstr "Graba el audio del micrófono al conducir."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."
+msgstr "Reduce el volumen de los sonidos habituales de activación y desactivación. Las alertas críticas de seguridad permanecen al volumen máximo."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Regulatory"
@@ -2012,6 +2021,10 @@ msgstr "prime permite ver video en vivo y ubicación GPS en connect."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "prime lite"
 msgstr "prime lite"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "quiet mode"
+msgstr "modo silencioso"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"
