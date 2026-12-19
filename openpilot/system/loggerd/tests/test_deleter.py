@@ -80,6 +80,16 @@ class TestDeleter(UploaderTestCase):
     assert deleter.deleter_step() == (True, None)
     assert f_path.exists(), "File deleted when locked"
 
+  def test_no_delete_during_usb_export(self):
+    f_path = self.make_file_with_data(self.seg_dir, self.f_type)
+    with mock.patch.object(deleter, "is_usb_export_active", return_value=True):
+      assert deleter.deleter_step() == (True, None)
+      assert f_path.exists(), "Exported segment deleted during USB Export Mode"
+
+    with mock.patch.object(deleter, "is_usb_export_active", return_value=False):
+      assert deleter.deleter_step() == (True, str(f_path.parent))
+      assert not f_path.exists()
+
   def test_two_tier_eviction_order(self):
     seg0 = self.seg_format.format(0)
     seg1 = self.seg_format.format(1)

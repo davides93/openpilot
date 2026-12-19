@@ -3,7 +3,9 @@ import os
 import shutil
 import threading
 from openpilot.common.hardware.hw import Paths
+from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.system.hardware.usb_export import DASHCAM_FILENAMES
 from openpilot.system.loggerd.config import get_available_bytes, get_available_percent
 from openpilot.system.loggerd.uploader import listdir_by_creation
 from openpilot.system.loggerd.xattr_cache import getxattr
@@ -24,6 +26,14 @@ TIER1_FILES = frozenset({
 PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 20
+
+
+def is_usb_export_active(params: Params | None = None) -> bool:
+  try:
+    p = params if params is not None else Params()
+    return p.get_bool("UsbExportMode")
+  except Exception:
+    return False
 
 
 def has_preserve_xattr(d: str) -> bool:
@@ -57,13 +67,20 @@ def _has_lock_file(names: list[str]) -> bool:
   return any(name.endswith(".lock") for name in names)
 
 
-def _prune_tier1_dir(delete_path: str) -> bool:
+def _has_dashcam_files(names: list[str]) -> bool:
+  return any(name in DASHCAM_FILENAMES for name in names)
+
+
+def _prune_tier1_dir(delete_path: str, skip_dashcam: bool = False) -> bool:
   try:
     names = os.listdir(delete_path)
   except OSError:
     return False
 
   if _has_lock_file(names):
+    return False
+
+  if skip_dashcam and _has_dashcam_files(names):
     return False
 
   heavy_files = [name for name in names if name in TIER1_FILES]
@@ -94,13 +111,16 @@ def _prune_tier1_dir(delete_path: str) -> bool:
   return True
 
 
-def _remove_dir(delete_path: str) -> bool:
+def _remove_dir(delete_path: str, skip_dashcam: bool = False) -> bool:
   try:
     names = os.listdir(delete_path)
   except OSError:
     return False
 
   if _has_lock_file(names):
+    return False
+
+  if skip_dashcam and _has_dashcam_files(names):
     return False
 
   try:
@@ -121,6 +141,7 @@ def deleter_step() -> tuple[bool, str | None]:
 
   dirs = listdir_by_creation(Paths.log_root())
   preserved_dirs = get_preserved_segments(dirs)
+  usb_export_active = is_usb_export_active()
 
   non_preserved = [d for d in dirs if d not in DELETE_LAST and d not in preserved_dirs]
   preserved = [d for d in dirs if d not in DELETE_LAST and d in preserved_dirs]
@@ -131,12 +152,12 @@ def deleter_step() -> tuple[bool, str | None]:
   for group in (non_preserved, preserved):
     for delete_dir in group:
       delete_path = os.path.join(Paths.log_root(), delete_dir)
-      if _prune_tier1_dir(delete_path):
+      if _prune_tier1_dir(delete_path, skip_dashcam=usb_export_active):
         return True, delete_path
 
     for delete_dir in group:
       delete_path = os.path.join(Paths.log_root(), delete_dir)
-      if _remove_dir(delete_path):
+      if _remove_dir(delete_path, skip_dashcam=usb_export_active):
         return True, delete_path
 
   for delete_dir in delete_last:
