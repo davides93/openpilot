@@ -13,6 +13,7 @@ def get_translatable_files() -> list[str]:
   mici_dir = os.path.normpath(os.path.join(str(UI_DIR), "mici"))
   files = []
   for root, dirs, filenames in chain(os.walk(SYSTEM_UI_DIR),
+                                     os.walk(os.path.join(str(UI_DIR), "lib")),
                                      os.walk(os.path.join(str(UI_DIR), "widgets")),
                                      os.walk(os.path.join(str(UI_DIR), "layouts")),
                                      os.walk(os.path.join(str(UI_DIR), "onroad")),

@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "Обліковий запис"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "Визнайте надмірне спрацьовування"
+msgid "Acknowledge Safety Warning"
+msgstr "Підтвердити попередження безпеки"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -286,9 +286,17 @@ msgstr "Розробник"
 msgid "Device"
 msgstr "Пристрій"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "Пристрій підключено"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "Для створення пари пристрій має бути зареєстрований на сервері comma.ai."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "Ключ підпису пристрою недоступний. Перезавантажте пристрій або завершіть налаштування для підключення."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -647,6 +655,10 @@ msgstr "Підсумуймо. openpilot може:"
 msgid "Limited Features"
 msgstr "Обмежені функції"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "Завантаження карти..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "Провайдер входу"
@@ -719,10 +731,6 @@ msgstr "Встановіть пристрій у межах 4° вліво/вп�
 msgid "N/A"
 msgstr "Н/Д"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "НЕМАЄ"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Мережа"
@@ -746,6 +754,10 @@ msgstr "Користувач '{}' не має ключів на GitHub"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "Мереж Wi-Fi не знайдено"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "Немає активного маршруту"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -796,10 +808,6 @@ msgstr "Відкрийте налаштування prime свого прист�
 msgid "PAIR"
 msgstr "ПІДКЛЮЧИТИ"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "ПОКАЖИ"
@@ -833,14 +841,10 @@ msgstr "Будьте уважні"
 msgid "Perform Lane Change"
 msgstr "Виконання зміни смуги"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Будь ласка, підключіться до Wi-Fi, щоб завершити початкове сполучення."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "Підключіться до Wi-Fi, щоб завершити початкове підключення."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -878,11 +882,14 @@ msgstr "Перегляньте камеру салону, щоб перевір�
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Перегляньте камеру салону, щоб переконатися в хорошому огляді моніторингу водія. (автомобіль вимкнено)"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "Помилка QR-коду"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "QR-код недоступний. Натисніть Повторити."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -979,6 +986,11 @@ msgstr "Перезапустити"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "Кнопка Resume відновлює попередню максимальну швидкість."
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "Повторити"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1232,6 +1244,15 @@ msgstr "ОНОВИТИ"
 msgid "UPGRADE"
 msgstr "ОНОВИТИ"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "Не вдалося створити код підключення. Натисніть Повторити, щоб спробувати ще раз."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "Не вдалося відобразити QR-код підключення. Натисніть Повторити, щоб спробувати ще раз."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Видалити"
@@ -1292,6 +1313,10 @@ msgstr "ДИВИСЬ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "УВАГА: альфа-версія поздовжнього керування може вимкнути автоматичне екстрене гальмування (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "Очікування GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
@@ -1385,6 +1410,10 @@ msgstr "Ви повинні залишатися пильними й готов�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "Для їзди з openpilot потрібна ваша постійна увага."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "Ваш пристрій підключено до comma connect."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1695,6 +1724,10 @@ msgstr "для \"{}\""
 msgid "forgetting..."
 msgstr "видалення..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "створити QR-код підключення"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
 msgstr "піднесіть QR-код до камери"
@@ -1994,6 +2027,10 @@ msgstr "скинути"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "скинути калібрування"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "повторити"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""

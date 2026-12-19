@@ -1,7 +1,7 @@
 import raylib_nb as rl
-import time
 
 from openpilot.common.params import Params
+from openpilot.selfdrive.ui.lib.pairing import PairingController, PairingState
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, GreyBigButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
@@ -121,13 +121,16 @@ class PrimeManagementScroller(NavScroller):
 class PrimeScroller(NavScroller):
   """Pairing flow or paired account information with access to prime management."""
 
-  QR_REFRESH_INTERVAL = 300  # 5 minutes in seconds
+  QR_REFRESH_INTERVAL = PairingController.QR_REFRESH_INTERVAL
+  ERROR_RETRY_INTERVAL = PairingController.ERROR_RETRY_INTERVAL
+  PAIRED_CONFIRM_DURATION = PairingController.PAIRED_CONFIRM_DURATION
 
   def __init__(self):
     super().__init__()
     self._is_paired = ui_state.prime_state.is_paired()
-    self._last_pairing_qr_generation = float("-inf")
+    self._controller: PairingController | None = None
     self._qr: QR | None = None
+    self._retry_btn: BigButton | None = None
 
     self._manage_icon = gui_app.texture("icons_mici/settings/comma_icon.png", 33, 60)
     self._pairing_info = PairingInfoLayout()
@@ -139,8 +142,14 @@ class PrimeScroller(NavScroller):
     if self._is_paired:
       self._scroller.add_widgets(self._paired_widgets)
     else:
-      self._qr = QR(ui_state.prime_state.get_pairing_url())
-      self._last_pairing_qr_generation = time.monotonic()
+      self._controller = PairingController(url_provider=ui_state.prime_state.get_pairing_url)
+      self._qr = QR(None, retry_callback=self._retry_qr)
+      self._retry_btn = BigButton(tr("retry"), tr("generate pairing QR code"))
+      self._retry_btn.set_click_callback(self._retry_qr)
+      self._retry_btn.set_visible(lambda: not self._is_paired and self._controller is not None and self._controller.state == PairingState.ERROR)
+
+      self._sync_pairing_state()
+
       self._pairing_widgets = [
         self._qr,
         GreyBigButton(tr("finish setup"), tr("scan QR code or visit connect.comma.ai"),
@@ -150,7 +159,7 @@ class PrimeScroller(NavScroller):
       for widget in self._paired_widgets:
         widget.set_visible(False)
       self._scroller.scroll_indicator_start_after = self._qr
-      self._scroller.add_widgets([*self._paired_widgets, *self._pairing_widgets])
+      self._scroller.add_widgets([*self._paired_widgets, self._qr, self._retry_btn, *self._pairing_widgets[1:]])
 
   @staticmethod
   def _get_manage_prime_title() -> str:
@@ -162,26 +171,46 @@ class PrimeScroller(NavScroller):
     self._is_paired = True
     for widget in self._pairing_widgets:
       widget.set_visible(False)
+    if self._retry_btn is not None:
+      self._retry_btn.set_visible(False)
     for widget in self._paired_widgets:
       widget.set_visible(True)
     self._scroller.scroll_indicator_start_after = None
     self._scroller.scroll_panel.set_offset(0.0)
 
+  def _sync_qr(self) -> None:
+    if self._controller is None or self._qr is None:
+      return
+    if self._controller.state == PairingState.READY and self._controller.pairing_url:
+      if self._qr.set_url(self._controller.pairing_url):
+        self._qr.set_error_text(None)
+      else:
+        self._controller.mark_qr_error()
+        self._qr.set_error_text(self._controller.error_message)
+    else:
+      self._qr.set_url(None)
+      self._qr.set_error_text(self._controller.error_message)
+
+  def _retry_qr(self) -> None:
+    if self._is_paired or self._controller is None:
+      return
+    self._controller.retry()
+    self._sync_qr()
+
+  def _sync_pairing_state(self) -> None:
+    if self._controller is None or self._qr is None:
+      return
+    needs_qr = self._controller.update(ui_state.prime_state.is_paired())
+    if needs_qr:
+      self._sync_qr()
+    elif self._controller.state == PairingState.ERROR:
+      self._qr.set_url(None)
+      self._qr.set_error_text(self._controller.error_message)
+
   def _update_layout_rects(self):
     super()._update_layout_rects()
     if not self._is_paired and self._qr is not None:
       self._qr.set_rect(rl.Rectangle(self._qr.rect.x, self._qr.rect.y, self._rect.height, self._rect.height))
-
-  def _render(self, rect: rl.Rectangle):
-    if not self._is_paired and self._qr is not None:
-      current_time = time.monotonic()
-      if current_time - self._last_pairing_qr_generation >= self.QR_REFRESH_INTERVAL:
-        self._qr._url = ui_state.prime_state.get_pairing_url()
-        if self._qr._texture and self._qr._texture.id != 0:
-          rl.unload_texture(self._qr._texture)
-        self._qr._texture = self._qr._generate_qr_code()
-        self._last_pairing_qr_generation = current_time
-    super()._render(rect)
 
   def _update_state(self):
     super()._update_state()
@@ -190,9 +219,11 @@ class PrimeScroller(NavScroller):
       self._manage_prime.set_text(title)
 
     is_paired = ui_state.prime_state.is_paired()
-    if not self._is_paired and is_paired:
-      self._transition_to_paired()
-    elif self._is_paired and not is_paired and gui_app.get_active_widget() is self:
+    if not self._is_paired:
+      self._sync_pairing_state()
+      if is_paired:
+        self._transition_to_paired()
+    elif not is_paired and gui_app.get_active_widget() is self:
       self.dismiss()
 
 

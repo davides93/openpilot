@@ -462,19 +462,21 @@ class TestMiciPrimeScroller(unittest.TestCase):
       mock_push.assert_called_once_with(fake_mgmt)
 
   def test_qr_regeneration_stops_after_pairing(self):
+    now = [0.0]
     prime_state = _make_prime_state(paired=False)
     scroller, mock_ui_state = self._build_scroller(prime_state)
     assert scroller._qr is not None
-    scroller._last_pairing_qr_generation = 0.0
+    assert scroller._controller is not None
+    scroller._controller._clock = lambda: now[0]
+    scroller._controller._last_attempt = 0.0
 
     # While unpaired, elapsed QR_REFRESH_INTERVAL regenerates QR
+    now[0] = PrimeScroller.QR_REFRESH_INTERVAL + 1.0
     with (
       patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
-      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.time.monotonic", return_value=PrimeScroller.QR_REFRESH_INTERVAL + 1.0),
       patch.object(scroller._qr, "_generate_qr_code", return_value=MagicMock(id=0)) as mock_gen,
-      patch.object(scroller._scroller, "render"),
     ):
-      scroller._render(rl.Rectangle(0, 0, 536, 240))
+      scroller._update_state()
       mock_gen.assert_called_once()
 
     # Transition to paired
@@ -483,13 +485,12 @@ class TestMiciPrimeScroller(unittest.TestCase):
       scroller._update_state()
 
     # After pairing, QR regeneration must not run even after another QR_REFRESH_INTERVAL
+    now[0] = PrimeScroller.QR_REFRESH_INTERVAL * 3.0
     with (
       patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.ui_state", mock_ui_state),
-      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.time.monotonic", return_value=PrimeScroller.QR_REFRESH_INTERVAL * 3.0),
       patch.object(scroller._qr, "_generate_qr_code") as mock_gen,
-      patch.object(scroller._scroller, "render"),
     ):
-      scroller._render(rl.Rectangle(0, 0, 536, 240))
+      scroller._update_state()
       mock_gen.assert_not_called()
 
   def test_dismisses_when_unpaired_from_paired_state(self):

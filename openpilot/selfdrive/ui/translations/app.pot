@@ -168,6 +168,28 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Please connect to Wi-Fi to complete initial pairing"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr ""
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr ""
@@ -177,7 +199,7 @@ msgid "Snooze Update"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
+msgid "Acknowledge Safety Warning"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -193,6 +215,14 @@ msgid "Pair your device to your comma account"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
 msgstr ""
 
@@ -204,10 +234,14 @@ msgstr ""
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr ""
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -277,11 +311,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ commacare"
-msgstr ""
-
-#: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
-msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
@@ -464,14 +493,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
-msgstr ""
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr ""
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -1897,10 +1918,6 @@ msgid "paired"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
 msgstr ""
 
@@ -1910,10 +1927,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Device must be registered with the comma.ai backend to pair."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
@@ -1952,25 +1965,7 @@ msgid "status"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime lets you view live video and GPS location remotely in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime also includes commacare extended device warranty."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "manage prime"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid ""
-"scan to open\n"
-"device prime settings"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -1999,6 +1994,32 @@ msgstr ""
 msgid ""
 "scan to manage\n"
 "prime status"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2196,6 +2217,22 @@ msgid "driver detected"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for route"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr ""
 
@@ -2208,10 +2245,6 @@ msgid "Map frames"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
-msgid "Waiting for route"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "yes"
 msgstr ""
 
@@ -2221,5 +2254,9 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "scroll for details"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
 msgstr ""
 
