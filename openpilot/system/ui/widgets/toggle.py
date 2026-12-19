@@ -52,6 +52,8 @@ class Toggle(Widget):
       delta = rl.get_frame_time() * ANIMATION_SPEED
       self._progress += delta if self._progress < self._target else -delta
       self._progress = max(0.0, min(1.0, self._progress))
+    if abs(self._progress - self._target) <= 0.01:
+      self._progress = self._target
 
   def _render(self, rect: rl.Rectangle):
     self.update()
