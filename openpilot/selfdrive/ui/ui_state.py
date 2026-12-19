@@ -361,6 +361,10 @@ class Device:
   def awake(self) -> bool:
     return self._awake
 
+  @property
+  def is_interacting(self) -> bool:
+    return time.monotonic() <= self._interaction_time
+
   def set_override_interactive_timeout(self, timeout: int | None) -> None:
     # Override the interactive timeout duration temporarily
     self._override_interactive_timeout = timeout
@@ -440,7 +444,7 @@ class Device:
     if ignition_just_turned_off or any(ev.left_down for ev in gui_app.mouse_events):
       self._reset_interactive_timeout()
 
-    interaction_timeout = time.monotonic() > self._interaction_time
+    interaction_timeout = not self.is_interacting
     if interaction_timeout and not self._prev_timed_out:
       for callback in self._interactive_timeout_callbacks:
         callback()
