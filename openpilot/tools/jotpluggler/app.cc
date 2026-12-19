@@ -181,35 +181,6 @@ bool is_decoded_can_series_path(std::string_view path) {
 
 bool apply_route_can_decode_update(AppSession *session, UiState *state);
 
-void rebuild_series_lookup_preserving_formats(AppSession *session,
-                                              std::string_view updated_prefix,
-                                              bool refresh_updated_formats_only) {
-  const std::string prefix(updated_prefix);
-  if (!updated_prefix.empty()) {
-    for (auto it = session->route_data.series_formats.begin(); it != session->route_data.series_formats.end();) {
-      if (util::starts_with(it->first, prefix)) {
-        it = session->route_data.series_formats.erase(it);
-      } else {
-        ++it;
-      }
-    }
-  }
-  session->series_by_path.clear();
-  session->series_by_path.reserve(session->route_data.series.size());
-  for (RouteSeries &series : session->route_data.series) {
-    session->series_by_path.emplace(series.path, &series);
-    if (refresh_updated_formats_only) {
-      if (!updated_prefix.empty() && util::starts_with(series.path, prefix)) {
-        const bool enum_like = session->route_data.enum_info.find(series.path) != session->route_data.enum_info.end();
-        session->route_data.series_formats[series.path] = compute_series_format(series.values, enum_like);
-      }
-    } else {
-      const bool enum_like = session->route_data.enum_info.find(series.path) != session->route_data.enum_info.end();
-      session->route_data.series_formats[series.path] = compute_series_format(series.values, enum_like);
-    }
-  }
-}
-
 bool apply_route_can_decode_update(AppSession *session, UiState *state) {
   const std::string active_dbc_name = !session->dbc_override.empty() ? session->dbc_override : session->route_data.dbc_name;
   if (!active_dbc_name.empty() && !load_dbc_by_name(active_dbc_name).has_value()) {
