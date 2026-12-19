@@ -450,6 +450,11 @@ msgstr "Fehler"
 msgid "FORGETTING..."
 msgstr "VERGESSEN..."
 
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr "Verbindung fehlgeschlagen. Überprüfen Sie Ihre Internetverbindung."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Verfügbare Branches konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut."
@@ -498,6 +503,10 @@ msgstr "GUT"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr "GPS-Fix"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr "GitHub-Fehler. Bitte versuchen Sie es später erneut."
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
@@ -847,9 +856,11 @@ msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Bitte mit WLAN verbinden, um das erste Koppeln abzuschließen"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Please connect to Wi-Fi to fetch your key."
 msgstr "Bitte verbinde dich mit WLAN, um deinen Schlüssel abzurufen."
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Please connect to Wi-Fi to update."
 msgstr "Bitte verbinde dich mit WLAN, um zu aktualisieren."
@@ -1019,6 +1030,10 @@ msgstr "WÄHLEN"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "SSH‑Schlüssel"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr "SSL-Fehler. Überprüfen Sie Ihre Internetverbindung und Systemzeit."
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -1574,10 +1589,6 @@ msgstr "Gerät"
 msgid "device ID"
 msgstr "Geräte-ID"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "Gerät mit comma connect verknüpft"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "schließen"
@@ -1748,6 +1759,10 @@ msgstr "jetzt installieren"
 msgid "installing profile"
 msgstr "Profil installieren"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "ungültiger eSIM-QR-Code"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1865,10 +1880,6 @@ msgstr "nein, nicht laden"
 msgid "not a self-driving car"
 msgstr "kein selbstfahrendes Auto"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "kein LPA-Code"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "nicht verbunden"
@@ -1971,7 +1982,6 @@ msgid "pair to connect"
 msgstr "mit connect koppeln"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "gekoppelt"
 
@@ -2226,6 +2236,26 @@ msgstr "Aktuell, zuletzt geprüft: {}"
 msgid "update available"
 msgstr "Update verfügbar"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr "Update fehlgeschlagen: SSL-Fehler"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr "Update fehlgeschlagen: kein Internet"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr "Update fehlgeschlagen: kein Speicherplatz"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr "Update fehlgeschlagen: Serverfehler"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr "Update fehlgeschlagen: Zeitüberschreitung"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "updater failed\n"
@@ -2233,6 +2263,10 @@ msgid ""
 msgstr ""
 "Updater antwortet\n"
 "nicht"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "updater failed to respond"
+msgstr "Updater antwortet nicht"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""
