@@ -2,12 +2,11 @@ import os
 from pathlib import Path
 
 import bootstrap_icons
-import imgui
 import libusb
 from openpilot.common.basedir import BASEDIR
 from opendbc.dbc.generator.generator import generate_all
 
-Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs')
+Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs', 'configure_imgui_env')
 
 opendbc_path = '-DOPENDBC_FILE_PATH=\'"%s"\'' % (env.Dir("../../../opendbc_repo/opendbc/dbc").abspath)
 
@@ -27,22 +26,16 @@ if arch != "Darwin":
 
 # imgui frontend (tools/cabana/ui), no Qt
 ui_env = env.Clone()
-ui_env['CPPPATH'] += [imgui.INCLUDE_DIR, libusb.INCLUDE_DIR]
-ui_env['LIBPATH'] += [imgui.MESA_DIR, libusb.LIB_DIR]
+imgui_libs = configure_imgui_env(ui_env, extra_frameworks=('Security',))
+ui_env['CPPPATH'] += [libusb.INCLUDE_DIR]
+ui_env['LIBPATH'] += [libusb.LIB_DIR]
 ui_env['CXXFLAGS'] += [
   opendbc_path,
-  "-DGLFW_INCLUDE_NONE",
   '-DCABANA_FONTS_DIR=\'"%s"\'' % os.path.join(os.path.realpath(BASEDIR), "openpilot", "selfdrive", "assets", "fonts"),
-  '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
 ]
 ui_objs = [ui_env.Object('ui/obj/' + src.replace('/', '_')[:-3], src) for src in core_srcs]
 ui_objs += ui_env.Glob('ui/*.cc') + ui_env.Glob('ui/widgets/*.cc') + ui_env.Glob('ui/dialogs/*.cc') + ui_env.Glob('ui/chart/*.cc') + ui_env.Glob('ui/tools/*.cc')
-ui_libs = [replay_lib, common, messaging, visionipc, cereal, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")] + \
-          ffmpeg_libs + ['zstd', 'm', 'pthread', 'usb-1.0']
-if arch == "Darwin":
-  ui_env['FRAMEWORKS'] = ['OpenGL', 'Cocoa', 'IOKit', 'CoreFoundation', 'CoreVideo', 'CoreMedia', 'Security', 'VideoToolbox']
-else:
-  ui_libs += ['GL', 'dl']
+ui_libs = [replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ['zstd', 'm', 'pthread', 'usb-1.0']
 cabana_ui = ui_env.Program('cabana', ui_objs, LIBS=ui_libs)
 ui_env.Requires(cabana_ui, generated_dbcs)
 

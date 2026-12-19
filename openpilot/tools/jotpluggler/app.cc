@@ -1912,8 +1912,8 @@ int run(const Options &options) {
     route_progress.finish();
   }
 
-  GlfwRuntime glfw_runtime(options);
-  ImGuiRuntime imgui_runtime(glfw_runtime.window());
+  imgui_common::GlfwRuntime glfw_runtime(make_glfw_config(options));
+  imgui_common::ImGuiRuntime imgui_runtime(glfw_runtime.window());
   configure_style();
   session.map_data = std::make_unique<MapDataManager>();
   for (std::unique_ptr<CameraFeedView> &feed : session.pane_camera_feeds) {
