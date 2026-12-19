@@ -3,7 +3,9 @@ import os
 import shutil
 import threading
 from openpilot.common.hardware.hw import Paths
+from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.system.hardware.usb_export import DASHCAM_FILENAMES
 from openpilot.system.loggerd.config import get_available_bytes, get_available_percent
 from openpilot.system.loggerd.uploader import listdir_by_creation
 from openpilot.system.loggerd.xattr_cache import getxattr
@@ -16,6 +18,14 @@ DELETE_LAST = ['boot', 'crash']
 PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 5
+
+
+def is_usb_export_active(params: Params | None = None) -> bool:
+  try:
+    p = params if params is not None else Params()
+    return p.get_bool("UsbExportMode")
+  except Exception:
+    return False
 
 
 def has_preserve_xattr(d: str) -> bool:
@@ -54,12 +64,17 @@ def deleter_step() -> tuple[bool, str | None]:
 
   dirs = listdir_by_creation(Paths.log_root())
   preserved_dirs = get_preserved_segments(dirs)
+  usb_export_active = is_usb_export_active()
 
   # remove the earliest directory we can
   for delete_dir in sorted(dirs, key=lambda d: (d in DELETE_LAST, d in preserved_dirs)):
     delete_path = os.path.join(Paths.log_root(), delete_dir)
+    entries = os.listdir(delete_path)
 
-    if any(name.endswith(".lock") for name in os.listdir(delete_path)):
+    if any(name.endswith(".lock") for name in entries):
+      continue
+
+    if usb_export_active and delete_dir not in DELETE_LAST and any(name in DASHCAM_FILENAMES for name in entries):
       continue
 
     try:
