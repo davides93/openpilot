@@ -148,6 +148,15 @@ msgstr "Sigur vrei să dezinstalezi?"
 msgid "Audio is included in dashcam videos in comma connect."
 msgstr "Sunetul este inclus în videoclipurile dashcam din comma connect."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "Auto"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
+msgstr "Reduce automat luminozitatea sub 30% noaptea. Alegeți Scăzut pentru habitacluri întunecate sau Luminos pentru zile însorite."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "Evite barierele de șantier, conurile sau pietonii."
@@ -177,6 +186,10 @@ msgstr "Adaugă connect.comma.ai pe ecranul principal pentru a-l folosi ca pe o 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "Atât direcția, cât și distanța față de vehiculul din față vor fi gestionate de openpilot până când apăsați pedala de frână sau butonul de anulare al mașinii."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "Luminos"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
@@ -290,6 +303,10 @@ msgstr "Dispozitiv"
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "Dispozitivul trebuie înregistrat pe serverul comma.ai pentru asociere."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "Scăzut"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Dezactivați pentru a utiliza asistența standard a mașinii."
@@ -321,6 +338,10 @@ msgstr "Dezactivează pentru a reseta calibrarea"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "Dezactivați pentru {}"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "Luminozitate ecran"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
@@ -1431,6 +1452,10 @@ msgstr "monitor șofer permanent"
 msgid "apn settings"
 msgstr "setări APN"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "auto"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "înapoi"
@@ -1438,6 +1463,10 @@ msgstr "înapoi"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "ramură"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "luminos"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "cabin camera data"
@@ -1545,9 +1574,17 @@ msgstr "dispozitiv"
 msgid "device ID"
 msgstr "ID dispozitiv"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "scăzut"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "închide"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "luminozitate ecran"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "do you want to share video data for training?"

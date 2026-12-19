@@ -148,6 +148,15 @@ msgstr "정말 제거하시겠습니까?"
 msgid "Audio is included in dashcam videos in comma connect."
 msgstr "comma connect의 블랙박스 영상에 오디오가 포함됩니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "자동"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
+msgstr "야간에는 자동으로 백라이트 30% 이하로 어둡게 조절합니다. 어두운 실내에서는 어둡게, 맑은 낮에는 밝게를 선택하세요."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "공사 방호벽, 라바콘 또는 보행자를 피하는 것."
@@ -177,6 +186,10 @@ msgstr "connect.comma.ai를 홈 화면에 추가하여 앱처럼 사용하세요
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "브레이크 페달이나 차량의 취소 버튼을 누를 때까지 조향과 앞차와의 거리를 openpilot이 제어합니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "밝게"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
@@ -290,6 +303,10 @@ msgstr "장치"
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "페어링하려면 장치가 comma.ai 백엔드에 등록되어 있어야 합니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "어둡게"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "비활성화하면 차량 기본 운전자 보조 기능을 사용합니다."
@@ -321,6 +338,10 @@ msgstr "해제 후 캘리브레이션 재설정"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "해제하여 {}"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "화면 밝기"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
@@ -1431,6 +1452,10 @@ msgstr "상시 운전자 모니터링"
 msgid "apn settings"
 msgstr "APN 설정"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "자동"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "뒤로"
@@ -1438,6 +1463,10 @@ msgstr "뒤로"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "브랜치"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "밝게"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "cabin camera data"
@@ -1545,9 +1574,17 @@ msgstr "장치"
 msgid "device ID"
 msgstr "장치 ID"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "어둡게"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "닫기"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "화면 밝기"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "do you want to share video data for training?"
