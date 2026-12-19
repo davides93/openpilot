@@ -2818,3 +2818,82 @@ msgstr "✓ 登録済み"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"1. Connect a USB-C cable between this device and your Windows, macOS, or "
+"Linux computer."
+msgstr "1. このデバイスとWindows、macOS、またはLinuxパソコンをUSB-Cケーブルで接続します。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. OPENPILOTドライブを開き、Bookmarked/ または Routes/ からクリップをコピーします。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. USBエクスポートモードを終了する前に、パソコンからドライブを安全に取り外してください。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB経由のADBは一時停止されており、終了時に復元されます。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid ""
+"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
+"macOS, or Linux. (vehicle must be off)"
+msgstr ""
+"Windows、macOS、またはLinuxで、USB-"
+"C経由の読み取り専用ドライブとして録画映像にアクセスします。（車両の電源がオフである必要があります）"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
+" must be off."
+msgstr "USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。車両の電源がオフである必要があります。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "パソコンに接続済み（読み取り専用）"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"Disconnect Chestnut from the primary USB-C port before using USB Export "
+"Mode."
+msgstr "USBエクスポートモードを使用する前に、プライマリUSB-CポートからChestnutを取り外してください。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USBエクスポートモードを終了"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "開く"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USBエクスポートモード"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USBエクスポートモードは車両の電源がオフのときのみ利用できます。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "利用不可"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "USB-Cパソコン接続を待機中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USBエクスポート\n"
+"モード"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} セグメント（{} ブックマーク）• {} 動画ファイル • 読み取り専用"

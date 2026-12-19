@@ -2824,3 +2824,91 @@ msgstr "✓ ASSINADO"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"1. Connect a USB-C cable between this device and your Windows, macOS, or "
+"Linux computer."
+msgstr ""
+"1. Conecte um cabo USB-C entre este dispositivo e seu computador Windows, "
+"macOS ou Linux."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr ""
+"2. Abra a unidade OPENPILOT para copiar clipes de Bookmarked/ ou Routes/."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr ""
+"3. Ejete a unidade com segurança no seu computador antes de sair do Modo de "
+"Exportação USB."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "O ADB via USB está temporariamente pausado e será restaurado ao sair."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid ""
+"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
+"macOS, or Linux. (vehicle must be off)"
+msgstr ""
+"Acesse as gravações da dashcam via USB-C como unidade somente leitura no "
+"Windows, macOS ou Linux. (o veículo deve estar desligado)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
+" must be off."
+msgstr ""
+"Acesse as gravações da dashcam via USB-C como unidade somente leitura. O "
+"veículo deve estar desligado."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "Conectado ao computador (Somente leitura)"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid ""
+"Disconnect Chestnut from the primary USB-C port before using USB Export "
+"Mode."
+msgstr ""
+"Desconecte o Chestnut da porta USB-C principal antes de usar o Modo de "
+"Exportação USB."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "Sair do Modo de Exportação USB"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "ABRIR"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "Modo de Exportação USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "O Modo de Exportação USB só está disponível com o veículo desligado."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "Indisponível"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "Aguardando conexão USB-C com o computador..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"modo de\n"
+"exportação USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} segmentos ({} marcados) • {} arquivos de vídeo • Somente leitura"
