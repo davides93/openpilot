@@ -8,7 +8,7 @@ import sys
 if __name__ == "__main__":
   if len(sys.argv) < 2:
     print(f"{sys.argv[0]} <github username>")
-    exit(1)
+    sys.exit(1)
 
   username = sys.argv[1]
   keys = requests.get(f"https://github.com/{username}.keys", timeout=10)

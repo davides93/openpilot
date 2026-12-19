@@ -25,7 +25,7 @@ def waste(core):
 
 def main(gctx=None):
   print("1-2 seconds is baseline")
-  for i in range(os.cpu_count()):
+  for i in range(os.cpu_count() or 1):
     p = Process(target=waste, args=(i,))
     p.start()
 

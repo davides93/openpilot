@@ -36,6 +36,8 @@ Run these commands locally before opening or updating a pull request to match th
 
 ### Static Analysis (`static_analysis` job)
 
+`scripts/lint/lint.sh` checks all tracked files in `openpilot/`, `scripts/`, `tools/`, `docs/`, and root Python files (`lfs.py`), while excluding git submodules (`msgq_repo`, `opendbc_repo`, `panda`, `rednose_repo`, `teleoprtc_repo`, `tinygrad_repo`).
+
 ```bash
 tools/op.sh lint
 ```
@@ -50,7 +52,7 @@ Useful `lint` options:
 - `tools/op.sh lint --staged` — lint only staged files (same checks as `scripts/pre-commit`)
 - `tools/op.sh lint ruff ty codespell` — run specific checks only
 - `tools/op.sh lint --skip ty` — skip specific checks
-- `tools/op.sh lint --fast` — skip slower checks (`ty`, `codespell`)
+- `tools/op.sh lint --fast` — skip slower checks (`ty`, `codespell`; runs `ruff`, `check_shell`, `check_dependencies`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, `check_nomerge_comments`, `check_workflow_actions`, and `check_workflow_permissions`)
 
 ### Build (`unit_tests` / `build_mac` jobs)
 

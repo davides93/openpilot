@@ -462,7 +462,7 @@ def upload(objects):
   if not pending:
     return
   try:
-    from hf_xet import upload_files
+    from hf_xet import upload_files  # ty: ignore[missing-module-member]
   except ImportError:
     raise RuntimeError("Missing hf-xet: run 'uv sync' and activate .venv.") from None
   for oid, size in pending.items():
