@@ -297,7 +297,7 @@ class Generator:
     self.emit(0, "}")
     self.emit(0, "")
     if needs_can:
-      signature = "const cereal::Event::Reader &event, const dbc::Database *can_dbc, bool skip_raw_can, double tm, SeriesAccumulator *series"
+      signature = "const cereal::Event::Reader &event, const tools::dbc::Database *can_dbc, bool skip_raw_can, double tm, SeriesAccumulator *series"
     else:
       signature = "const cereal::Event::Reader &event, double tm, SeriesAccumulator *series"
     self.lines[header_index] = f"__attribute__((noinline)) void {reader_name}({signature}) {{"
@@ -351,7 +351,7 @@ class Generator:
     self.emit(0, "}")
     self.emit(0, "")
 
-    self.emit(0, "bool append_event_static_reader(cereal::Event::Which which, const cereal::Event::Reader &event, const dbc::Database *can_dbc, bool skip_raw_can, double time_offset, SeriesAccumulator *series) {")  # noqa: E501
+    self.emit(0, "bool append_event_static_reader(cereal::Event::Which which, const cereal::Event::Reader &event, const tools::dbc::Database *can_dbc, bool skip_raw_can, double time_offset, SeriesAccumulator *series) {")  # noqa: E501
     self.emit(2, "const auto log_mono_time = event.getLogMonoTime();")
     self.emit(2, "const double tm = static_cast<double>(log_mono_time) / 1.0e9 - time_offset;")
 

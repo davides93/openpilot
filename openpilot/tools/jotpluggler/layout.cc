@@ -333,7 +333,7 @@ bool save_dbc_editor_contents(AppSession *session, UiState *state) {
     return false;
   }
   try {
-    dbc::Database::fromContent(editor.text, editor.save_name + ".dbc");
+    tools::dbc::Database::fromContent(editor.text, editor.save_name + ".dbc");
     const fs::path generated_dbc_dir = repo_root() / "openpilot" / "tools" / "jotpluggler" / "generated_dbcs";
     fs::create_directories(generated_dbc_dir);
     const fs::path output = generated_dbc_dir / (editor.save_name + ".dbc");
