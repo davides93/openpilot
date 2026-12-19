@@ -2,6 +2,8 @@ import time
 import raylib_nb as rl
 from enum import IntEnum
 from openpilot.common.params import Params
+from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.widgets.notification import NotificationWidget
 from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert, OffroadAlert
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
@@ -43,7 +45,7 @@ class HomeLayout(Widget):
     self._version_text = ""
     self._prev_update_available = False
     self._prev_alerts_present = False
-    self._notification_image: str | None = None
+    self._notifications: list[dict] = []
 
     self.header_rect = rl.Rectangle(0, 0, 0, 0)
     self.content_rect = rl.Rectangle(0, 0, 0, 0)
@@ -53,6 +55,7 @@ class HomeLayout(Widget):
     self.update_notif_rect = rl.Rectangle(0, 0, 200, HEADER_HEIGHT - 10)
     self.alert_notif_rect = rl.Rectangle(0, 0, 220, HEADER_HEIGHT - 10)
 
+    self._notification_widget = NotificationWidget(on_dismiss=self._refresh_notifications)
     self._prime_widget = PrimeWidget()
     self._setup_widget = SetupWidget()
 
@@ -66,6 +69,7 @@ class HomeLayout(Widget):
   def _setup_callbacks(self):
     self.update_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
     self.offroad_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
+    self.offroad_alert.set_on_alert_dismissed_callback(self._refresh)
 
   def _set_state(self, state: HomeLayoutState):
     # propagate show/hide events
@@ -180,8 +184,8 @@ class HomeLayout(Widget):
     self.offroad_alert.render(self.content_rect)
 
   def _render_left_column(self):
-    if self._notification_image is not None:
-      rl.draw_texture_ex(gui_app.texture(self._notification_image), rl.Vector2(self.left_column_rect.x, self.left_column_rect.y), 0.0, 1.0, rl.WHITE)
+    if self._notifications:
+      self._notification_widget.render(self.left_column_rect)
     else:
       self._prime_widget.render(self.left_column_rect)
 
@@ -207,8 +211,11 @@ class HomeLayout(Widget):
     self._prev_update_available = update_available
     self._prev_alerts_present = alerts_present
 
-    notifications = self.params.get("Notifications")
-    self._notification_image = notifications[0]["image"] if notifications else None
+    self._refresh_notifications()
+
+  def _refresh_notifications(self):
+    self._notifications = list(ui_state.notifications.active)
+    self._notification_widget.set_notification(self._notifications[0] if self._notifications else None)
 
   def _get_version_text(self) -> str:
     brand = "openpilot"

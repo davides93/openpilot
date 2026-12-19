@@ -5,6 +5,7 @@ import base64
 import ctypes
 import fcntl
 import hashlib
+import ipaddress
 import itertools
 import json
 import math
@@ -25,11 +26,17 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from functools import partial, total_ordering
 from queue import Queue
-from typing import cast
+from typing import Any, cast
 from collections.abc import Callable, Iterable
+from urllib.parse import urlparse
 
 import requests
 from requests.adapters import HTTPAdapter, DEFAULT_POOLBLOCK
+from urllib3.connection import HTTPSConnection
+from urllib3.connectionpool import HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
+from urllib3.util.connection import allowed_gai_family
+from urllib3.util.timeout import _DEFAULT_TIMEOUT
 from websocket import (ABNF, WebSocket, WebSocketException, WebSocketTimeoutException,
                        create_connection)
 
@@ -59,6 +66,8 @@ LOCAL_PORT_WHITELIST = {22, }  # SSH
 
 LOG_ATTR_NAME = 'user.upload'
 LOG_ATTR_VALUE_MAX_UNIX_TIME = int.to_bytes(2147483647, 4, sys.byteorder)
+LOG_PENDING_TTL_S = 3600
+MAX_PENDING_LOGS = 1024
 RECONNECT_TIMEOUT_S = 70
 
 RETRY_DELAY = 10  # seconds
@@ -68,6 +77,7 @@ WS_FRAME_SIZE = 4096
 DEVICE_STATE_UPDATE_INTERVAL = 1.0  # in seconds
 DEFAULT_UPLOAD_PRIORITY = 99  # higher number = lower priority
 CLIP_CHUNK_SIZE = 512 * 1024
+FFPROBE_TIMEOUT_S = 5
 
 SEND_PRIORITY_HIGH = 0
 SEND_PRIORITY_LOW = 1
@@ -86,22 +96,179 @@ UploadFilesToUrlResponse = dict[str, int | list[UploadItemDict] | list[str]]
 
 # param validators for RPC inputs
 DATA_PATH = r'(?!.*\.\.)[\w\-.][\w\-./]*'  # relative to log root
-UPLOAD_URL = regex(r'https?://[\x21-\x7e]+')
-UPLOAD_HEADERS = dict_of(regex(r'[\w\-]+'), regex(r'[\x20-\x7e]*'))
+DEFAULT_UPLOAD_ALLOWED_HOSTS = (
+  ".comma.ai",
+  ".commadotai.com",
+  ".blob.core.windows.net",
+  ".storage.googleapis.com",
+  "storage.googleapis.com",
+  ".amazonaws.com",
+)
+DISALLOWED_UPLOAD_HEADERS = frozenset({
+  "host",
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "trailers",
+  "transfer-encoding",
+  "upgrade",
+  "content-length",
+})
+_UPLOAD_URL_ASCII_RE = re.compile(r'[\x21-\x7e]+', re.ASCII)
+_UPLOAD_HEADER_NAME_RE = re.compile(r'[\w\-]+', re.ASCII)
+
+
+def _is_disallowed_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+  if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+    ip = ip.ipv4_mapped
+  return (
+    ip.is_private
+    or ip.is_loopback
+    or ip.is_link_local
+    or ip.is_multicast
+    or ip.is_reserved
+    or ip.is_unspecified
+    or not ip.is_global
+  )
+
+
+def _is_ip_literal(hostname: str) -> bool:
+  try:
+    ipaddress.ip_address(hostname.split("%", 1)[0])
+    return True
+  except ValueError:
+    return False
+
+
+def _get_allowed_upload_hosts() -> tuple[str, ...]:
+  allowed = list(DEFAULT_UPLOAD_ALLOWED_HOSTS)
+  athena_hostname = urlparse(ATHENA_HOST).hostname
+  if athena_hostname:
+    athena_hostname = athena_hostname.rstrip(".").lower()
+    if not _is_ip_literal(athena_hostname) and athena_hostname != "localhost" and not athena_hostname.endswith(".localhost"):
+      allowed.append(athena_hostname)
+  extra_hosts = os.getenv("ATHENA_UPLOAD_ALLOWED_HOSTS", "")
+  for entry in extra_hosts.split(","):
+    entry = entry.strip().rstrip(".").lower()
+    if entry:
+      allowed.append(entry)
+  return tuple(allowed)
+
+
+def _is_allowed_upload_host(hostname: str) -> bool:
+  for pattern in _get_allowed_upload_hosts():
+    if pattern.startswith("."):
+      if hostname.endswith(pattern):
+        return True
+    elif hostname == pattern:
+      return True
+  return False
+
+
+def is_valid_upload_url(url: Any) -> bool:
+  if not isinstance(url, str) or _UPLOAD_URL_ASCII_RE.fullmatch(url) is None:
+    return False
+  try:
+    parsed = urlparse(url)
+    _ = parsed.port
+  except ValueError:
+    return False
+  if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
+    return False
+  if not parsed.hostname:
+    return False
+  hostname = parsed.hostname.rstrip(".").lower()
+  if not hostname or hostname == "localhost" or hostname.endswith(".localhost") or _is_ip_literal(hostname):
+    return False
+  return _is_allowed_upload_host(hostname)
+
+
+def is_valid_upload_header_name(name: Any) -> bool:
+  return (
+    isinstance(name, str)
+    and _UPLOAD_HEADER_NAME_RE.fullmatch(name) is not None
+    and name.lower() not in DISALLOWED_UPLOAD_HEADERS
+  )
+
+
+UPLOAD_URL = lambda url: is_valid_upload_url(url)  # noqa: E731
+UPLOAD_HEADERS = dict_of(is_valid_upload_header_name, regex(r'[\x20-\x7e]*'))
 UPLOAD_ID = regex(r'[0-9a-f]{40}')
 CLIP_FILENAME = regex(r'[\w\-][\w\-.]*')
 UPLOAD_FILE = struct({"fn": regex(DATA_PATH), "url": UPLOAD_URL, "headers": UPLOAD_HEADERS},
                      {"allow_cellular": boolean, "priority": integer(0, DEFAULT_UPLOAD_PRIORITY)})
 
 
+def _resolve_and_validate_upload_addrs(host: str, port: int) -> list[tuple[int, int, int, tuple]]:
+  if host.startswith("[") and host.endswith("]"):
+    host = host[1:-1]
+  addrs = socket.getaddrinfo(host, port, allowed_gai_family(), socket.SOCK_STREAM)
+  if not addrs:
+    raise OSError("getaddrinfo returns an empty list")
+  validated: list[tuple[int, int, int, tuple]] = []
+  for af, socktype, proto, _canonname, sockaddr in addrs:
+    ip = ipaddress.ip_address(str(sockaddr[0]).split("%", 1)[0])
+    if _is_disallowed_ip(ip):
+      raise ValueError(f"disallowed upload ip: {ip}")
+    validated.append((af, socktype, proto, sockaddr))
+  return validated
+
+
+class _UploadHTTPSConnection(HTTPSConnection):
+  def _new_conn(self) -> socket.socket:
+    try:
+      addrs = _resolve_and_validate_upload_addrs(self._dns_host, self.port)
+    except socket.gaierror as e:
+      raise NameResolutionError(self.host, self, e) from e
+    except OSError as e:
+      raise NewConnectionError(self, f"Failed to establish a new connection: {e}") from e
+
+    err: OSError | None = None
+    for af, socktype, proto, sockaddr in addrs:
+      sock: socket.socket | None = None
+      try:
+        sock = socket.socket(af, socktype, proto)
+        if self.socket_options:
+          for opt in self.socket_options:
+            if af == socket.AF_INET6 and opt[0] == socket.IPPROTO_IP:
+              continue
+            sock.setsockopt(*opt)
+        if self.timeout is not _DEFAULT_TIMEOUT:
+          sock.settimeout(self.timeout)
+        if self.source_address:
+          sock.bind(self.source_address)
+        sock.connect(sockaddr)
+        sys.audit("http.client.connect", self, self.host, self.port)
+        return sock
+      except TimeoutError as e:
+        if sock is not None:
+          sock.close()
+        raise ConnectTimeoutError(self, f"Connection to {self.host} timed out. (connect timeout={self.timeout})") from e
+      except OSError as e:
+        err = e
+        if sock is not None:
+          sock.close()
+
+    raise NewConnectionError(self, f"Failed to establish a new connection: {err}") from err
+
+
+class _UploadHTTPSConnectionPool(HTTPSConnectionPool):
+  ConnectionCls = cast(Any, _UploadHTTPSConnection)
+
+
 class UploadTOSAdapter(HTTPAdapter):
   def init_poolmanager(self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs):
     pool_kwargs["socket_options"] = [(socket.IPPROTO_IP, socket.IP_TOS, UPLOAD_TOS)]
     super().init_poolmanager(connections, maxsize, block, **pool_kwargs)
+    self.poolmanager.pool_classes_by_scheme = cast(Any, {"https": _UploadHTTPSConnectionPool})
 
 
 UPLOAD_SESS = requests.Session()
-UPLOAD_SESS.mount("http://", UploadTOSAdapter())
+UPLOAD_SESS.adapters.pop("http://", None)
 UPLOAD_SESS.mount("https://", UploadTOSAdapter())
 
 
@@ -371,6 +538,11 @@ def upload_handler(end_event: threading.Event) -> None:
 
 
 def _do_upload(upload_item: UploadItem, callback: Callable | None = None) -> requests.Response:
+  if not is_valid_upload_url(upload_item.url):
+    raise ValueError(f"disallowed upload url: {upload_item.url}")
+  if not UPLOAD_HEADERS(upload_item.headers):
+    raise ValueError("disallowed upload headers")
+
   path = upload_item.path
   compress = False
 
@@ -385,7 +557,12 @@ def _do_upload(upload_item: UploadItem, callback: Callable | None = None) -> req
     response = UPLOAD_SESS.put(upload_item.url,
                                data=CallbackReader(stream, callback, content_length) if callback else stream,
                                headers={**upload_item.headers, 'Content-Length': str(content_length)},
-                               timeout=30)
+                               timeout=30,
+                               allow_redirects=False)
+    if isinstance(response.status_code, int) and 300 <= response.status_code < 400:
+      status_code = response.status_code
+      response.close()
+      raise ValueError(f"upload redirect disallowed: {status_code}")
     return response
   finally:
     if stream:
@@ -460,6 +637,8 @@ class VideoClips:
   def __init__(self):
     self.clip_path = os.path.join(Paths.log_root(), "clips")
     self.queue_path = os.path.join(self.clip_path, ".queue")
+    self._cache_lock = threading.Lock()
+    self._metadata_cache: dict[str, tuple[tuple[int, int, int], dict | None]] = {}
 
   def _offroad(self) -> bool:
     return PC or Params().get_bool("IsOffroad")
@@ -567,28 +746,67 @@ class VideoClips:
             os.unlink(path)
 
   def _on_disk(self) -> dict[str, dict]:
-    clips = {}
+    clips: dict[str, dict] = {}
     try:
       entries = os.scandir(self.clip_path)
     except FileNotFoundError:
+      with self._cache_lock:
+        self._metadata_cache.clear()
       return clips
+
+    seen: set[str] = set()
     with entries:
       for entry in entries:
-        if entry.name.startswith(".") or not entry.is_file():
-          continue
-        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
-                                "-of", "json", entry.path], capture_output=True, text=True)
-        if probe.returncode != 0:
+        if entry.name.startswith("."):
           continue
         try:
-          metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
-          size = entry.stat().st_size
-        except (FileNotFoundError, KeyError, TypeError, json.JSONDecodeError):
+          if not entry.is_file():
+            continue
+          st = entry.stat()
+        except OSError:
           continue
-        if not isinstance(metadata, dict) or not isinstance(metadata.get("requested_at"), (int, float)):
+        stat_key = (st.st_ino, st.st_mtime_ns, st.st_size)
+        seen.add(entry.name)
+
+        with self._cache_lock:
+          cached = self._metadata_cache.get(entry.name)
+        if cached is not None and cached[0] == stat_key:
+          if cached[1] is not None:
+            clips[entry.name] = dict(cached[1])
           continue
-        clips[entry.name] = {**metadata, "filename": entry.name, "status": "ready",
-                             "fn": os.path.relpath(entry.path, Paths.log_root()), "size": size}
+
+        try:
+          probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
+                                  "-of", "json", entry.path], capture_output=True, text=True, timeout=FFPROBE_TIMEOUT_S)
+        except (subprocess.TimeoutExpired, OSError):
+          continue
+
+        record: dict | None = None
+        if probe.returncode != 0:
+          try:
+            cur_st = os.stat(entry.path)
+          except OSError:
+            continue
+          if (cur_st.st_ino, cur_st.st_mtime_ns, cur_st.st_size) != stat_key:
+            continue
+        else:
+          try:
+            metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
+          except (KeyError, TypeError, json.JSONDecodeError):
+            metadata = None
+          if isinstance(metadata, dict) and isinstance(metadata.get("requested_at"), (int, float)):
+            record = {**metadata, "filename": entry.name, "status": "ready",
+                      "fn": os.path.relpath(entry.path, Paths.log_root()), "size": st.st_size}
+
+        with self._cache_lock:
+          self._metadata_cache[entry.name] = (stat_key, record)
+        if record is not None:
+          clips[entry.name] = dict(record)
+
+    with self._cache_lock:
+      for name in list(self._metadata_cache):
+        if name not in seen:
+          del self._metadata_cache[name]
     return clips
 
   def _available_ranges(self, route: str) -> dict:
@@ -652,6 +870,8 @@ class VideoClips:
       for path in (self._request_path(filename), os.path.join(self.clip_path, filename)):
         with suppress(FileNotFoundError):
           os.unlink(path)  # the worker stops encoding it
+      with self._cache_lock:
+        self._metadata_cache.pop(filename, None)
 
   def getClipChunk(self, filename: str, offset: int) -> dict:
     assert filename == os.path.basename(filename) and not filename.startswith("."), "invalid filename"
@@ -692,6 +912,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
   items: list[UploadItemDict] = []
   failed: list[str] = []
+  queued_urls = {item.url.split('?')[0] for item in _active_upload_items()}
   for file in files:
     path = os.path.join(Paths.log_root(), file.fn)
     if not os.path.exists(path) and not os.path.exists(strip_zst_extension(path)):
@@ -700,7 +921,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
     # Skip item if already in queue
     url = file.url.split('?')[0]
-    if any(url == item['url'].split('?')[0] for item in listUploadQueue()):
+    if url in queued_urls:
       continue
 
     item = UploadItem(
@@ -714,6 +935,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
     )
     upload_id = hashlib.sha1(str(item).encode()).hexdigest()
     item = replace(item, id=upload_id)
+    queued_urls.add(url)
     upload_queue.put_nowait(item)
     items.append(asdict(item))
 
@@ -727,10 +949,14 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
   return resp
 
 
+def _active_upload_items() -> list[UploadItem]:
+  items = list(upload_queue.queue) + list(cur_upload_items.values())
+  return [i for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+
+
 @dispatcher.add_method
 def listUploadQueue() -> list[UploadItemDict]:
-  items = list(upload_queue.queue) + list(cur_upload_items.values())
-  return [asdict(i) for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+  return [asdict(i) for i in _active_upload_items()]
 
 
 @dispatcher.add_method(upload_id=either(UPLOAD_ID, list_of(UPLOAD_ID)))
@@ -903,12 +1129,29 @@ def get_logs_to_send_sorted() -> list[str]:
   return sorted(logs)[:-1]
 
 
+def _resolve_swaglog_path(log_entry: object) -> str | None:
+  if not isinstance(log_entry, str) or not log_entry or log_entry in (".", "..") or "\x00" in log_entry:
+    return None
+  if os.path.basename(log_entry) != log_entry or os.path.sep in log_entry or (os.path.altsep and os.path.altsep in log_entry):
+    return None
+
+  root_real = os.path.realpath(Paths.swaglog_root())
+  target_real = os.path.realpath(os.path.join(root_real, log_entry))
+  try:
+    if os.path.commonpath([root_real, target_real]) != root_real or target_real == root_real:
+      return None
+  except ValueError:
+    return None
+  return target_real
+
+
 def log_handler(end_event: threading.Event) -> None:
   if PC:
     return
 
   log_files = []
   last_scan = 0.
+  pending_logs: dict[str, float] = {}
   while not end_event.is_set():
     try:
       curr_scan = time.monotonic()
@@ -916,20 +1159,32 @@ def log_handler(end_event: threading.Event) -> None:
         log_files = get_logs_to_send_sorted()
         last_scan = curr_scan
 
+      while pending_logs:
+        oldest_entry, oldest_ts = next(iter(pending_logs.items()))
+        if len(pending_logs) > MAX_PENDING_LOGS or curr_scan - oldest_ts > LOG_PENDING_TTL_S:
+          del pending_logs[oldest_entry]
+        else:
+          break
+
       # send one log
       curr_log = None
       if len(log_files) > 0:
         log_entry = log_files.pop() # newest log file
-        cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
-        try:
-          curr_time = int(time.time())  # noqa: TID251
-          log_path = os.path.join(Paths.swaglog_root(), log_entry)
-          setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
-          with open(log_path) as f:
-            send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
-            curr_log = log_entry
-        except OSError:
-          pass  # file could be deleted by log rotation
+        log_path = _resolve_swaglog_path(log_entry)
+        if log_path is not None:
+          cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
+          try:
+            curr_time = int(time.time())  # noqa: TID251
+            setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
+            with open(log_path) as f:
+              send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
+              pending_logs.pop(log_entry, None)
+              pending_logs[log_entry] = time.monotonic()
+              while len(pending_logs) > MAX_PENDING_LOGS:
+                del pending_logs[next(iter(pending_logs))]
+              curr_log = log_entry
+          except OSError:
+            pass  # file could be deleted by log rotation
 
       # wait for response up to ~100 seconds
       # always read queue at least once to process any old responses that arrive
@@ -938,16 +1193,21 @@ def log_handler(end_event: threading.Event) -> None:
           break
         try:
           log_resp = json.loads(log_recv_queue.get(timeout=1))
+          if not isinstance(log_resp, dict):
+            continue
           log_entry = log_resp.get("id")
-          log_success = "result" in log_resp and log_resp["result"].get("success")
+          result = log_resp.get("result")
+          log_success = isinstance(result, dict) and bool(result.get("success"))
           cloudlog.debug(f"athena.log_handler.forward_response {log_entry} {log_success}")
-          if log_entry and log_success:
-            log_path = os.path.join(Paths.swaglog_root(), log_entry)
-            try:
-              setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
-            except OSError:
-              pass  # file could be deleted by log rotation
-          if curr_log == log_entry:
+          if log_success and isinstance(log_entry, str) and log_entry in pending_logs:
+            log_path = _resolve_swaglog_path(log_entry)
+            if log_path is not None:
+              try:
+                setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
+              except OSError:
+                pass  # file could be deleted by log rotation
+            pending_logs.pop(log_entry, None)
+          if curr_log is not None and curr_log == log_entry:
             break
         except queue.Empty:
           if curr_log is None:

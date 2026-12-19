@@ -40,6 +40,20 @@ bool LogReader::load(const std::string &url, std::atomic<bool> *abort, bool loca
   return success;
 }
 
+bool LogReader::loadBytes(std::string &&data, std::atomic<bool> *abort, const ProgressCallback &progress) {
+  compressed_size_ = data.size();
+  decompressed_size_ = data.size();
+  download_seconds_ = 0.0;
+  decompress_seconds_ = 0.0;
+  parse_seconds_ = 0.0;
+  if (data.empty()) return false;
+  if (filters_.empty()) {
+    raw_ = std::move(data);
+    return load(raw_.data(), raw_.size(), abort, progress);
+  }
+  return load(data.data(), data.size(), abort, progress);
+}
+
 bool LogReader::load(const char *data, size_t size, std::atomic<bool> *abort,
                      const ProgressCallback &progress) {
   using Clock = std::chrono::steady_clock;

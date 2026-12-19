@@ -1,11 +1,15 @@
 import raylib_nb as rl
 from dataclasses import dataclass
+from openpilot.cereal import log
 from openpilot.common.constants import CV
+from openpilot.selfdrive.ui.onroad.alert_renderer import get_alert
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
+
+AlertSize = log.SelfdriveState.AlertSize
 
 # Constants
 SET_SPEED_NA = 255
@@ -19,6 +23,10 @@ class UIConfig:
   set_speed_width_metric: int = 200
   set_speed_width_imperial: int = 172
   set_speed_height: int = 204
+  readiness_badge_size: int = 136
+  readiness_icon_size: int = 80
+  readiness_badge_gap: int = 36
+  readiness_border_width: int = 6
 
 
 @dataclass(frozen=True)
@@ -35,11 +43,15 @@ class Colors:
   DISENGAGED = rl.Color(145, 155, 149, 255)
   OVERRIDE = rl.Color(145, 155, 149, 255)  # Added
   ENGAGED = rl.Color(128, 216, 166, 255)
+  ENGAGED_BORDER = rl.Color(128, 216, 166, 140)
   GREY = rl.Color(166, 166, 166, 255)
   DARK_GREY = rl.Color(114, 114, 114, 255)
   BLACK_TRANSLUCENT = rl.Color(0, 0, 0, 166)
   WHITE_TRANSLUCENT = rl.Color(255, 255, 255, 200)
   BORDER_TRANSLUCENT = rl.Color(255, 255, 255, 75)
+  BLOCKED_BG = rl.Color(0, 0, 0, 80)
+  BLOCKED_BORDER = rl.Color(255, 255, 255, 30)
+  BLOCKED_ICON = rl.Color(166, 166, 166, 85)
   HEADER_GRADIENT_START = rl.Color(0, 0, 0, 114)
   HEADER_GRADIENT_END = rl.BLANK
 
@@ -62,6 +74,7 @@ class HudRenderer(Widget):
     self._font_semi_bold: rl.Font = gui_app.font(FontWeight.SEMI_BOLD)
     self._font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
     self._font_medium: rl.Font = gui_app.font(FontWeight.MEDIUM)
+    self._wheel_icon: rl.Texture = gui_app.texture("icons/chffr_wheel.png", UI_CONFIG.readiness_icon_size, UI_CONFIG.readiness_icon_size)
 
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
@@ -102,7 +115,48 @@ class HudRenderer(Widget):
     if self.is_cruise_available:
       self._draw_set_speed(rect)
 
+    if not self._has_full_screen_alert():
+      self._draw_readiness_indicator(rect)
+
     self._draw_current_speed(rect)
+
+  def _has_full_screen_alert(self) -> bool:
+    alert = get_alert(ui_state.sm)
+    return alert is not None and alert.size == AlertSize.full
+
+  def _get_readiness_colors(self) -> tuple[rl.Color, rl.Color, rl.Color]:
+    if ui_state.status == UIStatus.ENGAGED:
+      return COLORS.BLACK_TRANSLUCENT, COLORS.ENGAGED_BORDER, COLORS.ENGAGED
+    if ui_state.status == UIStatus.OVERRIDE:
+      return COLORS.BLACK_TRANSLUCENT, COLORS.BORDER_TRANSLUCENT, COLORS.OVERRIDE
+    if ui_state.engageable:
+      return COLORS.BLACK_TRANSLUCENT, COLORS.BORDER_TRANSLUCENT, COLORS.WHITE
+    return COLORS.BLOCKED_BG, COLORS.BLOCKED_BORDER, COLORS.BLOCKED_ICON
+
+  def _draw_readiness_indicator(self, rect: rl.Rectangle) -> None:
+    """Draw the circular steering wheel readiness badge next to the MAX speed box."""
+    radius = UI_CONFIG.readiness_badge_size / 2
+    if self.is_cruise_available:
+      set_speed_width = UI_CONFIG.set_speed_width_metric if ui_state.is_metric else UI_CONFIG.set_speed_width_imperial
+      set_speed_x = rect.x + 60 + (UI_CONFIG.set_speed_width_imperial - set_speed_width) // 2
+      center_x = set_speed_x + set_speed_width + UI_CONFIG.readiness_badge_gap + radius
+    else:
+      center_x = rect.x + 60 + radius
+    center_y = rect.y + 45 + UI_CONFIG.set_speed_height / 2
+
+    bg_color, border_color, icon_color = self._get_readiness_colors()
+    rl.draw_circle(int(center_x), int(center_y), radius, bg_color)
+    rl.draw_ring(
+      rl.Vector2(center_x, center_y),
+      radius - UI_CONFIG.readiness_border_width,
+      radius,
+      0,
+      360,
+      36,
+      border_color,
+    )
+    icon_pos = rl.Vector2(center_x - self._wheel_icon.width / 2, center_y - self._wheel_icon.height / 2)
+    rl.draw_texture_v(self._wheel_icon, icon_pos, icon_color)
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""

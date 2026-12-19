@@ -16,6 +16,7 @@ DESCRIPTIONS = {
     "Your attention is required at all times to use this feature."
   ),
   "DisengageOnAccelerator": tr_noop("When enabled, pressing the accelerator pedal will disengage openpilot."),
+  "QuietMode": tr_noop("Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."),
   "LongitudinalPersonality": tr_noop(
     "Standard is recommended. Aggressive follows closer, with firmer gas and braking. " +
     "Relaxed follows at the same distance as Standard, with gentler acceleration. " +
@@ -49,6 +50,12 @@ class TogglesLayout(Widget):
         lambda: tr("Disengage on Accelerator Pedal"),
         DESCRIPTIONS["DisengageOnAccelerator"],
         "disengage_on_accelerator.png",
+        False,
+      ),
+      "QuietMode": (
+        lambda: tr("Quiet Mode"),
+        DESCRIPTIONS["QuietMode"],
+        "microphone.png",
         False,
       ),
       "IsLdwEnabled": (
@@ -130,8 +137,8 @@ class TogglesLayout(Widget):
 
       self._toggles[param] = toggle
 
-      # insert longitudinal personality after NDOG toggle
-      if param == "DisengageOnAccelerator":
+      # insert longitudinal personality after Quiet Mode toggle
+      if param == "QuietMode":
         self._toggles["LongitudinalPersonality"] = self._long_personality_setting
         self._toggles["InitialCruiseSpeedKph"] = self._initial_cruise_speed
 

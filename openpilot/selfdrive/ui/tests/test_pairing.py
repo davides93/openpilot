@@ -275,7 +275,7 @@ class TestTiciPairingDialog(unittest.TestCase):
     mock_font = MagicMock()
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.gui_app.texture", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.gui_app.texture", return_value=MagicMock()),
       patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
       patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(80, 40)),
       patch("openpilot.system.ui.widgets.label.wrap_text", return_value=["Retry"]),
@@ -293,7 +293,7 @@ class TestTiciPairingDialog(unittest.TestCase):
 
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.make_texture", return_value=fake_texture) as mock_make,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", return_value=fake_texture) as mock_make,
     ):
       mock_ui_state.prime_state = prime_state
       dialog._update_state()
@@ -320,8 +320,8 @@ class TestTiciPairingDialog(unittest.TestCase):
 
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.make_texture", return_value=fake_texture),
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.rl.unload_texture"),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", return_value=fake_texture),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture"),
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.gui_app.pop_widget") as mock_pop,
     ):
       mock_ui_state.prime_state = prime_state
@@ -370,11 +370,13 @@ class TestMiciQRAndPrimeScroller(unittest.TestCase):
       patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=MagicMock()),
       patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(50, 20)),
       patch("openpilot.system.ui.widgets.label.wrap_text", return_value=["text"]),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, _chars: (text, {})),
       patch("openpilot.selfdrive.ui.mici.widgets.qr.make_texture", return_value=fake_texture) as mock_make,
     ):
       mock_ui_state.prime_state = prime_state
       scroller = PrimeScroller()
       assert scroller._controller is not None
+      assert scroller._retry_btn is not None
       scroller._controller._clock = lambda: now[0]
 
       assert scroller._controller.state == PairingState.ERROR
@@ -386,7 +388,7 @@ class TestMiciQRAndPrimeScroller(unittest.TestCase):
       assert not scroller._retry_btn.is_visible
       mock_make.assert_called_once_with("https://connect.comma.ai/?pair=mici-ok", inverted=True)
 
-      # Transition to paired shows confirmation before dismissing
+      # Transition to paired transitions in place to paired view instead of dismissing
       prime_state.is_paired.return_value = True
       with (
         patch("openpilot.selfdrive.ui.mici.layouts.settings.device.prime.gui_app.get_active_widget", return_value=scroller),
@@ -394,11 +396,15 @@ class TestMiciQRAndPrimeScroller(unittest.TestCase):
       ):
         scroller._update_state()
         assert scroller._controller.state == PairingState.PAIRED
+        assert scroller._is_paired
+        assert all(w.is_visible for w in scroller._paired_widgets)
+        assert not any(w.is_visible for w in scroller._pairing_widgets)
+        assert not scroller._retry_btn.is_visible
         mock_dismiss.assert_not_called()
 
         now[0] += scroller._controller.paired_confirm_duration
         scroller._update_state()
-        mock_dismiss.assert_called_once()
+        mock_dismiss.assert_not_called()
 
     scroller._qr._texture = None
 

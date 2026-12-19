@@ -12,7 +12,6 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_opengl3_loader.h"
-#include "implot.h"
 #include <GLFW/glfw3.h>
 
 #include "tools/cabana/settings.h"
@@ -20,6 +19,7 @@
 #include "tools/cabana/ui/util.h"
 #include "tools/cabana/ui/mainwin.h"
 #include "tools/cabana/utils/util.h"
+#include "tools/imgui_common/runtime.h"
 
 namespace {
 
@@ -74,10 +74,6 @@ void keepModalsInFront() {
   }
 }
 
-void glfwErrorCallback(int error, const char *description) {
-  fprintf(stderr, "GLFW error %d: %s\n", error, description);
-}
-
 void paceFrame() {
   using clock = std::chrono::steady_clock;
   static clock::duration period = [] {
@@ -126,82 +122,6 @@ void renderFrame(GLFWwindow *window, MainWindow *win) {
   paceFrame();
 }
 
-class GlfwRuntime {
-public:
-  GlfwRuntime() {
-    glfwSetErrorCallback(glfwErrorCallback);
-#ifdef __APPLE__
-    setMacAppName("Cabana");
-#endif
-    if (!glfwInit()) throw std::runtime_error("glfwInit failed");
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-#endif
-    // Restore geometry and render the initial layout before mapping the window.
-    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-    window_ = glfwCreateWindow(1600, 900, "Cabana", nullptr, nullptr);
-    if (window_ == nullptr) {
-      glfwTerminate();
-      throw std::runtime_error("glfwCreateWindow failed");
-    }
-    glfwMakeContextCurrent(window_);
-    glfwSwapInterval(0);
-  }
-
-  ~GlfwRuntime() {
-    if (window_ != nullptr) glfwDestroyWindow(window_);
-    glfwTerminate();
-  }
-
-  GlfwRuntime(const GlfwRuntime &) = delete;
-  GlfwRuntime &operator=(const GlfwRuntime &) = delete;
-  GLFWwindow *window() const { return window_; }
-
-private:
-  GLFWwindow *window_ = nullptr;
-};
-
-class ImGuiRuntime {
-public:
-  explicit ImGuiRuntime(GLFWwindow *window) {
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImPlot::CreateContext();
-    ImGuiIO &io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-    io.ConfigViewportsNoDecoration = true;
-    io.ConfigDockingTransparentPayload = true;
-    io.IniFilename = nullptr;
-    io.LogFilename = nullptr;
-    if (!ImGui_ImplGlfw_InitForOpenGL(window, true)) {
-      ImPlot::DestroyContext();
-      ImGui::DestroyContext();
-      throw std::runtime_error("ImGui_ImplGlfw_InitForOpenGL failed");
-    }
-    glfwSetKeyCallback(window, keyCallback);
-    if (!ImGui_ImplOpenGL3_Init("#version 330")) {
-      ImGui_ImplGlfw_Shutdown();
-      ImPlot::DestroyContext();
-      ImGui::DestroyContext();
-      throw std::runtime_error("ImGui_ImplOpenGL3_Init failed");
-    }
-  }
-
-  ~ImGuiRuntime() {
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
-    ImPlot::DestroyContext();
-    ImGui::DestroyContext();
-  }
-
-  ImGuiRuntime(const ImGuiRuntime &) = delete;
-  ImGuiRuntime &operator=(const ImGuiRuntime &) = delete;
-};
-
 }  // namespace
 
 std::vector<KeyEvent> takeKeyEvents() {
@@ -213,8 +133,25 @@ int run(std::unique_ptr<AbstractStream> stream, StreamLoader stream_loader, cons
     // SIGINT/SIGTERM close all windows (which may ask about unsaved changes), then exit
     UnixSignalHandler signal_handler([]() { g_signal_exit = true; });
 
-    GlfwRuntime glfw;
-    ImGuiRuntime imgui(glfw.window());
+#ifdef __APPLE__
+    setMacAppName("Cabana");
+#endif
+    // Restore geometry and render the initial layout before mapping the window.
+    imgui_common::GlfwRuntime glfw({
+      .title = "Cabana",
+      .width = 1600,
+      .height = 900,
+      .visible = false,
+      .resizable = true,
+      .swap_interval = 0,
+    });
+    imgui_common::ImGuiRuntime imgui(glfw.window(), {
+      .docking = true,
+      .viewports = true,
+      .viewports_no_decoration = true,
+      .docking_transparent_payload = true,
+      .key_callback = keyCallback,
+    });
     loadFonts();
     applyTheme(settings.theme);
     inistate::addSettingsHandler();

@@ -36,7 +36,6 @@ public:
   cabana::Msg *msg(const MessageId &id);
   cabana::Msg* msg(uint8_t source, const std::string &name);
 
-  std::vector<std::string> signalNames();
   inline int dbcCount() { return allDBCFiles().size(); }
   int nonEmptyDBCCount();
   std::vector<DBCFile *> nonEmptyDBCFiles();

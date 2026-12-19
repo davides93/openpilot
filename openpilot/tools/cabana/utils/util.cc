@@ -13,7 +13,6 @@
 #include <mutex>
 #include <string>
 #include <thread>
-#include <unordered_map>
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -141,14 +140,6 @@ ValidState validateNodes(const std::string &input) {
   return need_word ? ValidState::Intermediate : ValidState::Acceptable;
 }
 
-ValidState validateNonWhitespace(const std::string &input) {
-  if (input.empty()) return ValidState::Intermediate;
-  for (const unsigned char c : input) {
-    if (std::isspace(c)) return ValidState::Invalid;
-  }
-  return ValidState::Acceptable;
-}
-
 ValidState validateIpAddress(const std::string &input) {
   if (input.empty()) return ValidState::Intermediate;
 
@@ -204,43 +195,6 @@ ValidState validateDouble(const std::string &input) {
   return ValidState::Intermediate;
 }
 
-// embedded at build time from the bootstrap_icons package (see SConscript)
-extern const unsigned char bootstrap_icons_svg[];
-extern const size_t bootstrap_icons_svg_len;
-
-static std::unordered_map<std::string, std::string> load_bootstrap_icons() {
-  std::unordered_map<std::string, std::string> icons;
-
-  const std::string content(reinterpret_cast<const char *>(bootstrap_icons_svg), bootstrap_icons_svg_len);
-  const std::string sym_open = "<symbol ";
-  const std::string sym_close = "</symbol>";
-  const std::string id_attr = "id=\"";
-
-  size_t pos = 0;
-  while ((pos = content.find(sym_open, pos)) != std::string::npos) {
-    size_t end = content.find(sym_close, pos);
-    if (end == std::string::npos) break;
-    end += sym_close.size();
-
-    // extract id
-    size_t id_start = content.find(id_attr, pos);
-    if (id_start != std::string::npos && id_start < end) {
-      id_start += id_attr.size();
-      size_t id_end = content.find('"', id_start);
-      if (id_end != std::string::npos && id_end < end) {
-        std::string id = content.substr(id_start, id_end - id_start);
-        std::string svg_str = content.substr(pos, end - pos);
-        // replace <symbol with <svg, </symbol> with </svg>
-        svg_str.replace(0, 7, "<svg");               // "<symbol" (7) -> "<svg" (4)
-        svg_str.replace(svg_str.size() - 9, 9, "</svg>");  // "</symbol>" (9) -> "</svg>" (6)
-        icons[id] = std::move(svg_str);
-      }
-    }
-    pos = end;
-  }
-  return icons;
-}
-
 namespace utils {
 std::string homePath() {
   const char *home = ::getenv("HOME");
@@ -294,20 +248,7 @@ bool setClipboardText(const std::string &text) {
   return false;
 }
 
-std::string bootstrapSvg(const std::string &id) {
-  static auto icons = load_bootstrap_icons();
-  auto it = icons.find(id);
-  return it != icons.end() ? it->second : std::string();
-}
-
 }  // namespace utils
-
-int num_decimals(double num) {
-  char buf[32];
-  snprintf(buf, sizeof(buf), "%g", num);
-  const char *dot = strpbrk(buf, ".,");  // Qt sets LC_ALL from the environment so the decimal mark may be a comma
-  return dot ? (int)strlen(dot + 1) : 0;
-}
 
 std::filesystem::path executableDir() {
 #ifdef __APPLE__

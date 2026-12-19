@@ -13,14 +13,25 @@ class CabinCameraDialog(CameraView):
   def __init__(self):
     super().__init__("camerad", VisionStreamType.VISION_STREAM_CABIN)
     self.driver_state_renderer = DriverStateRenderer()
-    # TODO: this can grow unbounded, should be given some thought
-    device.add_interactive_timeout_callback(gui_app.pop_widget)
     ui_state.params.put_bool("IsDriverViewEnabled", True, block=True)
+
+  def _on_interactive_timeout(self):
+    if gui_app.get_active_widget() is self:
+      gui_app.pop_widget()
+
+  def show_event(self):
+    super().show_event()
+    device.add_interactive_timeout_callback(self._on_interactive_timeout)
 
   def hide_event(self):
     super().hide_event()
+    device.remove_interactive_timeout_callback(self._on_interactive_timeout)
     ui_state.params.put_bool("IsDriverViewEnabled", False, block=True)
     self.close()
+
+  def close(self):
+    device.remove_interactive_timeout_callback(self._on_interactive_timeout)
+    super().close()
 
   def _handle_mouse_release(self, _):
     super()._handle_mouse_release(_)

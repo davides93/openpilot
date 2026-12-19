@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -eo pipefail
 set -x
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
@@ -65,14 +65,6 @@ if [ -n "$INCLUDE_BIG_MODEL" ]; then
   test -f openpilot/selfdrive/modeld/models/big_driving_warp_1928x1208_tinygrad.pkl
 fi
 
-# Ensure no submodules in release
-if test "$(git submodule--helper list | wc -l)" -gt "0"; then
-  echo "submodules found:"
-  git submodule--helper list
-  exit 1
-fi
-git submodule status
-
 # Cleanup
 find . -name '*.a' -delete
 find . -name '*.o' -delete
@@ -91,6 +83,18 @@ VERSION=$(cat openpilot/common/version.h | awk -F[\"-]  '{print $2}')
 # Add built files to git
 # writing larger objects is faster than compressing them on-device
 git -c core.compression=0 add -f .
+# Ensure no submodules in release
+SUBMODULES="$(git ls-files --stage | awk '$1 == "160000"')"
+if [ -n "$SUBMODULES" ] || [ -e .gitmodules ]; then
+  echo "submodules found:"
+  if [ -n "$SUBMODULES" ]; then
+    echo "$SUBMODULES"
+  fi
+  if [ -e .gitmodules ]; then
+    echo ".gitmodules"
+  fi
+  exit 1
+fi
 git -c core.compression=0 -c gc.auto=0 commit -m "openpilot v$VERSION"
 source "$SOURCE_DIR/tools/release/check_file_sizes.sh"
 

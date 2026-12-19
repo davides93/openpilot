@@ -1,3 +1,4 @@
+import ast
 import json
 import subprocess
 import sys
@@ -7,10 +8,26 @@ from pathlib import Path
 import numpy as np
 
 from openpilot.common.test import OpenpilotTestCase
+from openpilot.tools.jotpluggler import math_eval
 
 JOTPLUGGLER_DIR = Path(__file__).parent
 MATH_EVAL_PATH = JOTPLUGGLER_DIR / "math_eval.py"
 LAYOUTS_DIR = JOTPLUGGLER_DIR / "layouts"
+AUTOSAVE_DIR = LAYOUTS_DIR / ".jotpluggler_autosave"
+
+
+def _fnv1a_64_hex(text: str) -> str:
+  h = 14695981039346656037
+  for b in text.encode("utf-8"):
+    h ^= b
+    h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+  return f"{h:016x}"
+
+
+def _autosave_path_for_layout(layout_path: Path) -> Path:
+  canonical = layout_path.resolve().as_posix()
+  stem = layout_path.stem.lower()
+  return AUTOSAVE_DIR / f"{stem}-{_fnv1a_64_hex(canonical)}.json"
 
 
 def _iter_custom_python_curves(layout_path: Path):
@@ -82,6 +99,10 @@ class TestJotpluggler(OpenpilotTestCase):
     assert "Usage:" in result.stderr
     assert "--trust-layout" in result.stderr
 
+  def test_plot_cache_unit_tests(self):
+    result = subprocess.run(["./tests/test_plot_cache"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+
   def test_headless_refuses_untrusted_external_layout(self):
     with tempfile.TemporaryDirectory() as tmp:
       tmp_dir = Path(tmp)
@@ -117,10 +138,66 @@ class TestJotpluggler(OpenpilotTestCase):
       assert "--trust-layout" in result.stderr
       assert not output_path.exists()
 
+  def test_headless_refuses_untrusted_autosave_draft_for_builtin_layout(self):
+    builtin_layout = LAYOUTS_DIR / "longitudinal.json"
+    draft_path = _autosave_path_for_layout(builtin_layout)
+    autosave_dir_existed = AUTOSAVE_DIR.exists()
+    previous_draft = draft_path.read_bytes() if draft_path.exists() else None
+    try:
+      AUTOSAVE_DIR.mkdir(parents=True, exist_ok=True)
+      draft_path.write_text(json.dumps({
+        "current_tab_index": 0,
+        "tabs": [{
+          "name": "tab1",
+          "root": {
+            "title": "Plot",
+            "curves": [{
+              "name": "custom_curve",
+              "color": "#236bb4",
+              "custom_python": {
+                "linked_source": "/carState/vEgo",
+                "additional_sources": [],
+                "globals_code": "",
+                "function_code": "return value * 2",
+              },
+            }],
+          },
+        }],
+      }), encoding="utf-8")
+
+      with tempfile.TemporaryDirectory() as tmp:
+        output_path = Path(tmp) / "out.png"
+        result = subprocess.run(
+          ["./jotpluggler", "--layout", "longitudinal", "--output", str(output_path)],
+          cwd=JOTPLUGGLER_DIR,
+          capture_output=True,
+          text=True,
+        )
+        assert result.returncode != 0
+        assert "--trust-layout" in result.stderr
+        assert not output_path.exists()
+    finally:
+      if previous_draft is not None:
+        draft_path.write_bytes(previous_draft)
+      elif draft_path.exists():
+        draft_path.unlink()
+      if not autosave_dir_existed and AUTOSAVE_DIR.exists() and not any(AUTOSAVE_DIR.iterdir()):
+        AUTOSAVE_DIR.rmdir()
+
   def test_math_eval_rejects_malicious_payloads(self):
     with tempfile.TemporaryDirectory() as tmp:
       tmp_dir = Path(tmp)
       canary_path = tmp_dir / "rce_canary.txt"
+
+      gen_escape_globals = "\n".join([
+        "gen = (gen_ref[0].gi_frame.f_back.f_back.f_builtins for _ in range(1))",
+        "gen_ref = [gen]",
+        "for b in gen:",
+        f"    f = b['open']({str(canary_path)!r}, 'w')",
+        "    f.write('JOTPLUGGLER_SANDBOX_ESCAPE_CANARY\\n')",
+        "    f.close()",
+      ])
+      gen_escape_code = f"{gen_escape_globals}\nreturn value"
 
       payloads = [
         ("dunder_import_globals", f"__import__('pathlib').Path({str(canary_path)!r}).write_text('JOTPLUGGLER_RCE_CANARY\\n')", "return value"),
@@ -137,6 +214,25 @@ class TestJotpluggler(OpenpilotTestCase):
         ("getattr_builtin", "", "return getattr(np, 'abs')(value)"),
         ("globals_builtin", "", "globals()\nreturn value"),
         ("np_fromfile", "", "return np.fromfile('/etc/passwd')"),
+        ("np_fromregex", "", "return np.fromregex('/etc/passwd', r'(.+)', [('line', 'U10')])"),
+        ("np_loadtxt", "", "return np.loadtxt('/etc/passwd')"),
+        ("np_genfromtxt", "", "return np.genfromtxt('/etc/passwd')"),
+        ("np_load", "", "return np.load('/etc/passwd')"),
+        ("np_save", "", f"np.save({str(canary_path)!r}, value)\nreturn value"),
+        ("np_memmap", "", f"np.memmap({str(canary_path)!r}, mode='w+', shape=(1,))\nreturn value"),
+        ("ndarray_tofile", "", f"value.tofile({str(canary_path)!r})\nreturn value"),
+        ("np_private_core", "", "np._core\nreturn value"),
+        ("private_attr_access", "", "value._private\nreturn value"),
+        ("generator_frame_escape_code", "", gen_escape_code),
+        ("generator_frame_escape_globals", gen_escape_globals, "return value"),
+        ("generator_exp_simple", "", "sum(x for x in value)\nreturn value"),
+        ("yield_stmt", "", "def g():\n    yield 1\nreturn value"),
+        ("yield_from_stmt", "", "def g():\n    yield from value\nreturn value"),
+        ("class_def", "", "class A:\n    pass\nreturn value"),
+        ("with_stmt", "", "with value:\n    pass\nreturn value"),
+        ("try_stmt", "", "try:\n    x = 1\nexcept Exception:\n    x = 2\nreturn value"),
+        ("raise_stmt", "", "raise ValueError('x')\nreturn value"),
+        ("async_func", "", "async def f():\n    return 1\nreturn value"),
       ]
 
       for name, globals_code, function_code in payloads:
@@ -145,6 +241,61 @@ class TestJotpluggler(OpenpilotTestCase):
         proc, _, _ = _run_math_eval(case_dir, "/carState/vEgo", [], globals_code, function_code)
         assert proc.returncode != 0, f"Payload {name!r} unexpectedly succeeded"
         assert not canary_path.exists(), f"Payload {name!r} created canary file"
+
+  def test_math_eval_allowlists_and_safe_np_proxy(self):
+    for code in (
+      "(x for x in range(1))",
+      "def g():\n  yield 1",
+      "def g():\n  yield from range(1)",
+      "import os",
+      "from os import path",
+      "class C:\n  pass",
+      "with x:\n  pass",
+      "try:\n  x = 1\nexcept Exception:\n  pass",
+      "raise ValueError('x')",
+      "async def f():\n  await x",
+    ):
+      with self.assertRaises(ValueError):
+        math_eval._validate_ast(ast.parse(code, mode="exec"))
+
+    for attr_expr in (
+      "gen.gi_frame",
+      "frame.f_back",
+      "frame.f_builtins",
+      "np.fromregex",
+      "np._core",
+      "value._internal",
+      "value.tofile",
+      "s.format",
+    ):
+      with self.assertRaises(ValueError):
+        math_eval._validate_ast(ast.parse(attr_expr, mode="eval"))
+
+    assert math_eval.SAFE_NP.pi == np.pi
+    assert math_eval.SAFE_NP.float64 is np.float64
+    assert math_eval.SAFE_NP.abs(-3.5) == 3.5
+    assert np.allclose(math_eval.SAFE_NP.sin(np.array([0.0])), np.array([0.0]))
+
+    for blocked_attr in (
+      "fromfile",
+      "fromregex",
+      "loadtxt",
+      "genfromtxt",
+      "load",
+      "save",
+      "tofile",
+      "memmap",
+      "_core",
+      "lib",
+      "ctypeslib",
+    ):
+      with self.assertRaises(AttributeError):
+        getattr(math_eval.SAFE_NP, blocked_attr)
+
+    with self.assertRaises(AttributeError):
+      math_eval.SAFE_NP.abs = None
+    with self.assertRaises(AttributeError):
+      del math_eval.SAFE_NP.abs
 
   def test_math_eval_builtin_layouts(self):
     layout_files = [

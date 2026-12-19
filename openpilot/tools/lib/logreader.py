@@ -88,7 +88,6 @@ class CachedEventReader:
 
 class _LogFileReader:
   def __init__(self, fn, only_union_types=False, sort_by_time=False, dat=None):
-    self.data_version = None
     self._only_union_types = only_union_types
 
     ext = None

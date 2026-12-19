@@ -211,4 +211,5 @@ void apply_stream_batch(AppSession *session, UiState *state, StreamExtractBatch 
   if (!state->has_shared_range) {
     reset_shared_range(state, *session);
   }
+  ++session->data_generation;
 }

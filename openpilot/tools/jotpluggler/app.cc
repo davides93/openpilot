@@ -17,12 +17,14 @@
 #include <chrono>
 #include <cmath>
 #include <cfloat>
+#include <cstdint>
 #include <cstring>
 #include <condition_variable>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <mutex>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 #include <unordered_set>
@@ -94,9 +96,28 @@ fs::path resolve_layout_path(const std::string &layout_arg) {
   return candidate;
 }
 
+std::string fnv1a_64_hex(std::string_view input) {
+  uint64_t hash = 14695981039346656037ULL;
+  for (const unsigned char c : input) {
+    hash ^= static_cast<uint64_t>(c);
+    hash *= 1099511628211ULL;
+  }
+  std::ostringstream oss;
+  oss << std::hex << std::setfill('0') << std::setw(16) << hash;
+  return oss.str();
+}
+
 fs::path autosave_path_for_layout(const fs::path &layout_path) {
-  const std::string stem = layout_path.empty() ? "untitled" : layout_path.stem().string();
-  return autosave_dir() / (sanitize_layout_stem(stem) + ".json");
+  if (layout_path.empty()) {
+    return autosave_dir() / "untitled.json";
+  }
+  std::error_code ec;
+  fs::path canonical = fs::weakly_canonical(layout_path, ec);
+  if (ec) {
+    canonical = layout_path.lexically_normal();
+  }
+  const std::string stem = sanitize_layout_stem(layout_path.stem().string());
+  return autosave_dir() / (stem + "-" + fnv1a_64_hex(canonical.generic_string()) + ".json");
 }
 
 bool is_builtin_layout_path(const fs::path &layout_path) {
@@ -181,35 +202,6 @@ bool is_decoded_can_series_path(std::string_view path) {
 
 bool apply_route_can_decode_update(AppSession *session, UiState *state);
 
-void rebuild_series_lookup_preserving_formats(AppSession *session,
-                                              std::string_view updated_prefix,
-                                              bool refresh_updated_formats_only) {
-  const std::string prefix(updated_prefix);
-  if (!updated_prefix.empty()) {
-    for (auto it = session->route_data.series_formats.begin(); it != session->route_data.series_formats.end();) {
-      if (util::starts_with(it->first, prefix)) {
-        it = session->route_data.series_formats.erase(it);
-      } else {
-        ++it;
-      }
-    }
-  }
-  session->series_by_path.clear();
-  session->series_by_path.reserve(session->route_data.series.size());
-  for (RouteSeries &series : session->route_data.series) {
-    session->series_by_path.emplace(series.path, &series);
-    if (refresh_updated_formats_only) {
-      if (!updated_prefix.empty() && util::starts_with(series.path, prefix)) {
-        const bool enum_like = session->route_data.enum_info.find(series.path) != session->route_data.enum_info.end();
-        session->route_data.series_formats[series.path] = compute_series_format(series.values, enum_like);
-      }
-    } else {
-      const bool enum_like = session->route_data.enum_info.find(series.path) != session->route_data.enum_info.end();
-      session->route_data.series_formats[series.path] = compute_series_format(series.values, enum_like);
-    }
-  }
-}
-
 bool apply_route_can_decode_update(AppSession *session, UiState *state) {
   const std::string active_dbc_name = !session->dbc_override.empty() ? session->dbc_override : session->route_data.dbc_name;
   if (!active_dbc_name.empty() && !load_dbc_by_name(active_dbc_name).has_value()) {
@@ -247,6 +239,7 @@ bool apply_route_can_decode_update(AppSession *session, UiState *state) {
 
   session->route_data.series = std::move(updated_series);
   session->route_data.enum_info = std::move(updated_enum_info);
+  ++session->data_generation;
   session->route_data.paths.clear();
   session->route_data.paths.reserve(session->route_data.series.size());
   for (const RouteSeries &series : session->route_data.series) {
@@ -434,6 +427,7 @@ void sync_ui_state(UiState *state, const SketchLayout &layout) {
     const int pane_count = static_cast<int>(layout.tabs[i].panes.size());
     state->tabs[i].map_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
     state->tabs[i].camera_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
+    state->tabs[i].plot_panes.resize(static_cast<size_t>(std::max(0, pane_count)));
     state->tabs[i].active_pane_index = pane_count <= 0
       ? 0
       : std::clamp(state->tabs[i].active_pane_index, 0, pane_count - 1);
@@ -444,6 +438,7 @@ void resize_tab_pane_state(TabUiState *tab_state, size_t pane_count) {
   if (tab_state == nullptr) return;
   tab_state->map_panes.resize(pane_count);
   tab_state->camera_panes.resize(pane_count);
+  tab_state->plot_panes.resize(pane_count);
 }
 
 void sync_route_buffers(UiState *state, const AppSession &session) {
@@ -705,10 +700,14 @@ void clear_layout_autosave(const AppSession &session) {
 
 bool autosave_layout(AppSession *session, UiState *state) {
   try {
+    session->layout.current_tab_index = state->active_tab_index;
+    if (!session->layout_custom_python_trusted && layout_has_custom_python(session->layout)) {
+      state->layout_dirty = true;
+      return true;
+    }
     if (session->autosave_path.empty()) {
       session->autosave_path = autosave_path_for_layout(session->layout_path);
     }
-    session->layout.current_tab_index = state->active_tab_index;
     save_layout_json(session->layout, session->autosave_path);
     state->layout_dirty = true;
     return true;
@@ -1614,7 +1613,7 @@ void draw_pane_windows(AppSession *session, UiState *state) {
       } else if (pane.kind == PaneKind::Camera) {
         draw_camera_pane(session, state, tab_state, static_cast<int>(i), pane);
       } else {
-        draw_plot(*session, &pane, state);
+        draw_plot(*session, &pane, state, tab_state, static_cast<int>(i));
       }
       draw_pane_frame_overlay(content_min, content_max);
       close_pane_requested = draw_pane_close_button_overlay(content_min, content_max);
@@ -1879,16 +1878,19 @@ int run(const Options &options) {
     .layout = options.layout.empty() ? make_empty_layout() : load_sketch_layout(layout_path),
   };
   UiState ui_state;
-  if (!layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path)) {
+  const bool load_draft = !layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path);
+  if (load_draft) {
     session.layout = load_sketch_layout(session.autosave_path);
     ui_state.layout_dirty = true;
   }
+  const fs::path loaded_layout_path = load_draft ? session.autosave_path : layout_path;
   const bool has_custom_python = layout_has_custom_python(session.layout);
-  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(layout_path) || options.trust_layout;
+  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(loaded_layout_path) || options.trust_layout;
   if (!session.layout_custom_python_trusted) {
     if (!options.show) {
-      std::cerr << "Refusing to execute untrusted custom_python scripts in external layout \""
-                << layout_path.string()
+      std::cerr << "Refusing to execute untrusted custom_python scripts in "
+                << (load_draft ? "layout draft \"" : "external layout \"")
+                << loaded_layout_path.string()
                 << "\" in headless mode. Pass --trust-layout to explicitly allow execution.\n";
       return 1;
     }
@@ -1910,8 +1912,8 @@ int run(const Options &options) {
     route_progress.finish();
   }
 
-  GlfwRuntime glfw_runtime(options);
-  ImGuiRuntime imgui_runtime(glfw_runtime.window());
+  imgui_common::GlfwRuntime glfw_runtime(make_glfw_config(options));
+  imgui_common::ImGuiRuntime imgui_runtime(glfw_runtime.window());
   configure_style();
   session.map_data = std::make_unique<MapDataManager>();
   for (std::unique_ptr<CameraFeedView> &feed : session.pane_camera_feeds) {

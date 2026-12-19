@@ -53,8 +53,6 @@ enum class ValidState { Invalid, Intermediate, Acceptable };
 ValidState validateName(std::string &input);
 // comma-separated identifiers: \w+(,\w+)*
 ValidState validateNodes(const std::string &input);
-// one or more non-whitespace characters (\S+)
-ValidState validateNonWhitespace(const std::string &input);
 // dotted IPv4 address (0-255 per octet)
 ValidState validateIpAddress(const std::string &input);
 // C-locale floating-point
@@ -70,11 +68,6 @@ std::string homePath();
 std::filesystem::path configPath();
 bool getClipboardText(std::string *text);  // false if no clipboard tool is available
 bool setClipboardText(const std::string &text);
-std::string bootstrapSvg(const std::string &id);  // empty if unknown
-
-// boundary conversions for the remaining Qt byte-array based state APIs
-template <typename T>
-std::vector<uint8_t> toBytes(const T &dat) { return {dat.begin(), dat.end()}; }
 
 // a callback that is skipped once `alive` expired: the owner resets its token when it goes away
 template <typename F>
@@ -100,5 +93,4 @@ private:
   std::thread waiter;
 };
 
-int num_decimals(double num);
 std::filesystem::path executableDir();
