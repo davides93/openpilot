@@ -91,11 +91,11 @@ class ChestnutStatus:
     set_alert("Offroad_ChestnutOverheated", self.overheated)
     set_alert("Offroad_ChestnutUsbSlow", slow_usb, f"{devices[0]['speedMbps']} Mbps" if slow_usb else None)
     if self.power_lost:
-      pcie_alert = ("Chestnut power restored. Restart the car to retry." if self.power_restored else
-                    "Chestnut power disconnected. Check the 12V connection, then restart the car." if self.power_unavailable else
-                    "Chestnut power lost. Check the 12V connection, then restart the car.")
+      pcie_alert = ("External GPU accessory power restored. Restart the car to retry." if self.power_restored else
+                    "External GPU accessory power disconnected. Check the 12V connection, then restart the car." if self.power_unavailable else
+                    "External GPU accessory power lost. Check the 12V connection, then restart the car.")
     else:
-      pcie_alert = "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+      pcie_alert = "External GPU accessory unavailable. Check that the accessory is securely connected, then restart the car."
     set_alert("Offroad_ChestnutPcieUnavailable", self.pcie_failed, pcie_alert)
     set_alert("Offroad_ChestnutModelError", self.model_failed and not (missing or self.pcie_failed))
     set_alert("Offroad_ChestnutUpdateFailed", offroad and firmware_failed)

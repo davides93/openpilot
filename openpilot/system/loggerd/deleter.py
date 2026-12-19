@@ -13,9 +13,17 @@ MIN_PERCENT = 10
 
 DELETE_LAST = ['boot', 'crash']
 
+TIER1_FILES = frozenset({
+  'rlog',
+  'rlog.zst',
+  'fcamera.hevc',
+  'ecamera.hevc',
+  'dcamera.hevc',
+})
+
 PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
-PRESERVE_COUNT = 5
+PRESERVE_COUNT = 20
 
 
 def has_preserve_xattr(d: str) -> bool:
@@ -45,6 +53,65 @@ def get_preserved_segments(dirs_by_creation: list[str]) -> set[str]:
   return preserved
 
 
+def _has_lock_file(names: list[str]) -> bool:
+  return any(name.endswith(".lock") for name in names)
+
+
+def _prune_tier1_dir(delete_path: str) -> bool:
+  try:
+    names = os.listdir(delete_path)
+  except OSError:
+    return False
+
+  if _has_lock_file(names):
+    return False
+
+  heavy_files = [name for name in names if name in TIER1_FILES]
+  if not heavy_files:
+    return False
+
+  cloudlog.info(f"pruning tier-1 files in {delete_path}")
+  deleted_any = False
+  for name in heavy_files:
+    file_path = os.path.join(delete_path, name)
+    try:
+      os.unlink(file_path)
+      deleted_any = True
+    except FileNotFoundError:
+      continue
+    except OSError:
+      cloudlog.exception(f"issue deleting {file_path}")
+
+  if not deleted_any:
+    return False
+
+  try:
+    if not os.listdir(delete_path):
+      os.rmdir(delete_path)
+  except OSError:
+    cloudlog.exception(f"issue deleting {delete_path}")
+
+  return True
+
+
+def _remove_dir(delete_path: str) -> bool:
+  try:
+    names = os.listdir(delete_path)
+  except OSError:
+    return False
+
+  if _has_lock_file(names):
+    return False
+
+  try:
+    cloudlog.info(f"deleting {delete_path}")
+    shutil.rmtree(delete_path)
+    return True
+  except OSError:
+    cloudlog.exception(f"issue deleting {delete_path}")
+    return False
+
+
 def deleter_step() -> tuple[bool, str | None]:
   out_of_bytes = get_available_bytes(default=MIN_BYTES + 1) < MIN_BYTES
   out_of_percent = get_available_percent(default=MIN_PERCENT + 1) < MIN_PERCENT
@@ -55,19 +122,28 @@ def deleter_step() -> tuple[bool, str | None]:
   dirs = listdir_by_creation(Paths.log_root())
   preserved_dirs = get_preserved_segments(dirs)
 
-  # remove the earliest directory we can
-  for delete_dir in sorted(dirs, key=lambda d: (d in DELETE_LAST, d in preserved_dirs)):
+  non_preserved = [d for d in dirs if d not in DELETE_LAST and d not in preserved_dirs]
+  preserved = [d for d in dirs if d not in DELETE_LAST and d in preserved_dirs]
+  delete_last = [d for d in dirs if d in DELETE_LAST]
+
+  # Tier 1 prunes heavy training files before Tier 2 removes directories;
+  # preserved segments follow the same two-tier order under critical disk pressure.
+  for group in (non_preserved, preserved):
+    for delete_dir in group:
+      delete_path = os.path.join(Paths.log_root(), delete_dir)
+      if _prune_tier1_dir(delete_path):
+        return True, delete_path
+
+    for delete_dir in group:
+      delete_path = os.path.join(Paths.log_root(), delete_dir)
+      if _remove_dir(delete_path):
+        return True, delete_path
+
+  for delete_dir in delete_last:
     delete_path = os.path.join(Paths.log_root(), delete_dir)
-
-    if any(name.endswith(".lock") for name in os.listdir(delete_path)):
-      continue
-
-    try:
-      cloudlog.info(f"deleting {delete_path}")
-      shutil.rmtree(delete_path)
+    if _remove_dir(delete_path):
       return True, delete_path
-    except OSError:
-      cloudlog.exception(f"issue deleting {delete_path}")
+
   return True, None
 
 
