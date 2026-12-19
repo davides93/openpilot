@@ -18,4 +18,4 @@ Il modello (non committato) viene scaricato dalla CI con `python3 lfs.py pull` e
 
 ## Replay locale su iOS e Android
 
-Apri la pagina web da Safari o Chrome in HTTPS. Da fermo carica il JSONL registrato su Android per riprodurre gli eventi cmd, oppure usa la traccia sintetica. La barra temporale mostra il comando precedente o coincidente con il tempo selezionato. Nessun caricamento in rete. Il browser non esegue inferenza sul video. La registrazione salva il formato offerto dal browser, MP4 oppure WebM.
+Apri la pagina web da Safari o Chrome in HTTPS. Da fermo carica il JSONL registrato su Android per riprodurre gli eventi cmd, oppure scegli un esempio sintetico di curva, rallentamento o rettilineo. Il riepilogo indica il picco di sterzo e l’accelerazione minima della traccia. La barra temporale mostra il comando precedente o coincidente con il tempo selezionato. Nessun caricamento in rete. Il browser non esegue inferenza sul video. La registrazione salva il formato offerto dal browser, MP4 oppure WebM.

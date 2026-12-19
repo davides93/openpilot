@@ -20,7 +20,14 @@ button:disabled{opacity:.5}#play{background:#09695e}fieldset{border:1px solid #3
 <fieldset id="replay"><legend>Replay dei comandi</legend>
 <p id="replay-status" role="status"></p><input aria-label="Tempo" type="range" id="seek" step="any" disabled>
 <button id="play" disabled>Riproduci</button><output id="clock"></output>
-<button id="sample">Esempio</button>
+<label>Scenario di esempio
+<select id="scenario">
+<option value="curve">Curva e ripresa</option>
+<option value="braking">Rallentamento e sosta</option>
+<option value="straight">Tratto rettilineo</option>
+</select></label>
+<button id="sample">Carica esempio</button>
+<p id="trace-summary"></p>
 <label>Apri il log JSONL di Android <input type="file" id="trace" accept=".jsonl"></label>
 <small>I file restano sul dispositivo. Il replay mostra i dati registrati. La pagina web non esegue il modello sul video.</small></fieldset>
 <div><button id="start">Avvia registrazione</button><button id="stop" disabled>Stop e salva</button></div>
