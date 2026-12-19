@@ -68,6 +68,7 @@ WS_FRAME_SIZE = 4096
 DEVICE_STATE_UPDATE_INTERVAL = 1.0  # in seconds
 DEFAULT_UPLOAD_PRIORITY = 99  # higher number = lower priority
 CLIP_CHUNK_SIZE = 512 * 1024
+FFPROBE_TIMEOUT_S = 5
 
 SEND_PRIORITY_HIGH = 0
 SEND_PRIORITY_LOW = 1
@@ -460,6 +461,8 @@ class VideoClips:
   def __init__(self):
     self.clip_path = os.path.join(Paths.log_root(), "clips")
     self.queue_path = os.path.join(self.clip_path, ".queue")
+    self._cache_lock = threading.Lock()
+    self._metadata_cache: dict[str, tuple[tuple[int, int, int], dict | None]] = {}
 
   def _offroad(self) -> bool:
     return PC or Params().get_bool("IsOffroad")
@@ -567,28 +570,67 @@ class VideoClips:
             os.unlink(path)
 
   def _on_disk(self) -> dict[str, dict]:
-    clips = {}
+    clips: dict[str, dict] = {}
     try:
       entries = os.scandir(self.clip_path)
     except FileNotFoundError:
+      with self._cache_lock:
+        self._metadata_cache.clear()
       return clips
+
+    seen: set[str] = set()
     with entries:
       for entry in entries:
-        if entry.name.startswith(".") or not entry.is_file():
-          continue
-        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
-                                "-of", "json", entry.path], capture_output=True, text=True)
-        if probe.returncode != 0:
+        if entry.name.startswith("."):
           continue
         try:
-          metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
-          size = entry.stat().st_size
-        except (FileNotFoundError, KeyError, TypeError, json.JSONDecodeError):
+          if not entry.is_file():
+            continue
+          st = entry.stat()
+        except OSError:
           continue
-        if not isinstance(metadata, dict) or not isinstance(metadata.get("requested_at"), (int, float)):
+        stat_key = (st.st_ino, st.st_mtime_ns, st.st_size)
+        seen.add(entry.name)
+
+        with self._cache_lock:
+          cached = self._metadata_cache.get(entry.name)
+        if cached is not None and cached[0] == stat_key:
+          if cached[1] is not None:
+            clips[entry.name] = dict(cached[1])
           continue
-        clips[entry.name] = {**metadata, "filename": entry.name, "status": "ready",
-                             "fn": os.path.relpath(entry.path, Paths.log_root()), "size": size}
+
+        try:
+          probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
+                                  "-of", "json", entry.path], capture_output=True, text=True, timeout=FFPROBE_TIMEOUT_S)
+        except (subprocess.TimeoutExpired, OSError):
+          continue
+
+        record: dict | None = None
+        if probe.returncode != 0:
+          try:
+            cur_st = os.stat(entry.path)
+          except OSError:
+            continue
+          if (cur_st.st_ino, cur_st.st_mtime_ns, cur_st.st_size) != stat_key:
+            continue
+        else:
+          try:
+            metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
+          except (KeyError, TypeError, json.JSONDecodeError):
+            metadata = None
+          if isinstance(metadata, dict) and isinstance(metadata.get("requested_at"), (int, float)):
+            record = {**metadata, "filename": entry.name, "status": "ready",
+                      "fn": os.path.relpath(entry.path, Paths.log_root()), "size": st.st_size}
+
+        with self._cache_lock:
+          self._metadata_cache[entry.name] = (stat_key, record)
+        if record is not None:
+          clips[entry.name] = dict(record)
+
+    with self._cache_lock:
+      for name in list(self._metadata_cache):
+        if name not in seen:
+          del self._metadata_cache[name]
     return clips
 
   def _available_ranges(self, route: str) -> dict:
@@ -652,6 +694,8 @@ class VideoClips:
       for path in (self._request_path(filename), os.path.join(self.clip_path, filename)):
         with suppress(FileNotFoundError):
           os.unlink(path)  # the worker stops encoding it
+      with self._cache_lock:
+        self._metadata_cache.pop(filename, None)
 
   def getClipChunk(self, filename: str, offset: int) -> dict:
     assert filename == os.path.basename(filename) and not filename.startswith("."), "invalid filename"

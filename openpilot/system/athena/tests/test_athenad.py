@@ -4,6 +4,7 @@ import multiprocessing
 import os
 import requests
 import shutil
+import subprocess
 import time
 import threading
 import queue
@@ -273,6 +274,163 @@ class TestAthenadMethods(OpenpilotTestCase):
       clips.worker()
     assert not os.path.exists(os.path.join(clips.clip_path, "a.mp4"))
     assert [clip.source_end_time for clip in clips._requests()] == [120]
+
+  @staticmethod
+  def _ffprobe_result(metadata: dict | None = None, returncode: int = 0, stdout: str | None = None):
+    if stdout is None:
+      if metadata is None:
+        stdout = json.dumps({"format": {"tags": {}}})
+      else:
+        stdout = json.dumps({"format": {"tags": {"ai.comma.clip.settings": json.dumps(metadata)}}})
+    return subprocess.CompletedProcess(["ffprobe"], returncode, stdout=stdout, stderr="")
+
+  def test_video_clip_metadata_cache_warm_hit_and_copy(self, mocker):
+    clips = athenad.VideoClips()
+    self._create_file("a.mp4", parent=clips.clip_path, data=b"clip-a")
+    self._create_file("b.mp4", parent=clips.clip_path, data=b"clip-bb")
+    meta_by_name = {
+      "a.mp4": {"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0},
+      "b.mp4": {"route": "r2", "camera": "fcamera.hevc", "requested_at": 200.0},
+    }
+
+    def fake_run(cmd, **kwargs):
+      assert kwargs["timeout"] == athenad.FFPROBE_TIMEOUT_S
+      return self._ffprobe_result(meta_by_name[os.path.basename(cmd[-1])])
+
+    run_mock = mocker.patch("openpilot.system.athena.athenad.subprocess.run", side_effect=fake_run)
+
+    first = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in first["clips"]] == ["b.mp4", "a.mp4"]
+    assert first["clips"][0]["status"] == "ready"
+    assert first["clips"][0]["size"] == len(b"clip-bb")
+    assert first["clips"][0]["fn"] == os.path.join("clips", "b.mp4")
+
+    # Mutating returned dicts must not pollute the shared cache
+    first["clips"][0]["status"] = "mutated"
+    first["clips"][0]["extra"] = True
+
+    second = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in second["clips"]] == ["b.mp4", "a.mp4"]
+    assert second["clips"][0]["status"] == "ready"
+    assert "extra" not in second["clips"][0]
+
+  def test_video_clip_metadata_cache_invalidation_on_atomic_replace(self, mocker):
+    clips = athenad.VideoClips()
+    clip_path = self._create_file("a.mp4", parent=clips.clip_path, data=b"v1")
+    current_meta = {"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0}
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      side_effect=lambda *args, **kwargs: self._ffprobe_result(current_meta),
+    )
+
+    state1 = clips.getClipState()
+    assert run_mock.call_count == 1
+    assert state1["clips"][0]["requested_at"] == 100.0
+
+    # Atomically replace with a new file of the same size (different inode)
+    tmp_path = self._create_file(".a.mp4", parent=clips.clip_path, data=b"v2")
+    os.replace(tmp_path, clip_path)
+    current_meta = {"route": "r1", "camera": "fcamera.hevc", "requested_at": 250.0}
+
+    state2 = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert state2["clips"][0]["requested_at"] == 250.0
+
+  def test_video_clip_metadata_cache_pruning_and_delete(self, mocker):
+    clips = athenad.VideoClips()
+    path_a = self._create_file("a.mp4", parent=clips.clip_path, data=b"aaa")
+    self._create_file("b.mp4", parent=clips.clip_path, data=b"bbb")
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      return_value=self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0}),
+    )
+
+    clips.getClipState()
+    assert run_mock.call_count == 2
+    assert set(clips._metadata_cache) == {"a.mp4", "b.mp4"}
+
+    # deleteClip evicts immediately
+    clips.deleteClip("b.mp4")
+    assert "b.mp4" not in clips._metadata_cache
+    assert [c["filename"] for c in clips.getClipState()["clips"]] == ["a.mp4"]
+    assert run_mock.call_count == 2
+
+    # External unlink prunes on next scan
+    os.unlink(path_a)
+    assert clips.getClipState()["clips"] == []
+    assert clips._metadata_cache == {}
+
+    # Removing clip_path directory clears cache
+    self._create_file("c.mp4", parent=clips.clip_path, data=b"ccc")
+    clips.getClipState()
+    assert set(clips._metadata_cache) == {"c.mp4"}
+    shutil.rmtree(clips.clip_path)
+    assert clips.getClipState()["clips"] == []
+    assert clips._metadata_cache == {}
+
+  def test_video_clip_metadata_negative_cache(self, mocker):
+    clips = athenad.VideoClips()
+    bad_exit = self._create_file("corrupt.mp4", parent=clips.clip_path, data=b"bad")
+    self._create_file("malformed.mp4", parent=clips.clip_path, data=b"not-json")
+
+    def fake_run(cmd, **kwargs):
+      name = os.path.basename(cmd[-1])
+      if name == "corrupt.mp4":
+        return self._ffprobe_result(returncode=1, stdout="")
+      return self._ffprobe_result(stdout="not-valid-json")
+
+    run_mock = mocker.patch("openpilot.system.athena.athenad.subprocess.run", side_effect=fake_run)
+
+    assert clips.getClipState()["clips"] == []
+    assert run_mock.call_count == 2
+    assert set(clips._metadata_cache) == {"corrupt.mp4", "malformed.mp4"}
+
+    # Subsequent poll uses negative cache with zero ffprobe calls
+    assert clips.getClipState()["clips"] == []
+    assert run_mock.call_count == 2
+
+    # Atomic replacement with a valid clip invalidates the negative cache entry
+    tmp_path = self._create_file(".corrupt.mp4", parent=clips.clip_path, data=b"good")
+    os.replace(tmp_path, bad_exit)
+    run_mock.side_effect = lambda *args, **kwargs: self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 300.0})
+
+    state = clips.getClipState()
+    assert run_mock.call_count == 3
+    assert [c["filename"] for c in state["clips"]] == ["corrupt.mp4"]
+
+  def test_video_clip_metadata_timeout_and_transient_error_not_cached(self, mocker):
+    clips = athenad.VideoClips()
+    clip_path = self._create_file("slow.mp4", parent=clips.clip_path, data=b"clip")
+
+    # TimeoutExpired is caught cleanly and not negative-cached
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      side_effect=subprocess.TimeoutExpired(["ffprobe"], athenad.FFPROBE_TIMEOUT_S),
+    )
+    assert clips.getClipState()["clips"] == []
+    assert "slow.mp4" not in clips._metadata_cache
+    assert run_mock.call_count == 1
+
+    # Next call retries and succeeds
+    run_mock.side_effect = None
+    run_mock.return_value = self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 150.0})
+    state = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in state["clips"]] == ["slow.mp4"]
+
+    # Concurrent deletion during non-zero ffprobe does not negative-cache
+    clip_vanishing = self._create_file("vanish.mp4", parent=clips.clip_path, data=b"tmp")
+    def unlink_during_probe(cmd, **kwargs):
+      os.unlink(clip_vanishing)
+      return self._ffprobe_result(returncode=1, stdout="")
+
+    run_mock.side_effect = unlink_during_probe
+    state = clips.getClipState()
+    assert [c["filename"] for c in state["clips"]] == ["slow.mp4"]
+    assert "vanish.mp4" not in clips._metadata_cache
+    assert os.path.exists(clip_path)
 
   def test_upload_cb_rechecks_stale_metered(self, mocker):
     sm = mocker.MagicMock(recv_time={'deviceState': 0})
