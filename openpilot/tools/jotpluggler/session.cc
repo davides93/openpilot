@@ -35,6 +35,8 @@ void apply_route_data(AppSession *session, UiState *state, RouteData route_data)
   state->last_plot_view_id = 0;
   state->restore_plot_view.reset();
   session->route_data = std::move(route_data);
+  session->logs_generation += 1;
+  state->logs.expanded_index = -1;
   rebuild_route_index(session);
   rebuild_browser_nodes(session, state);
   state->browser_nodes_dirty = false;
