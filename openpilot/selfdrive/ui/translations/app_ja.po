@@ -1759,6 +1759,10 @@ msgstr "今すぐインストール"
 msgid "installing profile"
 msgstr "プロファイル導入中"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "無効なeSIM QRコード"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1875,10 +1879,6 @@ msgstr "アップロードしない"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "not a self-driving car"
 msgstr "自動運転車ではありません"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "LPAコードではありません"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"

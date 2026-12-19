@@ -1759,6 +1759,10 @@ msgstr "встановити зараз"
 msgid "installing profile"
 msgstr "встановлення профілю"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "недійсний QR-код eSIM"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1873,10 +1877,6 @@ msgstr "ні, не завантажувати"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "not a self-driving car"
 msgstr "не є автономним автомобілем"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "не є LPA-кодом"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"

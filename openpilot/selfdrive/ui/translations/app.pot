@@ -2074,6 +2074,10 @@ msgid "connect lets you review recent driving footage and bookmark events."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr ""
 
@@ -2084,10 +2088,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "wi-fi"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-msgid "not connected"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2104,10 +2104,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "obtaining IP..."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
@@ -2131,11 +2127,15 @@ msgid "enter a nickname..."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
+msgid "invalid eSIM QR code"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
