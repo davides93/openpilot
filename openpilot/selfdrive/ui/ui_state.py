@@ -23,6 +23,7 @@ BACKLIGHT_MIN = 30  # the lowest backlight the display shows properly
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
 BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6 if HARDWARE.get_device_type() == "mici" else BACKLIGHT_MIN
 PARAM_UPDATE_TIME = 1 / 5.0
+ENGAGEABLE_HYSTERESIS = 0.25  # seconds to debounce readiness transitions
 CHESTNUT_ALERT_KEYS: tuple[str, ...] = tuple(
   k for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0
 )
@@ -92,6 +93,9 @@ class UIState:
     self.started_time: float = 0.0
     self._engaged_prev: bool = False
     self._started_prev: bool = False
+    self._engageable: bool = False
+    self._engageable_prev_available: bool = False
+    self._engageable_pending_time: float | None = None
 
     # Core state variables
     self.is_metric: bool = self.params.get_bool("IsMetric")
@@ -153,6 +157,10 @@ class UIState:
   @property
   def engaged(self) -> bool:
     return self.started and self.sm["selfdriveState"].enabled
+
+  @property
+  def engageable(self) -> bool:
+    return self.started and self._engageable
 
   def is_onroad(self) -> bool:
     return self.started
@@ -223,6 +231,8 @@ class UIState:
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
 
+    self._update_engageable()
+
     # Check for engagement state changes
     if self.engaged != self._engaged_prev:
       for callback in self._engaged_transition_callbacks:
@@ -232,6 +242,7 @@ class UIState:
     # Handle onroad/offroad transition
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
+      self._reset_engageable()
       if self.started:
         self._started_frame = self.sm.frame
         self.started_time = time.monotonic()
@@ -241,6 +252,32 @@ class UIState:
         callback()
 
       self._started_prev = self.started
+
+  def _reset_engageable(self) -> None:
+    self._engageable = False
+    self._engageable_prev_available = False
+    self._engageable_pending_time = None
+
+  def _update_engageable(self) -> None:
+    if not self.started or not self.received_since_started("selfdriveState"):
+      self._reset_engageable()
+      return
+
+    ss = self.sm["selfdriveState"]
+    cs = self.sm["carState"]
+    # braking disengages without making openpilot unavailable while otherwise ready
+    if not cs.brakePressed:
+      self._engageable_prev_available = bool(ss.enabled or ss.engageable)
+    raw_engageable = bool(ss.enabled or ss.engageable or (cs.brakePressed and self._engageable_prev_available))
+
+    now = time.monotonic()
+    if raw_engageable == self._engageable:
+      self._engageable_pending_time = None
+    elif self._engageable_pending_time is None:
+      self._engageable_pending_time = now
+    elif now - self._engageable_pending_time >= ENGAGEABLE_HYSTERESIS:
+      self._engageable = raw_engageable
+      self._engageable_pending_time = None
 
   def _update_chestnut_state(self) -> None:
     detected = self.sm["deviceState"].chestnutPresent
