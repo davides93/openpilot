@@ -1,7 +1,6 @@
 import os
 import raylib_nb as rl
 from collections.abc import Callable
-from typing import Union
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
@@ -85,7 +84,7 @@ class EngagedConfirmationCircleButton(BigCircleButton):
 class EngagedConfirmationButton(BigButton):
   def __init__(self, text: str, action_text: str, icon: rl.Texture, callback: Callable[[], None],
                exit_on_confirm: bool = True, red: bool = False, *, description: str = "",
-               description_icon: Union[rl.Texture, None] = None):
+               description_icon: rl.Texture | None = None):
     super().__init__(text, "", icon, description=description, description_icon=description_icon)
     self.set_click_callback(lambda: _engaged_confirmation_click(callback, action_text, icon, exit_on_confirm=exit_on_confirm, red=red))
 
