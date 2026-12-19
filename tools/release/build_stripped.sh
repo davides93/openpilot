@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -ex
+set -exo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 
@@ -63,7 +63,17 @@ master commit: $GIT_HASH
 "
 
 # should be no submodules or unexpected LFS files
-git submodule status
+SUBMODULES="$(git ls-files --stage | awk '$1 == "160000"')"
+if [ -n "$SUBMODULES" ] || [ -e .gitmodules ]; then
+  echo "submodules found:"
+  if [ -n "$SUBMODULES" ]; then
+    echo "$SUBMODULES"
+  fi
+  if [ -e .gitmodules ]; then
+    echo ".gitmodules"
+  fi
+  exit 1
+fi
 if [ -z "$INCLUDE_BIG_MODEL" ] && [ -n "$(./lfs.py ls-files)" ]; then
   echo "LFS files detected!"
   exit 1

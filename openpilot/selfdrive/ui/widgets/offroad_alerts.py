@@ -247,7 +247,7 @@ class OffroadAlert(AbstractAlert):
       if not alert_data.visible:
         continue
 
-      text_width = int(self.content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      text_width = int((self.content_rect.width - 30) - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
@@ -277,7 +277,7 @@ class OffroadAlert(AbstractAlert):
         continue
 
       bg_color = AlertColors.HIGH_SEVERITY if alert_data.severity > 0 else AlertColors.LOW_SEVERITY
-      text_width = int(content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      text_width = int((content_rect.width - 30) - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
@@ -313,8 +313,6 @@ class UpdateAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=True)
     self.release_notes = ""
-    self._wrapped_release_notes = ""
-    self._cached_content_height: float = 0.0
     self._html_renderer = HtmlRenderer(text="")
 
   def refresh(self) -> bool:
@@ -324,22 +322,17 @@ class UpdateAlert(AbstractAlert):
     if update_available:
       self.release_notes = (self.params.get("UpdaterNewReleaseNotes") or b"").decode("utf8").strip()
       self._html_renderer.parse_html_content(self.release_notes or no_release_notes)
-      self._cached_content_height = 0
     else:
       self._html_renderer.parse_html_content(no_release_notes)
 
     return update_available
 
   def get_content_height(self) -> float:
-    if not self.release_notes:
+    content_width = int(self.content_rect.width - 60)
+    if content_width <= 0:
       return 100
 
-    if self._cached_content_height == 0:
-      self._wrapped_release_notes = self.release_notes
-      size = measure_text_cached(gui_app.font(FontWeight.NORMAL), self._wrapped_release_notes, AlertConstants.FONT_SIZE)
-      self._cached_content_height = max(size.y + 60, 100)
-
-    return self._cached_content_height
+    return max(self._html_renderer.get_total_height(content_width) + 60, 100)
 
   def _render_content(self, content_rect: rl.Rectangle):
     notes_rect = rl.Rectangle(content_rect.x + 30, content_rect.y + 30, content_rect.width - 60, content_rect.height - 60)
