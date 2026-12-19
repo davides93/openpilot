@@ -80,10 +80,6 @@ msgstr "SSH 키를 사용하여 장치에 원격으로 접속합니다."
 msgid "Account"
 msgstr "계정"
 
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "과도한 작동을 확인"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
 msgstr "활성"
@@ -141,6 +137,7 @@ msgid "Are you sure you want to reset calibration?"
 msgstr "정말 보정을 재설정하시겠습니까?"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "정말 제거하시겠습니까?"
 
@@ -331,6 +328,7 @@ msgid "Distracted Driving"
 msgstr "주의 산만 운전"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Dongle ID"
 msgstr "동글 ID"
 
@@ -716,6 +714,7 @@ msgstr "장치를 좌우 4°, 위 5°, 아래 9° 이내로 장착하세요. ope
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "N/A"
 msgstr "해당 없음"
 
@@ -1049,6 +1048,7 @@ msgid "Select the software branch to download on the next update check."
 msgstr "다음 업데이트 확인 시 다운로드할 소프트웨어 브랜치를 선택합니다."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Serial"
 msgstr "시리얼"
 
@@ -1067,10 +1067,6 @@ msgstr "데이터를 comma와 공유하면 모두를 위한 openpilot 개선에 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Show touch locations and the UI frame rate."
 msgstr "터치 위치와 UI 프레임률을 표시합니다."
-
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Snooze Update"
-msgstr "업데이트 나중에 알림"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
@@ -1107,6 +1103,10 @@ msgstr "온도"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "체험판"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Tap for options ›"
+msgstr "옵션을 보려면 탭하세요 ›"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1233,6 +1233,7 @@ msgid "UPGRADE"
 msgstr "업그레이드"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Uninstall"
 msgstr "제거"
 
@@ -1288,6 +1289,10 @@ msgstr "차량"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "VIEW"
 msgstr "보기"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Vehicle must be off to preview driver camera."
+msgstr "운전자 카메라를 미리 보려면 차량의 시동이 꺼져 있어야 합니다."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"

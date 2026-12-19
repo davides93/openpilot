@@ -80,10 +80,6 @@ msgstr "Greife über deine SSH-Schlüssel aus der Ferne auf das Gerät zu."
 msgid "Account"
 msgstr "Konto"
 
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "Übermäßige Betätigung bestätigen"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
 msgstr "Aktiv"
@@ -141,6 +137,7 @@ msgid "Are you sure you want to reset calibration?"
 msgstr "Sind Sie sicher, dass Sie die Kalibrierung zurücksetzen möchten?"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "Sind Sie sicher, dass Sie deinstallieren möchten?"
 
@@ -331,6 +328,7 @@ msgid "Distracted Driving"
 msgstr "Abgelenktes Fahren"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Dongle ID"
 msgstr "Dongle-ID"
 
@@ -716,6 +714,7 @@ msgstr "Montiere das Gerät innerhalb von 4° links/rechts und 5° oben oder 9°
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "N/A"
 msgstr "k. A."
 
@@ -1049,6 +1048,7 @@ msgid "Select the software branch to download on the next update check."
 msgstr "Wähle den Software-Branch für die nächste Update-Prüfung."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Serial"
 msgstr "Seriennummer"
 
@@ -1067,10 +1067,6 @@ msgstr "Das Teilen deiner Daten mit comma hilft, openpilot für alle zu verbesse
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Show touch locations and the UI frame rate."
 msgstr "Berührungspunkte und UI-Bildrate anzeigen."
-
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Snooze Update"
-msgstr "Update verschieben"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
@@ -1107,6 +1103,10 @@ msgstr "TEMP."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "TESTPHASE"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Tap for options ›"
+msgstr "Für Optionen tippen ›"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1233,6 +1233,7 @@ msgid "UPGRADE"
 msgstr "UPGRADE"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Uninstall"
 msgstr "Deinstallieren"
 
@@ -1288,6 +1289,10 @@ msgstr "FAHRZEUG"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "VIEW"
 msgstr "ANSEHEN"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Vehicle must be off to preview driver camera."
+msgstr "Das Fahrzeug muss aus sein, um die Fahrerkamera anzuzeigen."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"

@@ -80,10 +80,6 @@ msgstr "เข้าถึงอุปกรณ์จากระยะไกล
 msgid "Account"
 msgstr "บัญชี"
 
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "รับทราบการดำเนินการที่มากเกินไป"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
 msgstr "ใช้งานอยู่"
@@ -141,6 +137,7 @@ msgid "Are you sure you want to reset calibration?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการรีเซ็ตการปรับเทียบ"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการถอนการติดตั้ง?"
 
@@ -331,6 +328,7 @@ msgid "Distracted Driving"
 msgstr "การขับขี่โดยไม่ตั้งใจ"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Dongle ID"
 msgstr "รหัสดองเกิล"
 
@@ -716,6 +714,7 @@ msgstr "ติดตั้งอุปกรณ์ภายใน 4° ซ้า�
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "N/A"
 msgstr "ไม่มี"
 
@@ -1049,6 +1048,7 @@ msgid "Select the software branch to download on the next update check."
 msgstr "เลือกแบรนช์ซอฟต์แวร์ที่จะดาวน์โหลดในการตรวจสอบอัปเดตครั้งถัดไป"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Serial"
 msgstr "อนุกรม"
 
@@ -1067,10 +1067,6 @@ msgstr "การแชร์ข้อมูลกับ comma ช่วยพ�
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Show touch locations and the UI frame rate."
 msgstr "แสดงตำแหน่งการสัมผัสและอัตราเฟรมของหน้าจอ"
-
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Snooze Update"
-msgstr "เลื่อนการอัปเดต"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
@@ -1107,6 +1103,10 @@ msgstr "อุณหภูมิ"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "ทดลองใช้"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Tap for options ›"
+msgstr "แตะเพื่อดูตัวเลือก ›"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1233,6 +1233,7 @@ msgid "UPGRADE"
 msgstr "อัปเกรด"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Uninstall"
 msgstr "ถอนการติดตั้ง"
 
@@ -1288,6 +1289,10 @@ msgstr "ยานพาหนะ"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "VIEW"
 msgstr "ดู"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Vehicle must be off to preview driver camera."
+msgstr "รถต้องดับเครื่องเพื่อดูตัวอย่างกล้องคนขับ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
