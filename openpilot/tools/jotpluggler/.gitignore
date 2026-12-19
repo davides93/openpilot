@@ -2,6 +2,8 @@ __pycache__/
 jot_*.o
 *.o
 jotpluggler
+tests/test_plot_cache
+tests/*.o
 car_fingerprint_to_dbc.h
 generated_event_extractors.h
 generated_dbcs/.stamp

@@ -24,21 +24,6 @@ bool curve_has_samples(const AppSession &session, const Curve &curve) {
   return series != nullptr && series->times.size() > 1 && series->times.size() == series->values.size();
 }
 
-void extend_range(const std::vector<double> &values, bool *found, double *min_value, double *max_value) {
-  if (values.empty()) {
-    return;
-  }
-  const auto [min_it, max_it] = std::minmax_element(values.begin(), values.end());
-  if (!*found) {
-    *min_value = *min_it;
-    *max_value = *max_it;
-    *found = true;
-    return;
-  }
-  *min_value = std::min(*min_value, *min_it);
-  *max_value = std::max(*max_value, *max_it);
-}
-
 void ensure_non_degenerate_range(double *min_value, double *max_value, double pad_fraction, double fallback_pad) {
   if (*max_value <= *min_value) {
     const double pad = std::max(std::abs(*min_value) * 0.1, fallback_pad);
@@ -52,48 +37,45 @@ void ensure_non_degenerate_range(double *min_value, double *max_value, double pa
   *max_value += pad;
 }
 
-struct PreparedCurve {
-  int pane_curve_index = -1;
-  std::string label;
-  std::array<uint8_t, 3> color = {160, 170, 180};
-  float line_weight = 2.0f;
-  bool stairs = false;
-  const EnumInfo *enum_info = nullptr;
-  SeriesFormat display_info;
-  std::optional<double> legend_value;
-  std::vector<double> xs;
-  std::vector<double> ys;
-};
-
-struct StateBlock {
-  double t0 = 0.0;
-  double t1 = 0.0;
-  int value = 0;
-  std::string label;
-};
-
 struct PaneValueFormatContext {
   SeriesFormat format;
   bool valid = false;
 };
 
-bool curves_are_bool_like(const std::vector<PreparedCurve> &prepared_curves) {
-  if (prepared_curves.empty()) {
-    return false;
+void finalize_prepared_curve_stats(PreparedCurve *prepared) {
+  prepared->has_y_range = false;
+  prepared->y_min = 0.0;
+  prepared->y_max = 1.0;
+  prepared->bool_like = false;
+  if (prepared->ys.empty()) {
+    return;
   }
-  for (const PreparedCurve &curve : prepared_curves) {
-    if (!curve.display_info.integer_like || curve.ys.empty()) {
-      return false;
-    }
+  const auto [min_it, max_it] = std::minmax_element(prepared->ys.begin(), prepared->ys.end());
+  prepared->has_y_range = true;
+  prepared->y_min = *min_it;
+  prepared->y_max = *max_it;
+
+  if (prepared->display_info.integer_like) {
     bool found_finite = false;
-    for (double value : curve.ys) {
+    bool all_bool = true;
+    for (double value : prepared->ys) {
       if (!std::isfinite(value)) continue;
       found_finite = true;
       if (std::abs(value) > 0.01 && std::abs(value - 1.0) > 0.01) {
-        return false;
+        all_bool = false;
+        break;
       }
     }
-    if (!found_finite) {
+    prepared->bool_like = found_finite && all_bool;
+  }
+}
+
+bool curves_are_bool_like(const std::vector<const PreparedCurve *> &prepared_curves) {
+  if (prepared_curves.empty()) {
+    return false;
+  }
+  for (const PreparedCurve *curve : prepared_curves) {
+    if (curve == nullptr || !curve->bool_like) {
       return false;
     }
   }
@@ -163,48 +145,112 @@ std::vector<StateBlock> build_state_blocks(const PreparedCurve &curve) {
   return blocks;
 }
 
-void app_decimate_samples_impl(const std::vector<double> &xs_in,
-                           const std::vector<double> &ys_in,
-                           int max_points,
-                           std::vector<double> *xs_out,
-                           std::vector<double> *ys_out) {
-
+void decimate_slice_impl(const double *xs_in,
+                         const double *ys_in,
+                         size_t count,
+                         int max_points,
+                         double value_scale,
+                         double value_offset,
+                         std::vector<double> *xs_out,
+                         std::vector<double> *ys_out) {
+  const bool identity_scale = value_scale == 1.0 && value_offset == 0.0;
   const size_t bucket_count = std::max<size_t>(1, static_cast<size_t>(max_points / 4));
   const size_t bucket_size = std::max<size_t>(
     1,
-    static_cast<size_t>(std::ceil(static_cast<double>(xs_in.size()) / static_cast<double>(bucket_count))));
+    static_cast<size_t>(std::ceil(static_cast<double>(count) / static_cast<double>(bucket_count))));
   xs_out->reserve(bucket_count * 4 + 2);
   ys_out->reserve(bucket_count * 4 + 2);
 
   size_t last_index = std::numeric_limits<size_t>::max();
   auto append_index = [&](size_t index) {
-    if (index >= xs_in.size() || index == last_index) {
+    if (index >= count || index == last_index) {
       return;
     }
     xs_out->push_back(xs_in[index]);
-    ys_out->push_back(ys_in[index]);
+    ys_out->push_back(identity_scale ? ys_in[index] : (ys_in[index] * value_scale + value_offset));
     last_index = index;
   };
 
-  for (size_t start = 0; start < xs_in.size(); start += bucket_size) {
-    const size_t end = std::min(xs_in.size(), start + bucket_size);
-    size_t min_index = start;
-    size_t max_index = start;
-    for (size_t index = start + 1; index < end; ++index) {
-      if (ys_in[index] < ys_in[min_index]) {
-        min_index = index;
+  if (value_scale > 0.0) {
+    for (size_t start = 0; start < count; start += bucket_size) {
+      const size_t end = std::min(count, start + bucket_size);
+      size_t min_index = start;
+      size_t max_index = start;
+      double min_val = ys_in[start];
+      double max_val = ys_in[start];
+      for (size_t index = start + 1; index < end; ++index) {
+        const double v = ys_in[index];
+        if (v < min_val) {
+          min_val = v;
+          min_index = index;
+        }
+        if (v > max_val) {
+          max_val = v;
+          max_index = index;
+        }
       }
-      if (ys_in[index] > ys_in[max_index]) {
-        max_index = index;
+
+      std::array<size_t, 4> indices = {start, min_index, max_index, end - 1};
+      std::sort(indices.begin(), indices.end());
+      for (size_t index : indices) {
+        append_index(index);
       }
     }
+  } else {
+    for (size_t start = 0; start < count; start += bucket_size) {
+      const size_t end = std::min(count, start + bucket_size);
+      size_t min_index = start;
+      size_t max_index = start;
+      double min_val = ys_in[start] * value_scale + value_offset;
+      double max_val = min_val;
+      for (size_t index = start + 1; index < end; ++index) {
+        const double v = ys_in[index] * value_scale + value_offset;
+        if (v < min_val) {
+          min_val = v;
+          min_index = index;
+        }
+        if (v > max_val) {
+          max_val = v;
+          max_index = index;
+        }
+      }
 
-    std::array<size_t, 4> indices = {start, min_index, max_index, end - 1};
-    std::sort(indices.begin(), indices.end());
-    for (size_t index : indices) {
-      append_index(index);
+      std::array<size_t, 4> indices = {start, min_index, max_index, end - 1};
+      std::sort(indices.begin(), indices.end());
+      for (size_t index : indices) {
+        append_index(index);
+      }
     }
   }
+}
+
+void decimate_slice(const double *xs_in,
+                    const double *ys_in,
+                    size_t count,
+                    int max_points,
+                    double value_scale,
+                    double value_offset,
+                    std::vector<double> *xs_out,
+                    std::vector<double> *ys_out) {
+  xs_out->clear();
+  ys_out->clear();
+  if (xs_in == nullptr || ys_in == nullptr || count == 0) {
+    return;
+  }
+  const bool identity_scale = value_scale == 1.0 && value_offset == 0.0;
+  if (max_points <= 0 || static_cast<int>(count) <= max_points) {
+    xs_out->assign(xs_in, xs_in + count);
+    if (identity_scale) {
+      ys_out->assign(ys_in, ys_in + count);
+    } else {
+      ys_out->resize(count);
+      for (size_t i = 0; i < count; ++i) {
+        (*ys_out)[i] = ys_in[i] * value_scale + value_offset;
+      }
+    }
+    return;
+  }
+  decimate_slice_impl(xs_in, ys_in, count, max_points, value_scale, value_offset, xs_out, ys_out);
 }
 
 void app_decimate_samples(const std::vector<double> &xs_in,
@@ -222,7 +268,7 @@ void app_decimate_samples(const std::vector<double> &xs_in,
     *ys_out = ys_in;
     return;
   }
-  app_decimate_samples_impl(xs_in, ys_in, max_points, xs_out, ys_out);
+  decimate_slice_impl(xs_in.data(), ys_in.data(), xs_in.size(), max_points, 1.0, 0.0, xs_out, ys_out);
 }
 
 void app_decimate_samples(std::vector<double> &&xs_in,
@@ -240,7 +286,7 @@ void app_decimate_samples(std::vector<double> &&xs_in,
     *ys_out = std::move(ys_in);
     return;
   }
-  app_decimate_samples_impl(xs_in, ys_in, max_points, xs_out, ys_out);
+  decimate_slice_impl(xs_in.data(), ys_in.data(), xs_in.size(), max_points, 1.0, 0.0, xs_out, ys_out);
 }
 
 std::optional<double> app_sample_xy_value_at_time(const std::vector<double> &xs,
@@ -318,104 +364,320 @@ std::string curve_legend_label(const PreparedCurve &curve, bool has_cursor_time,
   return curve.label + std::string(padded_width - curve.label.size() + 2, ' ') + value_text;
 }
 
+bool compute_route_slice(const RouteSeries &series, const UiState &state, size_t *begin_out, size_t *end_out) {
+  if (series.times.size() < 2 || series.times.size() != series.values.size()) {
+    return false;
+  }
+  size_t begin_index = 0;
+  size_t end_index = series.times.size();
+  if (state.has_shared_range && state.x_view_max > state.x_view_min) {
+    auto begin_it = std::lower_bound(series.times.begin(), series.times.end(), state.x_view_min);
+    auto end_it = std::upper_bound(series.times.begin(), series.times.end(), state.x_view_max);
+    begin_index = begin_it == series.times.begin() ? 0 : static_cast<size_t>(std::distance(series.times.begin(), begin_it - 1));
+    end_index = end_it == series.times.end() ? series.times.size() : static_cast<size_t>(std::distance(series.times.begin(), end_it + 1));
+    end_index = std::min(end_index, series.times.size());
+  }
+  if (end_index <= begin_index + 1) {
+    return false;
+  }
+  *begin_out = begin_index;
+  *end_out = end_index;
+  return true;
+}
+
+std::optional<double> sample_curve_legend_value(const AppSession &session,
+                                                const Curve &curve,
+                                                const UiState &state,
+                                                bool stairs,
+                                                std::optional<std::pair<size_t, size_t>> cached_slice) {
+  const std::vector<double> *src_xs = nullptr;
+  const std::vector<double> *src_ys = nullptr;
+  size_t begin_index = 0;
+  size_t end_index = 0;
+
+  if (curve_has_local_samples(curve)) {
+    src_xs = &curve.xs;
+    src_ys = &curve.ys;
+    begin_index = 0;
+    end_index = curve.xs.size();
+  } else {
+    const RouteSeries *series = app_find_route_series(session, curve.name);
+    if (series == nullptr || series->times.size() < 2 || series->times.size() != series->values.size()) {
+      return std::nullopt;
+    }
+    src_xs = &series->times;
+    src_ys = &series->values;
+    if (cached_slice.has_value()) {
+      begin_index = cached_slice->first;
+      end_index = cached_slice->second;
+      if (end_index > src_xs->size() || end_index <= begin_index + 1) {
+        return std::nullopt;
+      }
+    } else if (!compute_route_slice(*series, state, &begin_index, &end_index)) {
+      return std::nullopt;
+    }
+  }
+
+  const double tm = state.tracker_time;
+  const auto scale_y = [&](double y) {
+    return y * curve.value_scale + curve.value_offset;
+  };
+
+  if (!curve.derivative) {
+    const size_t first = begin_index;
+    const size_t last = end_index - 1;
+    if (tm <= (*src_xs)[first]) return scale_y((*src_ys)[first]);
+    if (tm >= (*src_xs)[last]) return scale_y((*src_ys)[last]);
+
+    const auto begin_it = src_xs->begin() + static_cast<ptrdiff_t>(begin_index);
+    const auto end_it = src_xs->begin() + static_cast<ptrdiff_t>(end_index);
+    const auto upper = std::lower_bound(begin_it, end_it, tm);
+    if (upper == begin_it) return scale_y((*src_ys)[first]);
+    if (upper == end_it) return scale_y((*src_ys)[last]);
+
+    const size_t upper_index = static_cast<size_t>(std::distance(src_xs->begin(), upper));
+    const size_t lower_index = upper_index - 1;
+    const double x0 = (*src_xs)[lower_index];
+    const double x1 = (*src_xs)[upper_index];
+    const double y0 = scale_y((*src_ys)[lower_index]);
+    const double y1 = scale_y((*src_ys)[upper_index]);
+    if (std::abs(tm - x1) < 1.0e-9) return y1;
+    if (stairs || x1 <= x0) return y0;
+    const double alpha = (tm - x0) / (x1 - x0);
+    return y0 + (y1 - y0) * alpha;
+  }
+
+  const auto is_valid_deriv = [&](size_t idx) {
+    return curve.derivative_dt > 0.0 || ((*src_xs)[idx] - (*src_xs)[idx - 1]) > 0.0;
+  };
+  const auto deriv_y = [&](size_t idx) {
+    const double dt = curve.derivative_dt > 0.0 ? curve.derivative_dt : ((*src_xs)[idx] - (*src_xs)[idx - 1]);
+    return scale_y(((*src_ys)[idx] - (*src_ys)[idx - 1]) / dt);
+  };
+
+  size_t first_valid = begin_index + 1;
+  while (first_valid < end_index && !is_valid_deriv(first_valid)) {
+    ++first_valid;
+  }
+  if (first_valid >= end_index) {
+    return std::nullopt;
+  }
+  size_t last_valid = end_index - 1;
+  while (last_valid > first_valid && !is_valid_deriv(last_valid)) {
+    --last_valid;
+  }
+  if (last_valid <= first_valid) {
+    return std::nullopt;
+  }
+
+  if (tm <= (*src_xs)[first_valid]) return deriv_y(first_valid);
+  if (tm >= (*src_xs)[last_valid]) return deriv_y(last_valid);
+
+  const auto begin_it = src_xs->begin() + static_cast<ptrdiff_t>(first_valid);
+  const auto end_it = src_xs->begin() + static_cast<ptrdiff_t>(last_valid + 1);
+  const auto upper = std::lower_bound(begin_it, end_it, tm);
+  size_t upper_index = static_cast<size_t>(std::distance(src_xs->begin(), upper));
+  while (upper_index <= last_valid && !is_valid_deriv(upper_index)) {
+    ++upper_index;
+  }
+  if (upper_index <= first_valid) return deriv_y(first_valid);
+  if (upper_index > last_valid) return deriv_y(last_valid);
+
+  size_t lower_index = upper_index - 1;
+  while (lower_index > first_valid && !is_valid_deriv(lower_index)) {
+    --lower_index;
+  }
+
+  const double x0 = (*src_xs)[lower_index];
+  const double x1 = (*src_xs)[upper_index];
+  const double y0 = deriv_y(lower_index);
+  const double y1 = deriv_y(upper_index);
+  if (std::abs(tm - x1) < 1.0e-9) return y1;
+  if (stairs || x1 <= x0) return y0;
+  const double alpha = (tm - x0) / (x1 - x0);
+  return y0 + (y1 - y0) * alpha;
+}
+
 bool build_curve_series(const AppSession &session,
                         const Curve &curve,
                         const UiState &state,
                         int max_points,
-                        PreparedCurve *prepared) {
-  std::vector<double> xs;
-  std::vector<double> ys;
-  if (curve_has_local_samples(curve)) {
-    xs = curve.xs;
-    ys = curve.ys;
+                        PreparedCurve *prepared,
+                        size_t *slice_begin_out,
+                        size_t *slice_end_out) {
+  const bool local_samples = curve_has_local_samples(curve);
+  const double *src_xs = nullptr;
+  const double *src_ys = nullptr;
+  size_t begin_index = 0;
+  size_t end_index = 0;
+
+  if (local_samples) {
+    src_xs = curve.xs.data();
+    src_ys = curve.ys.data();
+    begin_index = 0;
+    end_index = curve.xs.size();
   } else {
     const RouteSeries *series = app_find_route_series(session, curve.name);
-    if (series == nullptr || series->times.size() < 2 || series->times.size() != series->values.size()) {
+    if (series == nullptr || !compute_route_slice(*series, state, &begin_index, &end_index)) {
       return false;
     }
-
-    size_t begin_index = 0;
-    size_t end_index = series->times.size();
-    if (state.has_shared_range && state.x_view_max > state.x_view_min) {
-      auto begin_it = std::lower_bound(series->times.begin(), series->times.end(), state.x_view_min);
-      auto end_it = std::upper_bound(series->times.begin(), series->times.end(), state.x_view_max);
-      begin_index = begin_it == series->times.begin() ? 0 : static_cast<size_t>(std::distance(series->times.begin(), begin_it - 1));
-      end_index = end_it == series->times.end() ? series->times.size() : static_cast<size_t>(std::distance(series->times.begin(), end_it + 1));
-      end_index = std::min(end_index, series->times.size());
-    }
-    if (end_index <= begin_index + 1) return false;
-    xs.assign(series->times.begin() + begin_index, series->times.begin() + end_index);
-    ys.assign(series->values.begin() + begin_index, series->values.begin() + end_index);
+    src_xs = series->times.data();
+    src_ys = series->values.data();
   }
 
-  std::vector<double> transformed_xs;
-  std::vector<double> transformed_ys;
-  if (curve.derivative) {
-    if (xs.size() < 2) return false;
-    transformed_xs.reserve(xs.size() - 1);
-    transformed_ys.reserve(ys.size() - 1);
-    for (size_t i = 1; i < xs.size(); ++i) {
-      const double dt = curve.derivative_dt > 0.0 ? curve.derivative_dt : (xs[i] - xs[i - 1]);
-      if (dt <= 0.0) continue;
-      transformed_xs.push_back(xs[i]);
-      transformed_ys.push_back((ys[i] - ys[i - 1]) / dt);
-    }
-  } else {
-    transformed_xs = std::move(xs);
-    transformed_ys = std::move(ys);
-  }
-
-  if (transformed_xs.size() < 2 || transformed_xs.size() != transformed_ys.size()) {
+  const size_t slice_count = end_index - begin_index;
+  if (slice_count < 2) {
     return false;
   }
+  if (slice_begin_out != nullptr) *slice_begin_out = begin_index;
+  if (slice_end_out != nullptr) *slice_end_out = end_index;
 
-  for (double &value : transformed_ys) {
-    value = value * curve.value_scale + curve.value_offset;
-  }
+  const bool identity_scale = curve.value_scale == 1.0 && curve.value_offset == 0.0;
+  const bool is_unmodified_route_series = !local_samples
+                                       && !curve.derivative
+                                       && identity_scale
+                                       && !curve.name.empty()
+                                       && curve.name.front() == '/';
 
   prepared->label = app_curve_display_name(curve);
   prepared->color = curve.color;
   prepared->line_weight = curve.derivative ? 1.8f : 2.25f;
-  if (!curve.derivative
-      && curve.value_scale == 1.0
-      && curve.value_offset == 0.0
-      && !curve_has_local_samples(curve)
-      && !curve.name.empty()
-      && curve.name.front() == '/') {
+  prepared->enum_info = nullptr;
+  prepared->legend_value.reset();
+
+  if (is_unmodified_route_series) {
     auto it = session.route_data.enum_info.find(curve.name);
     if (it != session.route_data.enum_info.end()) {
       prepared->enum_info = &it->second;
     }
   }
-  if (prepared->enum_info != nullptr) {
-    prepared->display_info = compute_series_format(transformed_ys, true);
-  } else if (!curve_has_local_samples(curve)
-             && !curve.derivative
-             && curve.value_scale == 1.0
-             && curve.value_offset == 0.0
-             && !curve.name.empty()
-             && curve.name.front() == '/') {
-    auto display_it = session.route_data.series_formats.find(curve.name);
-    if (display_it != session.route_data.series_formats.end()) {
-      prepared->display_info = display_it->second;
-    } else {
-      prepared->display_info = compute_series_format(transformed_ys, false);
+
+  if (curve.derivative) {
+    std::vector<double> transformed_xs;
+    std::vector<double> transformed_ys;
+    transformed_xs.reserve(slice_count - 1);
+    transformed_ys.reserve(slice_count - 1);
+    for (size_t i = begin_index + 1; i < end_index; ++i) {
+      const double dt = curve.derivative_dt > 0.0 ? curve.derivative_dt : (src_xs[i] - src_xs[i - 1]);
+      if (dt <= 0.0) continue;
+      transformed_xs.push_back(src_xs[i]);
+      const double raw = (src_ys[i] - src_ys[i - 1]) / dt;
+      transformed_ys.push_back(identity_scale ? raw : (raw * curve.value_scale + curve.value_offset));
     }
-  } else {
+    if (transformed_xs.size() < 2 || transformed_xs.size() != transformed_ys.size()) {
+      return false;
+    }
     prepared->display_info = compute_series_format(transformed_ys, false);
-  }
-  const bool stairs = !curve.derivative && prepared->display_info.integer_like;
-  if (state.has_tracker_time) {
-    prepared->legend_value = app_sample_xy_value_at_time(transformed_xs, transformed_ys, stairs, state.tracker_time);
-  }
-  if (stairs) {
-    prepared->xs = std::move(transformed_xs);
-    prepared->ys = std::move(transformed_ys);
-  } else {
+    prepared->stairs = false;
     app_decimate_samples(std::move(transformed_xs), std::move(transformed_ys), max_points, &prepared->xs, &prepared->ys);
+  } else {
+    if (is_unmodified_route_series) {
+      auto display_it = session.route_data.series_formats.find(curve.name);
+      if (display_it != session.route_data.series_formats.end()) {
+        prepared->display_info = display_it->second;
+      } else {
+        prepared->display_info = compute_series_format(src_ys + begin_index, slice_count, prepared->enum_info != nullptr);
+      }
+    } else {
+      prepared->display_info = compute_series_format(src_ys + begin_index, slice_count, false,
+                                                     curve.value_scale, curve.value_offset);
+    }
+    const bool stairs = prepared->display_info.integer_like;
+    prepared->stairs = stairs;
+    if (stairs) {
+      prepared->xs.assign(src_xs + begin_index, src_xs + end_index);
+      if (identity_scale) {
+        prepared->ys.assign(src_ys + begin_index, src_ys + end_index);
+      } else {
+        prepared->ys.resize(slice_count);
+        for (size_t i = 0; i < slice_count; ++i) {
+          prepared->ys[i] = src_ys[begin_index + i] * curve.value_scale + curve.value_offset;
+        }
+      }
+    } else {
+      decimate_slice(src_xs + begin_index, src_ys + begin_index, slice_count, max_points,
+                     curve.value_scale, curve.value_offset, &prepared->xs, &prepared->ys);
+    }
   }
-  prepared->stairs = stairs;
+
+  finalize_prepared_curve_stats(prepared);
   return prepared->xs.size() > 1 && prepared->xs.size() == prepared->ys.size();
+}
+
+PlotCurveCacheKey make_plot_curve_cache_key(const AppSession &session,
+                                            const Curve &curve,
+                                            const UiState &state,
+                                            int max_points) {
+  PlotCurveCacheKey key;
+  key.data_generation = session.data_generation;
+  key.has_shared_range = state.has_shared_range;
+  key.x_view_min = state.has_shared_range ? state.x_view_min : 0.0;
+  key.x_view_max = state.has_shared_range ? state.x_view_max : 0.0;
+  key.max_points = max_points;
+  key.name = curve.name;
+  key.label = curve.label;
+  key.derivative = curve.derivative;
+  key.derivative_dt = curve.derivative_dt;
+  key.value_scale = curve.value_scale;
+  key.value_offset = curve.value_offset;
+  return key;
+}
+
+void prepare_pane_curves(const AppSession &session,
+                         const Pane &pane,
+                         const UiState &state,
+                         int max_points,
+                         TabUiState::PlotPaneCache *pane_cache,
+                         std::vector<CachedPlotCurve *> *out_curves) {
+  out_curves->clear();
+  if (pane_cache == nullptr) {
+    return;
+  }
+  pane_cache->curves.resize(pane.curves.size());
+  out_curves->reserve(pane.curves.size());
+
+  for (size_t curve_index = 0; curve_index < pane.curves.size(); ++curve_index) {
+    const Curve &curve = pane.curves[curve_index];
+    if (!curve.visible || !curve_has_samples(session, curve)) {
+      continue;
+    }
+
+    CachedPlotCurve &entry = pane_cache->curves[curve_index];
+    const PlotCurveCacheKey key = make_plot_curve_cache_key(session, curve, state, max_points);
+    if (!entry.populated || !(entry.key == key)) {
+      entry.populated = true;
+      entry.key = key;
+      entry.state_blocks_valid = false;
+      entry.state_blocks.clear();
+      entry.slice_begin = 0;
+      entry.slice_end = 0;
+      PreparedCurve built;
+      entry.has_curve = build_curve_series(session, curve, state, max_points, &built, &entry.slice_begin, &entry.slice_end);
+      entry.prepared = entry.has_curve ? std::move(built) : PreparedCurve{};
+    }
+
+    if (!entry.has_curve) {
+      continue;
+    }
+
+    entry.prepared.pane_curve_index = static_cast<int>(curve_index);
+    entry.prepared.color = curve.color;
+    if (state.has_tracker_time) {
+      entry.prepared.legend_value = sample_curve_legend_value(
+        session, curve, state, entry.prepared.stairs, std::make_pair(entry.slice_begin, entry.slice_end));
+    } else {
+      entry.prepared.legend_value.reset();
+    }
+    out_curves->push_back(&entry);
+  }
+}
+
+const std::vector<StateBlock> &cached_state_blocks_for_curve(CachedPlotCurve *entry) {
+  if (!entry->state_blocks_valid) {
+    entry->state_blocks = build_state_blocks(entry->prepared);
+    entry->state_blocks_valid = true;
+  }
+  return entry->state_blocks;
 }
 
 bool draw_pane_close_button_overlay(const ImVec2 &content_min, const ImVec2 &content_max) {
@@ -452,7 +714,7 @@ void draw_pane_frame_overlay(const ImVec2 &content_min, const ImVec2 &content_ma
 }
 
 PlotBounds compute_plot_bounds(const Pane &pane,
-                               const std::vector<PreparedCurve> &prepared_curves,
+                               const std::vector<const PreparedCurve *> &prepared_curves,
                                const UiState &state) {
   PlotBounds bounds;
   bounds.x_min = state.has_shared_range ? state.x_view_min : 0.0;
@@ -464,8 +726,16 @@ PlotBounds compute_plot_bounds(const Pane &pane,
   bool found = false;
   double min_value = 0.0;
   double max_value = 1.0;
-  for (const PreparedCurve &curve : prepared_curves) {
-    extend_range(curve.ys, &found, &min_value, &max_value);
+  for (const PreparedCurve *curve : prepared_curves) {
+    if (curve == nullptr || !curve->has_y_range) continue;
+    if (!found) {
+      min_value = curve->y_min;
+      max_value = curve->y_max;
+      found = true;
+    } else {
+      min_value = std::min(min_value, curve->y_min);
+      max_value = std::max(max_value, curve->y_max);
+    }
   }
   if (!found) {
     min_value = 0.0;
@@ -488,18 +758,18 @@ PlotBounds compute_plot_bounds(const Pane &pane,
   return bounds;
 }
 
-float state_block_label_width(const std::vector<PreparedCurve> &curves, float plot_width) {
+float state_block_label_width(const std::vector<const PreparedCurve *> &curves, float plot_width) {
   if (curves.size() <= 1) return 0.0f;
   float width = 0.0f;
-  for (const PreparedCurve &curve : curves) {
-    width = std::max(width, ImGui::CalcTextSize(curve.label.c_str()).x);
+  for (const PreparedCurve *curve : curves) {
+    width = std::max(width, ImGui::CalcTextSize(curve->label.c_str()).x);
   }
   const float max_width = std::max(0.0f, plot_width * 0.35f);
   return std::min(std::clamp(width + 14.0f, 72.0f, 160.0f), max_width);
 }
 
-void draw_state_blocks_pane(const std::vector<PreparedCurve> &prepared_curves, float label_width) {
-  if (prepared_curves.empty()) {
+void draw_state_blocks_pane(const std::vector<CachedPlotCurve *> &cached_curves, float label_width) {
+  if (cached_curves.empty()) {
     return;
   }
 
@@ -507,7 +777,7 @@ void draw_state_blocks_pane(const std::vector<PreparedCurve> &prepared_curves, f
   const ImVec2 plot_min = ImPlot::GetPlotPos();
   const ImVec2 plot_size = ImPlot::GetPlotSize();
   const ImPlotRect view = ImPlot::GetPlotLimits();
-  const int curve_count = static_cast<int>(prepared_curves.size());
+  const int curve_count = static_cast<int>(cached_curves.size());
   if (plot_size.x <= 2.0f || plot_size.y <= 2.0f || curve_count <= 0 || view.X.Max <= view.X.Min) {
     return;
   }
@@ -526,10 +796,11 @@ void draw_state_blocks_pane(const std::vector<PreparedCurve> &prepared_curves, f
   const bool plot_hovered = ImPlot::IsPlotHovered();
 
   for (int curve_index = 0; curve_index < curve_count; ++curve_index) {
-    const PreparedCurve &curve = prepared_curves[static_cast<size_t>(curve_index)];
+    CachedPlotCurve *entry = cached_curves[static_cast<size_t>(curve_index)];
+    const PreparedCurve &curve = entry->prepared;
     const float y0 = plot_min.y + row_height * static_cast<float>(curve_index);
     const float y1 = y0 + row_height;
-    const std::vector<StateBlock> blocks = build_state_blocks(curve);
+    const std::vector<StateBlock> &blocks = cached_state_blocks_for_curve(entry);
 
     if (curve_index > 0) {
       draw_list->AddLine(ImVec2(plot_min.x, y0), ImVec2(plot_min.x + plot_size.x, y0),
@@ -597,7 +868,7 @@ void draw_state_blocks_pane(const std::vector<PreparedCurve> &prepared_curves, f
     const HoveredBlock &info = *hovered;
     ImGui::BeginTooltip();
     if (curve_count > 1) {
-      ImGui::Text("%s: %s (%d)", prepared_curves[static_cast<size_t>(info.curve_index)].label.c_str(),
+      ImGui::Text("%s: %s (%d)", cached_curves[static_cast<size_t>(info.curve_index)]->prepared.label.c_str(),
                   info.block.label.c_str(), info.block.value);
     } else {
       ImGui::Text("%s (%d)", info.block.label.c_str(), info.block.value);
@@ -643,7 +914,12 @@ PlotBounds current_plot_bounds_for_pane(const AppSession &session, const Pane &p
       prepared_curves.push_back(std::move(prepared));
     }
   }
-  return compute_plot_bounds(pane, prepared_curves, state);
+  std::vector<const PreparedCurve *> prepared_ptrs;
+  prepared_ptrs.reserve(prepared_curves.size());
+  for (const PreparedCurve &curve : prepared_curves) {
+    prepared_ptrs.push_back(&curve);
+  }
+  return compute_plot_bounds(pane, prepared_ptrs, state);
 }
 
 void open_axis_limits_editor(const AppSession &session, UiState *state, int pane_index) {
@@ -741,29 +1017,35 @@ bool apply_axis_limits_editor(AppSession *session, UiState *state) {
   return ok;
 }
 
-void draw_plot(const AppSession &session, Pane *pane, UiState *state) {
-  std::vector<PreparedCurve> prepared_curves;
-  prepared_curves.reserve(pane->curves.size());
-  const int max_points = std::max(256, static_cast<int>(ImGui::GetContentRegionAvail().x) * 2);
-  for (size_t curve_index = 0; curve_index < pane->curves.size(); ++curve_index) {
-    const Curve &curve = pane->curves[curve_index];
-    if (!curve.visible || !curve_has_samples(session, curve)) continue;
-    PreparedCurve prepared;
-    if (build_curve_series(session, curve, *state, max_points, &prepared)) {
-      prepared.pane_curve_index = static_cast<int>(curve_index);
-      prepared_curves.push_back(std::move(prepared));
+void draw_plot(const AppSession &session, Pane *pane, UiState *state, TabUiState *tab_state, int pane_index) {
+  TabUiState::PlotPaneCache fallback_cache;
+  TabUiState::PlotPaneCache *pane_cache = &fallback_cache;
+  if (tab_state != nullptr && pane_index >= 0) {
+    if (static_cast<size_t>(pane_index) >= tab_state->plot_panes.size()) {
+      tab_state->plot_panes.resize(static_cast<size_t>(pane_index) + 1);
     }
+    pane_cache = &tab_state->plot_panes[static_cast<size_t>(pane_index)];
+  }
+
+  std::vector<CachedPlotCurve *> cached_curves;
+  const int max_points = std::max(256, static_cast<int>(ImGui::GetContentRegionAvail().x) * 2);
+  prepare_pane_curves(session, *pane, *state, max_points, pane_cache, &cached_curves);
+
+  std::vector<const PreparedCurve *> prepared_curves;
+  prepared_curves.reserve(cached_curves.size());
+  for (const CachedPlotCurve *entry : cached_curves) {
+    prepared_curves.push_back(&entry->prepared);
   }
 
   const PlotBounds bounds = compute_plot_bounds(*pane, prepared_curves, *state);
   PaneValueFormatContext pane_value_format;
   bool state_block_mode = !prepared_curves.empty();
   size_t max_legend_label_width = 0;
-  for (const PreparedCurve &curve : prepared_curves) {
-    max_legend_label_width = std::max(max_legend_label_width, curve.label.size());
-    if (curve.enum_info == nullptr) {
+  for (const PreparedCurve *curve : prepared_curves) {
+    max_legend_label_width = std::max(max_legend_label_width, curve->label.size());
+    if (curve->enum_info == nullptr) {
       state_block_mode = false;
-      merge_pane_value_format(&pane_value_format, curve.display_info);
+      merge_pane_value_format(&pane_value_format, curve->display_info);
     }
   }
   const int supported_count = static_cast<int>(prepared_curves.size());
@@ -869,10 +1151,10 @@ void draw_plot(const AppSession &session, Pane *pane, UiState *state) {
     }
 
     if (state_block_mode) {
-      draw_state_blocks_pane(prepared_curves, state_label_width);
+      draw_state_blocks_pane(cached_curves, state_label_width);
     } else {
       for (size_t i = 0; i < prepared_curves.size(); ++i) {
-        const PreparedCurve &curve = prepared_curves[i];
+        const PreparedCurve &curve = *prepared_curves[i];
         std::string series_id = curve_legend_label(curve, has_cursor_time, max_legend_label_width) + "###curve" + std::to_string(curve.pane_curve_index);
         ImPlotSpec spec;
         spec.LineColor = color_rgb(curve.color);

@@ -252,19 +252,24 @@ void finalize_series_format(SeriesFormat *format) {
 
 }  // namespace
 
-SeriesFormat compute_series_format(const std::vector<double> &values, bool enum_like) {
+SeriesFormat compute_series_format(const double *values,
+                                   size_t count,
+                                   bool enum_like,
+                                   double value_scale,
+                                   double value_offset) {
   SeriesFormat format;
-  if (values.empty()) return format;
+  if (values == nullptr || count == 0) return format;
 
-  const size_t step = std::max<size_t>(1, values.size() / 256);
+  const bool identity_scale = value_scale == 1.0 && value_offset == 0.0;
+  const size_t step = std::max<size_t>(1, count / 256);
   bool saw_finite = false;
   bool all_integer = enum_like;
   double min_value = 0.0;
   double max_value = 0.0;
   int max_needed_decimals = 0;
 
-  for (size_t i = 0; i < values.size(); i += step) {
-    const double value = values[i];
+  for (size_t i = 0; i < count; i += step) {
+    const double value = identity_scale ? values[i] : (values[i] * value_scale + value_offset);
     if (!std::isfinite(value)) continue;
     if (!saw_finite) {
       min_value = value;
@@ -300,6 +305,10 @@ SeriesFormat compute_series_format(const std::vector<double> &values, bool enum_
 
   finalize_series_format(&format);
   return format;
+}
+
+SeriesFormat compute_series_format(const std::vector<double> &values, bool enum_like) {
+  return compute_series_format(values.data(), values.size(), enum_like);
 }
 
 std::string format_display_value(double display_value,
