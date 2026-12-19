@@ -530,6 +530,7 @@ struct AppSession {
   bool stream_paused = false;
   bool layout_custom_python_trusted = true;
   std::optional<double> stream_time_offset;
+  uint64_t logs_generation = 0;
 };
 
 struct TabUiState {
@@ -588,6 +589,20 @@ struct LogsUiState {
   std::vector<std::string> selected_sources;
   double last_auto_scroll_time = -1.0;
   LogTimeMode time_mode = LogTimeMode::Route;
+
+  bool sources_cache_valid = false;
+  uint64_t sources_cache_generation = 0;
+  size_t sources_cache_log_count = 0;
+  std::vector<std::string> cached_sources;
+
+  bool filter_cache_valid = false;
+  uint64_t filter_cache_generation = 0;
+  size_t filter_cache_log_count = 0;
+  uint32_t filter_cache_levels_mask = 0;
+  bool filter_cache_all_sources = true;
+  std::vector<std::string> filter_cache_selected_sources;
+  std::string filter_cache_search;
+  std::vector<int> cached_filtered_indices;
 };
 
 struct AxisLimitsEditorState {
@@ -810,6 +825,12 @@ void draw_custom_series_editor(AppSession *session, UiState *state);
 // logs
 // *****
 
+const std::vector<std::string> &ensure_cached_log_sources(const RouteData &route_data,
+                                                          uint64_t logs_generation,
+                                                          LogsUiState *logs_state);
+const std::vector<int> &ensure_cached_filtered_log_indices(const RouteData &route_data,
+                                                           uint64_t logs_generation,
+                                                           LogsUiState *logs_state);
 void draw_logs_tab(AppSession *session, UiState *state);
 void draw_init_data_tab(AppSession *session, UiState *state);
 
