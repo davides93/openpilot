@@ -3,7 +3,7 @@ import numpy as np
 import time
 import threading
 from collections.abc import Callable
-from enum import Enum
+from enum import Enum, IntEnum
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -21,12 +21,28 @@ from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
 BACKLIGHT_MIN = 30  # the lowest backlight the display shows properly
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
-BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6 if HARDWARE.get_device_type() == "mici" else BACKLIGHT_MIN
+BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6
+MAX_SOFTWARE_DIM = 0.65
 PARAM_UPDATE_TIME = 1 / 5.0
 ENGAGEABLE_HYSTERESIS = 0.25  # seconds to debounce readiness transitions
 CHESTNUT_ALERT_KEYS: tuple[str, ...] = tuple(
   k for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0
 )
+
+
+class DisplayBrightnessMode(IntEnum):
+  AUTO = 0
+  DIM = 1
+  BRIGHT = 2
+
+
+def parse_display_brightness_mode(value: object) -> DisplayBrightnessMode:
+  if isinstance(value, int) and not isinstance(value, bool):
+    try:
+      return DisplayBrightnessMode(value)
+    except ValueError:
+      pass
+  return DisplayBrightnessMode.AUTO
 
 
 class UIStatus(Enum):
@@ -104,6 +120,9 @@ class UIState:
     self.always_on_dm: bool = self.params.get_bool("AlwaysOnDM")
     self.navigation_enabled: bool = self.params.get_bool("NavigationEnabled")
     self.nav_destination_set: bool = self.params.get("NavDestination") is not None
+    self.display_brightness_mode: DisplayBrightnessMode = parse_display_brightness_mode(
+      self.params.get("DisplayBrightnessMode", return_default=True)
+    )
     self.chestnut_present: bool = False
     self.chestnut_compiled: bool = chestnut_compiled()
     self.chestnut_active: bool | None = None
@@ -362,6 +381,9 @@ class UIState:
     self.recording_audio = self._record_audio_param and self.started
     self.is_metric = self.params.get_bool("IsMetric")
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.display_brightness_mode = parse_display_brightness_mode(
+      self.params.get("DisplayBrightnessMode", return_default=True)
+    )
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")
     self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
     self.navigation_enabled = self.params.get_bool("NavigationEnabled")
@@ -382,6 +404,9 @@ class UIState:
     self.chestnut_alert = any(self.params.get(k) is not None for k in CHESTNUT_ALERT_KEYS)
     self._params_dir_stat = dir_stat
 
+  def set_display_brightness_mode(self, mode: int | DisplayBrightnessMode) -> None:
+    self.display_brightness_mode = parse_display_brightness_mode(int(mode))
+
 
 class Device:
   def __init__(self):
@@ -392,7 +417,7 @@ class Device:
     self._prev_timed_out = False
     self._awake: bool = True
 
-    self._offroad_brightness: int = BACKLIGHT_OFFROAD
+    self._offroad_brightness_override: int | None = None
     self._last_brightness: int = 0
     self._brightness_filter = FirstOrderFilter(BACKLIGHT_OFFROAD, 10.00, 1 / gui_app.target_fps)
     self._brightness_thread: threading.Thread | None = None
@@ -455,11 +480,24 @@ class Device:
 
   def set_offroad_brightness(self, brightness: int | None):
     if brightness is None:
-      brightness = BACKLIGHT_OFFROAD
-    self._offroad_brightness = min(max(brightness, 0), 100)
+      self._offroad_brightness_override = None
+    else:
+      self._offroad_brightness_override = min(max(brightness, 0), 100)
+
+  @staticmethod
+  def _get_brightness_bounds(mode: DisplayBrightnessMode) -> tuple[float, float, int]:
+    if mode == DisplayBrightnessMode.DIM:
+      return BACKLIGHT_MIN * 0.35, 65.0, 35
+    if mode == DisplayBrightnessMode.BRIGHT:
+      return 50.0, 100.0, 80
+    return BRIGHTNESS_MIN, 100.0, BACKLIGHT_OFFROAD
 
   def _update_brightness(self):
-    clipped_brightness = self._offroad_brightness
+    mode = ui_state.display_brightness_mode
+    onroad_min, onroad_max, default_offroad = self._get_brightness_bounds(mode)
+    clipped_brightness: float = float(
+      self._offroad_brightness_override if self._offroad_brightness_override is not None else default_offroad
+    )
 
     if ui_state.started and ui_state.light_sensor >= 0:
       clipped_brightness = ui_state.light_sensor
@@ -470,10 +508,14 @@ class Device:
       else:
         clipped_brightness = ((clipped_brightness + 16.0) / 116.0) ** 3.0
 
-      clipped_brightness = float(np.interp(clipped_brightness, [0, 1], [BRIGHTNESS_MIN, 100]))
+      clipped_brightness = float(np.interp(clipped_brightness, [0, 1], [onroad_min, onroad_max]))
 
     brightness = self._brightness_filter.update(clipped_brightness)
-    gui_app.set_dim(1 - brightness / BACKLIGHT_MIN)
+    if mode == DisplayBrightnessMode.BRIGHT:
+      dim = 0.0
+    else:
+      dim = min(max(1.0 - brightness / BACKLIGHT_MIN, 0.0), MAX_SOFTWARE_DIM)
+    gui_app.set_dim(dim)
     brightness = round(max(brightness, BACKLIGHT_MIN))
     if not self._awake:
       brightness = 0

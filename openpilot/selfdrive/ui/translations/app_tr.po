@@ -2407,3 +2407,203 @@ msgstr "✓ ABONE"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "Otomatik"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"Automatically dims below 30% backlight at night. Choose Dim for dark cabins "
+"or Bright for sunny drives."
+msgstr ""
+"Gece arka ışığı otomatik olarak yüzde 30'un altına kısar. Karanlık kabinler "
+"için Loş veya güneşli sürüşler için Parlak seçin."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "Parlak"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "Loş"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "Ekran Parlaklığı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "otomatik"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "parlak"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "loş"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "ekran parlaklığı"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Are you sure you want to reset your device?"
+msgstr "Cihazınızı sıfırlamak istediğinizden emin misiniz?"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
+msgstr "Onayla"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition is busy and could not be unmounted."
+msgstr "Veri bölümü meşgul ve bağlantısı kesilemedi."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition was not found."
+msgstr "Veri bölümü bulunamadı."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to erase data partition."
+msgstr "Veri bölümü silinemedi."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition (storage I/O error)."
+msgstr "Veri bölümü biçimlendirilemedi (depolama G/Ç hatası)."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition."
+msgstr "Veri bölümü biçimlendirilemedi."
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"For a deeper reset, go to\n"
+"https://flash.comma.ai"
+msgstr ""
+"Daha derin bir sıfırlama için gidin:\n"
+"https://flash.comma.ai"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Permission denied while erasing data partition."
+msgstr "Veri bölümü silinirken izin reddedildi."
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Reset failed. Reboot to try again."
+msgstr "Sıfırlama başarısız oldu. Tekrar denemek için yeniden başlatın."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Resetting device...\n"
+"This may take up to a minute."
+msgstr ""
+"Cihaz sıfırlanıyor...\n"
+"Bu işlem bir dakikaya kadar sürebilir."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "Resetting erases all user content & data."
+msgstr "Sıfırlama tüm kullanıcı içeriklerini ve verilerini siler."
+
+#: openpilot/system/ui/mici_reset.py openpilot/system/ui/tici_reset.py
+msgid "System Reset"
+msgstr "Sistem Sıfırlama"
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"System reset triggered. Press confirm to erase all content and settings. "
+"Press cancel to resume boot."
+msgstr ""
+"Sistem sıfırlama tetiklendi. Tüm içerik ve ayarları silmek için onayla "
+"düğmesine basın. Başlatmaya devam etmek için iptal düğmesine basın."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Unable to mount data partition. Partition may be corrupted. Press confirm to"
+" erase and reset your device."
+msgstr ""
+"Veri bölümü bağlanamadı. Bölüm bozulmuş olabilir. Cihazınızı silmek ve "
+"sıfırlamak için onayla düğmesine basın."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "cancel"
+msgstr "iptal"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "factory reset"
+msgstr "fabrika ayarlarına sıfırla"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reboot\n"
+"device"
+msgstr ""
+"cihazı\n"
+"yeniden başlat"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reboot to try again"
+msgstr "tekrar denemek için yeniden başlatın"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset &\n"
+"erase"
+msgstr ""
+"sıfırla ve\n"
+"sil"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reset failed"
+msgstr "sıfırlama başarısız"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset triggered by\n"
+"tapping the screen"
+msgstr ""
+"ekrana dokunularak\n"
+"sıfırlama tetiklendi"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "resetting device"
+msgstr "cihaz sıfırlanıyor"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"resetting erases\n"
+"all user content & data"
+msgstr ""
+"sıfırlama tüm kullanıcı\n"
+"içerik ve verilerini siler"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"bu işlem bir dakikaya\n"
+"kadar sürebilir"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"user data partition\n"
+"could not be mounted"
+msgstr ""
+"kullanıcı veri bölümü\n"
+"bağlanamadı"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ana ekrana dönmek için bu bildirimi kapatın."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Bildirim"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Görüntülemek veya kapatmak için dokunun"

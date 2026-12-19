@@ -1,4 +1,5 @@
 import unittest
+import weakref
 from unittest.mock import MagicMock, patch
 
 import raylib_nb as rl
@@ -9,6 +10,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import (
   PrimeManagementScroller,
   PrimeScroller,
 )
+from openpilot.selfdrive.ui.mici.tests.test_widget_leaks import get_child_widgets
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
@@ -41,7 +43,7 @@ class TestPrimeDialog(unittest.TestCase):
     params.get.side_effect = lambda key: dongle_id if key == "DongleId" else None
     with (
       patch("openpilot.selfdrive.ui.widgets.prime_dialog.Params", return_value=params),
-      patch("openpilot.selfdrive.ui.widgets.prime_dialog.gui_app.texture", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.gui_app.texture", return_value=MagicMock()),
     ):
       return PrimeDialog()
 
@@ -93,7 +95,7 @@ class TestPrimeDialog(unittest.TestCase):
 
   def test_qr_generation_error_falls_back_gracefully(self):
     dialog = self._build_dialog("1234567890abcdef")
-    with patch("openpilot.selfdrive.ui.widgets.prime_dialog.make_texture", side_effect=RuntimeError("boom")):
+    with patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", side_effect=RuntimeError("boom")):
       dialog._generate_qr_code()
     assert dialog.qr_texture is None
 
@@ -102,10 +104,128 @@ class TestPrimeDialog(unittest.TestCase):
     fake_texture = MagicMock()
     fake_texture.id = 42
     dialog.qr_texture = fake_texture
-    with patch("openpilot.selfdrive.ui.widgets.prime_dialog.rl.unload_texture") as mock_unload:
+    with patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture") as mock_unload:
       dialog.__del__()
       mock_unload.assert_called_once_with(fake_texture)
     dialog.qr_texture = None
+
+  def test_no_child_widget_reference_leaks(self):
+    dialog = self._build_dialog()
+    refs = [weakref.ref(w) for w in get_child_widgets(dialog) + [dialog]]
+    del dialog
+    assert all(ref() is None for ref in refs)
+
+
+class TestPairingDialog(unittest.TestCase):
+  def _build_dialog(self, prime_state: MagicMock | None = None) -> PairingDialog:
+    mock_font = MagicMock()
+    with (
+      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.gui_app.texture", return_value=MagicMock()),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(80, 40)),
+      patch("openpilot.system.ui.widgets.label.wrap_text", return_value=["Retry"]),
+    ):
+      if prime_state is not None:
+        mock_ui_state.prime_state = prime_state
+      return PairingDialog()
+
+  def test_dialog_copy(self):
+    dialog = self._build_dialog()
+    title, instructions = dialog._get_dialog_copy()
+    assert "Pair your device" in title
+    assert len(instructions) == 3
+
+  def test_qr_refresh_interval(self):
+    now = [100.0]
+    prime_state = _make_prime_state(paired=False)
+    prime_state.get_pairing_url.return_value = "https://connect.comma.ai/?pair=token"
+    dialog = self._build_dialog(prime_state)
+    dialog._controller._clock = lambda: now[0]
+    tex1 = MagicMock(id=11)
+    tex2 = MagicMock(id=22)
+
+    with (
+      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", side_effect=[tex1, tex2]) as mock_make,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture") as mock_unload,
+    ):
+      mock_ui_state.prime_state = prime_state
+
+      # First update generates QR code
+      dialog._update_state()
+      assert dialog.qr_texture is tex1
+      assert mock_make.call_count == 1
+      mock_make.assert_called_with("https://connect.comma.ai/?pair=token")
+      mock_unload.assert_not_called()
+
+      # Within 300s interval, does not regenerate
+      now[0] = 250.0
+      dialog._update_state()
+      assert dialog.qr_texture is tex1
+      assert mock_make.call_count == 1
+
+      # At 300s elapsed, unloads previous texture and regenerates
+      now[0] = 400.0
+      dialog._update_state()
+      assert dialog.qr_texture is tex2
+      assert mock_make.call_count == 2
+      mock_unload.assert_called_once_with(tex1)
+
+    dialog.qr_texture = None
+
+  def test_auto_dismiss_when_paired(self):
+    now = [10.0]
+    prime_state = _make_prime_state(paired=False)
+    prime_state.get_pairing_url.return_value = "https://connect.comma.ai/?pair=token"
+    dialog = self._build_dialog(prime_state)
+    dialog._controller._clock = lambda: now[0]
+    with (
+      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", return_value=MagicMock(id=1)),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture"),
+      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.gui_app.pop_widget") as mock_pop,
+    ):
+      mock_ui_state.prime_state = prime_state
+      dialog._update_state()
+      mock_pop.assert_not_called()
+
+      prime_state.is_paired.return_value = True
+      dialog._update_state()
+      mock_pop.assert_not_called()
+
+      now[0] += dialog._controller.paired_confirm_duration
+      dialog._update_state()
+      mock_pop.assert_called_once()
+    dialog.qr_texture = None
+
+  def test_qr_generation_error_falls_back_gracefully(self):
+    prime_state = _make_prime_state(paired=False)
+    prime_state.get_pairing_url.return_value = "https://connect.comma.ai/?pair=token"
+    dialog = self._build_dialog(prime_state)
+    with (
+      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", side_effect=RuntimeError("boom")),
+    ):
+      mock_ui_state.prime_state = prime_state
+      dialog._update_state()
+    assert dialog.qr_texture is None
+
+  def test_texture_unloaded_on_teardown(self):
+    dialog = self._build_dialog()
+    fake_texture = MagicMock()
+    fake_texture.id = 99
+    dialog.qr_texture = fake_texture
+    with patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture") as mock_unload:
+      dialog.__del__()
+      mock_unload.assert_called_once_with(fake_texture)
+    dialog.qr_texture = None
+
+  def test_no_child_widget_reference_leaks(self):
+    dialog = self._build_dialog()
+    refs = [weakref.ref(w) for w in get_child_widgets(dialog) + [dialog]]
+    del dialog
+    assert all(ref() is None for ref in refs)
 
 
 class TestPrimeWidget(unittest.TestCase):

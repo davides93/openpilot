@@ -275,7 +275,7 @@ class TestTiciPairingDialog(unittest.TestCase):
     mock_font = MagicMock()
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.gui_app.texture", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.gui_app.texture", return_value=MagicMock()),
       patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
       patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(80, 40)),
       patch("openpilot.system.ui.widgets.label.wrap_text", return_value=["Retry"]),
@@ -293,7 +293,7 @@ class TestTiciPairingDialog(unittest.TestCase):
 
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.make_texture", return_value=fake_texture) as mock_make,
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", return_value=fake_texture) as mock_make,
     ):
       mock_ui_state.prime_state = prime_state
       dialog._update_state()
@@ -320,8 +320,8 @@ class TestTiciPairingDialog(unittest.TestCase):
 
     with (
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.make_texture", return_value=fake_texture),
-      patch("openpilot.selfdrive.ui.widgets.pairing_dialog.rl.unload_texture"),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.make_texture", return_value=fake_texture),
+      patch("openpilot.selfdrive.ui.widgets.qr_code_dialog.rl.unload_texture"),
       patch("openpilot.selfdrive.ui.widgets.pairing_dialog.gui_app.pop_widget") as mock_pop,
     ):
       mock_ui_state.prime_state = prime_state

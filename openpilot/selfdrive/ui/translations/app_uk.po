@@ -2409,3 +2409,204 @@ msgstr "✓ ПІДПИСАНО"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "Авто"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"Automatically dims below 30% backlight at night. Choose Dim for dark cabins "
+"or Bright for sunny drives."
+msgstr ""
+"Автоматично затемнює екран нижче 30% підсвічування вночі. Оберіть Тьмяний "
+"для темного салону або Яскравий для сонячної погоди."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "Яскравий"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "Тьмяний"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "Яскравість екрана"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "авто"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "яскравий"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "тьмяний"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "яскравість екрана"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Are you sure you want to reset your device?"
+msgstr "Ви впевнені, що хочете скинути пристрій?"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
+msgstr "Підтвердити"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition is busy and could not be unmounted."
+msgstr "Розділ даних зайнятий і його не вдалося демонтувати."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition was not found."
+msgstr "Розділ даних не знайдено."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to erase data partition."
+msgstr "Не вдалося стерти розділ даних."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition (storage I/O error)."
+msgstr ""
+"Не вдалося відформатувати розділ даних (помилка вводу/виводу сховища)."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition."
+msgstr "Не вдалося відформатувати розділ даних."
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"For a deeper reset, go to\n"
+"https://flash.comma.ai"
+msgstr ""
+"Для глибшого скидання перейдіть на\n"
+"https://flash.comma.ai"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Permission denied while erasing data partition."
+msgstr "Відмовлено у доступі під час стирання розділу даних."
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Reset failed. Reboot to try again."
+msgstr "Скидання не вдалося. Перезавантажте, щоб спробувати знову."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Resetting device...\n"
+"This may take up to a minute."
+msgstr ""
+"Скидання пристрою...\n"
+"Це може зайняти до однієї хвилини."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "Resetting erases all user content & data."
+msgstr "Скидання стирає весь вміст і дані користувача."
+
+#: openpilot/system/ui/mici_reset.py openpilot/system/ui/tici_reset.py
+msgid "System Reset"
+msgstr "Скидання системи"
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"System reset triggered. Press confirm to erase all content and settings. "
+"Press cancel to resume boot."
+msgstr ""
+"Запущено скидання системи. Натисніть підтвердити, щоб стерти весь вміст і "
+"налаштування. Натисніть скасувати, щоб продовжити завантаження."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Unable to mount data partition. Partition may be corrupted. Press confirm to"
+" erase and reset your device."
+msgstr ""
+"Не вдалося змонтувати розділ даних. Можливо, розділ пошкоджено. Натисніть "
+"підтвердити, щоб стерти та скинути пристрій."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "cancel"
+msgstr "скасувати"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "factory reset"
+msgstr "скидання до заводських"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reboot\n"
+"device"
+msgstr ""
+"перезавантажити\n"
+"пристрій"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reboot to try again"
+msgstr "перезавантажте, щоб спробувати знову"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset &\n"
+"erase"
+msgstr ""
+"скинути та\n"
+"стерти"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reset failed"
+msgstr "скидання не вдалося"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset triggered by\n"
+"tapping the screen"
+msgstr ""
+"скидання запущено\n"
+"дотиком до екрана"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "resetting device"
+msgstr "скидання пристрою"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"resetting erases\n"
+"all user content & data"
+msgstr ""
+"скидання стирає всі\n"
+"дані користувача"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"це може зайняти до\n"
+"однієї хвилини"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"user data partition\n"
+"could not be mounted"
+msgstr ""
+"не вдалося змонтувати\n"
+"розділ даних"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Закрити"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Закрийте це сповіщення, щоб повернутися на головний екран."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Сповіщення"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Торкніться, щоб переглянути або закрити"

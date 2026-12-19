@@ -2,13 +2,14 @@ import abc
 import math
 import re
 import raylib_nb as rl
+from typing import Literal
 from collections.abc import Callable
 from openpilot.system.ui.widgets.nav_widget import NavWidget
 from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.mici_keyboard import MiciKeyboard
 from openpilot.system.ui.lib.text_measure import measure_text_cached
-from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.wrap_text import wrap_text
 from openpilot.system.ui.widgets.slider import RedBigSlider, BigSlider
@@ -122,6 +123,8 @@ class BigInputDialog(BigDialogBase):
     self._text_valid = lambda text: len(text) >= minimum_length and (text_validator is None or text_validator(text))
 
     self._backspace_held_time: float | None = None
+    self._backspace_repeated: bool = False
+    self._pressed_button: Literal["enter", "backspace"] | None = None
 
     self._backspace_img = gui_app.texture("icons_mici/settings/keyboard/backspace.png", 42, 36)
     self._backspace_img_alpha = FirstOrderFilter(0, 0.05, 1 / gui_app.target_fps)
@@ -140,22 +143,38 @@ class BigInputDialog(BigDialogBase):
         self.dismiss((lambda: confirm_callback(text)) if confirm_callback else None)
     self._confirm_callback = confirm_callback_wrapper
 
+  def _clear_press_state(self):
+    self._pressed_button = None
+    self._backspace_held_time = None
+    self._backspace_repeated = False
+
+  def show_event(self):
+    super().show_event()
+    self._clear_press_state()
+
+  def _handle_mouse_event(self, mouse_event: MouseEvent) -> None:
+    super()._handle_mouse_event(mouse_event)
+    if self.is_dismissing:
+      self._clear_press_state()
+
   def _update_state(self):
     super()._update_state()
 
     if self.is_dismissing:
-      self._backspace_held_time = None
+      self._clear_press_state()
       return
 
     last_mouse_event = gui_app.last_mouse_event
     mouse_pos = rl.Vector2(last_mouse_event.pos.x, last_mouse_event.pos.y)
-    if last_mouse_event.left_down and rl.check_collision_point_rec(mouse_pos, self._top_right_button_rect) and self._backspace_img_alpha.x > 1:
+    if (self._pressed_button == "backspace" and last_mouse_event.left_down and
+        rl.check_collision_point_rec(mouse_pos, self._top_right_button_rect) and bool(self._keyboard.text())):
       if self._backspace_held_time is None:
         self._backspace_held_time = rl.get_time()
 
       if rl.get_time() - self._backspace_held_time > 0.5:
-        if gui_app.frame % round(gui_app.target_fps / self.BACKSPACE_RATE) == 0:
+        if gui_app.frame % max(1, round(gui_app.target_fps / self.BACKSPACE_RATE)) == 0:
           self._keyboard.backspace()
+          self._backspace_repeated = True
 
     else:
       self._backspace_held_time = None
@@ -240,18 +259,33 @@ class BigInputDialog(BigDialogBase):
 
   def _handle_mouse_press(self, mouse_pos: MousePos):
     super()._handle_mouse_press(mouse_pos)
-    # TODO: need to track where press was so enter and back can activate on release rather than press
-    #  or turn into icon widgets :eyes_open:
+    self._clear_press_state()
 
     if self.is_dismissing:
       return
 
-    # handle backspace icon click
-    if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._top_right_button_rect) and self._backspace_img_alpha.x > 254:
-      self._keyboard.backspace()
-    elif rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._top_left_button_rect) and self._enter_img_alpha.x > 254:
-      # handle enter icon click
-      self._confirm_callback()
+    point = rl.Vector2(mouse_pos.x, mouse_pos.y)
+    if rl.check_collision_point_rec(point, self._top_right_button_rect) and bool(self._keyboard.text()):
+      self._pressed_button = "backspace"
+    elif rl.check_collision_point_rec(point, self._top_left_button_rect) and self._text_valid(self._keyboard.text()):
+      self._pressed_button = "enter"
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    pressed_button = self._pressed_button
+    backspace_repeated = self._backspace_repeated
+    self._clear_press_state()
+
+    if self.is_dismissing or pressed_button is None:
+      return
+
+    point = rl.Vector2(mouse_pos.x, mouse_pos.y)
+    if pressed_button == "backspace":
+      if not backspace_repeated and rl.check_collision_point_rec(point, self._top_right_button_rect) and bool(self._keyboard.text()):
+        self._keyboard.backspace()
+    elif pressed_button == "enter":
+      if rl.check_collision_point_rec(point, self._top_left_button_rect) and self._text_valid(self._keyboard.text()):
+        self._confirm_callback()
 
 
 class BigConfirmationCircleButton(BigCircleButton):

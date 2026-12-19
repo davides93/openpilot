@@ -8,14 +8,14 @@ from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigToggle, BigParamControl
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigMultiParamToggle, BigToggle, BigParamControl
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.mici.layouts.onboarding import TrainingGuide, TermsPage
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
 from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.lib.multilang import tr
-from openpilot.selfdrive.ui.ui_state import device, ui_state
+from openpilot.selfdrive.ui.ui_state import DisplayBrightnessMode, device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 
 
@@ -176,6 +176,12 @@ class DeviceLayoutMici(NavScroller):
                                                           power_off_callback, exit_on_confirm=False, red=True)
     self._power_off_btn.set_visible(lambda: not ui_state.ignition)
 
+    self._brightness_options = [tr("auto"), tr("dim"), tr("bright")]
+    self._brightness_toggle = BigMultiParamToggle(
+      tr("display brightness"), "DisplayBrightnessMode", self._brightness_options,
+      select_callback=self._on_brightness_select,
+      description=tr("Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."),
+    )
     self._metric_toggle = BigToggle(tr("use metric units"), initial_state=ui_state.params.get_bool("IsMetric"), toggle_callback=self._on_metric_toggle)
     record_front = BigParamControl(tr("record & upload cabin camera"), "RecordFront",
                                    description_icon=gui_app.texture("icons_mici/settings/device/cameras.png", 64, 64),
@@ -211,6 +217,7 @@ class DeviceLayoutMici(NavScroller):
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
       self._pairing_button,
+      self._brightness_toggle,
       self._metric_toggle,
       record_front,
       record_mic,
@@ -225,12 +232,17 @@ class DeviceLayoutMici(NavScroller):
 
     ui_state.add_engaged_transition_callback(self._update_toggles)
 
+  def _on_brightness_select(self, value: str):
+    if value in self._brightness_options:
+      ui_state.set_display_brightness_mode(DisplayBrightnessMode(self._brightness_options.index(value)))
+
   def _on_metric_toggle(self, state: bool):
     ui_state.params.put_bool("IsMetric", state, block=True)
     ui_state.update_params()
 
   def _update_toggles(self):
     # mirror external param changes
+    self._brightness_toggle.refresh()
     self._metric_toggle.set_checked(ui_state.params.get_bool("IsMetric"))
     for key, item in self._param_toggles:
       item.set_checked(ui_state.params.get_bool(key))
