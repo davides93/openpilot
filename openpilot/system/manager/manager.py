@@ -220,10 +220,12 @@ if __name__ == "__main__":
     except Exception:
       pass
 
-    # Show last 3 lines of traceback
-    error = traceback.format_exc(-3)
-    error = "Manager failed to start\n\n" + error
-    with TextWindow(error) as t:
+    error = traceback.format_exc()
+    with TextWindow(
+      title="openpilot failed to start",
+      summary="openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening.",
+      details=error,
+    ) as t:
       t.wait_for_exit()
 
     raise

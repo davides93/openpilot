@@ -27,6 +27,7 @@ class MainLayout(Widget):
     self._sidebar = Sidebar()
     self._current_mode = MainState.HOME
     self._prev_onroad = False
+    self._prev_standstill = False
 
     # Initialize layouts
     self._home_layout = HomeLayout()
@@ -65,7 +66,7 @@ class MainLayout(Widget):
     for layout in (self._layouts[MainState.ONROAD], self._home_body_layout):
       layout.set_click_callback(self._on_onroad_clicked)
 
-    device.add_interactive_timeout_callback(self._set_mode_for_state)
+    device.add_interactive_timeout_callback(self._on_interactive_timeout)
     ui_state.add_on_body_changed_callbacks(self._on_body_changed)
 
   def _update_layout_rects(self):
@@ -74,11 +75,27 @@ class MainLayout(Widget):
     x_offset = SIDEBAR_WIDTH if self._sidebar.is_visible else 0
     self._content_rect = rl.Rectangle(self._rect.x + x_offset, self._rect.y, self._rect.width - x_offset, self._rect.height)
 
+  def _is_parked(self) -> bool:
+    return not ui_state.received_since_started("carState") or ui_state.sm["carState"].standstill
+
   def _handle_onroad_transition(self):
     if ui_state.started != self._prev_onroad:
       self._prev_onroad = ui_state.started
 
+      if ui_state.is_body or not (ui_state.started and self._current_mode == MainState.SETTINGS and
+                                  (self._is_parked() or device.is_interacting)):
+        self._set_mode_for_state()
+
+    CS = ui_state.sm["carState"]
+    if (not ui_state.is_body and ui_state.started and self._current_mode == MainState.SETTINGS and
+        not CS.standstill and self._prev_standstill and not device.is_interacting):
       self._set_mode_for_state()
+    self._prev_standstill = CS.standstill
+
+  def _on_interactive_timeout(self):
+    if not ui_state.is_body and ui_state.started and self._current_mode == MainState.SETTINGS and self._is_parked():
+      return
+    self._set_mode_for_state()
 
   def _set_mode_for_state(self):
     # Don't go onroad if body, home is onroad

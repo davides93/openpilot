@@ -221,14 +221,6 @@ struct CanFrameSample {
   std::string data;
 };
 
-struct LiveCanFrame {
-  double mono_time = 0.0;
-  uint8_t bus = 0;
-  uint32_t address = 0;
-  uint16_t bus_time = 0;
-  std::string data;
-};
-
 struct CanMessageData {
   CanMessageId id;
   std::vector<CanFrameSample> samples;
@@ -414,13 +406,8 @@ public:
   StreamAccumulator(const StreamAccumulator &) = delete;
   StreamAccumulator &operator=(const StreamAccumulator &) = delete;
 
-  void setDbcName(const std::string &dbc_name);
   void appendEvent(kj::ArrayPtr<const capnp::word> data);
-  void appendCanFrames(CanServiceKind service, const std::vector<LiveCanFrame> &frames);
   StreamExtractBatch takeBatch();
-  const std::string &carFingerprint() const;
-  const std::string &dbc_name() const;
-  std::optional<double> timeOffset() const;
 
 private:
   struct Impl;
