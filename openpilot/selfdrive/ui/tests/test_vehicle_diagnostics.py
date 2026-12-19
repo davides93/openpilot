@@ -1,0 +1,395 @@
+import json
+import os
+from types import SimpleNamespace
+import unittest
+from unittest.mock import MagicMock, patch
+
+import numpy as np
+import raylib_nb as rl
+
+from opendbc.car.structs import car
+from openpilot.cereal import log
+from openpilot.common.basedir import BASEDIR
+from openpilot.common.params import ParamKeyFlag, Params
+from openpilot.common.prefix import OpenpilotPrefix
+from openpilot.common.qrcode import _Qr, decode as decode_qr
+from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.selfdrive.ui.layouts.settings.device import DeviceLayout
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import (
+  COMMA_SUPPORT_URL,
+  RecognitionStatus,
+  build_support_url,
+  collect_vehicle_diagnostics,
+  dismiss_car_unrecognized_alert,
+  format_fw_version,
+)
+from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
+from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import DeviceLayoutMici
+from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
+from openpilot.selfdrive.ui.widgets.offroad_alerts import OffroadAlert
+from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDiagnosticsDialog
+from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
+
+
+SENTINEL_VIN = "1HGCM82633A004352"
+
+
+def _make_cp(
+  *,
+  brand: str = "mock",
+  fingerprint: str = "mock",
+  vin: str = SENTINEL_VIN,
+  fws: list[tuple[car.CarParams.Ecu, int, bytes]] | None = None,
+):
+  cp = car.CarParams.new_message()
+  cp.brand = brand
+  cp.carFingerprint = fingerprint
+  cp.carVin = vin
+  if fws:
+    cp.init("carFw", len(fws))
+    for i, (ecu, bus, version) in enumerate(fws):
+      cp.carFw[i].ecu = ecu
+      cp.carFw[i].bus = bus
+      cp.carFw[i].fwVersion = version
+  return cp
+
+
+def _make_panda_state(
+  *,
+  panda_type=log.PandaState.PandaType.redPanda,
+  harness_status=log.PandaState.HarnessStatus.normal,
+  ignition_line: bool = False,
+  ignition_can: bool = False,
+):
+  ps = log.PandaState.new_message()
+  ps.pandaType = panda_type
+  ps.harnessStatus = harness_status
+  ps.ignitionLine = ignition_line
+  ps.ignitionCan = ignition_can
+  return ps
+
+
+def _make_ui_state(*, cp=None, panda_states=None, offroad: bool = True, ignition: bool = False):
+  state = SimpleNamespace()
+  state.CP = cp
+  state.panda_type = log.PandaState.PandaType.unknown
+  state.ignition = ignition
+  state.sm = {"pandaStates": panda_states if panda_states is not None else []}
+  state.is_offroad = lambda: offroad
+  state.is_onroad = lambda: not offroad
+  return state
+
+
+class TestCarUnrecognizedAlertPersistence(unittest.TestCase):
+  def test_offroad_car_unrecognized_persists_across_reboot_and_onroad(self):
+    with OpenpilotPrefix():
+      params = Params()
+      set_offroad_alert("Offroad_CarUnrecognized", True)
+      assert params.get("Offroad_CarUnrecognized") is not None
+
+      # Simulate manager start (reboot) and onroad transition clears
+      params.clear_all(ParamKeyFlag.CLEAR_ON_MANAGER_START)
+      assert params.get("Offroad_CarUnrecognized") is not None
+
+      params.clear_all(ParamKeyFlag.CLEAR_ON_ONROAD_TRANSITION)
+      assert params.get("Offroad_CarUnrecognized") is not None
+
+      # Recognized car clears the alert automatically
+      car_recognized = _make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2").brand != "mock"
+      assert car_recognized is True
+      set_offroad_alert("Offroad_CarUnrecognized", not car_recognized)
+      assert params.get("Offroad_CarUnrecognized") is None
+
+  def test_alert_copy_removes_pull_request_and_points_to_diagnostics(self):
+    alerts_path = os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")
+    with open(alerts_path, encoding="utf-8") as f:
+      alerts = json.load(f)
+    text = alerts["Offroad_CarUnrecognized"]["text"]
+    assert "Vehicle Diagnostics" in text
+    assert "pull request" not in text.lower()
+    assert "discord" not in text.lower()
+
+  def test_manual_dismissal_requires_offroad(self):
+    with OpenpilotPrefix():
+      params = Params()
+      set_offroad_alert("Offroad_CarUnrecognized", True)
+
+      assert dismiss_car_unrecognized_alert(params, is_offroad=False) is False
+      assert params.get("Offroad_CarUnrecognized") is not None
+
+      assert dismiss_car_unrecognized_alert(params, is_offroad=True) is True
+      assert params.get("Offroad_CarUnrecognized") is None
+
+
+class TestVehicleDiagnosticsSnapshot(unittest.TestCase):
+  def test_waiting_state_when_car_params_absent(self):
+    params = MagicMock()
+    params.get.side_effect = lambda key: {
+      "DongleId": "8a4f2c91b03e7d12",
+      "GitBranch": "release-mici",
+    }.get(key)
+
+    snap = collect_vehicle_diagnostics(_make_ui_state(cp=None), params)
+    assert snap.status == RecognitionStatus.WAITING
+    assert snap.brand == ""
+    assert snap.car_fingerprint == ""
+    assert snap.ecus == ()
+    assert snap.panda_connected is False
+    assert snap.harness_status == "Not Connected"
+    assert snap.ignition_on is False
+    assert snap.dongle_id == "8a4f2c91b03e7d12"
+    assert snap.last_route is None
+    assert snap.support_url == "https://connect.comma.ai/8a4f2c91b03e7d12"
+
+  def test_unrecognized_car_with_ecus_and_no_vin_leak(self):
+    cp = _make_cp(
+      brand="mock",
+      fingerprint="mock",
+      vin=SENTINEL_VIN,
+      fws=[
+        (car.CarParams.Ecu.eps, 0, b"8965B-0R010\x00"),
+        (car.CarParams.Ecu.adas, 0, b"8821F-42040"),
+        (car.CarParams.Ecu.fwdRadar, 0, b"88210-0R040"),
+        (car.CarParams.Ecu.engine, 0, b"\x01\x0239110"),
+      ],
+    )
+    panda = _make_panda_state(
+      panda_type=log.PandaState.PandaType.redPanda,
+      harness_status=log.PandaState.HarnessStatus.normal,
+      ignition_line=False,
+    )
+    params = MagicMock()
+    params.get.side_effect = lambda key: {
+      "DongleId": "8a4f2c91b03e7d12",
+      "GitBranch": "release-mici",
+      "AthenadRecentlyViewedRoutes": "2026-12-17--10-00-00,2026-12-18--13-42-10",
+      "Offroad_CarUnrecognized": {"text": "Car not recognized.", "severity": 0},
+    }.get(key)
+
+    snap = collect_vehicle_diagnostics(_make_ui_state(cp=cp, panda_states=[panda]), params)
+    assert snap.status == RecognitionStatus.UNRECOGNIZED
+    assert snap.panda_type == "Red Panda (Connected)"
+    assert snap.harness_status == "Normal Orientation"
+    assert snap.ignition_on is False
+    assert len(snap.ecus) == 4
+    assert snap.ecus[0].ecu == "EPS"
+    assert snap.ecus[0].bus == 0
+    assert snap.ecus[0].fw_version == "8965B-0R010"
+    assert snap.ecus[3].fw_version == "\\x01\\x0239110"
+    assert snap.last_route == "2026-12-18--13-42-10"
+    assert snap.unrecognized_alert_active is True
+
+    # Ensure VIN never appears anywhere in snapshot or QR payload
+    assert SENTINEL_VIN not in repr(snap)
+    assert SENTINEL_VIN not in snap.support_url
+
+  def test_recognized_car_and_current_route_precedence(self):
+    cp = _make_cp(
+      brand="hyundai",
+      fingerprint="HYUNDAI_TUCSON_4TH_GEN",
+      vin=SENTINEL_VIN,
+      fws=[(car.CarParams.Ecu.fwdCamera, 1, b"99211-N9100")],
+    )
+    panda = _make_panda_state(
+      panda_type=log.PandaState.PandaType.cuatro,
+      harness_status=log.PandaState.HarnessStatus.flipped,
+      ignition_can=True,
+    )
+    params = MagicMock()
+    params.get.side_effect = lambda key: {
+      "DongleId": "abcdef0123456789",
+      "CurrentRoute": "2026-12-19--08-15-00",
+      "AthenadRecentlyViewedRoutes": "2026-12-18--13-42-10",
+    }.get(key)
+
+    snap = collect_vehicle_diagnostics(_make_ui_state(cp=cp, panda_states=[panda]), params)
+    assert snap.status == RecognitionStatus.RECOGNIZED
+    assert snap.brand == "hyundai"
+    assert snap.car_fingerprint == "HYUNDAI_TUCSON_4TH_GEN"
+    assert snap.panda_type == "comma four (Connected)"
+    assert snap.harness_status == "Flipped Orientation"
+    assert snap.ignition_on is True
+    assert snap.last_route == "2026-12-19--08-15-00"
+    assert SENTINEL_VIN not in repr(snap)
+
+  def test_support_url_and_scannable_qr_roundtrip(self):
+    assert build_support_url(None) == COMMA_SUPPORT_URL
+    assert build_support_url("") == COMMA_SUPPORT_URL
+    assert build_support_url(UNREGISTERED_DONGLE_ID) == COMMA_SUPPORT_URL
+
+    url = build_support_url("8a4f2c91b03e7d12")
+    assert url == "https://connect.comma.ai/8a4f2c91b03e7d12"
+    assert SENTINEL_VIN not in url
+
+    modules = np.pad(_Qr(3, url.encode()).modules, 4)
+    modules = np.repeat(np.repeat(modules, 8, axis=0), 8, axis=1)
+    gray = np.logical_not(modules).astype(np.uint8) * 255
+    decoded = decode_qr(gray)
+    assert decoded == url
+
+  def test_format_fw_version_handles_empty(self):
+    assert format_fw_version(b"\x00\x00") == "N/A"
+    assert format_fw_version("  ") == "N/A"
+
+
+class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
+  def test_comma_3x_offroad_alert_shows_vehicle_diagnostics_button(self):
+    params = MagicMock()
+    params.get.side_effect = lambda key: (
+      {"text": "Car not recognized. Open Vehicle Diagnostics.", "severity": 0}
+      if key == "Offroad_CarUnrecognized"
+      else None
+    )
+    mock_font = MagicMock()
+    with (
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.font", return_value=mock_font),
+    ):
+      alert = OffroadAlert()
+      count = alert.refresh()
+      assert count == 1
+      assert alert.vehicle_diagnostics_btn.is_visible is True
+
+      fake_dialog = MagicMock(spec=VehicleDiagnosticsDialog)
+      with (
+        patch("openpilot.selfdrive.ui.widgets.offroad_alerts.VehicleDiagnosticsDialog", return_value=fake_dialog) as mock_cls,
+        patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.push_widget") as mock_push,
+      ):
+        alert._open_vehicle_diagnostics()
+        mock_cls.assert_called_once()
+        mock_push.assert_called_once_with(fake_dialog)
+
+  def test_comma_3x_device_layout_includes_vehicle_diagnostics(self):
+    params = MagicMock()
+    params.get.side_effect = lambda key: "8a4f2c91b03e7d12" if key == "DongleId" else None
+    mock_ui_state = _make_ui_state(cp=_make_cp(brand="mock", fingerprint="mock"), offroad=True)
+    mock_ui_state.prime_state = MagicMock()
+    mock_ui_state.prime_state.is_paired.return_value = False
+    mock_ui_state.add_offroad_transition_callback = MagicMock()
+    mock_font = MagicMock()
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.settings.device.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.layouts.settings.device.ui_state", mock_ui_state),
+      patch("openpilot.system.ui.widgets.list_view.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.list_view.measure_text_cached", return_value=rl.Vector2(100, 50)),
+      patch("openpilot.system.ui.widgets.button.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.html_render.gui_app.font", return_value=mock_font),
+    ):
+      layout = DeviceLayout()
+      assert layout._vehicle_diagnostics_btn.action_item.value == "Unrecognized"
+
+      fake_dialog = MagicMock(spec=VehicleDiagnosticsDialog)
+      with (
+        patch("openpilot.selfdrive.ui.layouts.settings.device.VehicleDiagnosticsDialog", return_value=fake_dialog) as mock_cls,
+        patch("openpilot.selfdrive.ui.layouts.settings.device.gui_app.push_widget") as mock_push,
+      ):
+        assert layout._vehicle_diagnostics_btn.callback is not None
+        layout._vehicle_diagnostics_btn.callback()
+        mock_cls.assert_called_once()
+        mock_push.assert_called_once_with(fake_dialog)
+
+  def test_comma_3x_dialog_dismiss_respects_offroad_guard(self):
+    params = MagicMock()
+    params.get.side_effect = lambda key: (
+      {"text": "Car not recognized.", "severity": 0} if key == "Offroad_CarUnrecognized" else "8a4f2c91b03e7d12" if key == "DongleId" else None
+    )
+    on_dismissed = MagicMock()
+    ui_onroad = _make_ui_state(cp=_make_cp(), offroad=False)
+    ui_offroad = _make_ui_state(cp=_make_cp(), offroad=True)
+
+    with (
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.ui_state", ui_onroad),
+    ):
+      dialog = VehicleDiagnosticsDialog(on_alert_dismissed=on_dismissed)
+      dialog._update_state()
+      assert dialog._dismiss_btn.enabled is False
+      dialog._on_dismiss_alert()
+      params.remove.assert_not_called()
+      on_dismissed.assert_not_called()
+
+    with patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.ui_state", ui_offroad):
+      dialog._update_state()
+      assert dialog._dismiss_btn.enabled is True
+      dialog._on_dismiss_alert()
+      params.remove.assert_called_once_with("Offroad_CarUnrecognized")
+      on_dismissed.assert_called_once()
+
+  def test_mici_vehicle_diagnostics_cards_and_offroad_alerts_wiring(self):
+    params = MagicMock()
+    params.get.side_effect = lambda key: {
+      "DongleId": "8a4f2c91b03e7d12",
+      "Offroad_CarUnrecognized": {"text": "Car not recognized.", "severity": 0},
+    }.get(key)
+    cp = _make_cp(
+      brand="mock",
+      fingerprint="mock",
+      fws=[
+        (car.CarParams.Ecu.eps, 0, b"8965B-0R010"),
+        (car.CarParams.Ecu.adas, 0, b"8821F-42040"),
+        (car.CarParams.Ecu.engine, 0, b"39110-2S140"),
+      ],
+    )
+    mock_ui_state = _make_ui_state(cp=cp, panda_states=[_make_panda_state()], offroad=True)
+    mock_font = MagicMock()
+    mock_tex = MagicMock(width=64, height=64, id=0)
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.qr.make_texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, *args, **kwargs: (text, {})),
+    ):
+      on_dismissed = MagicMock()
+      mici_diag = VehicleDiagnosticsMici(on_alert_dismissed=on_dismissed)
+      # 3 info cards + 2 ECU cards (3 ECUs, 2 per card) + QR + support card + dismiss button = 8 widgets
+      assert len(mici_diag._scroller.items) == 8
+      assert mici_diag._dismiss_btn is not None
+      assert mici_diag._dismiss_btn.enabled is True
+
+      with patch.object(mici_diag, "dismiss") as mock_dismiss:
+        mici_diag._on_dismiss_alert()
+        params.remove.assert_called_once_with("Offroad_CarUnrecognized")
+        on_dismissed.assert_called_once()
+        mock_dismiss.assert_called_once()
+
+  def test_mici_offroad_alerts_and_device_layout_wiring(self):
+    mock_tex = MagicMock(width=64, height=64, id=0)
+    mock_font = MagicMock()
+    mock_params = MagicMock()
+    mock_params.get.return_value = None
+    mock_params.get_bool.return_value = False
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.Params", return_value=mock_params),
+      patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.threading.Thread"),
+      patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.add_nav_stack_tick"),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, *args, **kwargs: (text, {})),
+    ):
+      alerts = MiciOffroadAlerts()
+      car_unrec_item = next(w for w in alerts.alert_items if w.alert_data.key == "Offroad_CarUnrecognized")
+      assert car_unrec_item._click_callback is not None
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.Params", return_value=mock_params),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.Params", return_value=mock_params),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, *args, **kwargs: (text, {})),
+    ):
+      device_layout = DeviceLayoutMici()
+      assert device_layout._vehicle_diagnostics_btn in device_layout._scroller.items
+
+
+if __name__ == "__main__":
+  unittest.main()

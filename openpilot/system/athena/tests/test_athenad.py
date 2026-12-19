@@ -1,9 +1,11 @@
 from functools import wraps
+import errno
 import json
 import multiprocessing
 import os
 import requests
 import shutil
+import subprocess
 import time
 import threading
 import queue
@@ -274,6 +276,163 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert not os.path.exists(os.path.join(clips.clip_path, "a.mp4"))
     assert [clip.source_end_time for clip in clips._requests()] == [120]
 
+  @staticmethod
+  def _ffprobe_result(metadata: dict | None = None, returncode: int = 0, stdout: str | None = None):
+    if stdout is None:
+      if metadata is None:
+        stdout = json.dumps({"format": {"tags": {}}})
+      else:
+        stdout = json.dumps({"format": {"tags": {"ai.comma.clip.settings": json.dumps(metadata)}}})
+    return subprocess.CompletedProcess(["ffprobe"], returncode, stdout=stdout, stderr="")
+
+  def test_video_clip_metadata_cache_warm_hit_and_copy(self, mocker):
+    clips = athenad.VideoClips()
+    self._create_file("a.mp4", parent=clips.clip_path, data=b"clip-a")
+    self._create_file("b.mp4", parent=clips.clip_path, data=b"clip-bb")
+    meta_by_name = {
+      "a.mp4": {"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0},
+      "b.mp4": {"route": "r2", "camera": "fcamera.hevc", "requested_at": 200.0},
+    }
+
+    def fake_run(cmd, **kwargs):
+      assert kwargs["timeout"] == athenad.FFPROBE_TIMEOUT_S
+      return self._ffprobe_result(meta_by_name[os.path.basename(cmd[-1])])
+
+    run_mock = mocker.patch("openpilot.system.athena.athenad.subprocess.run", side_effect=fake_run)
+
+    first = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in first["clips"]] == ["b.mp4", "a.mp4"]
+    assert first["clips"][0]["status"] == "ready"
+    assert first["clips"][0]["size"] == len(b"clip-bb")
+    assert first["clips"][0]["fn"] == os.path.join("clips", "b.mp4")
+
+    # Mutating returned dicts must not pollute the shared cache
+    first["clips"][0]["status"] = "mutated"
+    first["clips"][0]["extra"] = True
+
+    second = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in second["clips"]] == ["b.mp4", "a.mp4"]
+    assert second["clips"][0]["status"] == "ready"
+    assert "extra" not in second["clips"][0]
+
+  def test_video_clip_metadata_cache_invalidation_on_atomic_replace(self, mocker):
+    clips = athenad.VideoClips()
+    clip_path = self._create_file("a.mp4", parent=clips.clip_path, data=b"v1")
+    current_meta = {"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0}
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      side_effect=lambda *args, **kwargs: self._ffprobe_result(current_meta),
+    )
+
+    state1 = clips.getClipState()
+    assert run_mock.call_count == 1
+    assert state1["clips"][0]["requested_at"] == 100.0
+
+    # Atomically replace with a new file of the same size (different inode)
+    tmp_path = self._create_file(".a.mp4", parent=clips.clip_path, data=b"v2")
+    os.replace(tmp_path, clip_path)
+    current_meta = {"route": "r1", "camera": "fcamera.hevc", "requested_at": 250.0}
+
+    state2 = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert state2["clips"][0]["requested_at"] == 250.0
+
+  def test_video_clip_metadata_cache_pruning_and_delete(self, mocker):
+    clips = athenad.VideoClips()
+    path_a = self._create_file("a.mp4", parent=clips.clip_path, data=b"aaa")
+    self._create_file("b.mp4", parent=clips.clip_path, data=b"bbb")
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      return_value=self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 100.0}),
+    )
+
+    clips.getClipState()
+    assert run_mock.call_count == 2
+    assert set(clips._metadata_cache) == {"a.mp4", "b.mp4"}
+
+    # deleteClip evicts immediately
+    clips.deleteClip("b.mp4")
+    assert "b.mp4" not in clips._metadata_cache
+    assert [c["filename"] for c in clips.getClipState()["clips"]] == ["a.mp4"]
+    assert run_mock.call_count == 2
+
+    # External unlink prunes on next scan
+    os.unlink(path_a)
+    assert clips.getClipState()["clips"] == []
+    assert clips._metadata_cache == {}
+
+    # Removing clip_path directory clears cache
+    self._create_file("c.mp4", parent=clips.clip_path, data=b"ccc")
+    clips.getClipState()
+    assert set(clips._metadata_cache) == {"c.mp4"}
+    shutil.rmtree(clips.clip_path)
+    assert clips.getClipState()["clips"] == []
+    assert clips._metadata_cache == {}
+
+  def test_video_clip_metadata_negative_cache(self, mocker):
+    clips = athenad.VideoClips()
+    bad_exit = self._create_file("corrupt.mp4", parent=clips.clip_path, data=b"bad")
+    self._create_file("malformed.mp4", parent=clips.clip_path, data=b"not-json")
+
+    def fake_run(cmd, **kwargs):
+      name = os.path.basename(cmd[-1])
+      if name == "corrupt.mp4":
+        return self._ffprobe_result(returncode=1, stdout="")
+      return self._ffprobe_result(stdout="not-valid-json")
+
+    run_mock = mocker.patch("openpilot.system.athena.athenad.subprocess.run", side_effect=fake_run)
+
+    assert clips.getClipState()["clips"] == []
+    assert run_mock.call_count == 2
+    assert set(clips._metadata_cache) == {"corrupt.mp4", "malformed.mp4"}
+
+    # Subsequent poll uses negative cache with zero ffprobe calls
+    assert clips.getClipState()["clips"] == []
+    assert run_mock.call_count == 2
+
+    # Atomic replacement with a valid clip invalidates the negative cache entry
+    tmp_path = self._create_file(".corrupt.mp4", parent=clips.clip_path, data=b"good")
+    os.replace(tmp_path, bad_exit)
+    run_mock.side_effect = lambda *args, **kwargs: self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 300.0})
+
+    state = clips.getClipState()
+    assert run_mock.call_count == 3
+    assert [c["filename"] for c in state["clips"]] == ["corrupt.mp4"]
+
+  def test_video_clip_metadata_timeout_and_transient_error_not_cached(self, mocker):
+    clips = athenad.VideoClips()
+    clip_path = self._create_file("slow.mp4", parent=clips.clip_path, data=b"clip")
+
+    # TimeoutExpired is caught cleanly and not negative-cached
+    run_mock = mocker.patch(
+      "openpilot.system.athena.athenad.subprocess.run",
+      side_effect=subprocess.TimeoutExpired(["ffprobe"], athenad.FFPROBE_TIMEOUT_S),
+    )
+    assert clips.getClipState()["clips"] == []
+    assert "slow.mp4" not in clips._metadata_cache
+    assert run_mock.call_count == 1
+
+    # Next call retries and succeeds
+    run_mock.side_effect = None
+    run_mock.return_value = self._ffprobe_result({"route": "r1", "camera": "fcamera.hevc", "requested_at": 150.0})
+    state = clips.getClipState()
+    assert run_mock.call_count == 2
+    assert [c["filename"] for c in state["clips"]] == ["slow.mp4"]
+
+    # Concurrent deletion during non-zero ffprobe does not negative-cache
+    clip_vanishing = self._create_file("vanish.mp4", parent=clips.clip_path, data=b"tmp")
+    def unlink_during_probe(cmd, **kwargs):
+      os.unlink(clip_vanishing)
+      return self._ffprobe_result(returncode=1, stdout="")
+
+    run_mock.side_effect = unlink_during_probe
+    state = clips.getClipState()
+    assert [c["filename"] for c in state["clips"]] == ["slow.mp4"]
+    assert "vanish.mp4" not in clips._metadata_cache
+    assert os.path.exists(clip_path)
+
   def test_upload_cb_rechecks_stale_metered(self, mocker):
     sm = mocker.MagicMock(recv_time={'deviceState': 0})
     sm['deviceState'].networkMetered = True  # lags a switch to wifi
@@ -328,6 +487,72 @@ class TestAthenadMethods(OpenpilotTestCase):
     url2 = f"{host}/qlog.zst?sig=sig2"
     resp = dispatcher["uploadFileToUrl"]("qlog.zst", url2, {})
     assert resp == {'enqueued': 0, 'items': []}
+
+  def test_upload_files_to_urls_deduplicates_within_batch(self, host):
+    self._create_file('qlog.zst')
+    self._create_file('rlog.zst')
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig1", "headers": {}},
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig2", "headers": {}},
+      {"fn": "rlog.zst", "url": f"{host}/rlog.zst?sig=sig3", "headers": {}},
+    ])
+    assert resp['enqueued'] == 2
+    assert [item['url'] for item in resp['items']] == [f"{host}/qlog.zst?sig=sig1", f"{host}/rlog.zst?sig=sig3"]
+    assert athenad.upload_queue.qsize() == 2
+
+  def test_upload_files_to_urls_deduplicates_active_upload(self, host):
+    fn = self._create_file('qlog.zst')
+    self._create_file('rlog.zst')
+
+    athenad.cur_upload_items[0] = None
+    athenad.cur_upload_items[1] = athenad.UploadItem(
+      path=fn, url=f"{host}/qlog.zst?sig=active", headers={},
+      created_at=int(time.time() * 1000), id='active-id', current=True,  # noqa: TID251
+    )
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=new", "headers": {}},
+      {"fn": "rlog.zst", "url": f"{host}/rlog.zst?sig=new", "headers": {}},
+    ])
+    assert resp['enqueued'] == 1
+    assert [item['url'] for item in resp['items']] == [f"{host}/rlog.zst?sig=new"]
+    assert athenad.upload_queue.qsize() == 1
+
+  def test_upload_files_to_urls_reenqueues_cancelled_item(self, host):
+    self._create_file('qlog.zst')
+
+    first_resp = dispatcher["uploadFileToUrl"]("qlog.zst", f"{host}/qlog.zst?sig=sig1", {})
+    assert first_resp['enqueued'] == 1
+    first_id = first_resp['items'][0]['id']
+    assert dispatcher["cancelUpload"](first_id) == {"success": 1}
+
+    resp = dispatcher["uploadFilesToUrls"]([
+      {"fn": "qlog.zst", "url": f"{host}/qlog.zst?sig=sig2", "headers": {}},
+    ])
+    assert resp['enqueued'] == 1
+    assert resp['items'][0]['url'] == f"{host}/qlog.zst?sig=sig2"
+    assert resp['items'][0]['id'] != first_id
+
+  def test_upload_files_to_urls_linear_asdict(self, mocker, host):
+    for i in range(5):
+      athenad.upload_queue.put_nowait(athenad.UploadItem(
+        path=f"queued_{i}.zst", url=f"{host}/queued_{i}.zst?sig=q{i}", headers={},
+        created_at=int(time.time() * 1000), id=f"queued-{i}",  # noqa: TID251
+      ))
+
+    files_data = []
+    for i in range(20):
+      fn = f"batch_{i}.zst"
+      self._create_file(fn)
+      files_data.append({"fn": fn, "url": f"{host}/{fn}?sig=s{i}", "headers": {}})
+
+    mocker.patch.object(athenad.UploadQueueCache, "cache")
+    asdict_spy = mocker.patch.object(athenad, "asdict", wraps=asdict)
+
+    resp = dispatcher["uploadFilesToUrls"](files_data)
+    assert resp['enqueued'] == len(files_data)
+    assert asdict_spy.call_count == len(files_data)
 
   def test_upload_file_to_url_does_not_exist(self, host):
     not_exists_resp = dispatcher["uploadFileToUrl"]("does_not_exist.zst", "http://localhost:1238", {})
@@ -564,3 +789,80 @@ class TestAthenadMethods(OpenpilotTestCase):
     # ensure the list is all logs except most recent
     sl = athenad.get_logs_to_send_sorted()
     assert sl == fl[:-1]
+
+  def test_resolve_swaglog_path(self):
+    valid_file = self._create_file("swaglog.0000000001", Paths.swaglog_root())
+    assert athenad._resolve_swaglog_path("swaglog.0000000001") == os.path.realpath(valid_file)
+
+    outside_dir = os.path.join(os.path.dirname(Paths.swaglog_root()), "outside")
+    outside_file = self._create_file("canary.txt", outside_dir)
+    escape_link = os.path.join(Paths.swaglog_root(), "escape_link")
+    os.symlink(outside_file, escape_link)
+
+    for bad_entry in (outside_file, "../outside/canary.txt", ".", "..", "", "sub/file", "escape_link", "bad\x00name", 123, None):
+      assert athenad._resolve_swaglog_path(bad_entry) is None, f"expected {bad_entry!r} to be rejected"
+
+  def test_log_handler_validates_response_ids(self, mocker):
+    for q in ("recv_queue", "send_queue", "log_recv_queue"):
+      mocker.patch.object(athenad, q, type(getattr(athenad, q))())
+    mocker.patch.object(athenad, "PC", False)
+
+    swaglog_root = Paths.swaglog_root()
+    outside_dir = os.path.join(os.path.dirname(swaglog_root), "outside")
+    canary_abs = self._create_file("canary_abs.txt", outside_dir, data=b"abs")
+    canary_rel = self._create_file("canary_rel.txt", outside_dir, data=b"rel")
+
+    # Create two swaglogs: oldest is forwarded, newest is active and not forwarded
+    forwarded_name = "swaglog.0000000001"
+    unsolicited_name = "swaglog.0000000002"
+    forwarded_path = self._create_file(forwarded_name, swaglog_root, data=b"forwarded log")
+    unsolicited_path = self._create_file(unsolicited_name, swaglog_root, data=b"active log")
+
+    end_event = threading.Event()
+    rpc_thread = threading.Thread(target=athenad.jsonrpc_handler, args=(end_event,), daemon=True)
+    log_thread = threading.Thread(target=athenad.log_handler, args=(end_event,), daemon=True)
+    rpc_thread.start()
+    log_thread.start()
+    try:
+      # Wait for log_handler to forward the oldest swaglog
+      _, _, sent_raw = athenad.send_queue.get(timeout=5)
+      sent_msg = json.loads(sent_raw)
+      assert sent_msg["method"] == "forwardLogs"
+      assert sent_msg["id"] == forwarded_name
+
+      # Feed malicious, unsolicited, non-string, and malformed responses before the valid ack
+      payloads = [
+        json.dumps({"jsonrpc": "2.0", "id": canary_abs, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": "../outside/canary_rel.txt", "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": 123, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": None, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": unsolicited_name, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": None}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": "invalid"}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": {"success": 1}}),
+      ]
+      for payload in payloads:
+        athenad.recv_queue.put_nowait(payload)
+
+      # Wait until the legitimate forwarded swaglog is marked as uploaded
+      with Timeout(5, "forwarded swaglog was not marked uploaded"):
+        while True:
+          try:
+            if os.getxattr(forwarded_path, athenad.LOG_ATTR_NAME) == athenad.LOG_ATTR_VALUE_MAX_UNIX_TIME:
+              break
+          except OSError:
+            pass
+          time.sleep(0.01)
+
+      # Verify none of the canary or unsolicited files had user.upload written
+      for untouched_path in (canary_abs, canary_rel, unsolicited_path):
+        with self.assertRaises(OSError) as cm:
+          os.getxattr(untouched_path, athenad.LOG_ATTR_NAME)
+        assert cm.exception.errno == errno.ENODATA
+    finally:
+      end_event.set()
+      athenad.recv_queue.put_nowait(json.dumps({"jsonrpc": "2.0", "id": 0, "result": None}))
+      athenad.log_recv_queue.put_nowait(json.dumps({"jsonrpc": "2.0", "id": 0, "result": None}))
+      rpc_thread.join(timeout=5)
+      log_thread.join(timeout=5)
+

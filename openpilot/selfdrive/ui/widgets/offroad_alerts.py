@@ -13,6 +13,7 @@ from openpilot.system.ui.lib.wrap_text import wrap_text
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
+from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDiagnosticsDialog
 
 
 class AlertColors:
@@ -108,6 +109,9 @@ class AbstractAlert(Widget, ABC):
     self.excessive_actuation_btn = ActionButton(lambda: tr("Acknowledge Safety Warning"), style=ButtonStyle.DARK, min_width=800)
     self.excessive_actuation_btn.set_click_callback(excessive_actuation_callback)
 
+    self.vehicle_diagnostics_btn = ActionButton(lambda: tr("Vehicle Diagnostics"), style=ButtonStyle.DARK, min_width=520)
+    self.vehicle_diagnostics_btn.set_visible(False)
+
     self.reboot_btn = ActionButton(lambda: tr("Reboot and Update"), min_width=600)
     self.reboot_btn.set_click_callback(lambda: HARDWARE.reboot())
 
@@ -188,22 +192,36 @@ class AbstractAlert(Widget, ABC):
       reboot_x = rect.x + rect.width - AlertConstants.MARGIN - self.reboot_btn.rect.width
       self.reboot_btn.set_position(reboot_x, footer_y)
       self.reboot_btn.render()
+      return
 
-    elif self.excessive_actuation_btn.is_visible:
-      actuation_x = rect.x + rect.width - AlertConstants.MARGIN - self.excessive_actuation_btn.rect.width
-      self.excessive_actuation_btn.set_position(actuation_x, footer_y)
-      self.excessive_actuation_btn.render()
-
-    elif self.snooze_btn.is_visible:
-      snooze_x = rect.x + rect.width - AlertConstants.MARGIN - self.snooze_btn.rect.width
-      self.snooze_btn.set_position(snooze_x, footer_y)
-      self.snooze_btn.render()
+    right_x = rect.x + rect.width - AlertConstants.MARGIN
+    for btn in (self.excessive_actuation_btn, self.vehicle_diagnostics_btn, self.snooze_btn):
+      if btn.is_visible:
+        btn_x = right_x - btn.rect.width
+        btn.set_position(btn_x, footer_y)
+        btn.render()
+        right_x = btn_x - AlertConstants.SPACING
 
 
 class OffroadAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=False)
     self.sorted_alerts: list[AlertData] = []
+    self._on_alert_dismissed_callback: Callable | None = None
+    self.vehicle_diagnostics_btn.set_click_callback(self._open_vehicle_diagnostics)
+
+  def set_on_alert_dismissed_callback(self, callback: Callable):
+    self._on_alert_dismissed_callback = callback
+
+  def _open_vehicle_diagnostics(self):
+    gui_app.push_widget(VehicleDiagnosticsDialog(on_alert_dismissed=self._on_vehicle_diagnostics_dismissed))
+
+  def _on_vehicle_diagnostics_dismissed(self):
+    active_count = self.refresh()
+    if self._on_alert_dismissed_callback:
+      self._on_alert_dismissed_callback()
+    if active_count == 0 and self.dismiss_callback:
+      self.dismiss_callback()
 
   def refresh(self):
     if not self.sorted_alerts:
@@ -212,6 +230,7 @@ class OffroadAlert(AbstractAlert):
     active_count = 0
     connectivity_needed = False
     excessive_actuation = False
+    car_unrecognized = False
 
     for alert_data in self.sorted_alerts:
       text = ""
@@ -232,8 +251,12 @@ class OffroadAlert(AbstractAlert):
       if alert_data.key == "Offroad_ExcessiveActuation" and alert_data.visible:
         excessive_actuation = True
 
+      if alert_data.key == "Offroad_CarUnrecognized" and alert_data.visible:
+        car_unrecognized = True
+
     self.excessive_actuation_btn.set_visible(excessive_actuation)
-    self.snooze_btn.set_visible(connectivity_needed and not excessive_actuation)
+    self.vehicle_diagnostics_btn.set_visible(car_unrecognized)
+    self.snooze_btn.set_visible(connectivity_needed and not excessive_actuation and not car_unrecognized)
     return active_count
 
   def get_content_height(self) -> float:
@@ -247,7 +270,7 @@ class OffroadAlert(AbstractAlert):
       if not alert_data.visible:
         continue
 
-      text_width = int(self.content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      text_width = int((self.content_rect.width - 30) - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
@@ -277,7 +300,7 @@ class OffroadAlert(AbstractAlert):
         continue
 
       bg_color = AlertColors.HIGH_SEVERITY if alert_data.severity > 0 else AlertColors.LOW_SEVERITY
-      text_width = int(content_rect.width - (AlertConstants.ALERT_INSET * 2))
+      text_width = int((content_rect.width - 30) - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
       text_height = line_count * (AlertConstants.FONT_SIZE * FONT_SCALE)
@@ -313,8 +336,6 @@ class UpdateAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=True)
     self.release_notes = ""
-    self._wrapped_release_notes = ""
-    self._cached_content_height: float = 0.0
     self._html_renderer = HtmlRenderer(text="")
 
   def refresh(self) -> bool:
@@ -324,22 +345,17 @@ class UpdateAlert(AbstractAlert):
     if update_available:
       self.release_notes = (self.params.get("UpdaterNewReleaseNotes") or b"").decode("utf8").strip()
       self._html_renderer.parse_html_content(self.release_notes or no_release_notes)
-      self._cached_content_height = 0
     else:
       self._html_renderer.parse_html_content(no_release_notes)
 
     return update_available
 
   def get_content_height(self) -> float:
-    if not self.release_notes:
+    content_width = int(self.content_rect.width - 60)
+    if content_width <= 0:
       return 100
 
-    if self._cached_content_height == 0:
-      self._wrapped_release_notes = self.release_notes
-      size = measure_text_cached(gui_app.font(FontWeight.NORMAL), self._wrapped_release_notes, AlertConstants.FONT_SIZE)
-      self._cached_content_height = max(size.y + 60, 100)
-
-    return self._cached_content_height
+    return max(self._html_renderer.get_total_height(content_width) + 60, 100)
 
   def _render_content(self, content_rect: rl.Rectangle):
     notes_rect = rl.Rectangle(content_rect.x + 30, content_rect.y + 30, content_rect.width - 60, content_rect.height - 60)

@@ -6,6 +6,7 @@
 
 #include "implot.h"
 #include "tools/cabana/core/settings.h"
+#include "tools/imgui_common/fonts.h"
 
 namespace fs = std::filesystem;
 
@@ -45,25 +46,12 @@ ImFont *g_bold_font = nullptr;
 ImFont *g_mono_font = nullptr;
 ImFont *g_large_font = nullptr;
 
-void addIconFont(float size, ImFont *base) {
-  ImFontConfig cfg;
-  cfg.MergeMode = base != nullptr;
-  cfg.GlyphMinAdvanceX = size;
-  if (base != nullptr) {
-    ImFontBaked *baked = base->GetFontBaked(size);
-    const float center = baked != nullptr ? (baked->Ascent + baked->Descent) * 0.5f : size * 0.5f;
-    cfg.GlyphOffset.y = std::round(size * 0.5f - center);
-  }
-  static const ImWchar ranges[] = {0xF000, 0xF8FF, 0};
-  ImGui::GetIO().Fonts->AddFontFromFileTTF(BOOTSTRAP_ICONS_TTF, size, &cfg, ranges);
-}
-
 ImFont *addFont(const fs::path &path, float size) {
   ImFontConfig cfg;
   cfg.OversampleH = 2;
   cfg.OversampleV = 2;
   ImFont *font = ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), size, &cfg);
-  if (font != nullptr) addIconFont(size, font);
+  if (font != nullptr) imgui_common::addBootstrapIconFont(size, font, true);
   return font;
 }
 

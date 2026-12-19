@@ -4,6 +4,10 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
@@ -58,12 +62,12 @@ jobs:
         repository: ${{ github.repository }}
         run-id: ${{ steps.tests-run.outputs.run-id }}
         name: diff_report_${{ github.event.number }}
-        path: .
+        path: diff-artifact
     - name: Comment on PR
       if: steps.wait.outcome == 'success'
       run: |
-        if [ -f diff_report.json ]; then
-          jq --arg sha "$SHA" '.sha = $sha' diff_report.json > section.json
+        if [ -f diff-artifact/diff_report.json ] && [ ! -L diff-artifact/diff_report.json ]; then
+          jq --arg sha "$SHA" '.sha = $sha' diff-artifact/diff_report.json > section.json
         else
           jq -n --arg sha "$SHA" '{key: "process_replay", title: "Process replay", status: "error", summary: "no report, see the process replay logs", $sha}' > section.json
         fi

@@ -82,6 +82,10 @@ class NetworkLayoutMici(NavScroller):
     self._esim_ui = EsimUI(
       self._cellular_manager,
       lambda: not ui_state.prime_state.is_full_prime(),
+      lock_reason=lambda: (
+        "Full comma prime manages your cellular connection. "
+        + "Switch to comma prime lite or cancel prime at connect.comma.ai to use third-party eSIM profiles."
+      ) if ui_state.prime_state.is_full_prime() else None,
     )
     self._esim_button = EsimNetworkButton(self._cellular_manager)
     self._esim_button.set_click_callback(lambda: gui_app.push_widget(self._esim_ui))
@@ -116,6 +120,14 @@ class NetworkLayoutMici(NavScroller):
 
   def _update_state(self):
     super()._update_state()
+
+    tethering_ssid = self._wifi_manager.tethering_ssid if self._wifi_manager.is_tethering_active() else ""
+    if self._tethering_toggle_btn.get_value() != tethering_ssid:
+      self._tethering_toggle_btn.set_value(tethering_ssid)
+
+    tethering_password = self._wifi_manager.tethering_password
+    if self._tethering_password_btn.get_value() != tethering_password:
+      self._tethering_password_btn.set_value(tethering_password)
 
     show_cell_settings = not ui_state.prime_state.is_full_prime()
     self._wifi_manager.set_ipv4_forward(show_cell_settings)
@@ -178,6 +190,8 @@ class NetworkLayoutMici(NavScroller):
     self._tethering_password_btn.set_enabled(True)
     self._network_metered_btn.set_enabled(lambda: not tethering_active and bool(self._wifi_manager.ipv4_address))
     self._tethering_toggle_btn.set_checked(tethering_active)
+    self._tethering_toggle_btn.set_value(self._wifi_manager.tethering_ssid if tethering_active else "")
+    self._tethering_password_btn.set_value(self._wifi_manager.tethering_password)
 
     # Update network metered
     self._network_metered_btn.set_value(

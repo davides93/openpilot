@@ -4,6 +4,10 @@ on:
     - cron: '0 9 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 permissions: {}
 
 env:
@@ -15,6 +19,7 @@ jobs:
   build_masterci:
     name: build master-ci
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: github.repository == 'commaai/openpilot'
     permissions:
       checks: read
@@ -35,7 +40,7 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
     - name: Push master-ci
       run: TARGET_DIR="${{ runner.temp }}/openpilot-nightly" BRANCH=__nightly tools/release/build_stripped.sh
     - name: Attest master-ci SHA256SUMS

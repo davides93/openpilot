@@ -59,6 +59,8 @@ LOCAL_PORT_WHITELIST = {22, }  # SSH
 
 LOG_ATTR_NAME = 'user.upload'
 LOG_ATTR_VALUE_MAX_UNIX_TIME = int.to_bytes(2147483647, 4, sys.byteorder)
+LOG_PENDING_TTL_S = 3600
+MAX_PENDING_LOGS = 1024
 RECONNECT_TIMEOUT_S = 70
 
 RETRY_DELAY = 10  # seconds
@@ -68,6 +70,7 @@ WS_FRAME_SIZE = 4096
 DEVICE_STATE_UPDATE_INTERVAL = 1.0  # in seconds
 DEFAULT_UPLOAD_PRIORITY = 99  # higher number = lower priority
 CLIP_CHUNK_SIZE = 512 * 1024
+FFPROBE_TIMEOUT_S = 5
 
 SEND_PRIORITY_HIGH = 0
 SEND_PRIORITY_LOW = 1
@@ -460,6 +463,8 @@ class VideoClips:
   def __init__(self):
     self.clip_path = os.path.join(Paths.log_root(), "clips")
     self.queue_path = os.path.join(self.clip_path, ".queue")
+    self._cache_lock = threading.Lock()
+    self._metadata_cache: dict[str, tuple[tuple[int, int, int], dict | None]] = {}
 
   def _offroad(self) -> bool:
     return PC or Params().get_bool("IsOffroad")
@@ -567,28 +572,67 @@ class VideoClips:
             os.unlink(path)
 
   def _on_disk(self) -> dict[str, dict]:
-    clips = {}
+    clips: dict[str, dict] = {}
     try:
       entries = os.scandir(self.clip_path)
     except FileNotFoundError:
+      with self._cache_lock:
+        self._metadata_cache.clear()
       return clips
+
+    seen: set[str] = set()
     with entries:
       for entry in entries:
-        if entry.name.startswith(".") or not entry.is_file():
-          continue
-        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
-                                "-of", "json", entry.path], capture_output=True, text=True)
-        if probe.returncode != 0:
+        if entry.name.startswith("."):
           continue
         try:
-          metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
-          size = entry.stat().st_size
-        except (FileNotFoundError, KeyError, TypeError, json.JSONDecodeError):
+          if not entry.is_file():
+            continue
+          st = entry.stat()
+        except OSError:
           continue
-        if not isinstance(metadata, dict) or not isinstance(metadata.get("requested_at"), (int, float)):
+        stat_key = (st.st_ino, st.st_mtime_ns, st.st_size)
+        seen.add(entry.name)
+
+        with self._cache_lock:
+          cached = self._metadata_cache.get(entry.name)
+        if cached is not None and cached[0] == stat_key:
+          if cached[1] is not None:
+            clips[entry.name] = dict(cached[1])
           continue
-        clips[entry.name] = {**metadata, "filename": entry.name, "status": "ready",
-                             "fn": os.path.relpath(entry.path, Paths.log_root()), "size": size}
+
+        try:
+          probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=ai.comma.clip.settings",
+                                  "-of", "json", entry.path], capture_output=True, text=True, timeout=FFPROBE_TIMEOUT_S)
+        except (subprocess.TimeoutExpired, OSError):
+          continue
+
+        record: dict | None = None
+        if probe.returncode != 0:
+          try:
+            cur_st = os.stat(entry.path)
+          except OSError:
+            continue
+          if (cur_st.st_ino, cur_st.st_mtime_ns, cur_st.st_size) != stat_key:
+            continue
+        else:
+          try:
+            metadata = json.loads(json.loads(probe.stdout)["format"]["tags"]["ai.comma.clip.settings"])
+          except (KeyError, TypeError, json.JSONDecodeError):
+            metadata = None
+          if isinstance(metadata, dict) and isinstance(metadata.get("requested_at"), (int, float)):
+            record = {**metadata, "filename": entry.name, "status": "ready",
+                      "fn": os.path.relpath(entry.path, Paths.log_root()), "size": st.st_size}
+
+        with self._cache_lock:
+          self._metadata_cache[entry.name] = (stat_key, record)
+        if record is not None:
+          clips[entry.name] = dict(record)
+
+    with self._cache_lock:
+      for name in list(self._metadata_cache):
+        if name not in seen:
+          del self._metadata_cache[name]
     return clips
 
   def _available_ranges(self, route: str) -> dict:
@@ -652,6 +696,8 @@ class VideoClips:
       for path in (self._request_path(filename), os.path.join(self.clip_path, filename)):
         with suppress(FileNotFoundError):
           os.unlink(path)  # the worker stops encoding it
+      with self._cache_lock:
+        self._metadata_cache.pop(filename, None)
 
   def getClipChunk(self, filename: str, offset: int) -> dict:
     assert filename == os.path.basename(filename) and not filename.startswith("."), "invalid filename"
@@ -692,6 +738,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
   items: list[UploadItemDict] = []
   failed: list[str] = []
+  queued_urls = {item.url.split('?')[0] for item in _active_upload_items()}
   for file in files:
     path = os.path.join(Paths.log_root(), file.fn)
     if not os.path.exists(path) and not os.path.exists(strip_zst_extension(path)):
@@ -700,7 +747,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
 
     # Skip item if already in queue
     url = file.url.split('?')[0]
-    if any(url == item['url'].split('?')[0] for item in listUploadQueue()):
+    if url in queued_urls:
       continue
 
     item = UploadItem(
@@ -714,6 +761,7 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
     )
     upload_id = hashlib.sha1(str(item).encode()).hexdigest()
     item = replace(item, id=upload_id)
+    queued_urls.add(url)
     upload_queue.put_nowait(item)
     items.append(asdict(item))
 
@@ -727,10 +775,14 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
   return resp
 
 
+def _active_upload_items() -> list[UploadItem]:
+  items = list(upload_queue.queue) + list(cur_upload_items.values())
+  return [i for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+
+
 @dispatcher.add_method
 def listUploadQueue() -> list[UploadItemDict]:
-  items = list(upload_queue.queue) + list(cur_upload_items.values())
-  return [asdict(i) for i in items if (i is not None) and (i.id not in cancelled_uploads)]
+  return [asdict(i) for i in _active_upload_items()]
 
 
 @dispatcher.add_method(upload_id=either(UPLOAD_ID, list_of(UPLOAD_ID)))
@@ -903,12 +955,29 @@ def get_logs_to_send_sorted() -> list[str]:
   return sorted(logs)[:-1]
 
 
+def _resolve_swaglog_path(log_entry: object) -> str | None:
+  if not isinstance(log_entry, str) or not log_entry or log_entry in (".", "..") or "\x00" in log_entry:
+    return None
+  if os.path.basename(log_entry) != log_entry or os.path.sep in log_entry or (os.path.altsep and os.path.altsep in log_entry):
+    return None
+
+  root_real = os.path.realpath(Paths.swaglog_root())
+  target_real = os.path.realpath(os.path.join(root_real, log_entry))
+  try:
+    if os.path.commonpath([root_real, target_real]) != root_real or target_real == root_real:
+      return None
+  except ValueError:
+    return None
+  return target_real
+
+
 def log_handler(end_event: threading.Event) -> None:
   if PC:
     return
 
   log_files = []
   last_scan = 0.
+  pending_logs: dict[str, float] = {}
   while not end_event.is_set():
     try:
       curr_scan = time.monotonic()
@@ -916,20 +985,32 @@ def log_handler(end_event: threading.Event) -> None:
         log_files = get_logs_to_send_sorted()
         last_scan = curr_scan
 
+      while pending_logs:
+        oldest_entry, oldest_ts = next(iter(pending_logs.items()))
+        if len(pending_logs) > MAX_PENDING_LOGS or curr_scan - oldest_ts > LOG_PENDING_TTL_S:
+          del pending_logs[oldest_entry]
+        else:
+          break
+
       # send one log
       curr_log = None
       if len(log_files) > 0:
         log_entry = log_files.pop() # newest log file
-        cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
-        try:
-          curr_time = int(time.time())  # noqa: TID251
-          log_path = os.path.join(Paths.swaglog_root(), log_entry)
-          setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
-          with open(log_path) as f:
-            send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
-            curr_log = log_entry
-        except OSError:
-          pass  # file could be deleted by log rotation
+        log_path = _resolve_swaglog_path(log_entry)
+        if log_path is not None:
+          cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
+          try:
+            curr_time = int(time.time())  # noqa: TID251
+            setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
+            with open(log_path) as f:
+              send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
+              pending_logs.pop(log_entry, None)
+              pending_logs[log_entry] = time.monotonic()
+              while len(pending_logs) > MAX_PENDING_LOGS:
+                del pending_logs[next(iter(pending_logs))]
+              curr_log = log_entry
+          except OSError:
+            pass  # file could be deleted by log rotation
 
       # wait for response up to ~100 seconds
       # always read queue at least once to process any old responses that arrive
@@ -938,16 +1019,21 @@ def log_handler(end_event: threading.Event) -> None:
           break
         try:
           log_resp = json.loads(log_recv_queue.get(timeout=1))
+          if not isinstance(log_resp, dict):
+            continue
           log_entry = log_resp.get("id")
-          log_success = "result" in log_resp and log_resp["result"].get("success")
+          result = log_resp.get("result")
+          log_success = isinstance(result, dict) and bool(result.get("success"))
           cloudlog.debug(f"athena.log_handler.forward_response {log_entry} {log_success}")
-          if log_entry and log_success:
-            log_path = os.path.join(Paths.swaglog_root(), log_entry)
-            try:
-              setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
-            except OSError:
-              pass  # file could be deleted by log rotation
-          if curr_log == log_entry:
+          if log_success and isinstance(log_entry, str) and log_entry in pending_logs:
+            log_path = _resolve_swaglog_path(log_entry)
+            if log_path is not None:
+              try:
+                setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
+              except OSError:
+                pass  # file could be deleted by log rotation
+            pending_logs.pop(log_entry, None)
+          if curr_log is not None and curr_log == log_entry:
             break
         except queue.Empty:
           if curr_log is None:

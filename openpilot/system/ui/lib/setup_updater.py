@@ -35,6 +35,14 @@ class NonELFPayloadError(Exception):
   """Raised when a downloaded installer payload is not a valid ELF executable."""
 
 
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+  def redirect_request(self, req, fp, code, msg, headers, newurl):
+    parsed = urlparse(newurl)
+    if parsed.scheme.lower() != "https":
+      raise InvalidURLError(f"Unsupported redirect URL scheme: {parsed.scheme}")
+    return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 @dataclass(frozen=True)
 class DownloadResult:
   success: bool
@@ -176,13 +184,13 @@ def normalize_installer_url(url: str) -> str:
   parsed = urlparse(raw, scheme="https")
   if not parsed.netloc:
     # If the user entered an explicit unsupported scheme like "ftp:foo" or "javascript:alert(1)"
-    if "://" in raw or (":" in raw and parsed.scheme not in ("", "http", "https") and not raw.split(":", 1)[1].startswith("/")):
+    if "://" in raw or (":" in raw and parsed.scheme not in ("", "https") and not raw.split(":", 1)[1].startswith("/")):
       # Allow host:port like "example.com:8080/installer"
       if not re.match(r"^[A-Za-z0-9.-]+:\d+(/.*)?$", raw):
         raise InvalidURLError(f"Unsupported URL scheme: {parsed.scheme}")
     parsed = urlparse(f"https://{raw}")
 
-  if parsed.scheme not in ("http", "https"):
+  if parsed.scheme != "https":
     raise InvalidURLError(f"Unsupported URL scheme: {parsed.scheme}")
 
   try:
@@ -282,9 +290,15 @@ def download_installer(
 
     req_headers = headers if headers is not None else get_installer_headers()
     req = urllib.request.Request(normalized_url, headers=req_headers)
-    opener = urlopen or urllib.request.urlopen
+    opener = urlopen or urllib.request.build_opener(_HTTPSOnlyRedirectHandler).open
 
     with open(tmpfile, "wb") as f, opener(req, timeout=timeout) as response:
+      if hasattr(response, "geturl"):
+        final_url = response.geturl()
+        if isinstance(final_url, str) and final_url:
+          final_scheme = urlparse(final_url).scheme.lower()
+          if final_scheme != "https":
+            raise InvalidURLError(f"Unsupported redirect URL scheme: {final_scheme}")
       total_size = int(response.headers.get("content-length", 0) or 0)
       downloaded = 0
 
