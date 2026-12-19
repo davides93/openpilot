@@ -499,6 +499,7 @@ bool apply_custom_series_editor(AppSession *session, UiState *state) {
     const bool inserted = upsert_custom_curve_in_pane(tab,
                                                       tab_state->active_pane_index,
                                                       make_custom_curve(pane, editor.name, spec, std::move(result)));
+    ++session->data_generation;
     state->undo.push(before_layout);
     state->status_text = inserted ? "Created custom series " + editor.name
                                   : "Updated custom series " + editor.name;
@@ -545,6 +546,7 @@ void refresh_all_custom_curves(AppSession *session, UiState *state) {
       }
     }
   }
+  ++session->data_generation;
 }
 
 void draw_editor_source_panel(UiState *state, CustomSeriesEditorState &editor) {

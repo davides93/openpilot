@@ -17,6 +17,8 @@ class PairingInfoLayout(InfoLayoutMici):
     self._commacare_badge = gui_app.texture("icons_mici/settings/device/commacare.png", 27, 32)
     self._provider_icons = {provider: gui_app.texture(f"icons_mici/settings/device/{provider}.png", 32, 32)
                            for provider in ("github", "google", "apple")}
+    self._provider_icon: rl.Texture | None = None
+    self._show_commacare = False
 
   def _update_state(self):
     super()._update_state()
@@ -57,31 +59,51 @@ class PrimeManagementScroller(NavScroller):
   def __init__(self):
     super().__init__()
     self._params = Params()
-
-    can_claim_trial = ui_state.prime_state.can_claim_prime_trial()
+    self._is_prime = ui_state.prime_state.is_prime()
+    self._can_claim_trial = ui_state.prime_state.can_claim_prime_trial()
 
     self._prime_icon = gui_app.texture("icons_mici/settings/device/green_cell.png", 64, 64)
     self._phone_icon = gui_app.texture("icons_mici/settings/device/phone.png", 85, 64)
+    self._prime_qr = QR(self._get_prime_url())
+    self._upgrade_card = GreyBigButton(
+      tr("try prime for\n30 days") if self._can_claim_trial else tr("upgrade to prime"),
+      tr("scan to claim trial") if self._can_claim_trial else tr("scan to manage\nprime status"),
+      self._prime_icon,
+    )
     self._prime_adverts = [
-      QR(self._get_prime_url()),
-      GreyBigButton(
-        tr("try prime for\n30 days") if can_claim_trial else tr("upgrade to prime"),
-        tr("scan to claim trial") if can_claim_trial else tr("scan to manage\nprime status"),
-        self._prime_icon
-      ),
+      self._upgrade_card,
       GreyBigButton("", tr("prime adds 24/7 LTE to device and 1 year of cloud storage in connect."),),
       GreyBigButton("", tr("prime lets you view live video and GPS location remotely in connect."),),
       GreyBigButton("", tr("prime also includes commacare extended device warranty."),),
     ]
     self._prime_management = [
-      QR(self._get_prime_url()),
       GreyBigButton(
         tr("manage prime"),
         tr("scan to open\ndevice prime settings"),
-        self._phone_icon
+        self._phone_icon,
       ),
     ]
-    self._scroller.add_widgets(self._prime_management if ui_state.prime_state.is_prime() else self._prime_adverts)
+    self._scroller.add_widgets([self._prime_qr, *self._prime_management, *self._prime_adverts])
+    self._apply_mode_visibility()
+
+  def _apply_mode_visibility(self) -> None:
+    for widget in self._prime_management:
+      widget.set_visible(self._is_prime)
+    for widget in self._prime_adverts:
+      widget.set_visible(not self._is_prime)
+
+  def _sync_prime_state(self) -> None:
+    can_claim_trial = ui_state.prime_state.can_claim_prime_trial()
+    if can_claim_trial != self._can_claim_trial:
+      self._can_claim_trial = can_claim_trial
+      self._upgrade_card.set_text(tr("try prime for\n30 days") if can_claim_trial else tr("upgrade to prime"))
+      self._upgrade_card.set_value(tr("scan to claim trial") if can_claim_trial else tr("scan to manage\nprime status"))
+
+    is_prime = ui_state.prime_state.is_prime()
+    if is_prime != self._is_prime:
+      self._is_prime = is_prime
+      self._apply_mode_visibility()
+      self._scroller.scroll_panel.set_offset(0.0)
 
   def _get_prime_url(self) -> str:
     if dongle_id := self._params.get("DongleId"):
@@ -92,6 +114,8 @@ class PrimeManagementScroller(NavScroller):
     super()._update_state()
     if not ui_state.prime_state.is_paired():
       self.dismiss()
+      return
+    self._sync_prime_state()
 
 
 class PrimeScroller(NavScroller):
@@ -103,45 +127,59 @@ class PrimeScroller(NavScroller):
 
   def __init__(self):
     super().__init__()
-    self.initial_is_paired = ui_state.prime_state.is_paired()
-    self._dismissed = False
+    self._is_paired = ui_state.prime_state.is_paired()
     self._controller: PairingController | None = None
-    self._paired_card: GreyBigButton | None = None
+    self._qr: QR | None = None
+    self._retry_btn: BigButton | None = None
 
     self._manage_icon = gui_app.texture("icons_mici/settings/comma_icon.png", 33, 60)
-    if not ui_state.prime_state.is_prime():
-      title = tr("claim\nprime trial") if ui_state.prime_state.can_claim_prime_trial() else tr("upgrade\nto prime")
-      self._manage_prime = BigButton(title, icon=self._manage_icon)
-    else:
-      self._manage_prime = BigButton(tr("manage prime"), icon=self._manage_icon)
+    self._pairing_info = PairingInfoLayout()
+    self._manage_prime = BigButton(self._get_manage_prime_title(), icon=self._manage_icon)
     self._manage_prime.set_click_callback(lambda: gui_app.push_widget(PrimeManagementScroller()))
+    self._paired_widgets = [self._pairing_info, self._manage_prime]
+    self._pairing_widgets: list[QR | GreyBigButton] = []
 
-    if self.initial_is_paired:
-      self._scroller.add_widgets([
-        PairingInfoLayout(),
-        self._manage_prime,
-      ])
+    if self._is_paired:
+      self._scroller.add_widgets(self._paired_widgets)
     else:
       self._controller = PairingController(url_provider=ui_state.prime_state.get_pairing_url)
       self._qr = QR(None, retry_callback=self._retry_qr)
       self._retry_btn = BigButton(tr("retry"), tr("generate pairing QR code"))
       self._retry_btn.set_click_callback(self._retry_qr)
-      self._retry_btn.set_visible(lambda: self._controller is not None and self._controller.state == PairingState.ERROR)
-      self._paired_card = GreyBigButton(tr("paired"), tr("device linked to comma connect"))
+      self._retry_btn.set_visible(lambda: not self._is_paired and self._controller is not None and self._controller.state == PairingState.ERROR)
 
       self._sync_pairing_state()
 
-      self._scroller.scroll_indicator_start_after = self._qr
-      self._scroller.add_widgets([
+      self._pairing_widgets = [
         self._qr,
-        self._retry_btn,
         GreyBigButton(tr("finish setup"), tr("scan QR code or visit connect.comma.ai"),
                       gui_app.texture("icons_mici/settings/device/green_settings.png", 64, 64)),
         GreyBigButton("", tr("connect lets you review recent driving footage and bookmark events.")),
-      ])
+      ]
+      for widget in self._paired_widgets:
+        widget.set_visible(False)
+      self._scroller.scroll_indicator_start_after = self._qr
+      self._scroller.add_widgets([*self._paired_widgets, self._qr, self._retry_btn, *self._pairing_widgets[1:]])
+
+  @staticmethod
+  def _get_manage_prime_title() -> str:
+    if ui_state.prime_state.is_prime():
+      return tr("manage prime")
+    return tr("claim\nprime trial") if ui_state.prime_state.can_claim_prime_trial() else tr("upgrade\nto prime")
+
+  def _transition_to_paired(self) -> None:
+    self._is_paired = True
+    for widget in self._pairing_widgets:
+      widget.set_visible(False)
+    if self._retry_btn is not None:
+      self._retry_btn.set_visible(False)
+    for widget in self._paired_widgets:
+      widget.set_visible(True)
+    self._scroller.scroll_indicator_start_after = None
+    self._scroller.scroll_panel.set_offset(0.0)
 
   def _sync_qr(self) -> None:
-    if self._controller is None:
+    if self._controller is None or self._qr is None:
       return
     if self._controller.state == PairingState.READY and self._controller.pairing_url:
       if self._qr.set_url(self._controller.pairing_url):
@@ -154,13 +192,13 @@ class PrimeScroller(NavScroller):
       self._qr.set_error_text(self._controller.error_message)
 
   def _retry_qr(self) -> None:
-    if self._controller is None:
+    if self._is_paired or self._controller is None:
       return
     self._controller.retry()
     self._sync_qr()
 
   def _sync_pairing_state(self) -> None:
-    if self._controller is None:
+    if self._controller is None or self._qr is None:
       return
     needs_qr = self._controller.update(ui_state.prime_state.is_paired())
     if needs_qr:
@@ -171,28 +209,21 @@ class PrimeScroller(NavScroller):
 
   def _update_layout_rects(self):
     super()._update_layout_rects()
-    if not self.initial_is_paired:
+    if not self._is_paired and self._qr is not None:
       self._qr.set_rect(rl.Rectangle(self._qr.rect.x, self._qr.rect.y, self._rect.height, self._rect.height))
-
-  def _render(self, rect: rl.Rectangle):
-    if not self.initial_is_paired and self._controller is not None and self._controller.state == PairingState.PAIRED and self._paired_card is not None:
-      self._paired_card.render(rl.Rectangle(
-        self._rect.x + self._rect.width / 2 - self._paired_card.rect.width / 2,
-        self._rect.y + self._rect.height / 2 - self._paired_card.rect.height / 2,
-        self._paired_card.rect.width,
-        self._paired_card.rect.height,
-      ))
-      return
-    super()._render(rect)
 
   def _update_state(self):
     super()._update_state()
-    if not self.initial_is_paired and self._controller is not None:
+    title = self._get_manage_prime_title()
+    if title != self._manage_prime.text:
+      self._manage_prime.set_text(title)
+
+    is_paired = ui_state.prime_state.is_paired()
+    if not self._is_paired:
       self._sync_pairing_state()
-      if self._controller.should_dismiss and not self._dismissed and gui_app.get_active_widget() is self:
-        self._dismissed = True
-        self.dismiss()
-    elif self.initial_is_paired != ui_state.prime_state.is_paired() and gui_app.get_active_widget() is self:
+      if is_paired:
+        self._transition_to_paired()
+    elif not is_paired and gui_app.get_active_widget() is self:
       self.dismiss()
 
 

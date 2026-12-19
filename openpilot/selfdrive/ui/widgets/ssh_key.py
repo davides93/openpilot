@@ -5,6 +5,7 @@ from collections.abc import Callable
 from enum import Enum
 
 from openpilot.common.params import Params
+from openpilot.common.time_helpers import system_time_valid
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -52,17 +53,30 @@ class SshKeyFetcher:
   def _fetch_thread(self, username: str):
     try:
       response = requests.get(f"https://github.com/{username}.keys", timeout=self.HTTP_TIMEOUT)
+      if response.status_code == 404:
+        self._error = tr("No SSH keys found for user '{}'").format(username)
+        return
       response.raise_for_status()
       keys = response.text.strip()
       if not keys:
-        raise requests.exceptions.HTTPError("No SSH keys found")
+        self._error = tr("No SSH keys found for user '{}'").format(username)
+        return
 
       self._params.put("GithubUsername", username, block=True)
       self._params.put("GithubSshKeys", keys, block=True)
     except requests.exceptions.Timeout:
       self._error = tr("Request timed out")
+    except requests.exceptions.SSLError:
+      self._error = tr("SSL error. Check your internet connection and system time.")
+    except requests.exceptions.ConnectionError:
+      self._error = tr("Failed to connect. Check your internet connection.")
+    except requests.exceptions.HTTPError as e:
+      if e.response is not None and e.response.status_code == 404:
+        self._error = tr("No SSH keys found for user '{}'").format(username)
+      else:
+        self._error = tr("GitHub error. Please try again later.")
     except Exception:
-      self._error = tr("No SSH keys found for user '{}'").format(username)
+      self._error = tr("GitHub error. Please try again later.")
     finally:
       self._done = True
 
@@ -123,6 +137,9 @@ class SshKeyAction(ItemAction):
 
   def _handle_button_click(self):
     if self._state == SshKeyActionState.ADD:
+      if not system_time_valid():
+        gui_app.push_widget(alert_dialog(tr("Please connect to Wi-Fi to fetch your key.")))
+        return
       self._keyboard.reset()
       self._keyboard.set_title(tr("Enter your GitHub username"))
       self._keyboard.set_callback(self._on_username_submit)
