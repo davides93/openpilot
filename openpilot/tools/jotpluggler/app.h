@@ -2,7 +2,7 @@
 
 #include "openpilot/cereal/gen/cpp/log.capnp.h"
 #include "imgui.h"
-#include "tools/jotpluggler/dbc.h"
+#include "tools/dbc/dbc.h"
 #include "tools/jotpluggler/util.h"
 
 #include <algorithm>
@@ -417,7 +417,7 @@ private:
 SketchLayout load_sketch_layout(const std::filesystem::path &layout_path);
 std::vector<std::string> available_dbc_names();
 std::vector<std::string> collect_route_roots_for_paths(const std::vector<std::string> &paths);
-std::optional<dbc::Database> load_dbc_by_name(const std::string &dbc_name);
+std::optional<tools::dbc::Database> load_dbc_by_name(const std::string &dbc_name);
 std::vector<RouteSeries> decode_can_messages(const std::vector<CanMessageData> &can_messages,
                                              const std::string &dbc_name,
                                              std::unordered_map<std::string, EnumInfo> *enum_info = nullptr);

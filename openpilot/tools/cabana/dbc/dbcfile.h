@@ -32,11 +32,6 @@ public:
 
 private:
   void parse(const std::string &content);
-  cabana::Msg *parseBO(const std::string &line);
-  void parseSG(const std::string &line, cabana::Msg *current_msg, int &multiplexor_cnt);
-  void parseCM_BO(const std::string &line);
-  void parseCM_SG(const std::string &line);
-  void parseVAL(const std::string &line);
 
   std::string header;
   std::map<uint32_t, cabana::Msg> msgs;

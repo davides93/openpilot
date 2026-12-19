@@ -12,7 +12,7 @@ from functools import partial
 from opendbc.car.fingerprints import MIGRATION
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.swaglog import cloudlog
-from openpilot.tools.cabana.dbc.generate_dbc_json import generate_dbc_dict
+from openpilot.tools.dbc.generate_dbc_map import generate_dbc_dict
 from openpilot.tools.lib.logreader import LogReader, ReadMode, save_log
 from openpilot.selfdrive.test.process_replay.migration import migrate_all
 
