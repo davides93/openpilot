@@ -8,6 +8,7 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
 from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
+from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.layouts.training_guide import TrainingGuide
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
@@ -54,7 +55,7 @@ class DeviceLayout(Widget):
 
   def _initialize_items(self):
     self._pair_device_btn = button_item(lambda: tr("Pair Device"), lambda: tr("PAIR"), lambda: tr(DESCRIPTIONS['pair_device']),
-                                        callback=lambda: gui_app.push_widget(PairingDialog()))
+                                        callback=self._show_pairing)
     self._pair_device_btn.set_visible(lambda: not ui_state.prime_state.is_paired())
 
     self._prime_account_btn = button_item(lambda: tr("comma prime"), self._get_prime_button_text,
@@ -146,6 +147,14 @@ class DeviceLayout(Widget):
       f"{tr('Subscription')}: {status}",
       f"{tr('commacare')}: {commacare}",
     ])
+
+  def _show_pairing(self):
+    readiness = check_pairing_readiness(self._params)
+    if not readiness.ready:
+      gui_app.push_widget(alert_dialog(readiness.message))
+      return
+
+    gui_app.push_widget(PairingDialog())
 
   def _show_language_dialog(self):
     def handle_language_selection(result: DialogResult):

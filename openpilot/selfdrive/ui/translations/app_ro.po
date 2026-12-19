@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "Cont"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "Confirmă acționarea excesivă"
+msgid "Acknowledge Safety Warning"
+msgstr "Confirmă avertismentul de siguranță"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -310,9 +310,17 @@ msgstr "Dezvoltator"
 msgid "Device"
 msgstr "Dispozitiv"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "Dispozitiv asociat"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "Dispozitivul trebuie înregistrat pe serverul comma.ai pentru asociere."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "Cheia de semnare a dispozitivului nu este disponibilă. Reporniți sau finalizați configurarea pentru a asocia."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -705,6 +713,10 @@ msgstr "Să recapitulăm. openpilot poate să:"
 msgid "Limited Features"
 msgstr "Funcții limitate"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "Se încarcă harta..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "Furnizor de autentificare"
@@ -779,10 +791,6 @@ msgstr "Montați dispozitivul în limita a 4° stânga/dreapta și 5° sus sau 9
 msgid "N/A"
 msgstr "N/D"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "NU"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Rețea"
@@ -810,6 +818,10 @@ msgstr "Nu s-au găsit chei SSH pentru utilizatorul '{}'"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "Nu s-au găsit rețele Wi-Fi"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "Nicio rută activă"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -872,10 +884,6 @@ msgstr "Deschide setările prime ale dispozitivului tău pe connect.comma.ai"
 msgid "PAIR"
 msgstr "ASOCIAZĂ"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "PREVIZUALIZEAZĂ"
@@ -913,14 +921,10 @@ msgstr "Fiți atent"
 msgid "Perform Lane Change"
 msgstr "Efectuați schimbarea benzii"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Conectează-te la Wi-Fi pentru a finaliza asocierea inițială"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "Conectați-vă la Wi-Fi pentru a finaliza asocierea inițială."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -958,12 +962,15 @@ msgstr "Previzualizați camera de cabină pentru a verifica vizibilitatea monito
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Previzualizează camera interioară pentru a verifica vizibilitatea monitorizării șoferului. (mașina trebuie să fie oprită)"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "QR Code Error"
 msgstr "Eroare cod QR"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "Cod QR indisponibil. Atingeți Reîncearcă."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1065,6 +1072,11 @@ msgstr "Reporniți"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "Reluare restabilește viteza maximă anterioară."
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "Reîncearcă"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1326,6 +1338,15 @@ msgstr "ACTUALIZEAZĂ"
 msgid "UPGRADE"
 msgstr "UPGRADE"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "Nu s-a putut genera codul de asociere. Atingeți Reîncearcă pentru a încerca din nou."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "Nu s-a putut afișa codul QR de asociere. Atingeți Reîncearcă pentru a încerca din nou."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Dezinstalează"
@@ -1412,6 +1433,10 @@ msgstr "Vehicul recunoscut"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "ATENȚIE: controlul longitudinal alpha poate dezactiva frânarea automată de urgență (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "Se așteaptă GPS..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -1514,6 +1539,10 @@ msgstr "Trebuie să rămâneți vigilent și pregătit să preluați controlul v
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "Atenția dvs. este necesară în permanență pentru a conduce cu openpilot."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "Dispozitivul dvs. este acum asociat cu comma connect."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1691,6 +1720,10 @@ msgstr "dispozitiv"
 msgid "device ID"
 msgstr "ID dispozitiv"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "dispozitiv conectat la comma connect"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "închide"
@@ -1844,6 +1877,10 @@ msgstr "pentru „{}”"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "se șterge..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "generează codul QR de asociere"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
@@ -2116,6 +2153,7 @@ msgid "pair to connect"
 msgstr "asociază cu connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "asociat"
 
@@ -2187,6 +2225,10 @@ msgstr "resetează"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "resetează calibrarea"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "reîncearcă"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
