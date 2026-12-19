@@ -16,6 +16,7 @@
 #include "imgui_internal.h"
 #include "openpilot/cereal/visionstream.h"
 #include "tools/cabana/core/observable.h"
+#include "tools/imgui_common/texture.h"
 #include "msgq/visionipc/visionipc_client.h"
 
 // OS04C10 output, also used by its 1344x760 downscaled video.
@@ -66,19 +67,16 @@ struct RgbImage {
 
 // GL texture holding an RgbImage. Created/uploaded/freed on the GUI thread only (the GL context is current there).
 struct GlTexture {
-  GlTexture() = default;
-  GlTexture(const GlTexture &) = delete;
-  GlTexture &operator=(const GlTexture &) = delete;
-  ~GlTexture() { destroy(); }
-  void upload(const RgbImage &image);  // (re)allocates when the size changes
-  void destroy();
-  ImTextureRef ref() const { return ImTextureRef((ImTextureID)(uintptr_t)id); }
+  void upload(const RgbImage &image) { texture.upload(image.width, image.height, image.data.data()); }
+  void destroy() { texture.destroy(); key = 0; }
+  void setMipmap(bool mipmap) { texture.setMipmap(mipmap); }
+  unsigned int id() const { return texture.id(); }
+  int width() const { return texture.width(); }
+  int height() const { return texture.height(); }
+  ImTextureRef ref() const { return texture.ref(); }
 
-  unsigned int id = 0;
-  int width = 0;
-  int height = 0;
+  imgui_common::GlRgbaTexture texture;
   uint64_t key = 0;  // caller-defined identity of the uploaded image
-  bool mipmap = false;  // set before the first upload: a mip chain for images drawn downscaled
 };
 
 class CameraWidget {

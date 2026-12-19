@@ -465,7 +465,7 @@ void Slider::handleMousePress() {
 
 StreamCameraView::StreamCameraView(std::string stream_name, VisionStreamType stream_type)
     : CameraWidget(stream_name, stream_type) {
-  big_thumbnail_texture_.mipmap = true;  // the hover thumbnail is drawn at a quarter of the stored size
+  big_thumbnail_texture_.setMipmap(true);  // the hover thumbnail is drawn at a quarter of the stored size
 }
 
 StreamCameraView::~StreamCameraView() {
@@ -527,7 +527,7 @@ void StreamCameraView::draw(const ImVec2 &size, double thumbnail_time) {
 const RgbImage *StreamCameraView::thumbnailAt(double sec) {
   auto it = big_thumbnails_.lower_bound(can->toMonoTime(sec));
   if (it == big_thumbnails_.end()) return nullptr;
-  if (big_thumbnail_texture_.id == 0 || big_thumbnail_texture_.key != it->first) {
+  if (big_thumbnail_texture_.id() == 0 || big_thumbnail_texture_.key != it->first) {
     big_thumbnail_texture_.upload(it->second);
     big_thumbnail_texture_.key = it->first;
   }

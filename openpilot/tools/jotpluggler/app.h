@@ -884,7 +884,7 @@ void draw_map_pane(AppSession *session, UiState *state, Pane *pane, int pane_ind
 // runtime (GLFW, async loaders, streaming, camera)
 // *****
 
-struct GLFWwindow;
+#include "tools/imgui_common/runtime.h"
 
 struct RouteLoadSnapshot {
   bool active = false;
@@ -905,28 +905,7 @@ struct StreamPollSnapshot {
   uint64_t received_messages = 0;
 };
 
-class GlfwRuntime {
-public:
-  explicit GlfwRuntime(const Options &options);
-  ~GlfwRuntime();
-
-  GlfwRuntime(const GlfwRuntime &) = delete;
-  GlfwRuntime &operator=(const GlfwRuntime &) = delete;
-
-  GLFWwindow *window() const;
-
-private:
-  GLFWwindow *window_ = nullptr;
-};
-
-class ImGuiRuntime {
-public:
-  explicit ImGuiRuntime(GLFWwindow *window);
-  ~ImGuiRuntime();
-
-  ImGuiRuntime(const ImGuiRuntime &) = delete;
-  ImGuiRuntime &operator=(const ImGuiRuntime &) = delete;
-};
+imgui_common::GlfwConfig make_glfw_config(const Options &options);
 
 class TerminalRouteProgress {
 public:
