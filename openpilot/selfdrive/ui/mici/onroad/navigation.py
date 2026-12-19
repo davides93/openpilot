@@ -43,6 +43,11 @@ class NavigationPanel(Widget):
     self._eta_label = UnifiedLabel('', 34, FontWeight.BOLD, rl.WHITE, scroll=True)
     self._accent = rl.Color(155, 230, 185, 255)
     self._muted = rl.Color(162, 175, 185, 255)
+    self._show_debug_info = ui_state.params.get_bool("ShowDebugInfo")
+
+  def show_event(self):
+    super().show_event()
+    self._show_debug_info = ui_state.params.get_bool("ShowDebugInfo")
 
   def _update_state(self):
     if not self._client.is_connected():
@@ -70,14 +75,25 @@ class NavigationPanel(Widget):
 
   def _draw_status(self, rect):
     """What the map is waiting on, in place of the map."""
-    statuses = (
-      (tr("GPS fix"), latest_gps_source(ui_state.sm) is not None),
-      (tr("Route"), self.routing),
-      (tr("Map frames"), self.map_ready),
-    )
-    for i, (name, ok) in enumerate(statuses):
-      gui_label(rl.Rectangle(rect.x + 10, rect.y + 12 + i * 28, rect.width - 20, 26), f'{name}: {tr("yes") if ok else tr("no")}', 22,
-                self._accent if ok else self._muted, FontWeight.MEDIUM, alignment_vertical=TextAlignmentVertical.TOP)
+    if self._show_debug_info:
+      statuses = (
+        (tr("GPS fix"), latest_gps_source(ui_state.sm) is not None),
+        (tr("Route"), self.routing),
+        (tr("Map frames"), self.map_ready),
+      )
+      for i, (name, ok) in enumerate(statuses):
+        gui_label(rl.Rectangle(rect.x + 10, rect.y + 12 + i * 28, rect.width - 20, 26), f'{name}: {tr("yes") if ok else tr("no")}', 22,
+                  self._accent if ok else self._muted, FontWeight.MEDIUM, alignment_vertical=TextAlignmentVertical.TOP)
+      return
+
+    if latest_gps_source(ui_state.sm) is None:
+      status_text = tr("Waiting for GPS...")
+    elif not self.routing:
+      status_text = tr("No active route")
+    else:
+      status_text = tr("Loading map...")
+    gui_label(rl.Rectangle(rect.x + 10, rect.y + 12, rect.width - 20, rect.height - 24), status_text, 22,
+              self._muted, FontWeight.MEDIUM, alignment_vertical=TextAlignmentVertical.TOP)
 
   def _render(self, rect):
     x, y = rect.x, rect.y

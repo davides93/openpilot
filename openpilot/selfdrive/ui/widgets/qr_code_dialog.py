@@ -21,12 +21,11 @@ class QrCodeDialog(Widget):
     self._close_btn.set_click_callback(gui_app.pop_widget)
 
   @abc.abstractmethod
-  def _get_qr_url(self) -> str:
-    """Return the URL to encode in the QR code."""
+  def _get_qr_url(self) -> str | None:
+    """Return the URL to encode in the QR code, or None if unavailable."""
 
-  @abc.abstractmethod
   def _ensure_qr_code(self) -> None:
-    """Generate or refresh the QR code texture when needed."""
+    """Optionally generate or refresh the QR code texture before rendering."""
 
   @abc.abstractmethod
   def _get_dialog_copy(self) -> tuple[str, list[str]]:
@@ -35,14 +34,31 @@ class QrCodeDialog(Widget):
   def _update_state(self):
     """Optionally check dialog state and auto-dismiss when appropriate."""
 
+  def _on_qr_generation_error(self) -> None:
+    """Optional hook invoked when QR texture generation raises an exception."""
+
+  def _render_override(self, content_rect: rl.Rectangle) -> bool:
+    """Optionally render alternate content after the close button. Return True to skip default layout."""
+    return False
+
+  def _unload_qr_texture(self) -> None:
+    if self.qr_texture and self.qr_texture.id != 0:
+      rl.unload_texture(self.qr_texture)
+    self.qr_texture = None
+
   def _generate_qr_code(self) -> None:
+    url = self._get_qr_url()
+    if not url:
+      self._unload_qr_texture()
+      return
+
     try:
-      if self.qr_texture and self.qr_texture.id != 0:
-        rl.unload_texture(self.qr_texture)
-      self.qr_texture = make_texture(self._get_qr_url())
+      self._unload_qr_texture()
+      self.qr_texture = make_texture(url)
     except Exception:
       cloudlog.exception("QR code generation failed")
-      self.qr_texture = None
+      self._unload_qr_texture()
+      self._on_qr_generation_error()
 
   def _render(self, rect: rl.Rectangle) -> int:
     rl.clear_background(rl.Color(224, 224, 224, 255))
@@ -58,6 +74,9 @@ class QrCodeDialog(Widget):
     pad = 20
     close_rect = rl.Rectangle(content_rect.x - pad, y - pad, close_size + pad * 2, close_size + pad * 2)
     self._close_btn.render(close_rect)
+
+    if self._render_override(content_rect):
+      return -1
 
     y += close_size + 40
 
@@ -109,18 +128,20 @@ class QrCodeDialog(Widget):
       rl.draw_text_ex(font, "\n".join(wrapped), rl.Vector2(text_x, y), 47, 0.0, rl.BLACK)
       y += text_height + 50
 
+  def _render_qr_error(self, rect: rl.Rectangle) -> None:
+    rl.draw_rectangle_rounded(rect, 0.1, 20, rl.Color(240, 240, 240, 255))
+    error_font = gui_app.font(FontWeight.BOLD)
+    rl.draw_text_ex(
+      error_font, tr("QR Code Error"), rl.Vector2(rect.x + 20, rect.y + rect.height // 2 - 15), 30, 0.0, rl.RED
+    )
+
   def _render_qr_code(self, rect: rl.Rectangle) -> None:
     if not self.qr_texture:
-      rl.draw_rectangle_rounded(rect, 0.1, 20, rl.Color(240, 240, 240, 255))
-      error_font = gui_app.font(FontWeight.BOLD)
-      rl.draw_text_ex(
-        error_font, tr("QR Code Error"), rl.Vector2(rect.x + 20, rect.y + rect.height // 2 - 15), 30, 0.0, rl.RED
-      )
+      self._render_qr_error(rect)
       return
 
     source = rl.Rectangle(0, 0, self.qr_texture.width, self.qr_texture.height)
     rl.draw_texture_pro(self.qr_texture, source, rect, rl.Vector2(0, 0), 0, rl.WHITE)
 
   def __del__(self):
-    if self.qr_texture and self.qr_texture.id != 0:
-      rl.unload_texture(self.qr_texture)
+    self._unload_qr_texture()
