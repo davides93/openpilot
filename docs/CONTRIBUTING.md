@@ -4,7 +4,7 @@ Our software is open source so you can solve your own problems without needing h
 
 Development is coordinated through [Discord](https://discord.comma.ai) and GitHub.
 
-### Getting Started
+## Getting Started
 
 * Set up your [development environment](/tools/)
 * Join our [Discord](https://discord.comma.ai)
