@@ -1,4 +1,5 @@
 from functools import wraps
+import errno
 import json
 import multiprocessing
 import os
@@ -564,3 +565,80 @@ class TestAthenadMethods(OpenpilotTestCase):
     # ensure the list is all logs except most recent
     sl = athenad.get_logs_to_send_sorted()
     assert sl == fl[:-1]
+
+  def test_resolve_swaglog_path(self):
+    valid_file = self._create_file("swaglog.0000000001", Paths.swaglog_root())
+    assert athenad._resolve_swaglog_path("swaglog.0000000001") == os.path.realpath(valid_file)
+
+    outside_dir = os.path.join(os.path.dirname(Paths.swaglog_root()), "outside")
+    outside_file = self._create_file("canary.txt", outside_dir)
+    escape_link = os.path.join(Paths.swaglog_root(), "escape_link")
+    os.symlink(outside_file, escape_link)
+
+    for bad_entry in (outside_file, "../outside/canary.txt", ".", "..", "", "sub/file", "escape_link", "bad\x00name", 123, None):
+      assert athenad._resolve_swaglog_path(bad_entry) is None, f"expected {bad_entry!r} to be rejected"
+
+  def test_log_handler_validates_response_ids(self, mocker):
+    for q in ("recv_queue", "send_queue", "log_recv_queue"):
+      mocker.patch.object(athenad, q, type(getattr(athenad, q))())
+    mocker.patch.object(athenad, "PC", False)
+
+    swaglog_root = Paths.swaglog_root()
+    outside_dir = os.path.join(os.path.dirname(swaglog_root), "outside")
+    canary_abs = self._create_file("canary_abs.txt", outside_dir, data=b"abs")
+    canary_rel = self._create_file("canary_rel.txt", outside_dir, data=b"rel")
+
+    # Create two swaglogs: oldest is forwarded, newest is active and not forwarded
+    forwarded_name = "swaglog.0000000001"
+    unsolicited_name = "swaglog.0000000002"
+    forwarded_path = self._create_file(forwarded_name, swaglog_root, data=b"forwarded log")
+    unsolicited_path = self._create_file(unsolicited_name, swaglog_root, data=b"active log")
+
+    end_event = threading.Event()
+    rpc_thread = threading.Thread(target=athenad.jsonrpc_handler, args=(end_event,), daemon=True)
+    log_thread = threading.Thread(target=athenad.log_handler, args=(end_event,), daemon=True)
+    rpc_thread.start()
+    log_thread.start()
+    try:
+      # Wait for log_handler to forward the oldest swaglog
+      _, _, sent_raw = athenad.send_queue.get(timeout=5)
+      sent_msg = json.loads(sent_raw)
+      assert sent_msg["method"] == "forwardLogs"
+      assert sent_msg["id"] == forwarded_name
+
+      # Feed malicious, unsolicited, non-string, and malformed responses before the valid ack
+      payloads = [
+        json.dumps({"jsonrpc": "2.0", "id": canary_abs, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": "../outside/canary_rel.txt", "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": 123, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": None, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": unsolicited_name, "result": {"success": 1}}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": None}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": "invalid"}),
+        json.dumps({"jsonrpc": "2.0", "id": forwarded_name, "result": {"success": 1}}),
+      ]
+      for payload in payloads:
+        athenad.recv_queue.put_nowait(payload)
+
+      # Wait until the legitimate forwarded swaglog is marked as uploaded
+      with Timeout(5, "forwarded swaglog was not marked uploaded"):
+        while True:
+          try:
+            if os.getxattr(forwarded_path, athenad.LOG_ATTR_NAME) == athenad.LOG_ATTR_VALUE_MAX_UNIX_TIME:
+              break
+          except OSError:
+            pass
+          time.sleep(0.01)
+
+      # Verify none of the canary or unsolicited files had user.upload written
+      for untouched_path in (canary_abs, canary_rel, unsolicited_path):
+        with self.assertRaises(OSError) as cm:
+          os.getxattr(untouched_path, athenad.LOG_ATTR_NAME)
+        assert cm.exception.errno == errno.ENODATA
+    finally:
+      end_event.set()
+      athenad.recv_queue.put_nowait(json.dumps({"jsonrpc": "2.0", "id": 0, "result": None}))
+      athenad.log_recv_queue.put_nowait(json.dumps({"jsonrpc": "2.0", "id": 0, "result": None}))
+      rpc_thread.join(timeout=5)
+      log_thread.join(timeout=5)
+

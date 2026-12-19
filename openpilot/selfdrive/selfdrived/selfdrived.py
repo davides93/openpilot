@@ -19,7 +19,7 @@ from openpilot.common.gps import get_gps_location_service
 from openpilot.selfdrive.car.car_events import CarEvents
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from openpilot.selfdrive.selfdrived.events import Events, ET
-from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck
+from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType
 from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroad_alert
 
@@ -31,6 +31,10 @@ SIMULATION = "SIMULATION" in os.environ
 TESTING_CLOSET = "TESTING_CLOSET" in os.environ
 
 LONGITUDINAL_PERSONALITY_MAP = {v: k for k, v in log.LongitudinalPersonality.schema.enumerants.items()}
+EXCESSIVE_ACTUATION_LABELS = {
+  ExcessiveActuationType.LATERAL: "steering",
+  ExcessiveActuationType.LONGITUDINAL: "acceleration",
+}
 
 ThermalStatus = log.DeviceState.ThermalStatus
 State = log.SelfdriveState.OpenpilotState
@@ -101,6 +105,7 @@ class SelfdriveD:
     self.is_metric = self.params.get_bool("IsMetric")
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+    self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
     self.chestnut_active = self.params.get("ChestnutActive")
     openpilot_enabled = self.params.get_bool("OpenpilotEnabledToggle")
@@ -313,7 +318,8 @@ class SelfdriveD:
     if self.calibrated_pose is not None and not self.CP.notCar:
       excessive_actuation = self.excessive_actuation_check.update(self.sm, CS, self.calibrated_pose)
       if not self.excessive_actuation and excessive_actuation is not None:
-        set_offroad_alert("Offroad_ExcessiveActuation", True, extra_text=str(excessive_actuation))
+        extra_text = EXCESSIVE_ACTUATION_LABELS.get(excessive_actuation, str(excessive_actuation))
+        set_offroad_alert("Offroad_ExcessiveActuation", True, extra_text=extra_text)
         self.excessive_actuation = True
 
     if self.excessive_actuation:
@@ -530,7 +536,8 @@ class SelfdriveD:
 
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
-                                                                                self.state_machine.soft_disable_timer, pers])
+                                                                                self.state_machine.soft_disable_timer, pers,
+                                                                                self.show_debug_info])
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
@@ -582,6 +589,7 @@ class SelfdriveD:
       self.is_metric = self.params.get_bool("IsMetric")
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+      self.show_debug_info = self.params.get_bool("ShowDebugInfo")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:
         self.personality = self._personality_param = personality

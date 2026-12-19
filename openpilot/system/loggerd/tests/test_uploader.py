@@ -313,3 +313,30 @@ class TestUploader(UploaderTestCase):
     for seg in completed_segs:
       seg_path = os.path.join(Paths.log_root(), seg)
       assert listdir_paths.count(seg_path) == 1, f"Completed segment {seg} was rescanned across backlog steps"
+
+  def test_upload_from_tier1_pruned_segment(self, mocker):
+    import openpilot.system.loggerd.deleter as deleter
+
+    seg = self.seg_format.format(0)
+    heavy_paths = [self.make_file_with_data(seg, name, 0.01) for name in ("rlog.zst", "fcamera.hevc", "ecamera.hevc", "dcamera.hevc")]
+    qlog_path = self.make_file_with_data(seg, "qlog.zst", 0.01)
+    qcam_path = self.make_file_with_data(seg, "qcamera.ts", 0.01)
+
+    mocker.patch.object(deleter, "get_available_bytes", return_value=0)
+    mocker.patch.object(deleter, "get_available_percent", return_value=0)
+    assert deleter.deleter_step() == (True, str(qcam_path.parent))
+
+    for p in heavy_paths:
+      assert not p.exists()
+    assert qlog_path.exists() and qcam_path.exists()
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    assert uploader.step(uploader_mod.NetworkType.wifi, metered=False) is True
+    assert uploader.last_filename == str(qlog_path)
+    assert uploader.step(uploader_mod.NetworkType.wifi, metered=False) is True
+    assert uploader.last_filename == str(qcam_path)
+    assert uploader.step(uploader_mod.NetworkType.wifi, metered=False) is None
+
+    assert os.getxattr(qlog_path, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
+    assert os.getxattr(qcam_path, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
+    assert seg in uploader._completed_segments

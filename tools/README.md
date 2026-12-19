@@ -20,6 +20,7 @@ git clone https://github.com/commaai/openpilot.git
 cd openpilot
 tools/op.sh setup
 ```
+This installs dependencies and sets up the Git `pre-commit` hook automatically (you can also install or refresh the hook anytime with `tools/op.sh pre-commit`).
 
 **3. Activate a Python shell**
 Activate a shell with the Python dependencies installed:
@@ -30,6 +31,13 @@ source .venv/bin/activate
 **4. Build openpilot**
 ``` bash
 scons -u
+```
+
+**5. Run local checks**
+Run the same static analysis and unit test checks that CI runs (see [AGENTS.md](/AGENTS.md) for details):
+``` bash
+tools/op.sh lint
+RAYLIB_BACKEND=headless tools/op.sh test
 ```
 
 ## WSL on Windows

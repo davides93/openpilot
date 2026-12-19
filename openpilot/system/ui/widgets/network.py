@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from enum import IntEnum
 from functools import partial
 from typing import cast
@@ -6,7 +7,8 @@ import raylib_nb as rl
 from openpilot.system.ui.lib.application import gui_app, TextAlignment
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
-from openpilot.system.ui.lib.wifi_manager import WifiManager, SecurityType, Network, MeteredType, normalize_ssid
+from openpilot.system.ui.lib.wifi_manager import (WifiManager, SecurityType, Network, MeteredType,
+                                                  ScanState, WifiError, normalize_ssid)
 from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.button import ButtonStyle, Button
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
@@ -20,6 +22,7 @@ MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 64
 ITEM_HEIGHT = 160
 ICON_SIZE = 50
+ERROR_TEXT_COLOR = rl.Color(255, 89, 79, 255)
 
 STRENGTH_ICONS = [
   "icons/wifi_strength_low.png",
@@ -29,6 +32,22 @@ STRENGTH_ICONS = [
 ]
 
 
+def _wifi_error_text(error: WifiError) -> str:
+  if error == WifiError.WRONG_PASSWORD:
+    return tr("Wrong password")
+  elif error == WifiError.SSID_NOT_FOUND:
+    return tr("Network not found")
+  elif error == WifiError.IP_CONFIG_UNAVAILABLE:
+    return tr("IP setup failed")
+  elif error == WifiError.TIMEOUT:
+    return tr("Connection timed out")
+  elif error == WifiError.UNAVAILABLE:
+    return tr("Wi-Fi unavailable")
+  elif error == WifiError.CONNECTION_FAILED:
+    return tr("Connection failed")
+  return ""
+
+
 class PanelType(IntEnum):
   WIFI = 0
   ADVANCED = 1
@@ -36,10 +55,9 @@ class PanelType(IntEnum):
 
 class UIState(IntEnum):
   IDLE = 0
-  CONNECTING = 1
-  NEEDS_AUTH = 2
-  SHOW_FORGET_CONFIRM = 3
-  FORGETTING = 4
+  NEEDS_AUTH = 1
+  SHOW_FORGET_CONFIRM = 2
+  FORGETTING = 3
 
 
 class NavButton(Widget):
@@ -60,7 +78,7 @@ class NetworkUI(Widget):
     self._wifi_manager = wifi_manager
     self._current_panel: PanelType = PanelType.WIFI
     self._wifi_panel = self._child(WifiManagerUI(wifi_manager))
-    self._advanced_panel = self._child(AdvancedNetworkSettings(wifi_manager))
+    self._advanced_panel = self._child(AdvancedNetworkSettings(wifi_manager, on_connect_hidden=lambda: self._set_current_panel(PanelType.WIFI)))
     self._nav_button = self._child(NavButton(tr("Advanced")))
     self._nav_button.set_click_callback(self._cycle_panel)
 
@@ -94,14 +112,20 @@ class NetworkUI(Widget):
 
 
 class AdvancedNetworkSettings(Widget):
-  def __init__(self, wifi_manager: WifiManager):
+  def __init__(self, wifi_manager: WifiManager, on_connect_hidden: Callable[[], None] | None = None):
     # AdvancedNetworkSettings needs the full openpilot environment, standalone apps just use WifiManagerUI
     from openpilot.common.params import Params
     from openpilot.selfdrive.ui.ui_state import ui_state
     from openpilot.selfdrive.ui.lib.prime_state import PrimeType
     super().__init__()
     self._wifi_manager = wifi_manager
-    self._wifi_manager.add_callbacks(networks_updated=self._on_network_updated)
+    self._on_connect_hidden = on_connect_hidden
+    self._wifi_manager.add_callbacks(
+      networks_updated=self._on_network_updated,
+      activated=self._sync_controls,
+      disconnected=self._sync_controls,
+      settings_updated=self._sync_controls,
+    )
     self._params = Params()
     self._prime_state = ui_state.prime_state
     self._cell_prime_types = (PrimeType.NONE, PrimeType.LITE)
@@ -110,10 +134,12 @@ class AdvancedNetworkSettings(Widget):
 
     # Tethering
     self._tethering_action = ToggleAction(initial_state=False)
-    tethering_btn = ListItem(lambda: tr("Enable Tethering"), action_item=self._tethering_action, callback=self._toggle_tethering)
+    tethering_btn = ListItem(lambda: tr("Enable Tethering"), description=lambda: self._wifi_manager.tethering_ssid,
+                             action_item=self._tethering_action, callback=self._toggle_tethering)
 
     # Edit tethering password
     self._tethering_password_action = ButtonAction(lambda: tr("EDIT"))
+    self._tethering_password_action.set_value(lambda: self._wifi_manager.tethering_password)
     tethering_password_btn = ListItem(lambda: tr("Tethering Password"), action_item=self._tethering_password_action, callback=self._edit_tethering_password)
 
     # Roaming toggle
@@ -151,6 +177,9 @@ class AdvancedNetworkSettings(Widget):
     self._scroller = Scroller(items, line_separator=True, spacing=0)
 
   def _on_network_updated(self, networks: list[Network]):
+    self._sync_controls()
+
+  def _sync_controls(self):
     self._tethering_action.set_enabled(True)
     self._tethering_action.set_state(self._wifi_manager.is_tethering_active())
     self._tethering_password_action.set_enabled(True)
@@ -213,12 +242,9 @@ class AdvancedNetworkSettings(Widget):
           return
 
         password = self._keyboard.text
-        if password == "":
-          # connect without password
-          self._wifi_manager.connect_to_network(ssid, "", hidden=True)
-          return
-
         self._wifi_manager.connect_to_network(ssid, password, hidden=True)
+        if self._on_connect_hidden is not None:
+          self._on_connect_hidden()
 
       self._keyboard.reset(min_text_size=0)
       self._keyboard.set_title(tr("Enter password"), tr("for \"{}\"").format(ssid))
@@ -240,7 +266,7 @@ class AdvancedNetworkSettings(Widget):
       self._tethering_password_action.set_enabled(False)
 
     self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH)
-    self._keyboard.set_title(tr("Enter new tethering password"), "")
+    self._keyboard.set_title(tr("Enter new tethering password"), self._wifi_manager.tethering_ssid)
     self._keyboard.set_text(self._wifi_manager.tethering_password)
     self._keyboard.set_callback(update_password)
     gui_app.push_widget(self._keyboard)
@@ -264,7 +290,7 @@ class WifiManagerUI(Widget):
     super().__init__()
     self._wifi_manager = wifi_manager
     self.state: UIState = UIState.IDLE
-    self._state_network: Network | None = None  # for CONNECTING / NEEDS_AUTH / SHOW_FORGET_CONFIRM / FORGETTING
+    self._state_network: Network | None = None  # for NEEDS_AUTH / SHOW_FORGET_CONFIRM / FORGETTING
     self._password_retry: bool = False  # for NEEDS_AUTH
     self.btn_width: int = 200
     self.scroll_panel = GuiScrollPanel()
@@ -276,15 +302,14 @@ class WifiManagerUI(Widget):
     self._forget_networks_buttons: dict[str, Button] = {}
 
     self._wifi_manager.add_callbacks(need_auth=self._on_need_auth,
-                                     activated=self._on_activated,
                                      forgotten=self._on_forgotten,
-                                     networks_updated=self._on_network_updated,
-                                     disconnected=self._on_disconnected)
+                                     networks_updated=self._on_network_updated)
 
   def show_event(self):
     super().show_event()
     # start/stop scanning when widget is visible
     self._wifi_manager.set_active(True)
+    self._on_network_updated(self._wifi_manager.networks)
 
   def hide_event(self):
     super().hide_event()
@@ -298,32 +323,40 @@ class WifiManagerUI(Widget):
     self._wifi_manager.process_callbacks()
 
   def _render(self, rect: rl.Rectangle):
-    if not self._networks:
-      gui_label(rect, tr("Scanning Wi-Fi networks..."), 72, alignment=TextAlignment.CENTER)
-      return
-
     if self.state == UIState.NEEDS_AUTH and self._state_network:
       self.keyboard.set_title(tr("Wrong password") if self._password_retry else tr("Enter password"),
                               tr("for \"{}\"").format(normalize_ssid(self._state_network.ssid)))
       self.keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH)
       self.keyboard.set_callback(lambda result: self._on_password_entered(cast(Network, self._state_network), result))
       gui_app.push_widget(self.keyboard)
+      return
     elif self.state == UIState.SHOW_FORGET_CONFIRM and self._state_network:
       confirm_dialog = ConfirmDialog("", tr("Forget"), tr("Cancel"), callback=lambda result: self.on_forgot_confirm_finished(self._state_network, result))
       confirm_dialog.set_text(tr("Forget Wi-Fi Network \"{}\"?").format(normalize_ssid(self._state_network.ssid)))
       gui_app.push_widget(confirm_dialog)
-    else:
-      self._draw_network_list(rect)
+      return
+
+    if not self._networks:
+      scan_state = self._wifi_manager.scan_state
+      if scan_state == ScanState.UNAVAILABLE:
+        empty_text = tr("Wi-Fi unavailable")
+      elif scan_state == ScanState.READY:
+        empty_text = tr("No Wi-Fi networks found")
+      else:
+        empty_text = tr("Scanning Wi-Fi networks...")
+      gui_label(rect, empty_text, 72, alignment=TextAlignment.CENTER)
+      return
+
+    self._draw_network_list(rect)
 
   def _on_password_entered(self, network: Network, result: DialogResult):
+    self.state = UIState.IDLE
     if result == DialogResult.CONFIRM:
       password = self.keyboard.text
       self.keyboard.clear()
 
       if len(password) >= MIN_PASSWORD_LENGTH:
         self.connect_to_network(network, password)
-    elif result == DialogResult.CANCEL:
-      self.state = UIState.IDLE
 
   def on_forgot_confirm_finished(self, network, result: DialogResult):
     if result == DialogResult.CONFIRM:
@@ -355,25 +388,31 @@ class WifiManagerUI(Widget):
     signal_icon_rect = rl.Rectangle(rect.x + rect.width - ICON_SIZE, rect.y + (ITEM_HEIGHT - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE)
     security_icon_rect = rl.Rectangle(signal_icon_rect.x - spacing - ICON_SIZE, rect.y + (ITEM_HEIGHT - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE)
 
+    is_connecting = self._wifi_manager.connecting_to_ssid == network.ssid
+    is_forgetting = self.state == UIState.FORGETTING and self._state_network is not None and self._state_network.ssid == network.ssid
+    error = self._wifi_manager.get_error_for_ssid(network.ssid)
+
     status_text = ""
-    if self.state == UIState.CONNECTING and self._state_network:
-      if self._state_network.ssid == network.ssid:
-        self._networks_buttons[network.ssid].set_enabled(False)
-        status_text = tr("CONNECTING...")
-    elif self.state == UIState.FORGETTING and self._state_network:
-      if self._state_network.ssid == network.ssid:
-        self._networks_buttons[network.ssid].set_enabled(False)
-        status_text = tr("FORGETTING...")
+    status_color = rl.WHITE
+    if is_connecting:
+      self._networks_buttons[network.ssid].set_enabled(False)
+      status_text = tr("CONNECTING...")
+    elif is_forgetting:
+      self._networks_buttons[network.ssid].set_enabled(False)
+      status_text = tr("FORGETTING...")
     elif network.security_type == SecurityType.UNSUPPORTED:
       self._networks_buttons[network.ssid].set_enabled(False)
     else:
       self._networks_buttons[network.ssid].set_enabled(True)
+      if error != WifiError.NONE:
+        status_text = _wifi_error_text(error)
+        status_color = ERROR_TEXT_COLOR
 
     self._networks_buttons[network.ssid].render(ssid_rect)
 
     if status_text:
       status_text_rect = rl.Rectangle(security_icon_rect.x - 410, rect.y, 410, ITEM_HEIGHT)
-      gui_label(status_text_rect, status_text, font_size=48, alignment=TextAlignment.CENTER)
+      gui_label(status_text_rect, status_text, font_size=48, color=status_color, alignment=TextAlignment.CENTER)
     else:
       # If the network is saved, show the "Forget" button
       if self._wifi_manager.is_connection_saved(network.ssid):
@@ -392,8 +431,8 @@ class WifiManagerUI(Widget):
     if not self._wifi_manager.is_connection_saved(network.ssid) and network.security_type != SecurityType.OPEN:
       self.state = UIState.NEEDS_AUTH
       self._state_network = network
-      self._password_retry = False
-    elif self._wifi_manager.wifi_state.ssid != network.ssid:
+      self._password_retry = self._wifi_manager.get_error_for_ssid(network.ssid) == WifiError.WRONG_PASSWORD
+    elif self._wifi_manager.connected_ssid != network.ssid and self._wifi_manager.connecting_to_ssid != network.ssid:
       self.connect_to_network(network)
 
   def _forget_networks_buttons_callback(self, network):
@@ -403,7 +442,7 @@ class WifiManagerUI(Widget):
   def _draw_status_icon(self, rect, network: Network):
     """Draw the status icon based on network's connection state"""
     icon_file = None
-    if self._wifi_manager.connected_ssid == network.ssid and self.state != UIState.CONNECTING:
+    if self._wifi_manager.connected_ssid == network.ssid:
       icon_file = "icons/checkmark.png"
     elif network.security_type == SecurityType.UNSUPPORTED:
       icon_file = "icons/circled_slash.png"
@@ -423,12 +462,10 @@ class WifiManagerUI(Widget):
     rl.draw_texture_v(gui_app.texture(STRENGTH_ICONS[strength_level], ICON_SIZE, ICON_SIZE), rl.Vector2(rect.x, rect.y), rl.WHITE)
 
   def connect_to_network(self, network: Network, password=''):
-    self.state = UIState.CONNECTING
-    self._state_network = network
     if self._wifi_manager.is_connection_saved(network.ssid) and not password:
       self._wifi_manager.activate_connection(network.ssid)
     else:
-      self._wifi_manager.connect_to_network(network.ssid, password)
+      self._wifi_manager.connect_to_network(network.ssid, password, hidden=network.is_hidden)
 
   def forget_network(self, network: Network):
     self.state = UIState.FORGETTING
@@ -447,21 +484,16 @@ class WifiManagerUI(Widget):
 
   def _on_need_auth(self, ssid):
     network = next((n for n in self._networks if n.ssid == ssid), None)
-    if network:
-      self.state = UIState.NEEDS_AUTH
-      self._state_network = network
-      self._password_retry = True
-
-  def _on_activated(self):
-    if self.state == UIState.CONNECTING:
-      self.state = UIState.IDLE
+    if network is None:
+      network = next((n for n in self._wifi_manager.networks if n.ssid == ssid), None)
+    if network is None:
+      network = Network(ssid=ssid, strength=100, security_type=SecurityType.WPA, is_tethering=False, is_hidden=True)
+    self.state = UIState.NEEDS_AUTH
+    self._state_network = network
+    self._password_retry = True
 
   def _on_forgotten(self, _):
     if self.state == UIState.FORGETTING:
-      self.state = UIState.IDLE
-
-  def _on_disconnected(self):
-    if self.state == UIState.CONNECTING:
       self.state = UIState.IDLE
 
 
