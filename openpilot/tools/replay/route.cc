@@ -6,6 +6,7 @@
 
 #include "json11/json11.hpp"
 #include "common/hardware/hw.h"
+#include "tools/replay/py_process.h"
 #include "tools/replay/py_tools.h"
 #include "tools/replay/replay.h"
 #include "tools/replay/util.h"
@@ -15,7 +16,7 @@ Route::Route(const std::string &route, const std::string &data_dir, bool auto_so
 
 RouteIdentifier Route::parseRoute(const std::string &str) {
   RouteIdentifier identifier = {};
-  static const std::regex pattern(R"(^(([a-z0-9]{16})[|_/])?(.{20})((--|/)((-?\d+(:(-?\d+)?)?)|(:-?\d+)))?$)");
+  static const std::regex pattern(R"(^(([a-z0-9]{16})[|_/])?([0-9a-fA-F_-]{20})((--|/)((-?\d+(:(-?\d+)?)?)|(:-?\d+)))?$)");
   std::smatch match;
 
   if (std::regex_match(str, match, pattern)) {
@@ -81,18 +82,15 @@ bool Route::loadSegments() {
 }
 
 bool Route::loadFromAutoSource() {
-  auto origin_prefix = getenv("OPENPILOT_PREFIX");
-  if (origin_prefix) {
-    setenv("OPENPILOT_PREFIX", "", 1);
-  }
-  auto cmd = util::string_format("../auto_source.py \"%s\"", route_string_.c_str());
-  auto log_files = split(util::check_output(cmd), '\n');
-  if (origin_prefix) {
-    setenv("OPENPILOT_PREFIX", origin_prefix, 1);
+  std::string output = PyProcess::runModule("openpilot.tools.auto_source", {route_string_});
+  if (output.empty()) {
+    return false;
   }
 
+  auto log_files = split(output, '\n');
   const static std::regex rx(R"(\/(\d+)\/)");
   for (int i = 0; i < log_files.size(); ++i) {
+    if (log_files[i].empty()) continue;
     int seg_num = i;
     std::smatch match;
     if (std::regex_search(log_files[i], match, rx)) {

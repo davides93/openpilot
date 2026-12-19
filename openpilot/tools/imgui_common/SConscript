@@ -1,0 +1,34 @@
+import bootstrap_icons
+import imgui
+
+Import('env', 'arch')
+
+
+def configure_imgui_env(target_env, extra_frameworks=()):
+  target_env['CPPPATH'] += [imgui.INCLUDE_DIR]
+  target_env['LIBPATH'] += [imgui.MESA_DIR]
+  target_env['CXXFLAGS'] += [
+    "-DGLFW_INCLUDE_NONE",
+    '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
+  ]
+  libs = [imgui_common_lib, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")]
+  if arch == "Darwin":
+    target_env['FRAMEWORKS'] = [
+      'OpenGL', 'Cocoa', 'IOKit', 'CoreFoundation', 'CoreVideo', 'CoreMedia', 'VideoToolbox',
+      *extra_frameworks,
+    ]
+  else:
+    libs += ['GL', 'dl']
+  return libs
+
+
+imgui_common_env = env.Clone()
+imgui_common_env['CPPPATH'] += [imgui.INCLUDE_DIR]
+imgui_common_env['LIBPATH'] += [imgui.MESA_DIR]
+imgui_common_env['CXXFLAGS'] += [
+  "-DGLFW_INCLUDE_NONE",
+  '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
+]
+imgui_common_lib = imgui_common_env.Library('imgui_common', ['runtime.cc', 'fonts.cc', 'texture.cc'])
+
+Export('imgui_common_lib', 'configure_imgui_env')

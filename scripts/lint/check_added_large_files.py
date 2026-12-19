@@ -20,9 +20,9 @@ def lfs_files(filenames: list[str]) -> set[str]:
   return {fields[i] for i in range(0, len(fields), 3) if fields[i + 2] == "lfs"}
 
 
-def check_added_large_files(filenames: list[str], max_kb: int) -> int:
+def check_added_large_files(filenames: list[str], max_kb: int, exclude: list[str] | None = None) -> int:
   failed = False
-  ignored = lfs_files(filenames)
+  ignored = lfs_files(filenames) | set(exclude or ())
   for filename in filenames:
     if filename in ignored:
       continue
@@ -39,8 +39,9 @@ def main() -> int:
   parser = argparse.ArgumentParser(description="Check that tracked files do not exceed a size limit.")
   parser.add_argument("filenames", nargs="*")
   parser.add_argument("--maxkb", type=int, default=500, help="maximum allowable size in KiB")
+  parser.add_argument("--exclude", action="append", default=[], help="relative file path to exempt from the size limit")
   args = parser.parse_args()
-  return check_added_large_files(args.filenames, args.maxkb)
+  return check_added_large_files(args.filenames, args.maxkb, args.exclude)
 
 
 if __name__ == "__main__":

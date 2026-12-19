@@ -4,9 +4,10 @@ Our software is open source so you can solve your own problems without needing h
 
 Development is coordinated through [Discord](https://discord.comma.ai) and GitHub.
 
-### Getting Started
+## Getting Started
 
 * Set up your [development environment](/tools/)
+* Review [AGENTS.md](../AGENTS.md) for local setup, pre-commit hook usage, and CI-parity check commands
 * Join our [Discord](https://discord.comma.ai)
 * Docs are at https://docs.comma.ai and https://blog.comma.ai
 
@@ -52,7 +53,11 @@ A good pull request has all of the following:
 * justification
   * if you've optimized something, post benchmarks to prove it's better
   * if you've improved your car's tuning, post before and after plots
-* passes the CI tests
+* passes the CI tests — you can run the same checks locally before pushing (see [AGENTS.md](../AGENTS.md)):
+  * `tools/op.sh pre-commit` (installed automatically by `tools/op.sh setup`) to check staged files before committing
+  * `tools/op.sh lint` to run full static analysis (`ruff`, `ty`, `codespell`, shell and dependency checks)
+  * `tools/op.sh build` to build openpilot
+  * `RAYLIB_BACKEND=headless tools/op.sh test` to run unit tests
 
 ## Contributing without Code
 

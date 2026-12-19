@@ -531,7 +531,7 @@ class TestCommaFourOffroadAlertActions(unittest.TestCase):
       mock_push.assert_not_called()
 
     # Alerts without declared actions have no click callback and no tap indicator
-    for key in ("Offroad_TemperatureTooHigh", "Offroad_Recalibration", "Offroad_CarUnrecognized"):
+    for key in ("Offroad_TemperatureTooHigh", "Offroad_Recalibration"):
       item = items_by_key[key]
       assert item._click_callback is None
       assert item._action_text == ""

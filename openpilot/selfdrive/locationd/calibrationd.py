@@ -44,11 +44,16 @@ if HARDWARE.get_device_type() == 'mici':
 else:
   PITCH_LIMITS = np.array([-0.09074112085129739, 0.17])
 YAW_LIMITS = np.array([-0.06912048084718224, 0.06912048084718235])
+HYSTERESIS_MARGIN = np.radians(0.5)
+PITCH_ENTRY_LIMITS = np.array([PITCH_LIMITS[0] + HYSTERESIS_MARGIN, PITCH_LIMITS[1] - HYSTERESIS_MARGIN])
+YAW_ENTRY_LIMITS = np.array([YAW_LIMITS[0] + HYSTERESIS_MARGIN, YAW_LIMITS[1] - HYSTERESIS_MARGIN])
 DEBUG = os.getenv("DEBUG") is not None
 
 
-def is_calibration_valid(rpy: np.ndarray) -> bool:
-  return (PITCH_LIMITS[0] < rpy[1] < PITCH_LIMITS[1]) and (YAW_LIMITS[0] < rpy[2] < YAW_LIMITS[1])
+def is_calibration_valid(rpy: np.ndarray,
+                         pitch_limits: np.ndarray = PITCH_LIMITS,
+                         yaw_limits: np.ndarray = YAW_LIMITS) -> bool:
+  return bool((pitch_limits[0] < rpy[1] < pitch_limits[1]) and (yaw_limits[0] < rpy[2] < yaw_limits[1]))
 
 
 def sanity_clip(rpy: np.ndarray) -> np.ndarray:
@@ -83,6 +88,8 @@ class Calibrator:
           valid_blocks = msg.extrinsicsCalibration.validBlocks
           wide_from_device_euler = np.array(msg.extrinsicsCalibration.wideFromDeviceEuler)
           height = np.array(msg.extrinsicsCalibration.height)
+          if msg.extrinsicsCalibration.calStatus == log.ExtrinsicsCalibration.Status.calibrated:
+            self.cal_status = log.ExtrinsicsCalibration.Status.calibrated
       except Exception:
         cloudlog.exception("Error reading cached CalibrationParams")
 
@@ -122,6 +129,7 @@ class Calibrator:
     self.idx = 0
     self.block_idx = 0
     self.v_ego = 0.0
+    self.pause_reason = log.ExtrinsicsCalibration.PauseReason.none
 
     if smooth_from is None:
       self.old_rpy = RPY_INIT
@@ -154,7 +162,10 @@ class Calibrator:
         self.cal_status = log.ExtrinsicsCalibration.Status.recalibrating
       else:
         self.cal_status = log.ExtrinsicsCalibration.Status.uncalibrated
-    elif is_calibration_valid(self.rpy):
+    elif self.cal_status == log.ExtrinsicsCalibration.Status.calibrated:
+      if not is_calibration_valid(self.rpy, PITCH_LIMITS, YAW_LIMITS):
+        self.cal_status = log.ExtrinsicsCalibration.Status.invalid
+    elif is_calibration_valid(self.rpy, PITCH_ENTRY_LIMITS, YAW_ENTRY_LIMITS):
       self.cal_status = log.ExtrinsicsCalibration.Status.calibrated
     else:
       self.cal_status = log.ExtrinsicsCalibration.Status.invalid
@@ -199,7 +210,15 @@ class Calibrator:
 
     certain_if_calib = (rpy_certain and height_certain) or (self.valid_blocks < INPUTS_NEEDED)
     if not (straight_and_fast and certain_if_calib):
+      if self.v_ego <= MIN_SPEED_FILTER:
+        self.pause_reason = log.ExtrinsicsCalibration.PauseReason.lowSpeed
+      elif abs(rot[2]) >= MAX_YAW_RATE_FILTER:
+        self.pause_reason = log.ExtrinsicsCalibration.PauseReason.turning
+      else:
+        self.pause_reason = log.ExtrinsicsCalibration.PauseReason.highVariance
       return None
+
+    self.pause_reason = log.ExtrinsicsCalibration.PauseReason.none
 
     observed_rpy = np.array([0,
                              -np.arctan2(trans[2], trans[0]),
@@ -251,6 +270,7 @@ class Calibrator:
     extrinsicsCalibration.rpyCalibSpread = self.calib_spread.tolist()
     extrinsicsCalibration.wideFromDeviceEuler = self.wide_from_device_euler.tolist()
     extrinsicsCalibration.height = self.height.tolist()
+    extrinsicsCalibration.pauseReason = self.pause_reason
 
     if self.not_car:
       extrinsicsCalibration.validBlocks = INPUTS_NEEDED
@@ -258,6 +278,7 @@ class Calibrator:
       extrinsicsCalibration.calPerc = 100.
       extrinsicsCalibration.rpyCalib = [0, 0, 0]
       extrinsicsCalibration.rpyCalibSpread = self.calib_spread.tolist()
+      extrinsicsCalibration.pauseReason = log.ExtrinsicsCalibration.PauseReason.none
 
     return msg
 

@@ -41,7 +41,7 @@ def update(msgs, bus, dat, low_to_high, high_to_low, quiet=False):
 def can_printer(bus=0, init_msgs=None, new_msgs=None, table=False):
   logcan = messaging.sub_sock('can', timeout=10)
 
-  dat = defaultdict(int)
+  dat: dict[int, bytes] = {}
   low_to_high = defaultdict(int)
   high_to_low = defaultdict(int)
 

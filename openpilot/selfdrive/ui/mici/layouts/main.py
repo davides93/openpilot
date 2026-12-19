@@ -111,6 +111,9 @@ class MiciMainLayout(Scroller):
     layout_x = int(layout.rect.x)
     self._scroller.scroll_to(layout_x, smooth=True)
 
+  def _is_parked(self) -> bool:
+    return not ui_state.received_since_started("carState") or ui_state.sm["carState"].standstill
+
   def _handle_transitions(self):
     # greet when getting in the car after it's been off for a while
     if ui_state.ignition != self._prev_ignition:
@@ -135,14 +138,14 @@ class MiciMainLayout(Scroller):
         self._onroad_time_delay = None
         self._scroll_to(self._home_layout)
 
-    # FIXME: these two pops can interrupt user interacting in the settings
     if self._onroad_time_delay is not None and rl.get_time() - self._onroad_time_delay >= ONROAD_DELAY:
-      gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
+      if gui_app.get_active_widget() == self or (not self._is_parked() and not device.is_interacting):
+        gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
       self._onroad_time_delay = None
 
-    # When car leaves standstill, pop nav stack and scroll to onroad
+    # When car leaves standstill, pop nav stack and scroll to onroad unless actively interacting
     CS = ui_state.sm["carState"]
-    if not CS.standstill and self._prev_standstill:
+    if ui_state.started and not CS.standstill and self._prev_standstill and not device.is_interacting:
       gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
     self._prev_standstill = CS.standstill
 
@@ -153,7 +156,7 @@ class MiciMainLayout(Scroller):
 
     if ui_state.started:
       # Don't pop if at standstill
-      if not ui_state.sm["carState"].standstill:
+      if not self._is_parked():
         gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
     else:
       # Screen turns off on timeout offroad, so pop immediately without animation

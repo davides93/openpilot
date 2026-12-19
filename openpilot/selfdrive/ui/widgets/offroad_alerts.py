@@ -22,6 +22,7 @@ from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
   OffroadAlertActionId,
   parse_offroad_alert_actions,
 )
+from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDiagnosticsDialog
 
 if TYPE_CHECKING:
   from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
@@ -116,6 +117,8 @@ class AbstractAlert(Widget, ABC):
 
     self.dismiss_btn = ActionButton(lambda: tr("Close"))
 
+    self.vehicle_diagnostics_btn = ActionButton(lambda: tr("Vehicle Diagnostics"), style=ButtonStyle.DARK, min_width=520)
+    self.vehicle_diagnostics_btn.set_visible(False)
     self.reboot_btn = ActionButton(lambda: tr("Reboot and Update"), min_width=600)
     self.reboot_btn.set_click_callback(lambda: HARDWARE.reboot())
 
@@ -196,16 +199,36 @@ class AbstractAlert(Widget, ABC):
       reboot_x = rect.x + rect.width - AlertConstants.MARGIN - self.reboot_btn.rect.width
       self.reboot_btn.set_position(reboot_x, footer_y)
       self.reboot_btn.render()
+      return
 
+    if self.vehicle_diagnostics_btn.is_visible:
+      btn_x = rect.x + rect.width - AlertConstants.MARGIN - self.vehicle_diagnostics_btn.rect.width
+      self.vehicle_diagnostics_btn.set_position(btn_x, footer_y)
+      self.vehicle_diagnostics_btn.render()
 
 class OffroadAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=False)
     self.sorted_alerts: list[AlertData] = []
     self._open_settings_callback: Callable[[PanelType], None] | None = None
+    self._on_alert_dismissed_callback: Callable | None = None
+    self.vehicle_diagnostics_btn.set_click_callback(self._open_vehicle_diagnostics)
 
   def set_open_settings_callback(self, callback: Callable[[PanelType], None] | None):
     self._open_settings_callback = callback
+
+  def set_on_alert_dismissed_callback(self, callback: Callable):
+    self._on_alert_dismissed_callback = callback
+
+  def _open_vehicle_diagnostics(self):
+    gui_app.push_widget(VehicleDiagnosticsDialog(on_alert_dismissed=self._on_vehicle_diagnostics_dismissed))
+
+  def _on_vehicle_diagnostics_dismissed(self):
+    active_count = self.refresh()
+    if self._on_alert_dismissed_callback:
+      self._on_alert_dismissed_callback()
+    if active_count == 0 and self.dismiss_callback:
+      self.dismiss_callback()
 
   def handle_action(self, action_id: OffroadAlertActionId):
     if action_id == OffroadAlertActionId.SNOOZE_UPDATE:
@@ -256,6 +279,7 @@ class OffroadAlert(AbstractAlert):
       self._build_alerts()
 
     active_count = 0
+    car_unrecognized = False
 
     for alert_data in self.sorted_alerts:
       text = ""
@@ -272,6 +296,10 @@ class OffroadAlert(AbstractAlert):
       if alert_data.visible:
         active_count += 1
 
+      if alert_data.key == "Offroad_CarUnrecognized" and alert_data.visible:
+        car_unrecognized = True
+
+    self.vehicle_diagnostics_btn.set_visible(car_unrecognized)
     return active_count
 
   def _layout_button_rows(self, buttons: list[ActionButton], max_width: float) -> list[list[tuple[ActionButton, float]]]:
@@ -413,8 +441,6 @@ class UpdateAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=True)
     self.release_notes = ""
-    self._wrapped_release_notes = ""
-    self._cached_content_height: float = 0.0
     self._html_renderer = HtmlRenderer(text="")
 
   def refresh(self) -> bool:
@@ -424,22 +450,17 @@ class UpdateAlert(AbstractAlert):
     if update_available:
       self.release_notes = (self.params.get("UpdaterNewReleaseNotes") or b"").decode("utf8").strip()
       self._html_renderer.parse_html_content(self.release_notes or no_release_notes)
-      self._cached_content_height = 0
     else:
       self._html_renderer.parse_html_content(no_release_notes)
 
     return update_available
 
   def get_content_height(self) -> float:
-    if not self.release_notes:
+    content_width = int(self.content_rect.width - 60)
+    if content_width <= 0:
       return 100
 
-    if self._cached_content_height == 0:
-      self._wrapped_release_notes = self.release_notes
-      size = measure_text_cached(gui_app.font(FontWeight.NORMAL), self._wrapped_release_notes, AlertConstants.FONT_SIZE)
-      self._cached_content_height = max(size.y + 60, 100)
-
-    return self._cached_content_height
+    return max(self._html_renderer.get_total_height(content_width) + 60, 100)
 
   def _render_content(self, content_rect: rl.Rectangle):
     notes_rect = rl.Rectangle(content_rect.x + 30, content_rect.y + 30, content_rect.width - 60, content_rect.height - 60)

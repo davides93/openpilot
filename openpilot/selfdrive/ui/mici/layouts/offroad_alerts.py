@@ -19,6 +19,7 @@ from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
   parse_offroad_alert_actions,
 )
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton, BigPillButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
@@ -394,7 +395,7 @@ class MiciOffroadAlerts(NavScroller):
     update_alert_data = AlertData(key="UpdateAvailable", text="", severity=-1)
     self.sorted_alerts.append(update_alert_data)
     update_alert_item = AlertItem(update_alert_data)
-    update_alert_item.set_click_callback(lambda: HARDWARE.reboot())
+    update_alert_item.set_click_callback(self._confirm_reboot)
     self.alert_items.append(update_alert_item)
     self._scroller.add_widget(update_alert_item)
 
@@ -409,13 +410,27 @@ class MiciOffroadAlerts(NavScroller):
       alert_item = AlertItem(alert_data)
       if actions:
         alert_item.set_click_callback(lambda a=actions: self._on_alert_clicked(a))
+      elif key == "Offroad_CarUnrecognized":
+        alert_item.set_click_callback(self._open_vehicle_diagnostics)
       self.alert_items.append(alert_item)
       self._scroller.add_widget(alert_item)
+
+  def _confirm_reboot(self):
+    icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nreboot"), icon, lambda: HARDWARE.reboot(), exit_on_confirm=False))
 
   def confirm_uninstall(self):
     icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
     gui_app.push_widget(BigConfirmationDialog(tr("slide to\nuninstall"), icon, lambda: self.params.put_bool("DoUninstall", True, block=True),
                                               exit_on_confirm=False))
+
+  def _open_vehicle_diagnostics(self):
+    gui_app.push_widget(VehicleDiagnosticsMici(on_alert_dismissed=self._refresh_now))
+
+  def _refresh_now(self):
+    pending = ({"UpdaterNewDescription": self.params.get("UpdaterNewDescription")} |
+               {alert_data.key: self.params.get(alert_data.key) for alert_data in self.sorted_alerts})
+    self._refresh(pending)
 
   def acknowledge_excessive_actuation(self):
     self.params.remove("Offroad_ExcessiveActuation")

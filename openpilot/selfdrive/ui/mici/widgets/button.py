@@ -1,6 +1,6 @@
 import math
 import raylib_nb as rl
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING
 from enum import Enum
 from collections.abc import Callable
 from openpilot.system.ui.widgets import Widget
@@ -30,7 +30,7 @@ class ScrollState(Enum):
 
 
 class BaseButton(Widget):
-  def __init__(self, description: str, title: str, icon: Union[rl.Texture, None] = None):
+  def __init__(self, description: str, title: str, icon: rl.Texture | None = None):
     super().__init__()
     self._shake_start: float | None = None
     if description:
@@ -62,7 +62,7 @@ class BaseButton(Widget):
 class BigCircleButton(BaseButton):
   def __init__(self, icon: rl.Texture, red: bool = False, icon_offset: tuple[int, int] = (0, 0),
                *, description: str = "",
-               description_icon: Union[rl.Texture, None] = None, title: str = ""):
+               description_icon: rl.Texture | None = None, title: str = ""):
     super().__init__(description, title, description_icon or icon)
     self._red = red
     self._icon_offset = icon_offset
@@ -106,7 +106,7 @@ class BigCircleButton(BaseButton):
 
 class BigCircleToggle(BigCircleButton):
   def __init__(self, icon: rl.Texture, toggle_callback: Callable | None = None, icon_offset: tuple[int, int] = (0, 0),
-               *, description: str = "", description_icon: Union[rl.Texture, None] = None, title: str = ""):
+               *, description: str = "", description_icon: rl.Texture | None = None, title: str = ""):
     super().__init__(icon, False, icon_offset=icon_offset, description=description, description_icon=description_icon, title=title)
     self._toggle_callback = toggle_callback
 
@@ -142,9 +142,9 @@ class BigButton(BaseButton):
 
   """A lightweight stand-in for the Qt BigButton, drawn & updated each frame."""
 
-  def __init__(self, text: str, value: str = "", icon: Union[rl.Texture, None] = None, scroll: bool = False,
+  def __init__(self, text: str, value: str = "", icon: rl.Texture | None = None, scroll: bool = False,
                *, description: str = "",
-               description_icon: Union[rl.Texture, None] = None):
+               description_icon: rl.Texture | None = None):
     super().__init__(description, text, description_icon or icon or None)
     self.set_rect(rl.Rectangle(0, 0, 402, 180))
     self.text = text
@@ -167,7 +167,7 @@ class BigButton(BaseButton):
 
     self._load_images()
 
-  def set_icon(self, icon: Union[rl.Texture, None]):
+  def set_icon(self, icon: rl.Texture | None):
     self._txt_icon = icon
 
   def set_rotate_icon(self, rotate: bool):
@@ -289,7 +289,7 @@ class BigButton(BaseButton):
 class BigToggle(BigButton):
   def __init__(self, text: str, value: str = "", initial_state: bool = False, toggle_callback: Callable | None = None,
                *, description: str = "",
-               description_icon: Union[rl.Texture, None] = None):
+               description_icon: rl.Texture | None = None):
     super().__init__(text, value, None, description=description, description_icon=description_icon)
     self._checked = initial_state
     self._toggle_callback = toggle_callback
@@ -325,7 +325,7 @@ class BigToggle(BigButton):
 
 class BigMultiToggle(BigToggle):
   def __init__(self, text: str, options: list[str], toggle_callback: Callable | None = None,
-               select_callback: Callable | None = None, *, description: str = "", description_icon: Union[rl.Texture, None] = None):
+               select_callback: Callable | None = None, *, description: str = "", description_icon: rl.Texture | None = None):
     super().__init__(text, "", toggle_callback=toggle_callback, description=description, description_icon=description_icon)
     assert len(options) > 0
     self._options = options
@@ -434,7 +434,7 @@ class BigPillButton(BigButton):
 
 class BigMultiParamToggle(BigMultiToggle):
   def __init__(self, text: str, param: str, options: list[str], toggle_callback: Callable | None = None,
-               select_callback: Callable | None = None, *, description: str = "", description_icon: Union[rl.Texture, None] = None):
+               select_callback: Callable | None = None, *, description: str = "", description_icon: rl.Texture | None = None):
     assert Params is not None
     super().__init__(text, options, toggle_callback, select_callback, description=description, description_icon=description_icon)
     self._param = param
@@ -443,17 +443,23 @@ class BigMultiParamToggle(BigMultiToggle):
     self._load_value()
 
   def _load_value(self):
-    self.set_value(self._options[self._params.get(self._param) or 0])
+    idx = self._params.get(self._param)
+    if not isinstance(idx, int) or isinstance(idx, bool) or not (0 <= idx < len(self._options)):
+      idx = 0
+    self.set_value(self._options[idx])
+
+  def refresh(self):
+    self._load_value()
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
     new_idx = self._options.index(self.value)
-    self._params.put(self._param, new_idx)
+    self._params.put(self._param, new_idx, block=True)
 
 
 class BigParamControl(BigToggle):
   def __init__(self, text: str, param: str, toggle_callback: Callable | None = None, *, description: str = "",
-               description_icon: Union[rl.Texture, None] = None):
+               description_icon: rl.Texture | None = None):
     assert Params is not None
     super().__init__(text, "", toggle_callback=toggle_callback, description=description, description_icon=description_icon)
     self.param = param
@@ -471,7 +477,7 @@ class BigParamControl(BigToggle):
 # TODO: param control base class
 class BigCircleParamControl(BigCircleToggle):
   def __init__(self, icon: rl.Texture, param: str, toggle_callback: Callable | None = None,
-               icon_offset: tuple[int, int] = (0, 0), *, description: str = "", description_icon: Union[rl.Texture, None] = None, title: str = ""):
+               icon_offset: tuple[int, int] = (0, 0), *, description: str = "", description_icon: rl.Texture | None = None, title: str = ""):
     assert Params is not None
     super().__init__(icon, toggle_callback, icon_offset=icon_offset, description=description, description_icon=description_icon, title=title)
     self._param = param

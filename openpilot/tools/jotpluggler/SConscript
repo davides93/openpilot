@@ -1,7 +1,5 @@
 import os
 import subprocess
-import bootstrap_icons
-import imgui
 import libusb
 from opendbc import get_generated_dbcs
 from opendbc.car import Bus
@@ -9,15 +7,14 @@ from opendbc.car.fingerprints import MIGRATION
 from opendbc.car.values import PLATFORMS
 from openpilot.common.basedir import BASEDIR
 
-Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs')
+Import('env', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs', 'configure_imgui_env')
 
 jot_env = env.Clone()
-jot_env["LIBPATH"] += [imgui.MESA_DIR, libusb.LIB_DIR]
-jot_env["CPPPATH"] += [imgui.INCLUDE_DIR, libusb.INCLUDE_DIR]
+imgui_libs = configure_imgui_env(jot_env)
+jot_env["LIBPATH"] += [libusb.LIB_DIR]
+jot_env["CPPPATH"] += [libusb.INCLUDE_DIR]
 jot_env["CXXFLAGS"] += [
-  "-DGLFW_INCLUDE_NONE",
   '-DJOTP_REPO_ROOT=\'"%s"\'' % os.path.realpath(BASEDIR),
-  '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
 ]
 
 def materialize_generated_dbcs(target, source, env):
@@ -101,14 +98,17 @@ event_extractors = jot_env.Command("generated_event_extractors.h", [
   generate_event_extractors,
 )
 
-libs = [replay_lib, common, messaging, visionipc, cereal, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")] + \
-        ffmpeg_libs + ["zstd", "m", "pthread", "usb-1.0"]
-if arch == "Darwin":
-  jot_env["FRAMEWORKS"] = ["OpenGL", "Cocoa", "IOKit", "CoreFoundation", "CoreVideo", "CoreMedia", "VideoToolbox"]
-else:
-  libs += ["GL", "dl"]
+libs = [replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ["zstd", "m", "pthread", "usb-1.0"]
 
-program = jot_env.Program("jotpluggler", jot_env.Glob("*.cc"), LIBS=libs)
-jot_env.Depends(program, generated_dbc_stamp)
-jot_env.Depends(program, car_fingerprint_to_dbc)
-jot_env.Depends(program, event_extractors)
+jot_sources = [f for f in jot_env.Glob("*.cc") if os.path.basename(str(f)) != "main.cc"]
+jot_objs = jot_env.Object(jot_sources)
+jot_env.Depends(jot_objs, generated_dbc_stamp)
+jot_env.Depends(jot_objs, car_fingerprint_to_dbc)
+jot_env.Depends(jot_objs, event_extractors)
+
+program = jot_env.Program("jotpluggler", ["main.cc"] + jot_objs, LIBS=libs)
+if GetOption('extras'):
+  test_plot_cache = jot_env.Program("tests/test_plot_cache", ["tests/test_plot_cache.cc"] + jot_objs, LIBS=libs)
+  jot_env.Depends(test_plot_cache, generated_dbc_stamp)
+  jot_env.Depends(test_plot_cache, car_fingerprint_to_dbc)
+  jot_env.Depends(test_plot_cache, event_extractors)
