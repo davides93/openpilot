@@ -2,8 +2,35 @@
 
 #include <algorithm>
 #include <array>
+#include <fstream>
+#include <map>
+#include <unistd.h>
+#include <vector>
 
+#include "common/util.h"
 #include "openpilot/cereal/gen/cpp/log.capnp.h"
+#include "tools/replay/py_tools.h"
+
+namespace {
+
+std::string classifyQLogOp(const std::string &file) {
+  if (file.find("https://") == 0 || file.find("http://") == 0) {
+    return "download";
+  }
+  if (util::ends_with(file, ".bz2") || util::ends_with(file, ".zst")) {
+    return "decompress";
+  }
+  char header[4] = {};
+  std::ifstream stream(file, std::ios::binary);
+  stream.read(header, sizeof(header));
+  const std::string magic(header, stream.gcount());
+  if (util::starts_with(magic, "BZh") || magic == "\x28\xB5\x2F\xFD") {
+    return "decompress";
+  }
+  return {};
+}
+
+}  // namespace
 
 Timeline::~Timeline() {
   should_exit_.store(true);
@@ -51,14 +78,32 @@ void Timeline::buildTimeline(const Route &route, uint64_t route_start_ts, bool l
                              std::function<void(std::shared_ptr<LogReader>)> callback) {
   std::optional<size_t> current_engaged_idx, current_alert_idx;
 
+  std::vector<int> expected_segments;
+  std::vector<PyTools::BatchFetchRequest> batch_requests;
+  std::map<int, std::string> local_uncompressed;
+
   for (const auto &segment : route.segments()) {
-    if (should_exit_) break;
+    if (should_exit_) return;
+    if (segment.second.qlog.empty()) continue;
 
-    auto log = std::make_shared<LogReader>();
-    if (!log->load(segment.second.qlog, &should_exit_, local_cache) || log->events.empty()) {
-      continue;  // Skip if log loading fails or no events
+    expected_segments.push_back(segment.first);
+    std::string op = classifyQLogOp(segment.second.qlog);
+    if (!op.empty()) {
+      batch_requests.push_back(PyTools::BatchFetchRequest{
+          segment.first,
+          std::move(op),
+          segment.second.qlog,
+          local_cache,
+      });
+    } else {
+      local_uncompressed.emplace(segment.first, segment.second.qlog);
     }
+  }
 
+  std::map<int, std::shared_ptr<LogReader>> pending_logs;
+  size_t next_commit_idx = 0;
+
+  auto commitSegment = [&](const std::shared_ptr<LogReader> &log) {
     for (const Event &e : log->events) {
       double seconds = (e.mono_time - route_start_ts) / 1e9;
       if (e.which == cereal::Event::Which::SELFDRIVE_STATE) {
@@ -77,6 +122,81 @@ void Timeline::buildTimeline(const Route &route, uint64_t route_start_ts, bool l
     std::atomic_store(&timeline_entries_, std::move(entries));
 
     callback(log);  // Notify the callback once the log is processed
+  };
+
+  auto drainPending = [&]() {
+    while (next_commit_idx < expected_segments.size() && !should_exit_) {
+      int seg_num = expected_segments[next_commit_idx];
+      auto it = pending_logs.find(seg_num);
+      if (it == pending_logs.end()) break;
+
+      auto log = std::move(it->second);
+      pending_logs.erase(it);
+      ++next_commit_idx;
+
+      if (log && !log->events.empty()) {
+        commitSegment(log);
+      }
+    }
+  };
+
+  for (const auto &[seg_num, path] : local_uncompressed) {
+    if (should_exit_) return;
+    std::string data = util::read_file(path);
+    auto log = std::make_shared<LogReader>();
+    if (!data.empty() && log->loadBytes(std::move(data), &should_exit_) && !log->events.empty()) {
+      pending_logs[seg_num] = std::move(log);
+    } else {
+      pending_logs[seg_num] = nullptr;
+    }
+    drainPending();
+  }
+
+  if (!batch_requests.empty() && !should_exit_) {
+    PyTools::batchFetch(
+        batch_requests,
+        [&](const PyTools::BatchFetchResult &res) {
+          if (should_exit_) {
+            if (res.is_temp && !res.local_path.empty()) {
+              unlink(res.local_path.c_str());
+            }
+            return;
+          }
+
+          if (!res.error.empty() || res.local_path.empty()) {
+            if (res.is_temp && !res.local_path.empty()) {
+              unlink(res.local_path.c_str());
+            }
+            pending_logs[res.seg_num] = nullptr;
+            drainPending();
+            return;
+          }
+
+          std::string data = util::read_file(res.local_path);
+          if (res.is_temp) {
+            unlink(res.local_path.c_str());
+          }
+          if (should_exit_) return;
+
+          auto log = std::make_shared<LogReader>();
+          if (!data.empty() && log->loadBytes(std::move(data), &should_exit_) && !log->events.empty()) {
+            pending_logs[res.seg_num] = std::move(log);
+          } else {
+            pending_logs[res.seg_num] = nullptr;
+          }
+          drainPending();
+        },
+        &should_exit_);
+  }
+
+  if (!should_exit_) {
+    for (size_t i = next_commit_idx; i < expected_segments.size(); ++i) {
+      int seg_num = expected_segments[i];
+      if (pending_logs.find(seg_num) == pending_logs.end()) {
+        pending_logs[seg_num] = nullptr;
+      }
+    }
+    drainPending();
   }
 }
 
