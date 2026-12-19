@@ -53,7 +53,7 @@
     "severity": 1
   },
   "Offroad_CarUnrecognized": {
-    "text": "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai.",
+    "text": "Car not recognized. openpilot entered Dashcam Mode because your vehicle could not be identified. Open Vehicle Diagnostics to inspect harness and ECU status or reach comma support.",
     "severity": 0
   },
   "Offroad_Recalibration": {

@@ -112,6 +112,10 @@ msgstr "激进模式跟车更近，加速和制动更有力。"
 msgid "Agree"
 msgstr "同意"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Alert Dismissed"
+msgstr "警报已忽略"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Allow cellular data roaming."
 msgstr "允许移动数据漫游。"
@@ -178,6 +182,10 @@ msgstr "将 connect.comma.ai 添加到主屏幕，像应用一样使用"
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "在您踩下制动踏板或按下车辆取消按钮之前，openpilot 将同时控制转向和与前车的距离。"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Branch"
+msgstr "分支"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
 msgstr "更改"
@@ -205,6 +213,10 @@ msgstr "车内摄像头"
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "取消"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Car Not Recognized (Dashcam Mode)"
+msgstr "未识别车辆（行车记录仪模式）"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
@@ -246,6 +258,10 @@ msgstr "恭喜！您已完成 openpilot 培训。"
 msgid "Connect it to a good USB-C adapter and Wi-Fi."
 msgstr "请将其连接到稳定的 USB-C 适配器和 Wi-Fi。"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Connect to a vehicle and start ignition to inspect ECUs."
+msgstr "请连接车辆并开启点火开关以检查 ECU。"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
 msgstr "连接失败"
@@ -266,6 +282,10 @@ msgstr "当前版本"
 msgid "DOWNLOAD"
 msgstr "下载"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Dashcam Mode"
+msgstr "行车记录仪模式"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline"
 msgstr "拒绝"
@@ -273,6 +293,10 @@ msgstr "拒绝"
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline, uninstall openpilot"
 msgstr "拒绝并卸载 openpilot"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Detected ECUs ({})"
+msgstr "已检测到的 ECU ({})"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Determine a path to drive."
@@ -322,6 +346,10 @@ msgstr "脱离以重置校准"
 msgid "Disengage to {}"
 msgstr "退出以{}"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Dismiss Alert"
+msgstr "忽略警报"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "以 km/h 显示速度（非 mph）。"
@@ -330,7 +358,12 @@ msgstr "以 km/h 显示速度（非 mph）。"
 msgid "Distracted Driving"
 msgstr "分心驾驶"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Done"
+msgstr "完成"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Dongle ID"
 msgstr "设备 ID"
 
@@ -349,6 +382,10 @@ msgstr "驾驶员监控"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "驾驶风格"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ECUs {}-{} of {}"
+msgstr "ECU {}-{} / {}"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "EDIT"
@@ -503,6 +540,14 @@ msgstr "授予您 GitHub 设置中所有公钥的 SSH 访问权限。请仅输�
 msgid "HIGH"
 msgstr "高"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Hardware & Harness"
+msgstr "硬件与线束"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Harness"
+msgstr "线束"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "将您的驾驶数据纳入训练集，帮助改进驾驶员监控。"
@@ -579,6 +624,10 @@ msgstr "如果您分心驾驶，openpilot 将显示逐步升级的警报，并�
 msgid "If you are traveling above 20 mph (32 km/h), openpilot can perform a lane change."
 msgstr "当车速高于 20 mph（32 km/h）时，openpilot 可以执行变道。"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Ignition"
+msgstr "点火开关"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Improve Driver Monitoring"
 msgstr "改进驾驶员监控"
@@ -590,6 +639,11 @@ msgstr "包含 24/7 LTE 连接、1 年行车数据存储和远程访问"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
 msgstr "初始最高速度"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."
+msgstr "查看车辆识别状态、线束连接、已检测到的 ECU 以及 comma 支持二维码。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
@@ -630,6 +684,10 @@ msgstr "加载中"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "LTE"
 msgstr "LTE"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Last Route"
+msgstr "最近行程"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -715,7 +773,9 @@ msgstr "请将设备安装在左右 4°、向上 5° 或向下 9° 以内。open
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "N/A"
 msgstr "无"
 
@@ -739,6 +799,10 @@ msgstr "接下来，我们将确认 comma four 能够看到您。"
 msgid "No"
 msgstr "否"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No ECU firmware responses recorded."
+msgstr "未记录到 ECU 固件响应。"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "未找到用户“{}”的 SSH 密钥"
@@ -755,6 +819,10 @@ msgstr "暂无发行说明。"
 msgid "Not active"
 msgstr "未激活"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Not connected yet"
+msgstr "尚未连接"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "离线"
@@ -767,6 +835,14 @@ msgstr "确定"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "在线"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Off"
+msgstr "关闭"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "On"
+msgstr "开启"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "On certain supported cars, openpilot controls your speed."
@@ -825,6 +901,10 @@ msgstr "将设备配对到您的 comma 账号"
 msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
 msgstr "将设备与 comma connect（connect.comma.ai）配对，领取您的 comma prime 优惠。"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Panda"
+msgstr "Panda"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Pay Attention"
 msgstr "请注意前方"
@@ -881,6 +961,7 @@ msgstr "预览车内摄像头以确保驾驶员监控视野良好。（车辆需
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "QR Code Error"
 msgstr "二维码错误"
 
@@ -915,6 +996,11 @@ msgstr "重启设备"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "重启并更新"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recognized"
+msgstr "已识别"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
@@ -1008,6 +1094,10 @@ msgstr "选择"
 msgid "SSH Keys"
 msgstr "SSH 密钥"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Scan for comma support"
+msgstr "扫码获取 comma 支持"
+
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
 msgstr "扫描右侧二维码领取 30 天免费试用"
@@ -1083,6 +1173,10 @@ msgstr "标准"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Standard is recommended."
 msgstr "推荐使用标准模式。"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Status"
+msgstr "状态"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
@@ -1241,6 +1335,14 @@ msgstr "卸载"
 msgid "Unknown"
 msgstr "未知"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Unrecognized"
+msgstr "未识别"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Unrecognized ({})"
+msgstr "未识别 ({})"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Update available. {}Tap to update. Read the release notes at blog.comma.ai."
 msgstr "有可用更新。{}点击更新。请在 blog.comma.ai 查看发布说明。"
@@ -1289,13 +1391,40 @@ msgstr "车辆"
 msgid "VIEW"
 msgstr "查看"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle"
+msgstr "车辆"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Diagnostics"
+msgstr "车辆诊断"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Identity"
+msgstr "车辆信息"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Recognized"
+msgstr "已识别车辆"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "警告：Alpha 纵向控制可能会禁用自动紧急制动（AEB）"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Waiting for Vehicle"
+msgstr "等待连接车辆"
+
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
 msgstr "等待路线"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Waiting for vehicle"
+msgstr "等待连接车辆"
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
@@ -1491,6 +1620,10 @@ msgstr "comma prime"
 msgid "comma prime lite"
 msgstr "comma prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "comma support"
+msgstr "comma 支持"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "commacare"
 msgstr "commacare"
@@ -1520,6 +1653,10 @@ msgstr "已连接"
 msgid "connecting..."
 msgstr "连接中..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "dashcam mode"
+msgstr "记录仪模式"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid ""
 "decline &\n"
@@ -1533,6 +1670,14 @@ msgstr ""
 msgid "default"
 msgstr "默认"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "detected ECUs (0)"
+msgstr "已检测 ECU (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "detected ECUs ({})"
+msgstr "已检测 ECU ({})"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "developer"
 msgstr "开发者"
@@ -1542,12 +1687,17 @@ msgid "device"
 msgstr "设备"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "device ID"
 msgstr "设备 ID"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "关闭"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "dismiss alert"
+msgstr "忽略警报"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "do you want to share video data for training?"
@@ -1695,9 +1845,21 @@ msgstr "用于“{}”"
 msgid "forgetting..."
 msgstr "正在忘记..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "harness"
+msgstr "线束"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
 msgstr "将二维码对准摄像头"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ignition off"
+msgstr "点火关闭"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ignition on"
+msgstr "点火开启"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "initial max speed"
@@ -1732,6 +1894,10 @@ msgstr "km/h"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "lane departure warnings"
 msgstr "车道偏离预警"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "last route"
+msgstr "最近行程"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
@@ -1776,6 +1942,10 @@ msgstr "管理 prime"
 msgid "metered"
 msgstr "计量"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "model"
+msgstr "车型"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
@@ -1812,6 +1982,14 @@ msgstr "昵称"
 msgid "no"
 msgstr "否"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"no ECU firmware\n"
+"responses recorded"
+msgstr ""
+"未记录到 ECU\n"
+"固件响应"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "无警报"
@@ -1835,6 +2013,10 @@ msgstr "不是 LPA 代码"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "未连接"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "not connected yet"
+msgstr "尚未连接"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "not in range"
@@ -1937,6 +2119,10 @@ msgstr "配对 connect"
 msgid "paired"
 msgstr "已配对"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "panda"
+msgstr "panda"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "请稍候"
@@ -1972,6 +2158,11 @@ msgstr "了解更多 openpilot 局限性"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reboot"
 msgstr "重启"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recognized"
+msgstr "已识别"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "record & upload cabin camera"
@@ -2012,6 +2203,14 @@ msgstr "右"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "scan QR code"
 msgstr "扫描二维码"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"scan QR code for\n"
+"comma support"
+msgstr ""
+"扫描二维码获取\n"
+"comma 支持"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "scan QR code or visit connect.comma.ai"
@@ -2160,6 +2359,11 @@ msgstr "卸载 openpilot"
 msgid "unmetered"
 msgstr "不限流量"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "unrecognized"
+msgstr "未识别"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "unsupported"
 msgstr "不支持"
@@ -2213,9 +2417,34 @@ msgstr "已上传片段："
 msgid "use metric units"
 msgstr "使用公制单位"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "vehicle"
+msgstr "车辆"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"vehicle\n"
+"diagnostics"
+msgstr ""
+"车辆\n"
+"诊断"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "version"
 msgstr "版本"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"waiting for first\n"
+"vehicle connection"
+msgstr ""
+"等待首次\n"
+"车辆连接"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "waiting for vehicle"
+msgstr "等待连接车辆"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "welcome to openpilot"

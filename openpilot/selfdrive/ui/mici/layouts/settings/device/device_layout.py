@@ -6,7 +6,9 @@ from typing import Union
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.time_helpers import system_time_valid
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
+from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigToggle, BigParamControl
@@ -144,12 +146,35 @@ class PairBigButton(BigButton):
     gui_app.push_widget(dlg)
 
 
+class VehicleDiagnosticsBigButton(BigButton):
+  def __init__(self):
+    super().__init__(
+      tr("vehicle\ndiagnostics"),
+      "",
+      gui_app.texture("icons_mici/settings/device/info.png", 64, 64),
+      description=tr("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
+    )
+    self._params = Params()
+    self.set_click_callback(lambda: gui_app.push_widget(VehicleDiagnosticsMici()))
+
+  def _update_state(self):
+    super()._update_state()
+    snap = collect_vehicle_diagnostics(ui_state, self._params)
+    if snap.status == RecognitionStatus.RECOGNIZED:
+      self.set_value(snap.car_fingerprint or snap.brand or tr("recognized"))
+    elif snap.status == RecognitionStatus.UNRECOGNIZED:
+      self.set_value(tr("unrecognized"))
+    else:
+      self.set_value(tr("waiting for vehicle"))
+
+
 class DeviceLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
 
     self._fcc_dialog: MiciFccModal | None = None
     self._pairing_button = PairBigButton()
+    self._vehicle_diagnostics_btn = VehicleDiagnosticsBigButton()
     self._pending_pairing_grow_animation = False
 
     def power_off_callback():
@@ -214,6 +239,7 @@ class DeviceLayoutMici(NavScroller):
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
       self._pairing_button,
+      self._vehicle_diagnostics_btn,
       self._metric_toggle,
       record_front,
       record_mic,
