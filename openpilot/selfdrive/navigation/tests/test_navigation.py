@@ -166,6 +166,7 @@ class TestEndToEnd(TileServerCase):
       sm = messaging.SubMaster(['gpsLocation', 'gpsLocationExternal', 'navRoute'])
       values = {'NavDestination': dict(destination)}
       navd = route_engine(messaging.SubMaster(['gpsLocation', 'gpsLocationExternal']), pm, values)
+      self.addCleanup(navd.close)
       mapsd = MapsD()
       self.addCleanup(mapsd.close)
 
@@ -174,6 +175,8 @@ class TestEndToEnd(TileServerCase):
         gps.gpsLocationExternal.hasFix = fix
         pm.send('gpsLocationExternal', gps)
         navd.update()
+        if navd.wait_for_route(timeout=5.0) and navd._completed_result is not None:
+          navd.update()
         sm.update(0)
         return mapsd.update(sm)
 
@@ -266,6 +269,7 @@ class TestRouteEngine(unittest.TestCase):
     self.sm.recv_time = dict.fromkeys(self.sm.valid, time.monotonic())
     self.sm.__getitem__.return_value = SimpleNamespace(hasFix=True, latitude=0, longitude=0, bearingDeg=90)
     self.engine = route_engine(self.sm, self.pm, self.values)
+    self.addCleanup(self.engine.close)
     self.engine.last_position, self.engine.last_bearing = (0, 0), 90
     distance = 111.195  # Mapbox's length of 0.001 degrees at the equator
     self.response = mapbox_response([
@@ -314,6 +318,8 @@ class TestRouteEngine(unittest.TestCase):
     sent = lambda: sum(call.args[0] == 'navRoute' for call in self.pm.send.call_args_list)  # noqa: E731
     self.sm.frame = 1
     with patch('requests.get', return_value=self.response):
+      self.engine.update()  # dispatches the route request in the background
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
       self.engine.update()  # the route to a new destination is sent once
       self.engine.update()
     self.assertEqual(sent(), 1)
@@ -334,6 +340,7 @@ class TestRouteEngine(unittest.TestCase):
       self.engine.recompute_route(gps_ok=True)
       self.engine.reroute_counter = REROUTE_COUNTER_MIN  # still off route, but an immediate second recompute is held back
       self.engine.recompute_route(gps_ok=True)
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
       self.assertEqual(get.call_count, 1)
     self.engine.last_position = (0.0012, 0)  # past the first maneuver
     self.engine.send_instruction()
@@ -362,6 +369,7 @@ class TestRouteEngine(unittest.TestCase):
     self.sm.logMonoTime = {'gpsLocation': 2, 'gpsLocationExternal': 1}  # replayed logs are judged by receipt time
     with patch('requests.get', return_value=self.response):
       self.engine.update()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
       self.assertEqual((self.engine.last_position, self.engine.last_bearing), ((1, 1), 180))  # the newest fix wins
       self.sm.valid['gpsLocation'] = False
       self.engine.update()
@@ -370,6 +378,174 @@ class TestRouteEngine(unittest.TestCase):
       self.sm.recv_time = dict.fromkeys(self.sm.valid, time.monotonic() - 3)  # or stale
       self.engine.update()
       self.assertEqual(self.engine.last_position, (2, 2))
+
+  def test_update_is_non_blocking_during_slow_http(self):
+    self.load_route()
+    self.pm.send.reset_mock()
+    self.engine.recompute_hold = 0
+    self.values['NavDestination'] = {'latitude': 0, 'longitude': 0.005}
+    started = threading.Event()
+    release = threading.Event()
+    new_response = mapbox_response([
+      {'geometry': {'coordinates': [[0, 0], [0.005, 0]]}, 'distance': 555.975, 'duration': 50,
+       'bannerInstructions': [{'distanceAlongGeometry': 100, 'primary': {'text': 'Keep straight', 'type': 'continue', 'modifier': 'straight'}}]},
+    ])
+
+    def slow_get(*args, **kwargs):
+      started.set()
+      release.wait(timeout=5.0)
+      return new_response
+
+    self.sm.frame = 1
+    with patch('requests.get', side_effect=slow_get):
+      t0 = time.monotonic()
+      self.engine.update()
+      dt1 = time.monotonic() - t0
+      self.assertTrue(started.wait(timeout=2.0))
+      t1 = time.monotonic()
+      self.engine.update()
+      dt2 = time.monotonic() - t1
+
+      self.assertLess(dt1, 0.1)
+      self.assertLess(dt2, 0.1)
+      # Continues publishing live 1Hz navInstruction on the active route while the new route loads
+      instructions = [call.args[1] for call in self.pm.send.call_args_list if call.args[0] == 'navInstruction']
+      self.assertEqual(len(instructions), 2)
+      self.assertTrue(all(msg.valid for msg in instructions))
+      self.assertEqual(instructions[-1].navInstruction.maneuverPrimaryText, 'Turn right')
+
+      release.set()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+
+    self.assertEqual(self.engine.nav_destination, (0.005, 0))
+    self.assertEqual(self.last_message('navInstruction').navInstruction.maneuverPrimaryText, 'Keep straight')
+    self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 2)
+
+  def test_stale_response_discarded_when_destination_cleared(self):
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_get(*args, **kwargs):
+      started.set()
+      release.wait(timeout=5.0)
+      return self.response
+
+    with patch('requests.get', side_effect=slow_get):
+      self.engine.update()
+      self.assertTrue(started.wait(timeout=2.0))
+      self.values.pop('NavDestination')
+      self.engine.update()
+      release.set()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+
+    self.assertIsNone(self.engine.route)
+    self.assertIsNone(self.engine.step_idx)
+    self.assertIsNone(self.engine.nav_destination)
+    self.assertFalse(self.last_message('navInstruction').valid)
+
+  def test_stale_response_discarded_when_destination_superseded(self):
+    dest_b = (0.004, 0)
+    started_a = threading.Event()
+    release_a = threading.Event()
+    response_b = mapbox_response([
+      {'geometry': {'coordinates': [[0, 0], [0.004, 0]]}, 'distance': 444.78, 'duration': 40,
+       'bannerInstructions': [{'distanceAlongGeometry': 100, 'primary': {'text': 'Turn left', 'type': 'turn', 'modifier': 'left'}}]},
+    ])
+
+    def staged_get(url, *args, **kwargs):
+      if '0.002,0' in url:
+        started_a.set()
+        release_a.wait(timeout=5.0)
+        return self.response
+      return response_b
+
+    with patch('requests.get', side_effect=staged_get) as get:
+      self.engine.update()  # starts request for A (0.002, 0)
+      self.assertTrue(started_a.wait(timeout=2.0))
+      self.values['NavDestination'] = {'latitude': dest_b[1], 'longitude': dest_b[0]}
+      self.engine.update()  # supersedes A and queues B
+      release_a.set()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+
+    self.assertEqual(get.call_count, 2)
+    self.assertEqual(self.engine.nav_destination, dest_b)
+    self.assertEqual(self.last_message('navInstruction').navInstruction.maneuverPrimaryText, 'Turn left')
+    self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 2)
+
+  def test_no_duplicate_requests_while_in_flight(self):
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_get(*args, **kwargs):
+      started.set()
+      release.wait(timeout=5.0)
+      return self.response
+
+    with patch('requests.get', side_effect=slow_get) as get:
+      self.engine.update()
+      self.assertTrue(started.wait(timeout=2.0))
+      for _ in range(3):
+        self.engine.recompute_hold = 0
+        self.engine.update()
+      release.set()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+
+    self.assertEqual(get.call_count, 1)
+    self.assertIsNotNone(self.engine.route)
+
+  def test_async_error_handling_parity(self):
+    # 1. HTTP non-200 error logs cloudlog.event + cloudlog.exception and clears active route
+    self.load_route()
+    self.engine.recompute_hold = 0
+    self.values['NavDestination'] = {'latitude': 0, 'longitude': 0.003}
+    bad_resp = MagicMock(status_code=500, text='server error')
+    bad_resp.raise_for_status.side_effect = requests.HTTPError('500 error')
+    with patch('requests.get', return_value=bad_resp), patch('openpilot.selfdrive.navigation.navd.cloudlog') as log:
+      self.engine.update()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+    log.event.assert_called_once_with("API request failed", status_code=500, text='server error', error=True)
+    log.exception.assert_called_once_with("failed to get route")
+    self.assertIsNone(self.engine.route)
+    self.assertFalse(self.last_message('navInstruction').valid)
+    self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 0)
+
+    # 2. Timeout raises RequestException -> logs cloudlog.exception and clears active route
+    self.load_route()
+    self.engine.recompute_hold = 0
+    self.values['NavDestination'] = {'latitude': 0, 'longitude': 0.004}
+    with patch('requests.get', side_effect=requests.Timeout('timed out')), patch('openpilot.selfdrive.navigation.navd.cloudlog') as log:
+      self.engine.update()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+    log.exception.assert_called_once_with("failed to get route")
+    self.assertIsNone(self.engine.route)
+    self.assertFalse(self.last_message('navInstruction').valid)
+    self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 0)
+
+    # 3. Empty routes payload -> logs cloudlog.warning and clears active route
+    self.load_route()
+    self.engine.recompute_hold = 0
+    self.values['NavDestination'] = {'latitude': 0, 'longitude': 0.005}
+    empty_resp = MagicMock(status_code=200)
+    empty_resp.json.return_value = {'routes': []}
+    with patch('requests.get', return_value=empty_resp), patch('openpilot.selfdrive.navigation.navd.cloudlog') as log:
+      self.engine.update()
+      self.assertTrue(self.engine.wait_for_route(timeout=5.0))
+      self.engine.update()
+    log.warning.assert_any_call("Got empty route response")
+    self.assertIsNone(self.engine.route)
+    self.assertFalse(self.last_message('navInstruction').valid)
+    self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 0)
+
+  def test_close_stops_worker_cleanly(self):
+    self.assertTrue(self.engine._worker.is_alive())
+    self.engine.close()
+    self.assertFalse(self.engine._worker.is_alive())
 
 
 class TestTiles(unittest.TestCase):
