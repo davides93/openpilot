@@ -59,6 +59,8 @@ LOCAL_PORT_WHITELIST = {22, }  # SSH
 
 LOG_ATTR_NAME = 'user.upload'
 LOG_ATTR_VALUE_MAX_UNIX_TIME = int.to_bytes(2147483647, 4, sys.byteorder)
+LOG_PENDING_TTL_S = 3600
+MAX_PENDING_LOGS = 1024
 RECONNECT_TIMEOUT_S = 70
 
 RETRY_DELAY = 10  # seconds
@@ -903,12 +905,29 @@ def get_logs_to_send_sorted() -> list[str]:
   return sorted(logs)[:-1]
 
 
+def _resolve_swaglog_path(log_entry: object) -> str | None:
+  if not isinstance(log_entry, str) or not log_entry or log_entry in (".", "..") or "\x00" in log_entry:
+    return None
+  if os.path.basename(log_entry) != log_entry or os.path.sep in log_entry or (os.path.altsep and os.path.altsep in log_entry):
+    return None
+
+  root_real = os.path.realpath(Paths.swaglog_root())
+  target_real = os.path.realpath(os.path.join(root_real, log_entry))
+  try:
+    if os.path.commonpath([root_real, target_real]) != root_real or target_real == root_real:
+      return None
+  except ValueError:
+    return None
+  return target_real
+
+
 def log_handler(end_event: threading.Event) -> None:
   if PC:
     return
 
   log_files = []
   last_scan = 0.
+  pending_logs: dict[str, float] = {}
   while not end_event.is_set():
     try:
       curr_scan = time.monotonic()
@@ -916,20 +935,32 @@ def log_handler(end_event: threading.Event) -> None:
         log_files = get_logs_to_send_sorted()
         last_scan = curr_scan
 
+      while pending_logs:
+        oldest_entry, oldest_ts = next(iter(pending_logs.items()))
+        if len(pending_logs) > MAX_PENDING_LOGS or curr_scan - oldest_ts > LOG_PENDING_TTL_S:
+          del pending_logs[oldest_entry]
+        else:
+          break
+
       # send one log
       curr_log = None
       if len(log_files) > 0:
         log_entry = log_files.pop() # newest log file
-        cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
-        try:
-          curr_time = int(time.time())  # noqa: TID251
-          log_path = os.path.join(Paths.swaglog_root(), log_entry)
-          setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
-          with open(log_path) as f:
-            send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
-            curr_log = log_entry
-        except OSError:
-          pass  # file could be deleted by log rotation
+        log_path = _resolve_swaglog_path(log_entry)
+        if log_path is not None:
+          cloudlog.debug(f"athena.log_handler.forward_request {log_entry}")
+          try:
+            curr_time = int(time.time())  # noqa: TID251
+            setxattr(log_path, LOG_ATTR_NAME, int.to_bytes(curr_time, 4, sys.byteorder))
+            with open(log_path) as f:
+              send_queue_push(dumps_call("forwardLogs", {"logs": f.read()}, request_id=log_entry), SEND_PRIORITY_LOW)
+              pending_logs.pop(log_entry, None)
+              pending_logs[log_entry] = time.monotonic()
+              while len(pending_logs) > MAX_PENDING_LOGS:
+                del pending_logs[next(iter(pending_logs))]
+              curr_log = log_entry
+          except OSError:
+            pass  # file could be deleted by log rotation
 
       # wait for response up to ~100 seconds
       # always read queue at least once to process any old responses that arrive
@@ -938,16 +969,21 @@ def log_handler(end_event: threading.Event) -> None:
           break
         try:
           log_resp = json.loads(log_recv_queue.get(timeout=1))
+          if not isinstance(log_resp, dict):
+            continue
           log_entry = log_resp.get("id")
-          log_success = "result" in log_resp and log_resp["result"].get("success")
+          result = log_resp.get("result")
+          log_success = isinstance(result, dict) and bool(result.get("success"))
           cloudlog.debug(f"athena.log_handler.forward_response {log_entry} {log_success}")
-          if log_entry and log_success:
-            log_path = os.path.join(Paths.swaglog_root(), log_entry)
-            try:
-              setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
-            except OSError:
-              pass  # file could be deleted by log rotation
-          if curr_log == log_entry:
+          if log_success and isinstance(log_entry, str) and log_entry in pending_logs:
+            log_path = _resolve_swaglog_path(log_entry)
+            if log_path is not None:
+              try:
+                setxattr(log_path, LOG_ATTR_NAME, LOG_ATTR_VALUE_MAX_UNIX_TIME)
+              except OSError:
+                pass  # file could be deleted by log rotation
+            pending_logs.pop(log_entry, None)
+          if curr_log is not None and curr_log == log_entry:
             break
         except queue.Empty:
           if curr_log is None:
