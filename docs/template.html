@@ -203,9 +203,20 @@ main.content pre:focus-within .copy-btn,
   outline-offset: 2px;
 }
 
+
 .glossary-term {
   position: relative;
+  display: inline-block;
+}
+
+.glossary-term__link {
   color: inherit;
+}
+
+.glossary-term__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .glossary-term__label {
@@ -213,12 +224,11 @@ main.content pre:focus-within .copy-btn,
 }
 
 .glossary-term__tooltip {
-  display: none;
   position: absolute;
   top: calc(100% + 0.4rem);
   left: 50%;
   width: max-content;
-  max-width: min(30rem, 80vw);
+  max-width: min(30rem, calc(100vw - 1.5rem));
   padding: 0.65rem 0.8rem;
   border-radius: 0.6rem;
   background: rgb(26 26 26 / 96%);
@@ -226,8 +236,11 @@ main.content pre:focus-within .copy-btn,
   box-shadow: 0 0.6rem 1.8rem rgb(0 0 0 / 22%);
   font-size: 0.85rem;
   line-height: 1.45;
+  opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--tooltip-shift, 0px))) translateY(-0.15rem);
+  transition: opacity 120ms ease, transform 120ms ease;
+  visibility: hidden;
   z-index: 20;
 }
 
@@ -237,16 +250,22 @@ main.content pre:focus-within .copy-btn,
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 0.5rem;
+  height: 0.6rem;
 }
 
-.glossary-term:hover .glossary-term__tooltip,
-.glossary-term:focus-visible .glossary-term__tooltip,
-.glossary-term:focus-within .glossary-term__tooltip {
-  display: block;
+.glossary-term:not([data-dismissed]):hover .glossary-term__tooltip,
+.glossary-term:not([data-dismissed]):focus-within .glossary-term__tooltip {
+  opacity: 1;
   pointer-events: auto;
+  transform: translateX(calc(-50% + var(--tooltip-shift, 0px))) translateY(0);
+  visibility: visible;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .glossary-term__tooltip {
+    transition: none;
+  }
+}
 @media (max-width: 48rem) {
   header.site {
     padding: 0.0625rem 0.5rem;
@@ -314,6 +333,8 @@ main.content pre:focus-within .copy-btn,
     padding: 0.45rem 0.8rem;
   }
   main.content { padding: 2rem 1.25rem 4rem; }
+  .glossary-term:not([data-dismissed]):hover .glossary-term__tooltip,
+  .glossary-term:not([data-dismissed]):focus-within .glossary-term__tooltip,
   .glossary-term__tooltip {
     position: fixed;
     top: auto;
@@ -476,6 +497,56 @@ main.content pre:focus-within .copy-btn,
       syncScrollableFocus();
       window.addEventListener('load', syncScrollableFocus);
       window.addEventListener('resize', syncScrollableFocus);
+      var glossaryTerms = Array.prototype.slice.call(document.querySelectorAll('.glossary-term'));
+      function positionTooltip(term) {
+        var tip = term.querySelector('.glossary-term__tooltip');
+        if (!tip) return;
+        tip.style.setProperty('--tooltip-shift', '0px');
+        var rect = tip.getBoundingClientRect();
+        var margin = 12;
+        var shift = 0;
+        if (rect.left < margin) {
+          shift = margin - rect.left;
+        } else if (rect.right > window.innerWidth - margin) {
+          shift = (window.innerWidth - margin) - rect.right;
+        }
+        if (shift !== 0) {
+          tip.style.setProperty('--tooltip-shift', shift + 'px');
+        }
+      }
+
+      glossaryTerms.forEach(function (term) {
+        term.addEventListener('mouseenter', function () {
+          positionTooltip(term);
+        });
+        term.addEventListener('focusin', function () {
+          positionTooltip(term);
+        });
+        term.addEventListener('mouseleave', function () {
+          if (!term.matches(':focus-within')) {
+            term.removeAttribute('data-dismissed');
+          }
+        });
+        term.addEventListener('focusout', function (e) {
+          if (!term.contains(e.relatedTarget) && !term.matches(':hover')) {
+            term.removeAttribute('data-dismissed');
+          }
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var dismissed = false;
+        glossaryTerms.forEach(function (term) {
+          if (!term.hasAttribute('data-dismissed') && (term.matches(':hover') || term.matches(':focus-within'))) {
+            term.setAttribute('data-dismissed', '');
+            dismissed = true;
+          }
+        });
+        if (dismissed) {
+          e.preventDefault();
+        }
+      });
 
       var navToggle = document.querySelector('.nav-toggle');
       var sidebar = document.getElementById('site-nav');
