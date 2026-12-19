@@ -129,7 +129,9 @@ void apply_stream_batch(AppSession *session, UiState *state, StreamExtractBatch 
                          [](const LogEntry &a, const LogEntry &b) {
                            return a.mono_time < b.mono_time;
                          });
+      state->logs.expanded_index = -1;
     }
+    session->logs_generation += 1;
   }
   if (!batch.timeline.empty()) {
     append_stream_timeline_entries(&session->route_data.timeline, std::move(batch.timeline));

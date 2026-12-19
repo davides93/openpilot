@@ -108,6 +108,11 @@ jot_env.Depends(jot_objs, event_extractors)
 
 program = jot_env.Program("jotpluggler", ["main.cc"] + jot_objs, LIBS=libs)
 if GetOption('extras'):
+  test_logs_cache = jot_env.Program("tests/test_logs_cache", ["tests/test_logs_cache.cc"] + jot_objs, LIBS=libs)
+  jot_env.Depends(test_logs_cache, generated_dbc_stamp)
+  jot_env.Depends(test_logs_cache, car_fingerprint_to_dbc)
+  jot_env.Depends(test_logs_cache, event_extractors)
+
   test_plot_cache = jot_env.Program("tests/test_plot_cache", ["tests/test_plot_cache.cc"] + jot_objs, LIBS=libs)
   jot_env.Depends(test_plot_cache, generated_dbc_stamp)
   jot_env.Depends(test_plot_cache, car_fingerprint_to_dbc)

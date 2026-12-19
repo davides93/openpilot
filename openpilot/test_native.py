@@ -12,6 +12,7 @@ NATIVE_TESTS = (
   "openpilot/common/tests/test_swaglog",
   "openpilot/selfdrive/pandad/tests/test_pandad_canprotocol",
   "openpilot/tools/cabana/tests/test_cabana",
+  "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/replay/tests/test_route",
 )
 
@@ -21,6 +22,7 @@ NON_DARWIN_TESTS = {
 
 DESKTOP_ONLY_TESTS = {
   "openpilot/tools/cabana/tests/test_cabana",
+  "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/replay/tests/test_route",
 }
 

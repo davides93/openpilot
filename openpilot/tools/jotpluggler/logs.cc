@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <ctime>
+#include <unordered_set>
 
 namespace {
 
@@ -19,20 +20,28 @@ constexpr std::array<LevelOption, 5> LEVEL_OPTIONS = {{
 }};
 constexpr uint32_t ALL_LEVEL_MASK = (1u << LEVEL_OPTIONS.size()) - 1u;
 
-bool log_matches_search(const LogEntry &entry, std::string_view query) {
-  if (query.empty()) return true;
-  const std::string needle = lowercase_copy(query);
-  const auto contains = [&](std::string_view haystack) {
-    return lowercase_copy(haystack).find(needle) != std::string::npos;
-  };
-  return contains(entry.message) || contains(entry.source) || contains(entry.func);
+bool contains_case_insensitive(std::string_view haystack, std::string_view lower_needle) {
+  if (lower_needle.empty()) return true;
+  if (haystack.size() < lower_needle.size()) return false;
+  return std::search(haystack.begin(), haystack.end(), lower_needle.begin(), lower_needle.end(),
+                     [](char h, char n) {
+                       return static_cast<char>(std::tolower(static_cast<unsigned char>(h))) == n;
+                     }) != haystack.end();
+}
+
+bool log_matches_search(const LogEntry &entry, std::string_view lower_needle) {
+  if (lower_needle.empty()) return true;
+  return contains_case_insensitive(entry.message, lower_needle)
+      || contains_case_insensitive(entry.source, lower_needle)
+      || contains_case_insensitive(entry.func, lower_needle);
 }
 
 std::vector<std::string> collect_log_sources(const std::vector<LogEntry> &logs) {
+  std::unordered_set<std::string_view> seen;
   std::vector<std::string> sources;
   for (const LogEntry &entry : logs) {
     if (entry.source.empty()) continue;
-    if (std::find(sources.begin(), sources.end(), entry.source) == sources.end()) {
+    if (seen.insert(entry.source).second) {
       sources.push_back(entry.source);
     }
   }
@@ -43,6 +52,14 @@ std::vector<std::string> collect_log_sources(const std::vector<LogEntry> &logs) 
 std::vector<int> filter_log_indices(const RouteData &route_data, const LogsUiState &logs_state) {
   std::vector<int> indices;
   indices.reserve(route_data.logs.size());
+  std::unordered_set<std::string_view> selected_source_set;
+  if (!logs_state.all_sources) {
+    selected_source_set.reserve(logs_state.selected_sources.size());
+    for (const std::string &source : logs_state.selected_sources) {
+      selected_source_set.insert(source);
+    }
+  }
+  const std::string lower_needle = lowercase_copy(logs_state.search);
   for (size_t i = 0; i < route_data.logs.size(); ++i) {
     const LogEntry &entry = route_data.logs[i];
     int level_index = 0;
@@ -58,13 +75,10 @@ std::vector<int> filter_log_indices(const RouteData &route_data, const LogsUiSta
     if ((logs_state.enabled_levels_mask & (1u << level_index)) == 0) {
       continue;
     }
-    if (!logs_state.all_sources) {
-      const auto it = std::find(logs_state.selected_sources.begin(),
-                                logs_state.selected_sources.end(),
-                                entry.source);
-      if (it == logs_state.selected_sources.end()) continue;
+    if (!logs_state.all_sources && selected_source_set.find(entry.source) == selected_source_set.end()) {
+      continue;
     }
-    if (!log_matches_search(entry, logs_state.search)) continue;
+    if (!lower_needle.empty() && !log_matches_search(entry, lower_needle)) continue;
     indices.push_back(static_cast<int>(i));
   }
   return indices;
@@ -258,22 +272,74 @@ void draw_log_row(const LogEntry &entry,
 
 }  // namespace
 
+const std::vector<std::string> &ensure_cached_log_sources(const RouteData &route_data,
+                                                          uint64_t logs_generation,
+                                                          LogsUiState *logs_state) {
+  const size_t log_count = route_data.logs.size();
+  if (!logs_state->sources_cache_valid
+      || logs_state->sources_cache_generation != logs_generation
+      || logs_state->sources_cache_log_count != log_count) {
+    logs_state->cached_sources = collect_log_sources(route_data.logs);
+    logs_state->sources_cache_valid = true;
+    logs_state->sources_cache_generation = logs_generation;
+    logs_state->sources_cache_log_count = log_count;
+
+    if (!logs_state->all_sources && !logs_state->selected_sources.empty()) {
+      std::unordered_set<std::string_view> valid_sources;
+      valid_sources.reserve(logs_state->cached_sources.size());
+      for (const std::string &source : logs_state->cached_sources) {
+        valid_sources.insert(source);
+      }
+      logs_state->selected_sources.erase(
+        std::remove_if(logs_state->selected_sources.begin(),
+                       logs_state->selected_sources.end(),
+                       [&](const std::string &source) {
+                         return valid_sources.find(source) == valid_sources.end();
+                       }),
+        logs_state->selected_sources.end());
+    }
+  }
+  return logs_state->cached_sources;
+}
+
+const std::vector<int> &ensure_cached_filtered_log_indices(const RouteData &route_data,
+                                                           uint64_t logs_generation,
+                                                           LogsUiState *logs_state) {
+  const size_t log_count = route_data.logs.size();
+  const bool cache_hit = logs_state->filter_cache_valid
+    && logs_state->filter_cache_generation == logs_generation
+    && logs_state->filter_cache_log_count == log_count
+    && logs_state->filter_cache_levels_mask == logs_state->enabled_levels_mask
+    && logs_state->filter_cache_all_sources == logs_state->all_sources
+    && logs_state->filter_cache_search == logs_state->search
+    && (logs_state->all_sources || logs_state->filter_cache_selected_sources == logs_state->selected_sources);
+
+  if (!cache_hit) {
+    logs_state->cached_filtered_indices = filter_log_indices(route_data, *logs_state);
+    logs_state->filter_cache_valid = true;
+    logs_state->filter_cache_generation = logs_generation;
+    logs_state->filter_cache_log_count = log_count;
+    logs_state->filter_cache_levels_mask = logs_state->enabled_levels_mask;
+    logs_state->filter_cache_all_sources = logs_state->all_sources;
+    if (logs_state->all_sources) {
+      logs_state->filter_cache_selected_sources.clear();
+    } else {
+      logs_state->filter_cache_selected_sources = logs_state->selected_sources;
+    }
+    logs_state->filter_cache_search = logs_state->search;
+  }
+  return logs_state->cached_filtered_indices;
+}
+
 void draw_logs_tab(AppSession *session, UiState *state) {
   LogsUiState &logs_state = state->logs;
   const RouteData &route_data = session->route_data;
+  if (logs_state.expanded_index >= static_cast<int>(route_data.logs.size())) {
+    logs_state.expanded_index = -1;
+  }
   const RouteLoadSnapshot load = session->route_loader ? session->route_loader->snapshot() : RouteLoadSnapshot{};
   const bool loading_logs = load.active && route_data.logs.empty();
-  const std::vector<std::string> sources = collect_log_sources(route_data.logs);
-
-  if (!logs_state.all_sources) {
-    logs_state.selected_sources.erase(
-      std::remove_if(logs_state.selected_sources.begin(),
-                     logs_state.selected_sources.end(),
-                     [&](const std::string &source) {
-                       return std::find(sources.begin(), sources.end(), source) == sources.end();
-                     }),
-      logs_state.selected_sources.end());
-  }
+  const std::vector<std::string> &sources = ensure_cached_log_sources(route_data, session->logs_generation, &logs_state);
 
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6.0f, 3.0f));
   ImGui::SetNextItemWidth(110.0f);
@@ -352,7 +418,7 @@ void draw_logs_tab(AppSession *session, UiState *state) {
     ImGui::EndCombo();
   }
 
-  const std::vector<int> filtered_indices = filter_log_indices(route_data, logs_state);
+  const std::vector<int> &filtered_indices = ensure_cached_filtered_log_indices(route_data, session->logs_generation, &logs_state);
   const bool have_tracker = state->has_tracker_time && !filtered_indices.empty();
   const int active_pos = have_tracker ? find_active_log_position(route_data, filtered_indices, state->tracker_time) : -1;
 
