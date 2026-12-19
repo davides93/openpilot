@@ -1,9 +1,11 @@
 import os
+import datetime
 import numpy as np
 import time
 import threading
 from collections.abc import Callable
 from enum import Enum, IntEnum
+from dataclasses import dataclass, replace
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -58,6 +60,28 @@ class ChestnutState(Enum):
   LOADING = "loading"
   ACTIVE = "active"
   FAILED = "failed"
+
+
+def _decode_release_notes(raw: bytes | str | None) -> str:
+  if isinstance(raw, bytes):
+    return raw.decode("utf-8", "replace")
+  return raw or ""
+
+
+@dataclass(frozen=True, slots=True)
+class SoftwareParamsSnapshot:
+  updater_current_description: str = ""
+  updater_current_release_notes: str = ""
+  updater_state: str = ""
+  update_failed_count: int = 0
+  updater_fetch_available: bool = False
+  update_available: bool = False
+  last_update_time: datetime.datetime | None = None
+  updater_target_branch: str = ""
+  updater_new_description: str = ""
+  updater_new_release_notes: str = ""
+  version: str = ""
+  git_branch: str = ""
 
 
 class UIState:
@@ -153,6 +177,18 @@ class UIState:
     self._car_params_bytes: bytes | None = None
     self._nav_destination_stat: tuple[int, int, int] | None = None
     self._record_audio_param: bool = False
+    self._params_wakeup_event = threading.Event()
+
+    # Software settings parameter snapshot (refreshed in background only while visible)
+    self._software_params_lock = threading.Lock()
+    self._software_params_subscribers: int = 0
+    self._software_params_refresh_requested: bool = False
+    self._current_release_notes_bytes: bytes | None = None
+    self._current_release_notes_text: str = ""
+    self._new_release_notes_bytes: bytes | None = None
+    self._new_release_notes_text: str = ""
+    self.software_params: SoftwareParamsSnapshot = SoftwareParamsSnapshot()
+    self.update_software_params()
 
     # Callbacks
     self._offroad_transition_callbacks: list[Callable[[], None]] = []
@@ -203,12 +239,76 @@ class UIState:
     self._update_chestnut_state()
     device.update()
 
+  @property
+  def software_params_refresh_enabled(self) -> bool:
+    with self._software_params_lock:
+      return self._software_params_subscribers > 0
+
+  def enable_software_params_refresh(self) -> None:
+    with self._software_params_lock:
+      self._software_params_subscribers += 1
+      self._software_params_refresh_requested = True
+    self._params_wakeup_event.set()
+
+  def disable_software_params_refresh(self) -> None:
+    with self._software_params_lock:
+      self._software_params_subscribers = max(0, self._software_params_subscribers - 1)
+
+  def request_software_params_refresh(self, *, updater_target_branch: str | None = None) -> None:
+    if updater_target_branch is not None:
+      self.software_params = replace(self.software_params, updater_target_branch=updater_target_branch)
+    with self._software_params_lock:
+      self._software_params_refresh_requested = True
+    self._params_wakeup_event.set()
+
+  def _should_refresh_software_params(self) -> bool:
+    with self._software_params_lock:
+      return self._software_params_subscribers > 0 or self._software_params_refresh_requested
+
+  def update_software_params(self) -> None:
+    with self._software_params_lock:
+      self._software_params_refresh_requested = False
+
+    current_notes_raw = self.params.get("UpdaterCurrentReleaseNotes")
+    if current_notes_raw != self._current_release_notes_bytes:
+      self._current_release_notes_bytes = current_notes_raw
+      self._current_release_notes_text = _decode_release_notes(current_notes_raw)
+
+    new_notes_raw = self.params.get("UpdaterNewReleaseNotes")
+    if new_notes_raw != self._new_release_notes_bytes:
+      self._new_release_notes_bytes = new_notes_raw
+      self._new_release_notes_text = _decode_release_notes(new_notes_raw)
+
+    self.software_params = SoftwareParamsSnapshot(
+      updater_current_description=self.params.get("UpdaterCurrentDescription") or "",
+      updater_current_release_notes=self._current_release_notes_text,
+      updater_state=self.params.get("UpdaterState") or "",
+      update_failed_count=int(self.params.get("UpdateFailedCount") or 0),
+      updater_fetch_available=self.params.get_bool("UpdaterFetchAvailable"),
+      update_available=self.params.get_bool("UpdateAvailable"),
+      last_update_time=self.params.get("LastUpdateTime"),
+      updater_target_branch=self.params.get("UpdaterTargetBranch") or "",
+      updater_new_description=self.params.get("UpdaterNewDescription") or "",
+      updater_new_release_notes=self._new_release_notes_text,
+      version=self.params.get("Version") or "",
+      git_branch=self.params.get("GitBranch") or "",
+    )
+
   def _params_refresh_worker(self):
     drop_realtime()
+    next_params_update = 0.0
     while True:
-      self.update_params(force=False)
-      self._update_usb_state()
-      time.sleep(PARAM_UPDATE_TIME)
+      now = time.monotonic()
+      if now >= next_params_update:
+        self.update_params(force=False)
+        self._update_usb_state()
+        next_params_update = time.monotonic() + PARAM_UPDATE_TIME
+      elif self._should_refresh_software_params():
+        self.update_software_params()
+
+      timeout = max(0.0, next_params_update - time.monotonic())
+      if self._params_wakeup_event.wait(timeout):
+        self._params_wakeup_event.clear()
 
   def _update_state(self) -> None:
     # Handle panda states updates
@@ -341,6 +441,8 @@ class UIState:
         self.usb_unknown = False
 
   def update_params(self, force: bool = True) -> None:
+    if self._should_refresh_software_params():
+      self.update_software_params()
     # For slower operations
     try:
       dir_st = os.stat(self._params_dir)
