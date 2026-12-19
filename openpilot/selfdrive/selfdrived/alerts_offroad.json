@@ -53,7 +53,7 @@
     "severity": 1
   },
   "Offroad_CarUnrecognized": {
-    "text": "Car not recognized. openpilot was unable to identify your car. Your vehicle may not be supported yet. Check compatibility at comma.ai/vehicles or contact comma.ai/support for help.",
+    "text": "Car not recognized. openpilot entered Dashcam Mode because your vehicle could not be identified. Open Vehicle Diagnostics to inspect harness and ECU status or reach comma support.",
     "severity": 0
   },
   "Offroad_Recalibration": {

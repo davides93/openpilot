@@ -36,7 +36,9 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup --python-only
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        python-only: "true"
 
     # Build
     - name: Build docs

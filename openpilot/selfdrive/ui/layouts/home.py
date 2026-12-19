@@ -69,6 +69,7 @@ class HomeLayout(Widget):
   def _setup_callbacks(self):
     self.update_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
     self.offroad_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
+    self.offroad_alert.set_on_alert_dismissed_callback(self._refresh)
 
   def _set_state(self, state: HomeLayoutState):
     # propagate show/hide events
