@@ -286,9 +286,17 @@ msgstr "Developer"
 msgid "Device"
 msgstr "Device"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "Device Paired"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "Device must be registered with the comma.ai backend to pair."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "Device signing key is unavailable. Please reboot or complete setup to pair."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -833,14 +841,10 @@ msgstr "Pay Attention"
 msgid "Perform Lane Change"
 msgstr "Perform Lane Change"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Please connect to Wi-Fi to complete initial pairing"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "Please connect to Wi-Fi to complete initial pairing."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -878,11 +882,14 @@ msgstr "Preview the cabin camera to check driver monitoring visibility. The vehi
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QR Code Error"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "QR code unavailable. Tap Retry."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -979,6 +986,11 @@ msgstr "Restart"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "Resume restores the previous max speed."
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "Retry"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1232,6 +1244,15 @@ msgstr "UPDATE"
 msgid "UPGRADE"
 msgstr "UPGRADE"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "Unable to generate pairing code. Tap Retry to try again."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "Unable to render pairing QR code. Tap Retry to try again."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Uninstall"
@@ -1389,6 +1410,10 @@ msgstr "You must stay alert and be ready to retake control of the vehicle at all
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "Your attention is required at all times to drive with openpilot."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "Your device is now paired with comma connect."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1549,6 +1574,10 @@ msgstr "device"
 msgid "device ID"
 msgstr "device ID"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "device linked to comma connect"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "dismiss"
@@ -1698,6 +1727,10 @@ msgstr "for \"{}\""
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "forgetting..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "generate pairing QR code"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
@@ -1938,6 +1971,7 @@ msgid "pair to connect"
 msgstr "pair to connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "paired"
 
@@ -2000,6 +2034,10 @@ msgstr "reset"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "reset calibration"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "retry"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
