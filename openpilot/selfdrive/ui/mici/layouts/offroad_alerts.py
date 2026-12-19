@@ -14,6 +14,7 @@ from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton, BigPillButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
@@ -352,6 +353,8 @@ class MiciOffroadAlerts(NavScroller):
         alert_item.set_click_callback(self._confirm_acknowledge_excessive_actuation)
       elif key == "Offroad_ConnectivityNeeded":
         alert_item.set_click_callback(self._confirm_snooze_update)
+      elif key == "Offroad_CarUnrecognized":
+        alert_item.set_click_callback(self._open_vehicle_diagnostics)
       self.alert_items.append(alert_item)
       self._scroller.add_widget(alert_item)
 
@@ -366,6 +369,14 @@ class MiciOffroadAlerts(NavScroller):
   def _confirm_snooze_update(self):
     icon = gui_app.texture("icons_mici/offroad_alerts/orange_warning.png", 64, 64)
     gui_app.push_widget(BigConfirmationDialog(tr("slide to\nsnooze update"), icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
+
+  def _open_vehicle_diagnostics(self):
+    gui_app.push_widget(VehicleDiagnosticsMici(on_alert_dismissed=self._refresh_now))
+
+  def _refresh_now(self):
+    pending = ({"UpdaterNewDescription": self.params.get("UpdaterNewDescription")} |
+               {alert_data.key: self.params.get(alert_data.key) for alert_data in self.sorted_alerts})
+    self._refresh(pending)
 
   def _params_worker(self):
     drop_realtime()
