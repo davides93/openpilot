@@ -37,6 +37,7 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 60
     env:
       STRIPPED_DIR: /tmp/releasepilot
       PYTHONPATH: /tmp/releasepilot
@@ -53,7 +54,9 @@ jobs:
     - name: Build devel
       timeout-minutes: 1
       run: TARGET_DIR=$STRIPPED_DIR tools/release/build_stripped.sh
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot and run checks
       timeout-minutes: 30
       working-directory: ${{ env.STRIPPED_DIR }}
@@ -67,21 +70,6 @@ jobs:
       timeout-minutes: 3
       run: tools/release/check-submodules.sh
 
-  build_mac:
-    name: build macOS
-    permissions:
-      contents: read
-    runs-on: ${{ ((github.repository == 'commaai/openpilot') && ((github.event_name != 'pull_request') || (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))) && 'namespace-profile-macos-8x14' || 'macos-latest' }}
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - name: Remove Homebrew from environment
-      run: |
-        FILTERED=$(echo "$PATH" | tr ':' '\n' | grep -v '/opt/homebrew' | tr '\n' ':')
-        echo "PATH=${FILTERED}/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" >> $GITHUB_ENV
-    - run: ./tools/op.sh setup
-    - name: Building openpilot
-      run: tools/op.sh build
-
   static_analysis:
     name: static analysis
     permissions:
@@ -92,9 +80,12 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        python-only: "true"
     - name: Static analysis
       timeout-minutes: 1
       run: scripts/lint/lint.sh
@@ -109,9 +100,12 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: tools/op.sh build
     - name: Run unit tests
@@ -130,9 +124,12 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: scons
     - name: Run replay
@@ -196,10 +193,13 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 45
     if: false  # FIXME: Started to timeout recently
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: scons
     - name: Driving test
@@ -219,9 +219,12 @@ jobs:
       (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))
       && fromJSON('["namespace-profile-amd64-8x16"]')
       || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: ./tools/op.sh setup
+      - uses: ./.github/actions/setup-openpilot
+        with:
+          cache-scons: true
       - name: Build openpilot
         run: scons
       - name: Create UI Report

@@ -97,7 +97,7 @@ def cycle_alerts(duration=200, is_metric=False):
 
       a = events.create_alerts([et, ], [CP, CS, sm, is_metric, 0])
       AM.add_many(frame, a)
-      alert = AM.process_alerts(frame, [])
+      alert = AM.process_alerts(frame, set())
       print(alert)
       for _ in range(duration):
         dat = messaging.new_message('selfdriveState')

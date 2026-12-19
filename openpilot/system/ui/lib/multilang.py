@@ -71,7 +71,12 @@ def load_translations(path: str | Path | Traversable) -> tuple[dict[str, str], d
 
 class Multilang:
   def __init__(self):
-    self._params = Params() if Params is not None else None
+    self._params = None
+    if Params is not None:
+      try:
+        self._params = Params()
+      except Exception:
+        cloudlog.exception("Failed to initialize Params in Multilang, falling back to English")
     self._language: str = "en"
     self.languages: dict[str, str] = {}
     self.codes: dict[str, str] = {}
@@ -99,7 +104,8 @@ class Multilang:
       self._plurals = {}
 
   def change_language(self, language_code: str) -> None:
-    self._params.put("LanguageSetting", language_code, block=True)
+    if self._params is not None:
+      self._params.put("LanguageSetting", language_code, block=True)
     self._language = language_code
     self.setup()
 
@@ -120,9 +126,12 @@ class Multilang:
     self.codes = {v: k for k, v in self.languages.items()}
 
     if self._params is not None:
-      lang = str(self._params.get("LanguageSetting")).removeprefix("main_")
-      if lang in self.codes:
-        self._language = lang
+      try:
+        lang = str(self._params.get("LanguageSetting")).removeprefix("main_")
+        if lang in self.codes:
+          self._language = lang
+      except Exception:
+        cloudlog.exception("Failed to read LanguageSetting in Multilang, falling back to English")
 
 
 multilang = Multilang()

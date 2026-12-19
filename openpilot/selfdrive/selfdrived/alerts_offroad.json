@@ -17,19 +17,19 @@
     "severity": 1
   },
   "Offroad_ChestnutBranch": {
-    "text": "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models.",
+    "text": "External GPU accessory detected! Switch to a compatible software branch in settings to use enhanced driving models.",
     "severity": -1
   },
   "Offroad_ChestnutModelError": {
-    "text": "Chestnut model error. Restart the car to retry.",
+    "text": "External GPU model error. Restart the car to retry.",
     "severity": 0
   },
   "Offroad_ChestnutNotDetected": {
-    "text": "Chestnut not detected. Check USB and 12V connections, then restart the car.",
+    "text": "External GPU accessory not detected. Check USB and 12V power connections, then restart the car.",
     "severity": 0
   },
   "Offroad_ChestnutOverheated": {
-    "text": "Chestnut overheated. Ensure good airflow.",
+    "text": "External GPU accessory overheated. Ensure good airflow.",
     "severity": 0
   },
   "Offroad_ChestnutPcieUnavailable": {
@@ -37,11 +37,11 @@
     "severity": 0
   },
   "Offroad_ChestnutUpdateFailed": {
-    "text": "Chestnut update failed. Check the USB cable.",
+    "text": "External GPU accessory update failed. Check the USB cable.",
     "severity": 0
   },
   "Offroad_ChestnutUsbSlow": {
-    "text": "Chestnut USB link is slow. Check the USB cable. The current speed is %1.",
+    "text": "External GPU accessory USB connection is slow. Check the USB cable. Current speed: %1.",
     "severity": 0
   },
   "Offroad_UnregisteredHardware": {
@@ -53,7 +53,7 @@
     "severity": 1
   },
   "Offroad_CarUnrecognized": {
-    "text": "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai.",
+    "text": "Car not recognized. openpilot entered Dashcam Mode because your vehicle could not be identified. Open Vehicle Diagnostics to inspect harness and ECU status or reach comma support.",
     "severity": 0
   },
   "Offroad_Recalibration": {
@@ -65,9 +65,9 @@
     "severity": 0
   },
   "Offroad_ExcessiveActuation": {
-    "text": "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting.",
+    "text": "Excessive %1 detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting.",
     "severity": 1,
-    "_comment": "Set extra field to lateral or longitudinal."
+    "_comment": "Set extra field to steering or acceleration."
   },
   "Offroad_Pairing": {
     "text": "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes.",

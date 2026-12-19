@@ -296,6 +296,7 @@ if GetOption('extras') and arch != "comma_arm64":
   SConscript([
     'openpilot/tools/dbc/SConscript',
     'openpilot/tools/replay/SConscript',
+    'openpilot/tools/imgui_common/SConscript',
     'openpilot/tools/cabana/SConscript',
     'openpilot/tools/jotpluggler/SConscript',
   ])

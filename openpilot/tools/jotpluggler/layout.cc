@@ -553,10 +553,11 @@ bool reload_layout(AppSession *session, UiState *state, const std::string &layou
     const fs::path layout_path = resolve_layout_path(layout_arg);
     session->autosave_path = autosave_path_for_layout(layout_path);
     const bool load_draft = fs::exists(session->autosave_path);
-    session->layout = load_sketch_layout(load_draft ? session->autosave_path : layout_path);
+    const fs::path loaded_layout_path = load_draft ? session->autosave_path : layout_path;
+    session->layout = load_sketch_layout(loaded_layout_path);
     session->layout_path = layout_path;
     session->layout_custom_python_trusted = !layout_has_custom_python(session->layout)
-      || is_builtin_layout_path(layout_path);
+      || is_builtin_layout_path(loaded_layout_path);
     if (!session->layout_custom_python_trusted) {
       state->open_trust_layout_popup = true;
     }

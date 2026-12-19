@@ -1,7 +1,6 @@
 
 #include <atomic>
 #include <chrono>
-#include <cmath>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -10,11 +9,11 @@
 #include <thread>
 
 #include "common/tests/native_test.h"
+#include "selfdrive/pandad/can_framing.h"
 #include "tools/cabana/dbc/dbcfile.h"
 #include "tools/cabana/core/heatmap.h"
 #include "tools/cabana/dbc/dbcmanager.h"
 #include "tools/cabana/routes.h"
-#include "tools/cabana/ui/qtstate.h"
 #include "tools/cabana/ui/threadpool.h"
 #include "tools/cabana/ui/chart/downsample.h"
 #include "tools/cabana/utils/strings.h"
@@ -320,58 +319,6 @@ void test_route_json() {
   REQUIRE(routes::parseRoutes("not json", false).empty());
 }
 
-static std::vector<uint8_t> fromHex(const std::string &hex) {
-  std::vector<uint8_t> out;
-  for (size_t i = 0; i + 1 < hex.size(); i += 2) {
-    out.push_back((uint8_t)std::stoul(hex.substr(i, 2), nullptr, 16));
-  }
-  return out;
-}
-
-void test_qt_state_blobs() {
-  // blobs written by the Qt frontend
-  auto geometry = qtstate::parseQtGeometry(fromHex(
-      "01d9d0cb000300000000000000000014000004ff000003330000000000000014000004ff"
-      "00000333000000000000000006400000000000000014000004ff00000333"));
-  REQUIRE(geometry.has_value());
-  REQUIRE(geometry->x == 0);
-  REQUIRE(geometry->y == 20);
-  REQUIRE(geometry->w == 1280);
-  REQUIRE(geometry->h == 800);
-  REQUIRE(geometry->maximized == false);
-
-  auto splitter = qtstate::parseQtSplitter(fromHex("000000ff0000000100000002000000960000006801ffffffff010000000200"));
-  REQUIRE(splitter.has_value());
-  REQUIRE(std::fabs(splitter->ratio - 150.0f / 254.0f) < 1e-6f);
-
-  auto header = qtstate::parseQtHeaderState(fromHex(
-      "000000ff000000000000000100000000000000000100000000000000000000000000000000000003360000000701"
-      "01000100000000000000000000000068ffffffff0000008400000000000000070000006800000001000000000000"
-      "00680000000100000000000000680000000100000000000000680000000100000000000000680000000100000000"
-      "000000680000000100000000000000c60000000100000002000003e800000000c6"));
-  REQUIRE(header.has_value());
-  REQUIRE(header->sort_section == 0);
-  REQUIRE(header->sort_order == 0);
-  REQUIRE(header->sort_shown == true);
-  const int expected_width[] = {104, 104, 104, 104, 104, 104, 198};
-  for (int i = 0; i < qtstate::kMessageColumnCount; ++i) {
-    REQUIRE(header->visual[i] == i);
-    REQUIRE(header->width[i] == expected_width[i]);
-    REQUIRE(header->hidden[i] == false);
-  }
-
-  // empty, truncated and wrong magic blobs are rejected
-  REQUIRE(!qtstate::parseQtGeometry({}).has_value());
-  REQUIRE(!qtstate::parseQtSplitter({}).has_value());
-  REQUIRE(!qtstate::parseQtHeaderState({}).has_value());
-  REQUIRE(!qtstate::parseQtGeometry(fromHex("01d9d0cb00030000000000000000")).has_value());
-  REQUIRE(!qtstate::parseQtSplitter(fromHex("000000ff000000010000000200000096")).has_value());
-  REQUIRE(!qtstate::parseQtHeaderState(fromHex("000000ff0000000000000001000000000000000001")).has_value());
-  REQUIRE(!qtstate::parseQtGeometry(fromHex("deadbeef000300000000000000000014000004ff00000333")).has_value());
-  REQUIRE(!qtstate::parseQtSplitter(fromHex("000000fe0000000100000002000000960000006801ffffffff010000000200")).has_value());
-  REQUIRE(!qtstate::parseQtHeaderState(fromHex("000000fe00000000000000010000000000000000010000000000000000")).has_value());
-}
-
 void test_parallel_failure_joins_workers() {
   for (bool fail_on_caller : {true, false}) {
     std::atomic<int> finished = 0;
@@ -436,7 +383,119 @@ void test_heatmap_counts() {
   REQUIRE(HeatmapCounts(0).bits.empty());
 }
 
+void test_panda_can_framing() {
+  auto make_packet = [](uint32_t addr, uint8_t bus, uint8_t dlc, const std::string &payload,
+                        bool rejected = false, bool returned = false) {
+    REQUIRE(payload.size() == dlc_to_len[dlc]);
+    can_header header = {};
+    header.addr = addr;
+    header.extended = (addr >= 0x800) ? 1 : 0;
+    header.data_len_code = dlc;
+    header.bus = bus;
+    header.rejected = rejected ? 1 : 0;
+    header.returned = returned ? 1 : 0;
+    header.checksum = 0;
+
+    std::vector<uint8_t> packet(sizeof(can_header) + payload.size());
+    memcpy(packet.data(), &header, sizeof(can_header));
+    memcpy(packet.data() + sizeof(can_header), payload.data(), payload.size());
+    ((can_header *)packet.data())->checksum = calculate_checksum(packet.data(), packet.size());
+    REQUIRE(calculate_checksum(packet.data(), packet.size()) == 0);
+    return packet;
+  };
+
+  // Non-zero bus_offset with standard and CAN-FD payloads, plus rejected/returned flags
+  {
+    std::vector<uint8_t> stream;
+    auto append = [&](const std::vector<uint8_t> &pkt) {
+      stream.insert(stream.end(), pkt.begin(), pkt.end());
+    };
+    const std::string p1 = "\x01\x02\x03\x04\x05\x06\x07\x08";
+    const std::string p2(16, '\x5a');
+    const std::string p3 = "\xaa\xbb\xcc\xdd";
+    const std::string p4 = "\x11\x22";
+    const std::string p5 = "\xfe";
+
+    append(make_packet(0x123, 0, 8, p1));
+    append(make_packet(0x18daf110, 2, 10, p2));
+    append(make_packet(0x200, 1, 4, p3, true, false));
+    append(make_packet(0x201, 2, 2, p4, false, true));
+    append(make_packet(0x202, 3, 1, p5, true, true));
+
+    constexpr uint32_t kBusOffset = 4;
+    uint8_t recv_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    uint32_t recv_size = stream.size();
+    memcpy(recv_buf, stream.data(), recv_size);
+
+    std::vector<can_frame> frames;
+    REQUIRE(unpack_can_buffer(recv_buf, recv_size, frames, kBusOffset));
+    REQUIRE(recv_size == 0);
+    REQUIRE(frames.size() == 5);
+
+    REQUIRE(frames[0].address == 0x123);
+    REQUIRE(frames[0].src == 0 + kBusOffset);
+    REQUIRE(frames[0].dat == p1);
+
+    REQUIRE(frames[1].address == 0x18daf110);
+    REQUIRE(frames[1].src == 2 + kBusOffset);
+    REQUIRE(frames[1].dat == p2);
+
+    REQUIRE(frames[2].address == 0x200);
+    REQUIRE(frames[2].src == 1 + kBusOffset + CAN_REJECTED_BUS_OFFSET);
+    REQUIRE(frames[2].dat == p3);
+
+    REQUIRE(frames[3].address == 0x201);
+    REQUIRE(frames[3].src == 2 + kBusOffset + CAN_RETURNED_BUS_OFFSET);
+    REQUIRE(frames[3].dat == p4);
+
+    REQUIRE(frames[4].address == 0x202);
+    REQUIRE(frames[4].src == 3 + kBusOffset + CAN_REJECTED_BUS_OFFSET + CAN_RETURNED_BUS_OFFSET);
+    REQUIRE(frames[4].dat == p5);
+
+    // Chunked reads across header and payload boundaries
+    uint8_t chunk_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    uint32_t chunk_buf_size = 0;
+    std::vector<can_frame> chunked_frames;
+    for (size_t offset = 0; offset < stream.size(); offset += 5) {
+      const size_t n = std::min<size_t>(5, stream.size() - offset);
+      memcpy(&chunk_buf[chunk_buf_size], &stream[offset], n);
+      chunk_buf_size += n;
+      REQUIRE(unpack_can_buffer(chunk_buf, chunk_buf_size, chunked_frames, kBusOffset));
+    }
+    REQUIRE(chunk_buf_size == 0);
+    REQUIRE(chunked_frames.size() == frames.size());
+    for (size_t i = 0; i < frames.size(); ++i) {
+      REQUIRE(chunked_frames[i].address == frames[i].address);
+      REQUIRE(chunked_frames[i].src == frames[i].src);
+      REQUIRE(chunked_frames[i].dat == frames[i].dat);
+    }
+  }
+
+  // Checksum failure resets buffer size to 0 and returns false
+  {
+    const std::string good_payload = "\x10\x20\x30\x40";
+    const std::string bad_payload = "\xde\xad\xbe\xef";
+    auto good_pkt = make_packet(0x300, 1, 4, good_payload);
+    auto bad_pkt = make_packet(0x301, 2, 4, bad_payload);
+    bad_pkt.back() ^= 0xff;
+
+    uint8_t recv_buf[RECV_SIZE + sizeof(can_header) + 64] = {};
+    memcpy(recv_buf, good_pkt.data(), good_pkt.size());
+    memcpy(recv_buf + good_pkt.size(), bad_pkt.data(), bad_pkt.size());
+    uint32_t recv_size = good_pkt.size() + bad_pkt.size();
+
+    std::vector<can_frame> frames;
+    REQUIRE(!unpack_can_buffer(recv_buf, recv_size, frames, 8));
+    REQUIRE(recv_size == 0);
+    REQUIRE(frames.size() == 1);
+    REQUIRE(frames[0].address == 0x300);
+    REQUIRE(frames[0].src == 1 + 8);
+    REQUIRE(frames[0].dat == good_payload);
+  }
+}
+
 void test_cabana_core() {
+  test_panda_can_framing();
   test_heatmap_counts();
   test_pixel_envelope();
   test_format_seconds();
@@ -454,7 +513,6 @@ void test_cabana_core() {
   test_route_api_response();
   test_route_json();
   test_parallel_failure_joins_workers();
-  test_qt_state_blobs();
 }
 
 int main() {

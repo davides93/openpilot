@@ -4,17 +4,18 @@ from collections import defaultdict
 
 from tqdm import tqdm
 from opendbc.car.fw_versions import match_fw_to_car_fuzzy
-from opendbc.car.toyota.values import FW_VERSIONS as TOYOTA_FW_VERSIONS
-from opendbc.car.honda.values import FW_VERSIONS as HONDA_FW_VERSIONS
-from opendbc.car.hyundai.values import FW_VERSIONS as HYUNDAI_FW_VERSIONS
-from opendbc.car.volkswagen.values import FW_VERSIONS as VW_FW_VERSIONS
+from opendbc.car.toyota.fingerprints import FW_VERSIONS as TOYOTA_FW_VERSIONS
+from opendbc.car.honda.fingerprints import FW_VERSIONS as HONDA_FW_VERSIONS
+from opendbc.car.hyundai.fingerprints import FW_VERSIONS as HYUNDAI_FW_VERSIONS
+from opendbc.car.volkswagen.fingerprints import FW_VERSIONS as VW_FW_VERSIONS
 
 
-FWS = {}
-FWS.update(TOYOTA_FW_VERSIONS)
-FWS.update(HONDA_FW_VERSIONS)
-FWS.update(HYUNDAI_FW_VERSIONS)
-FWS.update(VW_FW_VERSIONS)
+FWS: dict[str, dict] = {
+  **TOYOTA_FW_VERSIONS,
+  **HONDA_FW_VERSIONS,
+  **HYUNDAI_FW_VERSIONS,
+  **VW_FW_VERSIONS,
+}
 
 if __name__ == "__main__":
   total = 0
@@ -26,7 +27,7 @@ if __name__ == "__main__":
     for candidate, fws in FWS.items():
       fw_dict = {}
       for (_, addr, subaddr), fw_list in fws.items():
-        fw_dict[(addr, subaddr)] = [random.choice(fw_list)]
+        fw_dict[(addr, subaddr)] = {random.choice(fw_list)}
 
       matches = match_fw_to_car_fuzzy(fw_dict, log=False, exclude=candidate)
 

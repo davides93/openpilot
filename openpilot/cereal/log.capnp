@@ -794,6 +794,7 @@ struct ExtrinsicsCalibration @0x96df70754d8390bc {
   rpyCalibSpread @8 :List(Float32);
   wideFromDeviceEuler @10 :List(Float32);
   height @12 :List(Float32);
+  pauseReason @13 :PauseReason;
 
 
   enum Status {
@@ -801,6 +802,13 @@ struct ExtrinsicsCalibration @0x96df70754d8390bc {
     calibrated @1;
     invalid @2;
     recalibrating @3;
+  }
+
+  enum PauseReason {
+    none @0;
+    lowSpeed @1;
+    turning @2;
+    highVariance @3;
   }
 
   deprecated :group {

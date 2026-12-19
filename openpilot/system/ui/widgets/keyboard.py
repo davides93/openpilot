@@ -65,8 +65,8 @@ class Keyboard(Widget):
     self._layout_name: Literal["lowercase", "uppercase", "numbers", "specials"] = "lowercase"
     self._caps_lock = False
     self._last_shift_press_time = 0
-    self._title = Label("", 90, FontWeight.BOLD, TextAlignment.LEFT, text_padding=20)
-    self._sub_title = Label("", 55, FontWeight.NORMAL, TextAlignment.LEFT, text_padding=20)
+    self._title = Label("", 90, FontWeight.BOLD, TextAlignment.LEFT, text_padding=20, elide_right=True)
+    self._sub_title = Label("", 55, FontWeight.NORMAL, TextAlignment.LEFT, text_padding=20, elide_right=True)
 
     self._max_text_size = max_text_size
     self._min_text_size = min_text_size
@@ -77,6 +77,7 @@ class Keyboard(Widget):
 
     # Backspace key repeat tracking
     self._backspace_pressed: bool = False
+    self._backspace_repeated: bool = False
     self._backspace_press_time: float = 0.0
     self._backspace_last_repeat: float = 0.0
 
@@ -119,6 +120,7 @@ class Keyboard(Widget):
     self._caps_lock = False
     self._input_box.clear()
     self._backspace_pressed = False
+    self._backspace_repeated = False
 
   def set_title(self, title: str, sub_title: str = ""):
     self._title.set_text(title)
@@ -146,9 +148,11 @@ class Keyboard(Widget):
 
   def _render(self, rect: rl.Rectangle):
     rect = rl.Rectangle(rect.x + CONTENT_MARGIN, rect.y + CONTENT_MARGIN, rect.width - 2 * CONTENT_MARGIN, rect.height - 2 * CONTENT_MARGIN)
-    self._title.render(rl.Rectangle(rect.x, rect.y, rect.width, 95))
-    self._sub_title.render(rl.Rectangle(rect.x, rect.y + 95, rect.width, 60))
-    self._cancel_button.render(rl.Rectangle(rect.x + rect.width - 386, rect.y, 386, 125))
+    cancel_button_width = 386
+    title_width = max(0, rect.width - cancel_button_width - 20)
+    self._title.render(rl.Rectangle(rect.x, rect.y, title_width, 95))
+    self._sub_title.render(rl.Rectangle(rect.x, rect.y + 95, title_width, 60))
+    self._cancel_button.render(rl.Rectangle(rect.x + rect.width - cancel_button_width, rect.y, cancel_button_width, 125))
 
     # Draw input box and password toggle
     input_margin = 25
@@ -158,6 +162,7 @@ class Keyboard(Widget):
     # Process backspace key repeat if it's held down
     if not self._all_keys[BACKSPACE_KEY].is_pressed:
       self._backspace_pressed = False
+      self._backspace_repeated = False
 
     if self._backspace_pressed:
       current_time = time.monotonic()
@@ -169,6 +174,7 @@ class Keyboard(Widget):
         if time_since_last_repeat > DELETE_REPEAT_INTERVAL:
           self._input_box.delete_char_before_cursor()
           self._backspace_last_repeat = current_time
+          self._backspace_repeated = True
 
     layout = KEYBOARD_LAYOUTS[self._layout_name]
 
@@ -194,6 +200,7 @@ class Keyboard(Widget):
 
         if key == BACKSPACE_KEY and self._all_keys[BACKSPACE_KEY].is_pressed and not self._backspace_pressed:
           self._backspace_pressed = True
+          self._backspace_repeated = False
           self._backspace_press_time = time.monotonic()
           self._backspace_last_repeat = time.monotonic()
 
@@ -248,7 +255,9 @@ class Keyboard(Widget):
     elif key == SYMBOL_KEY:
       self._layout_name = "specials"
     elif key == BACKSPACE_KEY:
-      self._input_box.delete_char_before_cursor()
+      if not self._backspace_repeated:
+        self._input_box.delete_char_before_cursor()
+      self._backspace_repeated = False
     else:
       self._input_box.add_char_at_cursor(key)
       if not self._caps_lock and self._layout_name == "uppercase":
@@ -259,6 +268,7 @@ class Keyboard(Widget):
       self._min_text_size = min_text_size
     self._last_shift_press_time = 0
     self._backspace_pressed = False
+    self._backspace_repeated = False
     self._backspace_press_time = 0.0
     self._backspace_last_repeat = 0.0
     self.clear()

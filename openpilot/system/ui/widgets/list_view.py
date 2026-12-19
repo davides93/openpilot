@@ -3,7 +3,7 @@ import os
 import raylib_nb as rl
 from collections.abc import Callable
 from abc import ABC
-from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment, TextAlignmentVertical
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
@@ -48,6 +48,9 @@ class ItemAction(Widget, ABC):
 
   def get_width_hint(self) -> float:
     # Return's action ideal width, 0 means use full width
+    return self._rect.width
+
+  def get_min_width(self) -> float:
     return self._rect.width
 
   def set_enabled(self, enabled: bool | Callable[[], bool]):
@@ -112,6 +115,9 @@ class ButtonAction(ItemAction):
     else:
       return BUTTON_WIDTH
 
+  def get_min_width(self) -> float:
+    return float(BUTTON_WIDTH)
+
   def set_touch_valid_callback(self, touch_callback: Callable[[], bool]) -> None:
     super().set_touch_valid_callback(touch_callback)
     self._button.set_touch_valid_callback(touch_callback)
@@ -137,8 +143,9 @@ class ButtonAction(ItemAction):
     self._button.render(button_rect)
 
     value_text = self.value
-    if value_text:
-      value_rect = rl.Rectangle(rect.x, rect.y, rect.width - BUTTON_WIDTH - TEXT_PADDING, rect.height)
+    value_width = rect.width - BUTTON_WIDTH - TEXT_PADDING
+    if value_text and value_width > 0:
+      value_rect = rl.Rectangle(rect.x, rect.y, value_width, rect.height)
       gui_label(value_rect, value_text, font_size=ITEM_TEXT_FONT_SIZE, color=ITEM_TEXT_VALUE_COLOR,
                 font_weight=FontWeight.NORMAL, alignment=TextAlignment.LEFT,
                 alignment_vertical=TextAlignmentVertical.MIDDLE)
@@ -166,6 +173,9 @@ class TextAction(ItemAction):
   def get_width_hint(self) -> float:
     text_width = measure_text_cached(self._font, self.text, ITEM_TEXT_FONT_SIZE).x
     return text_width + TEXT_PADDING
+
+  def get_min_width(self) -> float:
+    return 0.0
 
   def _render(self, rect: rl.Rectangle) -> bool:
     gui_label(self._rect, self.text, font_size=ITEM_TEXT_FONT_SIZE, color=self.color,
@@ -218,22 +228,34 @@ class MultipleButtonAction(ItemAction):
     self.selected_button = selected_index
     self.callback = callback
     self._font = gui_app.font(FontWeight.MEDIUM)
+    self._pressed_button: int | None = None
 
   def set_selected_button(self, index: int):
     if 0 <= index < len(self.buttons):
       self.selected_button = index
 
-  def _render(self, rect: rl.Rectangle):
-    spacing = RIGHT_ITEM_PADDING
+  def _get_pill_rect(self, rect: rl.Rectangle, index: int) -> rl.Rectangle:
     button_y = rect.y + (rect.height - BUTTON_HEIGHT) / 2
+    button_x = rect.x + index * (self.button_width + RIGHT_ITEM_PADDING)
+    return rl.Rectangle(button_x, button_y, self.button_width, BUTTON_HEIGHT)
 
+  def _pill_index_at(self, mouse_pos: MousePos) -> int | None:
+    point = rl.Vector2(mouse_pos.x, mouse_pos.y)
+    for i in range(len(self.buttons)):
+      if rl.check_collision_point_rec(point, self._get_pill_rect(self._rect, i)):
+        return i
+    return None
+
+  def _update_state(self):
+    if not self.enabled or not self.is_pressed:
+      self._pressed_button = None
+
+  def _render(self, rect: rl.Rectangle):
     for i, _text in enumerate(self.buttons):
-      button_x = rect.x + i * (self.button_width + spacing)
-      button_rect = rl.Rectangle(button_x, button_y, self.button_width, BUTTON_HEIGHT)
+      button_rect = self._get_pill_rect(rect, i)
 
       # Check button state
-      mouse_pos = rl.get_mouse_position()
-      is_pressed = rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), button_rect) and self.enabled and self.is_pressed
+      is_pressed = self.enabled and self.is_pressed and i == self._pressed_button
       is_selected = i == self.selected_button
 
       # Button colors
@@ -250,24 +272,36 @@ class MultipleButtonAction(ItemAction):
       # Draw button
       rl.draw_rectangle_rounded(button_rect, 1.0, 20, bg_color)
 
-      # Draw text
+      # Draw text with elision
       text = _resolve_value(_text, "")
-      text_size = measure_text_cached(self._font, text, 40)
-      text_x = button_x + (self.button_width - text_size.x) / 2
-      text_y = button_y + (BUTTON_HEIGHT - text_size.y) / 2
       text_color = BUTTON_TEXT_COLOR[ButtonStyle.PILL] if self.enabled else BUTTON_DISABLED_TEXT_COLORS[ButtonStyle.PILL]
-      rl.draw_text_ex(self._font, text, rl.Vector2(text_x, text_y), 40, 0, text_color)
+      text_rect = rl.Rectangle(button_rect.x + TEXT_PADDING, button_rect.y,
+                               max(0.0, button_rect.width - TEXT_PADDING * 2), button_rect.height)
+      gui_label(text_rect, text, font_size=40, color=text_color,
+                font_weight=FontWeight.MEDIUM, alignment=TextAlignment.CENTER,
+                alignment_vertical=TextAlignmentVertical.MIDDLE, elide_right=True)
+
+  def _handle_mouse_press(self, mouse_pos: MousePos):
+    self._pressed_button = self._pill_index_at(mouse_pos)
+
+  def _handle_mouse_event(self, mouse_event: MouseEvent) -> None:
+    if self._pressed_button is None:
+      return
+    if mouse_event.left_released:
+      if not rl.check_collision_point_rec(rl.Vector2(mouse_event.pos.x, mouse_event.pos.y), self._hit_rect):
+        self._pressed_button = None
+    elif self._pill_index_at(mouse_event.pos) != self._pressed_button:
+      self._pressed_button = None
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
-    spacing = RIGHT_ITEM_PADDING
-    button_y = self._rect.y + (self._rect.height - BUTTON_HEIGHT) / 2
-    for i, _ in enumerate(self.buttons):
-      button_x = self._rect.x + i * (self.button_width + spacing)
-      button_rect = rl.Rectangle(button_x, button_y, self.button_width, BUTTON_HEIGHT)
-      if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), button_rect):
-        self.selected_button = i
-        if self.callback:
-          self.callback(i)
+    pressed_button = self._pressed_button
+    self._pressed_button = None
+    if pressed_button is None or not self.enabled:
+      return
+    if self._pill_index_at(mouse_pos) == pressed_button:
+      self.selected_button = pressed_button
+      if self.callback:
+        self.callback(pressed_button)
 
 
 class ListItem[A: ItemAction | None](Widget):
@@ -306,7 +340,14 @@ class ListItem[A: ItemAction | None](Widget):
 
   def set_parent_rect(self, parent_rect: rl.Rectangle):
     super().set_parent_rect(parent_rect)
+    width_changed = self._rect.width != parent_rect.width
     self._rect.width = parent_rect.width
+    if width_changed and self.description_visible:
+      self._update_height()
+
+  def _update_height(self):
+    content_width = int(self._rect.width - ITEM_PADDING * 2)
+    self._rect.height = self.get_item_height(self._font, content_width)
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     if not self.is_visible:
@@ -330,14 +371,15 @@ class ListItem[A: ItemAction | None](Widget):
         # Call _update_state to catch any description changes
         self._update_state()
 
-      content_width = int(self._rect.width - ITEM_PADDING * 2)
-      self._rect.height = self.get_item_height(self._font, content_width)
+      self._update_height()
 
   def _update_state(self):
     # Detect changes if description is callback
     new_description = self.description
     if new_description != self._prev_description:
       self._parse_description(new_description)
+      if self.description_visible:
+        self._update_height()
 
   def _render(self, _):
     if not self.is_visible:
@@ -350,6 +392,7 @@ class ListItem[A: ItemAction | None](Widget):
 
     content_x = self._rect.x + ITEM_PADDING
     text_x = content_x
+    right_rect = self.get_right_item_rect(self._rect) if self.action_item else None
 
     # Only draw title and icon for items that have them
     if self.title:
@@ -358,10 +401,14 @@ class ListItem[A: ItemAction | None](Widget):
         rl.draw_texture_ex(self._icon_texture, rl.Vector2(content_x, self._rect.y + (ITEM_BASE_HEIGHT - self._icon_texture.height) / 2), 0.0, 1.0, rl.WHITE)
         text_x += ICON_SIZE + ITEM_PADDING
 
-      # Draw main text
-      text_size = measure_text_cached(self._font, self.title, ITEM_TEXT_FONT_SIZE)
-      item_y = self._rect.y + (ITEM_BASE_HEIGHT - text_size.y) // 2
-      rl.draw_text_ex(self._font, self.title, rl.Vector2(text_x, item_y), ITEM_TEXT_FONT_SIZE, 0, ITEM_TEXT_COLOR)
+      # Draw main text with elision inside remaining width
+      right_bound = right_rect.x if right_rect is not None else (self._rect.x + self._rect.width)
+      title_width = max(0.0, right_bound - text_x - ITEM_PADDING)
+      if title_width > 0:
+        title_rect = rl.Rectangle(text_x, self._rect.y, title_width, ITEM_BASE_HEIGHT)
+        gui_label(title_rect, self.title, font_size=ITEM_TEXT_FONT_SIZE, color=ITEM_TEXT_COLOR,
+                  font_weight=FontWeight.NORMAL, alignment=TextAlignment.LEFT,
+                  alignment_vertical=TextAlignmentVertical.MIDDLE, elide_right=True)
 
     # Draw description if visible
     if self.description_visible:
@@ -376,8 +423,7 @@ class ListItem[A: ItemAction | None](Widget):
       self._html_renderer.render(description_rect)
 
     # Draw right item if present
-    if self.action_item:
-      right_rect = self.get_right_item_rect(self._rect)
+    if self.action_item and right_rect is not None:
       right_rect.y = self._rect.y
       if self.action_item.render(right_rect) and self.action_item.enabled:
         # Right item was clicked/activated
@@ -390,6 +436,11 @@ class ListItem[A: ItemAction | None](Widget):
 
   def set_description(self, description: str | Callable[[], str] | None):
     self._description = description
+    new_description = self.description
+    if new_description != self._prev_description:
+      self._parse_description(new_description)
+      if self.description_visible:
+        self._update_height()
 
   def _parse_description(self, new_desc):
     self._html_renderer.parse_html_content(new_desc)
@@ -417,15 +468,17 @@ class ListItem[A: ItemAction | None](Widget):
     if not self.action_item:
       return rl.Rectangle(0, 0, 0, 0)
 
-    right_width = self.action_item.get_width_hint()
-    if right_width == 0:  # Full width action (like DualButtonAction)
+    hint_width = self.action_item.get_width_hint()
+    if hint_width == 0:  # Full width action (like DualButtonAction)
       return rl.Rectangle(item_rect.x + ITEM_PADDING, item_rect.y,
                           item_rect.width - (ITEM_PADDING * 2), ITEM_BASE_HEIGHT)
 
-    # Clip width to available space, never overlapping this Item's title
-    content_width = item_rect.width - (ITEM_PADDING * 2)
-    title_width = measure_text_cached(self._font, self.title, ITEM_TEXT_FONT_SIZE).x
-    right_width = min(content_width - title_width, right_width)
+    # Account for icon width and clamp right-side action without colliding with fixed-width controls
+    icon_offset = (ICON_SIZE + ITEM_PADDING) if self._icon_texture is not None else 0
+    content_width = max(0.0, item_rect.width - (ITEM_PADDING * 2) - icon_offset)
+    title_width = measure_text_cached(self._font, self.title, ITEM_TEXT_FONT_SIZE).x if self.title else 0.0
+    min_width = min(self.action_item.get_min_width(), hint_width)
+    right_width = min(content_width, max(min_width, min(content_width - title_width, hint_width)))
 
     right_x = item_rect.x + item_rect.width - right_width
     right_y = item_rect.y
