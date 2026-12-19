@@ -140,6 +140,10 @@ msgstr "คุณแน่ใจหรือไม่ว่าต้องกา
 msgid "Are you sure you want to reset calibration?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการรีเซ็ตการปรับเทียบ"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Are you sure you want to reset your device?"
+msgstr "คุณแน่ใจหรือไม่ว่าต้องการรีเซ็ตอุปกรณ์ของคุณ?"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to uninstall?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการถอนการติดตั้ง?"
@@ -199,6 +203,7 @@ msgstr "กำลังเชื่อมต่อ..."
 msgid "Cabin Camera"
 msgstr "กล้องในห้องโดยสาร"
 
+#: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -238,6 +243,10 @@ msgstr "คลิก \"add new device\" และสแกนโค้ด QR ท
 msgid "Close"
 msgstr "ปิด"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
+msgstr "ยืนยัน"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
 msgstr "ยินดีด้วย! คุณผ่านการฝึกอบรม openpilot แล้ว"
@@ -265,6 +274,14 @@ msgstr "เวอร์ชันปัจจุบัน"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "ดาวน์โหลด"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition is busy and could not be unmounted."
+msgstr "พาร์ติชันข้อมูลกำลังถูกใช้งานและไม่สามารถยกเลิกการเมานต์ได้"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition was not found."
+msgstr "ไม่พบพาร์ติชันข้อมูล"
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline"
@@ -442,6 +459,18 @@ msgstr "ข้อผิดพลาด"
 msgid "FORGETTING..."
 msgstr "กำลังลืม..."
 
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to erase data partition."
+msgstr "ลบพาร์ติชันข้อมูลไม่สำเร็จ"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition (storage I/O error)."
+msgstr "ฟอร์แมตพาร์ติชันข้อมูลไม่สำเร็จ (ข้อผิดพลาด I/O ของที่เก็บข้อมูล)"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition."
+msgstr "ฟอร์แมตพาร์ติชันข้อมูลไม่สำเร็จ"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "ไม่สามารถดึงรายชื่อแบรนช์ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
@@ -470,6 +499,14 @@ msgstr "โหมด Firehose ทำงานขณะขับรถได้�
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "โหมด Firehose อัปโหลดข้อมูลฝึกสอนสูงสุดเพื่อพัฒนา openpilot"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"For a deeper reset, go to\n"
+"https://flash.comma.ai"
+msgstr ""
+"สำหรับการรีเซ็ตเชิงลึก โปรดไปที่\n"
+"https://flash.comma.ai"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "For maximum effectiveness, bring your device inside weekly."
@@ -833,6 +870,10 @@ msgstr "ตั้งใจขับขี่"
 msgid "Perform Lane Change"
 msgstr "ดำเนินการเปลี่ยนเลน"
 
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Permission denied while erasing data partition."
+msgstr "ไม่ได้รับอนุญาตขณะลบพาร์ติชันข้อมูล"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -905,6 +946,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "อ่านเพิ่มเติมที่ docs.comma.ai/limitations"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "รีบูต"
 
@@ -971,6 +1013,22 @@ msgstr "รีเซ็ต"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset Calibration"
 msgstr "รีเซ็ตการปรับเทียบ"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Reset failed. Reboot to try again."
+msgstr "การรีเซ็ตล้มเหลว รีบูตเพื่อลองอีกครั้ง"
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Resetting device...\n"
+"This may take up to a minute."
+msgstr ""
+"กำลังรีเซ็ตอุปกรณ์...\n"
+"อาจใช้เวลาไม่เกินหนึ่งนาที"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "Resetting erases all user content & data."
+msgstr "การรีเซ็ตจะลบเนื้อหาและข้อมูลผู้ใช้ทั้งหมด"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Restart"
@@ -1092,9 +1150,18 @@ msgstr "ทำงานต่อขณะผู้ขับขี่เสีย
 msgid "Subscription"
 msgstr "การสมัครสมาชิก"
 
+#: openpilot/system/ui/mici_reset.py
+#: openpilot/system/ui/tici_reset.py
+msgid "System Reset"
+msgstr "รีเซ็ตระบบ"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "ระบบไม่ตอบสนอง"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
+msgstr "เริ่มการรีเซ็ตระบบแล้ว กดยืนยันเพื่อลบเนื้อหาและการตั้งค่าทั้งหมด กดยกเลิกเพื่อบูตต่อ"
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "TAKE CONTROL IMMEDIATELY"
@@ -1231,6 +1298,10 @@ msgstr "อัปเดต"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "UPGRADE"
 msgstr "อัปเกรด"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Unable to mount data partition. Partition may be corrupted. Press confirm to erase and reset your device."
+msgstr "ไม่สามารถเมานต์พาร์ติชันข้อมูลได้ พาร์ติชันอาจเสียหาย กดยืนยันเพื่อลบและรีเซ็ตอุปกรณ์ของคุณ"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
@@ -1450,6 +1521,10 @@ msgstr "ข้อมูลกล้องห้องโดยสาร"
 msgid "camera starting"
 msgstr "กำลังเริ่มกล้อง"
 
+#: openpilot/system/ui/mici_reset.py
+msgid "cancel"
+msgstr "ยกเลิก"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "cellular metered"
 msgstr "จำกัดข้อมูลมือถือ"
@@ -1662,6 +1737,10 @@ msgstr "eSIM"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "esim error"
 msgstr "ข้อผิดพลาด eSIM"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "factory reset"
+msgstr "รีเซ็ตเป็นค่าโรงงาน"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
@@ -1973,6 +2052,18 @@ msgstr "อ่านเพิ่มเติมเกี่ยวกับข้
 msgid "reboot"
 msgstr "รีบูต"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reboot\n"
+"device"
+msgstr ""
+"รีบูต\n"
+"อุปกรณ์"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reboot to try again"
+msgstr "รีบูตเพื่อลองอีกครั้ง"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "record & upload cabin camera"
 msgstr "บันทึกและอัปโหลดกล้องในรถ"
@@ -1993,9 +2084,41 @@ msgstr "ผ่อนคลาย"
 msgid "reset"
 msgstr "รีเซ็ต"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset &\n"
+"erase"
+msgstr ""
+"รีเซ็ตและ\n"
+"ลบข้อมูล"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "รีเซ็ตการปรับเทียบ"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reset failed"
+msgstr "การรีเซ็ตล้มเหลว"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset triggered by\n"
+"tapping the screen"
+msgstr ""
+"เริ่มการรีเซ็ตจากการ\n"
+"แตะหน้าจอ"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "resetting device"
+msgstr "กำลังรีเซ็ตอุปกรณ์"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"resetting erases\n"
+"all user content & data"
+msgstr ""
+"การรีเซ็ตจะลบเนื้อหา\n"
+"และข้อมูลผู้ใช้ทั้งหมด"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
@@ -2135,6 +2258,14 @@ msgstr "ฮอตสปอต"
 msgid "tethering password"
 msgstr "รหัสผ่านฮอตสปอต"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"อาจใช้เวลาไม่เกิน\n"
+"หนึ่งนาที"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""
 "try prime for\n"
@@ -2212,6 +2343,14 @@ msgstr "เซกเมนต์ที่อัปโหลด:"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "ใช้หน่วยเมตริก"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"user data partition\n"
+"could not be mounted"
+msgstr ""
+"ไม่สามารถเมานต์พาร์ติชัน\n"
+"ข้อมูลผู้ใช้ได้"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "version"

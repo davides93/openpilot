@@ -140,6 +140,10 @@ msgstr "Sigur vrei să repornești dispozitivul?"
 msgid "Are you sure you want to reset calibration?"
 msgstr "Sigur vrei să resetezi calibrarea?"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Are you sure you want to reset your device?"
+msgstr "Sigur doriți să resetați dispozitivul?"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to uninstall?"
 msgstr "Sigur vrei să dezinstalezi?"
@@ -199,6 +203,7 @@ msgstr "SE CONECTEAZĂ..."
 msgid "Cabin Camera"
 msgstr "Cameră interioară"
 
+#: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -238,6 +243,10 @@ msgstr "Apasă pe „add new device” și scanează codul QR din dreapta"
 msgid "Close"
 msgstr "Închide"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
+msgstr "Confirmă"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
 msgstr "Felicitări! Ați finalizat instruirea openpilot."
@@ -265,6 +274,14 @@ msgstr "Versiunea curentă"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "DESCARCĂ"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition is busy and could not be unmounted."
+msgstr "Partiția de date este ocupată și nu a putut fi demontată."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition was not found."
+msgstr "Partiția de date nu a fost găsită."
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline"
@@ -442,6 +459,18 @@ msgstr "Eroare"
 msgid "FORGETTING..."
 msgstr "SE UITĂ..."
 
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to erase data partition."
+msgstr "Ștergerea partiției de date a eșuat."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition (storage I/O error)."
+msgstr "Formatarea partiției de date a eșuat (eroare I/O de stocare)."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition."
+msgstr "Formatarea partiției de date a eșuat."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Nu s-au putut obține ramurile disponibile. Verificați conexiunea la internet și încercați din nou."
@@ -470,6 +499,14 @@ msgstr "Modul Firehose poate funcționa și în timpul condusului dacă sunteți
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "Modul Firehose maximizează încărcarea datelor de antrenare pentru a îmbunătăți openpilot."
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"For a deeper reset, go to\n"
+"https://flash.comma.ai"
+msgstr ""
+"Pentru o resetare completă, accesați\n"
+"https://flash.comma.ai"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "For maximum effectiveness, bring your device inside weekly."
@@ -833,6 +870,10 @@ msgstr "Fiți atent"
 msgid "Perform Lane Change"
 msgstr "Efectuați schimbarea benzii"
 
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Permission denied while erasing data partition."
+msgstr "Permisiune refuzată la ștergerea partiției de date."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -905,6 +946,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Citiți mai multe la docs.comma.ai/limitations."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Repornește"
 
@@ -971,6 +1013,22 @@ msgstr "Resetează"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset Calibration"
 msgstr "Resetează calibrarea"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Reset failed. Reboot to try again."
+msgstr "Resetarea a eșuat. Reporniți pentru a încerca din nou."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Resetting device...\n"
+"This may take up to a minute."
+msgstr ""
+"Se resetează dispozitivul...\n"
+"Acest lucru poate dura până la un minut."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "Resetting erases all user content & data."
+msgstr "Resetarea șterge tot conținutul și datele utilizatorului."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Restart"
@@ -1092,9 +1150,18 @@ msgstr "Rămână activat când șoferul este distras."
 msgid "Subscription"
 msgstr "Abonament"
 
+#: openpilot/system/ui/mici_reset.py
+#: openpilot/system/ui/tici_reset.py
+msgid "System Reset"
+msgstr "Resetare sistem"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Sistemul nu răspunde"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
+msgstr "Resetarea sistemului a fost declanșată. Apăsați Confirmă pentru a șterge tot conținutul și setările. Apăsați Anulează pentru a continua pornirea."
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "TAKE CONTROL IMMEDIATELY"
@@ -1231,6 +1298,10 @@ msgstr "ACTUALIZEAZĂ"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "UPGRADE"
 msgstr "UPGRADE"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Unable to mount data partition. Partition may be corrupted. Press confirm to erase and reset your device."
+msgstr "Nu se poate monta partiția de date. Partiția poate fi coruptă. Apăsați Confirmă pentru a șterge și reseta dispozitivul."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
@@ -1450,6 +1521,10 @@ msgstr "date cameră cabină"
 msgid "camera starting"
 msgstr "camera pornește"
 
+#: openpilot/system/ui/mici_reset.py
+msgid "cancel"
+msgstr "anulează"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "cellular metered"
 msgstr "date mobile contorizate"
@@ -1662,6 +1737,10 @@ msgstr "eSIM"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "esim error"
 msgstr "eroare eSIM"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "factory reset"
+msgstr "resetare din fabrică"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
@@ -1973,6 +2052,18 @@ msgstr "aflați mai multe despre limitările openpilot"
 msgid "reboot"
 msgstr "repornire"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reboot\n"
+"device"
+msgstr ""
+"repornește\n"
+"dispozitivul"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reboot to try again"
+msgstr "reporniți pentru a încerca din nou"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "record & upload cabin camera"
 msgstr "înregistrează și încarcă camera"
@@ -1993,9 +2084,41 @@ msgstr "relaxat"
 msgid "reset"
 msgstr "resetează"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset &\n"
+"erase"
+msgstr ""
+"resetează și\n"
+"șterge"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "resetează calibrarea"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reset failed"
+msgstr "resetare eșuată"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset triggered by\n"
+"tapping the screen"
+msgstr ""
+"resetare declanșată prin\n"
+"atingerea ecranului"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "resetting device"
+msgstr "se resetează dispozitivul"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"resetting erases\n"
+"all user content & data"
+msgstr ""
+"resetarea șterge toate\n"
+"datele utilizatorului"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
@@ -2135,6 +2258,14 @@ msgstr "hotspot"
 msgid "tethering password"
 msgstr "parolă hotspot"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"acest lucru poate dura\n"
+"până la un minut"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""
 "try prime for\n"
@@ -2212,6 +2343,14 @@ msgstr "segmente încărcate:"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "folosește unități metrice"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"user data partition\n"
+"could not be mounted"
+msgstr ""
+"partiția de date nu\n"
+"a putut fi montată"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "version"
