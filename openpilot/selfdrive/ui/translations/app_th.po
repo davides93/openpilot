@@ -450,6 +450,11 @@ msgstr "ข้อผิดพลาด"
 msgid "FORGETTING..."
 msgstr "กำลังลืม..."
 
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr "เชื่อมต่อไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "ไม่สามารถดึงรายชื่อแบรนช์ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
@@ -498,6 +503,10 @@ msgstr "ดี"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr "สัญญาณ GPS"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr "ข้อผิดพลาด GitHub โปรดลองอีกครั้งในภายหลัง"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
@@ -847,9 +856,11 @@ msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อทำการจับคู่ครั้งแรกให้เสร็จสิ้น"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Please connect to Wi-Fi to fetch your key."
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อดึงคีย์ของคุณ"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Please connect to Wi-Fi to update."
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่ออัปเดต"
@@ -1019,6 +1030,10 @@ msgstr "เลือก"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "คีย์ SSH"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr "ข้อผิดพลาด SSL โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและเวลาของระบบ"
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -2226,6 +2241,26 @@ msgstr "เป็นเวอร์ชันล่าสุด ตรวจส�
 msgid "update available"
 msgstr "มีอัปเดตใหม่"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr "อัปเดตล้มเหลว: ข้อผิดพลาด SSL"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr "อัปเดตล้มเหลว: ไม่มีอินเทอร์เน็ต"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr "อัปเดตล้มเหลว: พื้นที่จัดเก็บไม่เพียงพอ"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr "อัปเดตล้มเหลว: ข้อผิดพลาดเซิร์ฟเวอร์"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr "อัปเดตล้มเหลว: หมดเวลา"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "updater failed\n"
@@ -2233,6 +2268,10 @@ msgid ""
 msgstr ""
 "ตัวอัปเดต\n"
 "ไม่ตอบสนอง"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "updater failed to respond"
+msgstr "ตัวอัปเดตไม่ตอบสนอง"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""

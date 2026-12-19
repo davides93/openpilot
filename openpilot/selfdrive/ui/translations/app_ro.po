@@ -450,6 +450,11 @@ msgstr "Eroare"
 msgid "FORGETTING..."
 msgstr "SE UITĂ..."
 
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr "Conectarea a eșuat. Verificați conexiunea la internet."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Nu s-au putut obține ramurile disponibile. Verificați conexiunea la internet și încercați din nou."
@@ -498,6 +503,10 @@ msgstr "BUN"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr "Semnal GPS"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr "Eroare GitHub. Vă rugăm să încercați din nou mai târziu."
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
@@ -847,9 +856,11 @@ msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Conectează-te la Wi-Fi pentru a finaliza asocierea inițială"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Please connect to Wi-Fi to fetch your key."
 msgstr "Conectați-vă la Wi-Fi pentru a descărca cheia."
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Please connect to Wi-Fi to update."
 msgstr "Conectați-vă la Wi-Fi pentru a actualiza."
@@ -1019,6 +1030,10 @@ msgstr "SELECTEAZĂ"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "Chei SSH"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr "Eroare SSL. Verificați conexiunea la internet și ora sistemului."
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -2226,6 +2241,26 @@ msgstr "actualizat, ultima verificare: {}"
 msgid "update available"
 msgstr "actualizare disponibilă"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr "actualizare eșuată: eroare SSL"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr "actualizare eșuată: fără internet"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr "actualizare eșuată: fără spațiu liber"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr "actualizare eșuată: eroare de server"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr "actualizare eșuată: timp expirat"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "updater failed\n"
@@ -2233,6 +2268,10 @@ msgid ""
 msgstr ""
 "actualizatorul\n"
 "nu răspunde"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "updater failed to respond"
+msgstr "actualizatorul nu răspunde"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""

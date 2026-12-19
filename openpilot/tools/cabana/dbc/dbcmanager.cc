@@ -125,21 +125,6 @@ cabana::Msg *DBCManager::msg(uint8_t source, const std::string &name) {
   return dbc_file ? dbc_file->msg(name) : nullptr;
 }
 
-std::vector<std::string> DBCManager::signalNames() {
-  // Used for autocompletion
-  std::set<std::string> names;
-  for (auto &f : allDBCFiles()) {
-    for (auto &[_, m] : f->getMessages()) {
-      for (auto sig : m.getSignals()) {
-        names.insert(sig->name);
-      }
-    }
-  }
-  std::vector<std::string> ret(names.begin(), names.end());
-  std::sort(ret.begin(), ret.end());
-  return ret;
-}
-
 int DBCManager::nonEmptyDBCCount() {
   return nonEmptyDBCFiles().size();
 }

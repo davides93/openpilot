@@ -466,6 +466,169 @@ class TestRendering(unittest.TestCase):
     with local_archive(make_archive(field(3, field(1, b'buildings')))) as archive:  # tiles without roads
       self.assertFalse(MapRenderer(archive).render(0, 0, 0, route)[1])
 
+  def test_cached_route_mercator_and_culling(self):
+    from openpilot.selfdrive.navigation.renderer import draw_vehicle
+
+    # Compare cached route_mercator + bounding-box culling against unculled full-route projection.
+    def render_unculled(renderer, lon, lat, bearing, route):
+      with patch('openpilot.selfdrive.navigation.renderer.draw_vehicle'):
+        image, valid = renderer.render(lon, lat, bearing, np.empty((0, 2)))
+      pixels = project(mercator(route), lon, lat, bearing)
+      draw_segments(image, pixels[:-1], pixels[1:], 2.5, 128, overlay=True)
+      draw_vehicle(image)
+      return image, valid
+
+    with local_archive(make_archive()) as archive:
+      renderer = MapRenderer(archive)
+      # Long multi-thousand-vertex route across multiple headings
+      n = 5000
+      long_route = np.column_stack([np.zeros(n), (np.arange(n) - n // 2) * (20 * METER)])
+      long_mercator = mercator(long_route)
+      for bearing in (0.0, 45.0, 135.0):
+        expected, exp_valid = render_unculled(renderer, 0.0, 0.0, bearing, long_route)
+        cached, cached_valid = renderer.render(0.0, 0.0, bearing, long_route, route_mercator=long_mercator)
+        default, default_valid = renderer.render(0.0, 0.0, bearing, long_route)
+        np.testing.assert_array_equal(cached, expected)
+        np.testing.assert_array_equal(default, expected)
+        self.assertEqual((cached_valid, default_valid), (exp_valid, exp_valid))
+
+      # Out-and-back route: return leg 10m east remains visible
+      out_and_back = np.array([[0.0, -500 * METER], [0.0, 500 * METER], [10 * METER, 500 * METER], [10 * METER, -500 * METER]])
+      expected, _ = render_unculled(renderer, 0.0, 0.0, 0.0, out_and_back)
+      cached, _ = renderer.render(0.0, 0.0, 0.0, out_and_back, route_mercator=mercator(out_and_back))
+      np.testing.assert_array_equal(cached, expected)
+      self.assertEqual(cached[128, 128], 128)  # outbound leg
+      self.assertEqual(cached[128, 138], 128)  # return leg
+
+      # Antimeridian-crossing route: culling falls back to full route without clipping
+      antimeridian = np.array([[179.999, 0.0], [-179.999, 0.0]])
+      expected, _ = render_unculled(renderer, 179.9995, 0.0, 90.0, antimeridian)
+      cached, _ = renderer.render(179.9995, 0.0, 90.0, antimeridian, route_mercator=mercator(antimeridian))
+      np.testing.assert_array_equal(cached, expected)
+      self.assertEqual(cached[128, 128], 128)
+
+
+class TestMapsDCaching(unittest.TestCase):
+  @staticmethod
+  def _make_sm(route, gps_lon, gps_lat, timestamp, *, source='gpsLocationExternal', has_fix=True, route_updated=False):
+    sm = MagicMock()
+    sm.updated = {'navRoute': route_updated, 'gpsLocation': False, 'gpsLocationExternal': False}
+    sm.valid = {'gpsLocation': source == 'gpsLocation', 'gpsLocationExternal': source == 'gpsLocationExternal'}
+    sm.recv_time = {'gpsLocation': time.monotonic(), 'gpsLocationExternal': time.monotonic()}
+    sm.logMonoTime = {'gpsLocation': timestamp if source == 'gpsLocation' else 0,
+                      'gpsLocationExternal': timestamp if source == 'gpsLocationExternal' else 0}
+    coords = [SimpleNamespace(longitude=float(lon), latitude=float(lat)) for lon, lat in route]
+    data = {
+      'navRoute': SimpleNamespace(coordinates=coords),
+      'gpsLocation': SimpleNamespace(hasFix=has_fix and source == 'gpsLocation', longitude=gps_lon, latitude=gps_lat),
+      'gpsLocationExternal': SimpleNamespace(hasFix=has_fix and source == 'gpsLocationExternal', longitude=gps_lon, latitude=gps_lat),
+    }
+    sm.__getitem__.side_effect = data.__getitem__
+    return sm
+
+  def test_frame_cache_and_invalidation(self):
+    route = np.array([[0.0, -0.01], [0.0, 0.01]])
+    with local_archive(make_archive()) as archive:
+      mapsd = MapsD()
+      renderer = MapRenderer(archive)
+      mapsd.renderer = renderer
+      mapsd.prefetched = True
+
+      with patch.object(renderer, 'render', wraps=renderer.render) as render_spy:
+        # Initial render
+        sm = self._make_sm(route, 0.0, 0.0, 1000, route_updated=True)
+        img1, ts1 = mapsd.update(sm)
+        self.assertEqual((ts1, render_spy.call_count), (1000, 1))
+        self.assertEqual(img1[128, 128], 128)
+
+        # Repeated GPS timestamp skips both tracker.snap() and renderer.render()
+        assert mapsd.tracker is not None
+        with patch.object(mapsd.tracker, 'snap', wraps=mapsd.tracker.snap) as snap_spy:
+          img2, ts2 = mapsd.update(self._make_sm(route, 0.0, 0.0, 1000))
+          self.assertIs(img2, img1)
+          self.assertEqual(ts2, 1000)
+          snap_spy.assert_not_called()
+          self.assertEqual(render_spy.call_count, 1)
+
+          # Stationary jitter (new timestamp, backward jitter clamped to same pose) skips renderer.render()
+          img3, ts3 = mapsd.update(self._make_sm(route, 0.0, -2 * METER, 2000))
+          self.assertIs(img3, img1)
+          self.assertEqual(ts3, 2000)
+          snap_spy.assert_called_once()
+          self.assertEqual(render_spy.call_count, 1)
+
+          # Forward movement updates pose and triggers render
+          img4, ts4 = mapsd.update(self._make_sm(route, 0.0, 10 * METER, 3000))
+          self.assertIsNot(img4, img1)
+          self.assertEqual((ts4, render_spy.call_count), (3000, 2))
+
+        # GPS loss returns black frame with timestamp 0 and clears cache
+        black, ts_lost = mapsd.update(self._make_sm(route, 0.0, 10 * METER, 4000, has_fix=False))
+        self.assertFalse(black.any() or ts_lost)
+        img5, ts5 = mapsd.update(self._make_sm(route, 0.0, 10 * METER, 3000))
+        self.assertEqual((ts5, render_spy.call_count), (3000, 3))
+
+        # Route change invalidates cache and recomputes route_mercator
+        new_route = np.array([[0.0, -0.02], [0.0, 0.02]])
+        img6, ts6 = mapsd.update(self._make_sm(new_route, 0.0, 10 * METER, 3000, route_updated=True))
+        self.assertIsNot(img6, img5)
+        self.assertEqual((ts6, render_spy.call_count), (3000, 4))
+        np.testing.assert_array_equal(mapsd.route_mercator, mercator(new_route))
+
+        # Invalid frame (valid=False) returns black frame with timestamp 0
+        far_route = np.array([[0.05, -0.01], [0.05, 0.01]])
+        black2, ts_invalid = mapsd.update(self._make_sm(far_route, 0.05, 0.0, 5000, route_updated=True))
+        self.assertFalse(black2.any() or ts_invalid)
+        self.assertEqual(render_spy.call_count, 5)
+        # Repeated tick on invalid frame stays black without re-rendering
+        black3, ts_invalid2 = mapsd.update(self._make_sm(far_route, 0.05, 0.0, 5000))
+        self.assertFalse(black3.any() or ts_invalid2)
+        self.assertEqual(render_spy.call_count, 5)
+
+      # MapsD.close() clears cached state
+      mapsd.close()
+      self.assertIsNone(mapsd._last_gps)
+      self.assertIsNone(mapsd._last_pose)
+      self.assertIsNone(mapsd._last_frame)
+
+  def test_main_caches_serialized_bytes(self):
+    from openpilot.selfdrive.navigation import mapsd as mapsd_mod
+
+    frame_a = MagicMock()
+    frame_a.tobytes.return_value = b'a' * (SIZE * SIZE)
+    frame_b = MagicMock()
+    frame_b.tobytes.return_value = b'b' * (SIZE * SIZE)
+    outputs = [(frame_a, 100), (frame_a, 100), (frame_a, 200), (frame_b, 300)]
+
+    rk = MagicMock(frame=0)
+    calls = 0
+
+    def keep_time():
+      nonlocal calls
+      calls += 1
+      rk.frame = calls
+      if calls >= len(outputs):
+        raise StopIteration
+
+    rk.keep_time.side_effect = keep_time
+    server = MagicMock()
+    mapsd_inst = MagicMock()
+    mapsd_inst.update.side_effect = outputs
+
+    with patch.object(mapsd_mod, 'Ratekeeper', return_value=rk), \
+         patch.object(mapsd_mod.messaging, 'SubMaster', return_value=MagicMock()), \
+         patch.object(mapsd_mod, 'VisionIpcServer', return_value=server), \
+         patch.object(mapsd_mod, 'MapsD', return_value=mapsd_inst):
+      with self.assertRaises(StopIteration):
+        mapsd_mod.main()
+
+    frame_a.tobytes.assert_called_once()
+    frame_b.tobytes.assert_called_once()
+    self.assertEqual(server.send.call_count, 4)
+    self.assertEqual([c.args[1] for c in server.send.call_args_list], [b'a' * (SIZE * SIZE)] * 3 + [b'b' * (SIZE * SIZE)])
+    self.assertEqual([c.args[3] for c in server.send.call_args_list], [100, 100, 200, 300])
+    mapsd_inst.close.assert_called_once()
+
 
 class TestRouteTracking(unittest.TestCase):
   def test_snap_heading_and_window(self):
