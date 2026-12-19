@@ -1,6 +1,6 @@
 #include "tools/jotpluggler/thumbnail.h"
 
-#include "imgui_impl_opengl3_loader.h"
+#include "tools/imgui_common/texture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -149,19 +149,7 @@ struct ThumbnailView::Impl {
       return;
     }
 
-    if (texture == 0) {
-      glGenTextures(1, &texture);
-    }
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-    glBindTexture(GL_TEXTURE_2D, 0);
-    texture_width = width;
-    texture_height = height;
+    texture.upload(width, height, rgba.data());
     displayed_index = index;
     failed_index = -1;
   }
@@ -175,15 +163,15 @@ struct ThumbnailView::Impl {
     ImDrawList *draw_list = ImGui::GetWindowDrawList();
     draw_list->AddRectFilled(pane_min, pane_max, IM_COL32(24, 24, 24, 255));
 
-    if (texture != 0 && texture_width > 0 && texture_height > 0) {
-      const float scale = std::min(size.x / static_cast<float>(texture_width),
-                                   size.y / static_cast<float>(texture_height));
-      const ImVec2 image_size(static_cast<float>(texture_width) * scale,
-                              static_cast<float>(texture_height) * scale);
+    if (texture.valid()) {
+      const float scale = std::min(size.x / static_cast<float>(texture.width()),
+                                   size.y / static_cast<float>(texture.height()));
+      const ImVec2 image_size(static_cast<float>(texture.width()) * scale,
+                              static_cast<float>(texture.height()) * scale);
       const ImVec2 image_min(pane_min.x + (size.x - image_size.x) * 0.5f,
                              pane_min.y + (size.y - image_size.y) * 0.5f);
       const ImVec2 image_max(image_min.x + image_size.x, image_min.y + image_size.y);
-      draw_list->AddImage(static_cast<ImTextureID>(texture), image_min, image_max);
+      draw_list->AddImage(texture.textureId(), image_min, image_max);
 
       if (thumbnails != nullptr && displayed_index >= 0
           && displayed_index < static_cast<int>(thumbnails->size())) {
@@ -210,20 +198,13 @@ struct ThumbnailView::Impl {
   }
 
   void destroy_texture() {
-    if (texture != 0) {
-      glDeleteTextures(1, &texture);
-    }
-    texture = 0;
-    texture_width = 0;
-    texture_height = 0;
+    texture.destroy();
   }
 
   const std::vector<ThumbnailFrame> *thumbnails = nullptr;
   int displayed_index = -1;
   int failed_index = -1;
-  GLuint texture = 0;
-  int texture_width = 0;
-  int texture_height = 0;
+  imgui_common::GlRgbaTexture texture;
 };
 
 ThumbnailView::ThumbnailView() : impl_(std::make_unique<Impl>()) {}
