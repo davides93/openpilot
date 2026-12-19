@@ -1,5 +1,6 @@
 import atexit
 import queue
+import secrets
 import threading
 import time
 import uuid
@@ -37,12 +38,18 @@ else:
     Params = None
 
 TETHERING_IP_ADDRESS = "192.168.43.1"
-DEFAULT_TETHERING_PASSWORD = "swagswagcomma"
+TETHERING_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
+TETHERING_PASSWORD_LENGTH = 12
+_LEGACY_TETHERING_PASSWORD = "swagswagcomma"
 SIGNAL_QUEUE_SIZE = 10
 SCAN_PERIOD_SECONDS = 5
 
 DEBUG = False
 _dbus_call_idx = 0
+
+
+def generate_tethering_password(length: int = TETHERING_PASSWORD_LENGTH) -> str:
+  return "".join(secrets.choice(TETHERING_PASSWORD_ALPHABET) for _ in range(length))
 
 
 def normalize_ssid(ssid: str) -> str:
@@ -265,7 +272,7 @@ class WifiManager:
 
       self._init_wifi_state()
 
-      self._tethering_password = self._get_tethering_password()
+      self._init_tethering_password()
       cloudlog.debug("WifiManager initialized")
 
     threading.Thread(target=worker, daemon=True).start()
@@ -408,6 +415,10 @@ class WifiManager:
   def connected_ssid(self) -> str | None:
     wifi_state = self._wifi_state
     return wifi_state.ssid if wifi_state.status == ConnectStatus.CONNECTED else None
+
+  @property
+  def tethering_ssid(self) -> str:
+    return self._tethering_ssid
 
   @property
   def tethering_password(self) -> str:
@@ -749,6 +760,7 @@ class WifiManager:
     return dict(reply.body[0])
 
   def _add_tethering_connection(self):
+    password = generate_tethering_password()
     connection = {
       'connection': {
         'type': ('s', '802-11-wireless'),
@@ -768,7 +780,7 @@ class WifiManager:
         'key-mgmt': ('s', 'wpa-psk'),
         'pairwise': ('as', ['ccmp']),
         'proto': ('as', ['rsn']),
-        'psk': ('s', DEFAULT_TETHERING_PASSWORD),
+        'psk': ('s', password),
       },
       'ipv4': {
         'method': ('s', 'shared'),
@@ -783,7 +795,14 @@ class WifiManager:
     }
 
     settings_addr = DBusAddress(NM_SETTINGS_PATH, bus_name=NM, interface=NM_SETTINGS_IFACE)
-    self._router_main.send_and_get_reply(new_method_call(settings_addr, 'AddConnection', 'a{sa{sv}}', (connection,)))
+    reply = self._router_main.send_and_get_reply(new_method_call(settings_addr, 'AddConnection', 'a{sa{sv}}', (connection,)))
+    if reply is not None and reply.header.message_type == MessageType.error:
+      cloudlog.warning(f"Failed to add tethering connection: {reply}")
+      return
+
+    self._tethering_password = password
+    if reply is not None and getattr(reply, 'body', None) and hasattr(self, '_connections'):
+      self._connections[self._tethering_ssid] = str(reply.body[0])
 
   def _recover_worker_error(self, ssid: str, epoch: int, error: WifiError):
     if self._wifi_device is not None:
@@ -938,7 +957,14 @@ class WifiManager:
   def is_connection_saved(self, ssid: str) -> bool:
     return ssid in self._connections
 
-  def set_tethering_password(self, password: str):
+  def _init_tethering_password(self):
+    password = self._get_tethering_password()
+    if password == _LEGACY_TETHERING_PASSWORD:
+      self.set_tethering_password(generate_tethering_password(), block=True)
+    elif password:
+      self._tethering_password = password
+
+  def set_tethering_password(self, password: str, block: bool = False):
     def worker():
       try:
         conn_path = self._connections.get(self._tethering_ssid, None)
@@ -951,7 +977,7 @@ class WifiManager:
           cloudlog.warning(f'Failed to get tethering settings for {conn_path}')
           return
 
-        settings['802-11-wireless-security']['psk'] = ('s', password)
+        settings.setdefault('802-11-wireless-security', {})['psk'] = ('s', password)
 
         conn_addr = DBusAddress(conn_path, bus_name=NM, interface=NM_CONNECTION_IFACE)
         reply = self._router_main.send_and_get_reply(new_method_call(conn_addr, 'Update', 'a{sa{sv}}', (settings,)))
@@ -965,7 +991,10 @@ class WifiManager:
       finally:
         self._enqueue_callbacks(self._settings_updated)
 
-    self._requests.put(worker)
+    if block:
+      worker()
+    else:
+      self._requests.put(worker)
 
   def _get_tethering_password(self) -> str:
     conn_path = self._connections.get(self._tethering_ssid, None)
@@ -982,11 +1011,11 @@ class WifiManager:
       cloudlog.warning(f'Failed to get tethering password: {reply}')
       return ''
 
-    secrets = reply.body[0]
-    if '802-11-wireless-security' not in secrets:
+    conn_secrets = reply.body[0]
+    if '802-11-wireless-security' not in conn_secrets:
       return ''
 
-    return str(secrets['802-11-wireless-security'].get('psk', ('s', ''))[1])
+    return str(conn_secrets['802-11-wireless-security'].get('psk', ('s', ''))[1])
 
   def set_ipv4_forward(self, enabled: bool):
     self._ipv4_forward = enabled

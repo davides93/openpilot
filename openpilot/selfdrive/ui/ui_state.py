@@ -129,7 +129,12 @@ class UIState:
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
   def add_offroad_transition_callback(self, callback: Callable[[], None]):
-    self._offroad_transition_callbacks.append(callback)
+    if callback not in self._offroad_transition_callbacks:
+      self._offroad_transition_callbacks.append(callback)
+
+  def remove_offroad_transition_callback(self, callback: Callable[[], None]):
+    if callback in self._offroad_transition_callbacks:
+      self._offroad_transition_callbacks.remove(callback)
 
   def add_engaged_transition_callback(self, callback: Callable[[], None]):
     self._engaged_transition_callbacks.append(callback)
@@ -230,7 +235,7 @@ class UIState:
         self.started_time = time.monotonic()
         self.chestnut_present = self.sm["deviceState"].chestnutPresent or (self.chestnut_compiled and self.usb_connected and not usb_host_connected())
 
-      for callback in self._offroad_transition_callbacks:
+      for callback in list(self._offroad_transition_callbacks):
         callback()
 
       self._started_prev = self.started
@@ -344,6 +349,10 @@ class Device:
   def awake(self) -> bool:
     return self._awake
 
+  @property
+  def is_interacting(self) -> bool:
+    return time.monotonic() <= self._interaction_time
+
   def set_override_interactive_timeout(self, timeout: int | None) -> None:
     # Override the interactive timeout duration temporarily
     self._override_interactive_timeout = timeout
@@ -361,7 +370,12 @@ class Device:
     self._interaction_time = time.monotonic() + self.interactive_timeout
 
   def add_interactive_timeout_callback(self, callback: Callable):
-    self._interactive_timeout_callbacks.append(callback)
+    if callback not in self._interactive_timeout_callbacks:
+      self._interactive_timeout_callbacks.append(callback)
+
+  def remove_interactive_timeout_callback(self, callback: Callable):
+    if callback in self._interactive_timeout_callbacks:
+      self._interactive_timeout_callbacks.remove(callback)
 
   def update(self):
     self._start_brightness_thread()  # start thread after manager forks ui
@@ -423,9 +437,9 @@ class Device:
     if ignition_just_turned_off or any(ev.left_down for ev in gui_app.mouse_events):
       self._reset_interactive_timeout()
 
-    interaction_timeout = time.monotonic() > self._interaction_time
+    interaction_timeout = not self.is_interacting
     if interaction_timeout and not self._prev_timed_out:
-      for callback in self._interactive_timeout_callbacks:
+      for callback in list(self._interactive_timeout_callbacks):
         callback()
     self._prev_timed_out = interaction_timeout
 
