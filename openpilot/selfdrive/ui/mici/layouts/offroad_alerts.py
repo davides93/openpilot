@@ -13,6 +13,11 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
+from openpilot.selfdrive.selfdrived.offroad_alert_actions import (
+  OffroadAlertAction,
+  OffroadAlertActionId,
+  parse_offroad_alert_actions,
+)
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton, BigPillButton
@@ -108,10 +113,10 @@ class AlertData:
   severity: int
   visible: bool = False
   icon: str | None = None
+  actions: tuple[OffroadAlertAction, ...] = ()
 
 
 class AlertItem(Widget):
-  # TODO: click should always go somewhere: home or specific settings pane
   """Individual alert item widget, a card sized to fit its text."""
   ALERT_WIDTH = 520
   NOTIFICATION_HEIGHT = 240
@@ -119,7 +124,9 @@ class AlertItem(Widget):
   ICON_SIZE = 64
   ICON_MARGIN = 12
   TEXT_COLOR = rl.Color(255, 255, 255, int(255 * 0.9))
+  ACTION_HINT_COLOR = rl.Color(255, 255, 255, int(255 * 0.6))
   TITLE_BODY_SPACING = 24
+  ACTION_HINT_SPACING = 16
 
   def __init__(self, alert_data: AlertData):
     super().__init__()
@@ -148,10 +155,18 @@ class AlertItem(Widget):
                                     alignment=TextAlignment.LEFT,
                                     alignment_vertical=TextAlignmentVertical.BOTTOM, line_height=0.95)
 
+    self._action_label = UnifiedLabel(text="", font_size=24, font_weight=FontWeight.SEMI_BOLD, text_color=self.ACTION_HINT_COLOR,
+                                      alignment=TextAlignment.LEFT,
+                                      alignment_vertical=TextAlignmentVertical.BOTTOM, line_height=0.95)
+
     self._title_text = ""
     self._body_text = ""
+    self._action_text = ""
     self._text_offset = 0.0  # centers text shorter than the icon
     self._body_y = 0.0  # body top, relative to the text top
+    self._body_height = 0.0
+    self._action_y = 0.0  # action hint top, relative to the text top
+    self._action_height = 0.0
 
     self._update_content()
 
@@ -182,6 +197,12 @@ class AlertItem(Widget):
 
     # Split text into title and body
     self._title_text, self._body_text = self._split_text(self.alert_data.text)
+    if len(self.alert_data.actions) == 1:
+      self._action_text = f"{tr(self.alert_data.actions[0].label)} ›"
+    elif len(self.alert_data.actions) > 1:
+      self._action_text = tr("Tap for options ›")
+    else:
+      self._action_text = ""
 
     # Calculate text width (alert width minus padding and icon space on right)
     title_width = self.ALERT_WIDTH - (self.ALERT_PADDING * 2) - self.ICON_SIZE - self.ICON_MARGIN
@@ -190,16 +211,27 @@ class AlertItem(Widget):
     # Update labels
     self._title_label.set_text(self._title_text)
     self._body_label.set_text(self._body_text)
+    self._action_label.set_text(self._action_text)
 
     # Calculate content height
     title_height = self._title_label.get_content_height(title_width) if self._title_text else 0
     body_height = self._body_label.get_content_height(body_width) if self._body_text else 0
+    action_height = self._action_label.get_content_height(body_width) if self._action_text else 0
     spacing = self.TITLE_BODY_SPACING if (self._title_text and self._body_text) else 0
     # the body runs under the icon, so after a short title it starts below the icon
     self._body_y = title_height + spacing
     if self._title_text and self._body_text:
       self._body_y = max(self._body_y, self.ICON_SIZE + self.ICON_MARGIN)
+    self._body_height = body_height
     total_text_height = self._body_y + body_height
+
+    if self._action_text:
+      self._action_y = max(total_text_height + self.ACTION_HINT_SPACING, self.ICON_SIZE + self.ICON_MARGIN)
+      self._action_height = action_height
+      total_text_height = self._action_y + action_height
+    else:
+      self._action_y = 0.0
+      self._action_height = 0.0
 
     # Fit the card to the text, and the icon
     self._text_offset = max(self.ICON_SIZE - total_text_height, 0) / 2
@@ -221,28 +253,37 @@ class AlertItem(Widget):
     title_width = self.ALERT_WIDTH - (self.ALERT_PADDING * 2) - self.ICON_SIZE - self.ICON_MARGIN
     body_width = self.ALERT_WIDTH - (self.ALERT_PADDING * 2)
     text_x = self._rect.x + self.ALERT_PADDING
-    text_y = self._rect.y + self.ALERT_PADDING + self._text_offset
+    base_y = self._rect.y + self.ALERT_PADDING + self._text_offset
 
     # Draw title label
     if self._title_text:
       title_rect = rl.Rectangle(
         text_x,
-        text_y,
+        base_y,
         title_width,
         self._title_label.get_content_height(title_width),
       )
       self._title_label.render(title_rect)
-    text_y += self._body_y
 
     # Draw body label
     if self._body_text:
       body_rect = rl.Rectangle(
         text_x,
-        text_y,
+        base_y + self._body_y,
         body_width,
-        self._rect.y + self._rect.height - self.ALERT_PADDING - self._text_offset - text_y,
+        self._body_height,
       )
       self._body_label.render(body_rect)
+
+    # Draw single visual tap indicator for actionable cards
+    if self._action_text:
+      action_rect = rl.Rectangle(
+        text_x,
+        base_y + self._action_y,
+        body_width,
+        self._action_height,
+      )
+      self._action_label.render(action_rect)
 
     # Draw warning icon on the right side
     icon_x = self._rect.x + self.ALERT_WIDTH - self.ALERT_PADDING - self.ICON_SIZE
@@ -299,6 +340,7 @@ class MiciOffroadAlerts(NavScroller):
     self.alert_items: list[AlertItem] = []
     self._notifications: list[dict] = []
     self._notification_items: list[NotificationItem] = []
+    self._action_callback: Callable[[OffroadAlertActionId], None] | None = None
 
     # Create empty state label
     self._empty_label = UnifiedLabel(tr("no alerts"), 65, FontWeight.DISPLAY, rl.WHITE,
@@ -324,10 +366,26 @@ class MiciOffroadAlerts(NavScroller):
                key=lambda item: (item.alert_data.severity, bool(item.alert_data.icon)), default=None)
     return item.icon if item is not None else None
 
-  def set_pairing_callback(self, callback: Callable[[], None]):
-    for alert_item in self.alert_items:
-      if alert_item.alert_data.key == "Offroad_Pairing":
-        alert_item.set_click_callback(callback)
+  def set_action_callback(self, callback: Callable[[OffroadAlertActionId], None]):
+    self._action_callback = callback
+
+  def _dispatch_action(self, action_id: OffroadAlertActionId):
+    if self._action_callback is not None:
+      self._action_callback(action_id)
+
+  def _show_action_sheet(self, actions: tuple[OffroadAlertAction, ...]):
+    scroller = NavScroller()
+    for action in actions:
+      button = BigPillButton(tr(action.label))
+      button.set_click_callback(lambda a=action.id: scroller.dismiss(lambda: self._dispatch_action(a)))
+      scroller._scroller.add_widget(button)
+    gui_app.push_widget(scroller)
+
+  def _on_alert_clicked(self, actions: tuple[OffroadAlertAction, ...]):
+    if len(actions) == 1:
+      self._dispatch_action(actions[0].id)
+    elif len(actions) > 1:
+      self._show_action_sheet(actions)
 
   def _build_alerts(self):
     """Build sorted list of alerts from OFFROAD_ALERTS."""
@@ -344,15 +402,14 @@ class MiciOffroadAlerts(NavScroller):
     # Add regular alerts sorted by severity
     for key, config in sorted(OFFROAD_ALERTS.items(), key=lambda x: x[1].get("severity", 0), reverse=True):
       severity = config.get("severity", 0)
-      alert_data = AlertData(key=key, text="", severity=severity, icon=config.get("icon"))
+      actions = parse_offroad_alert_actions(config)
+      alert_data = AlertData(key=key, text="", severity=severity, icon=config.get("icon"), actions=actions)
       self.sorted_alerts.append(alert_data)
 
       # Create alert item widget
       alert_item = AlertItem(alert_data)
-      if key == "Offroad_ExcessiveActuation":
-        alert_item.set_click_callback(self._confirm_acknowledge_excessive_actuation)
-      elif key == "Offroad_ConnectivityNeeded":
-        alert_item.set_click_callback(self._confirm_snooze_update)
+      if actions:
+        alert_item.set_click_callback(lambda a=actions: self._on_alert_clicked(a))
       elif key == "Offroad_CarUnrecognized":
         alert_item.set_click_callback(self._open_vehicle_diagnostics)
       self.alert_items.append(alert_item)
@@ -362,13 +419,10 @@ class MiciOffroadAlerts(NavScroller):
     icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
     gui_app.push_widget(BigConfirmationDialog(tr("slide to\nreboot"), icon, lambda: HARDWARE.reboot(), exit_on_confirm=False))
 
-  def _confirm_acknowledge_excessive_actuation(self):
-    icon = gui_app.texture("icons_mici/offroad_alerts/red_warning.png", 64, 64)
-    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nacknowledge"), icon, lambda: self.params.remove("Offroad_ExcessiveActuation")))
-
-  def _confirm_snooze_update(self):
-    icon = gui_app.texture("icons_mici/offroad_alerts/orange_warning.png", 64, 64)
-    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nsnooze update"), icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
+  def confirm_uninstall(self):
+    icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\nuninstall"), icon, lambda: self.params.put_bool("DoUninstall", True, block=True),
+                                              exit_on_confirm=False))
 
   def _open_vehicle_diagnostics(self):
     gui_app.push_widget(VehicleDiagnosticsMici(on_alert_dismissed=self._refresh_now))
@@ -377,6 +431,15 @@ class MiciOffroadAlerts(NavScroller):
     pending = ({"UpdaterNewDescription": self.params.get("UpdaterNewDescription")} |
                {alert_data.key: self.params.get(alert_data.key) for alert_data in self.sorted_alerts})
     self._refresh(pending)
+
+  def acknowledge_excessive_actuation(self):
+    self.params.remove("Offroad_ExcessiveActuation")
+    for alert_item in self.alert_items:
+      if alert_item.alert_data.key == "Offroad_ExcessiveActuation":
+        alert_item.alert_data.text = ""
+        alert_item.alert_data.visible = False
+        alert_item.update_alert_data(alert_item.alert_data)
+        break
 
   def _params_worker(self):
     drop_realtime()

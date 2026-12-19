@@ -80,10 +80,6 @@ msgstr "SSH anahtarlarınızı kullanarak cihaza uzaktan erişin."
 msgid "Account"
 msgstr "Hesap"
 
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Safety Warning"
-msgstr "Güvenlik uyarısını onayla"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
 msgstr "Etkin"
@@ -111,6 +107,10 @@ msgstr "Agresif mod daha yakından takip eder, daha sert gaz ve fren uygular."
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Agree"
 msgstr "Kabul et"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Alert Dismissed"
+msgstr "Uyarı Kapatıldı"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Allow cellular data roaming."
@@ -140,13 +140,27 @@ msgstr "Yeniden başlatmak istediğinizden emin misiniz?"
 msgid "Are you sure you want to reset calibration?"
 msgstr "Kalibrasyonu sıfırlamak istediğinizden emin misiniz?"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Are you sure you want to reset your device?"
+msgstr "Cihazınızı sıfırlamak istediğinizden emin misiniz?"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "Kaldırmak istediğinizden emin misiniz?"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
 msgstr "comma connect içindeki araç kamerası videolarına ses dahil edilir."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "Otomatik"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
+msgstr "Gece arka ışığı otomatik olarak yüzde 30'un altına kısar. Karanlık kabinler için Loş veya güneşli sürüşler için Parlak seçin."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -178,6 +192,14 @@ msgstr "connect.comma.ai'yi ana ekranınıza ekleyerek bir uygulama gibi kullan�
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "Fren pedalına veya aracınızın iptal düğmesine basana kadar hem direksiyon hem de öndeki araçla mesafe openpilot tarafından yönetilir."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Branch"
+msgstr "Dal"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "Parlak"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "CHANGE"
 msgstr "DEĞİŞTİR"
@@ -203,12 +225,17 @@ msgstr "Kabin Kamerası"
 msgid "Camera starting..."
 msgstr "Kamera başlatılıyor..."
 
+#: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "İptal"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Car Not Recognized (Dashcam Mode)"
+msgstr "Araç Tanınmadı (Araç Kamerası Modu)"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
@@ -242,6 +269,10 @@ msgstr "\"add new device\" düğmesine tıklayın ve sağdaki QR kodunu tarayın
 msgid "Close"
 msgstr "Kapat"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
+msgstr "Onayla"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
 msgstr "Tebrikler! openpilot eğitimini tamamladınız."
@@ -249,6 +280,10 @@ msgstr "Tebrikler! openpilot eğitimini tamamladınız."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Connect it to a good USB-C adapter and Wi-Fi."
 msgstr "İyi bir USB-C adaptöre ve Wi-Fi ağına bağlayın."
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Connect to a vehicle and start ignition to inspect ECUs."
+msgstr "ECU'ları incelemek için bir araca bağlanın ve kontağı açın."
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
@@ -270,6 +305,18 @@ msgstr "Geçerli Sürüm"
 msgid "DOWNLOAD"
 msgstr "İNDİR"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Dashcam Mode"
+msgstr "Araç Kamerası Modu"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition is busy and could not be unmounted."
+msgstr "Veri bölümü meşgul ve bağlantısı kesilemedi."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Data partition was not found."
+msgstr "Veri bölümü bulunamadı."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline"
 msgstr "Reddet"
@@ -277,6 +324,10 @@ msgstr "Reddet"
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline, uninstall openpilot"
 msgstr "Reddet, openpilot'u kaldır"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Detected ECUs ({})"
+msgstr "Algılanan ECU'lar ({})"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Determine a path to drive."
@@ -301,6 +352,10 @@ msgstr "Eşleştirme için cihazın comma.ai sunucusuna kayıtlı olması gereki
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
 msgstr "Cihaz imzalama anahtarı kullanılamıyor. Eşleştirmek için lütfen yeniden başlatın veya kurulumu tamamlayın."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "Loş"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -334,6 +389,22 @@ msgstr "Kalibrasyonu Sıfırlamak için Devreden Çıkın"
 msgid "Disengage to {}"
 msgstr "{} için devre dışı bırakın"
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Dismiss Alert"
+msgstr "Uyarıyı Kapat"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ana ekrana dönmek için bu bildirimi kapatın."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "Ekran Parlaklığı"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "Hızı mph yerine km/h olarak göster."
@@ -342,11 +413,17 @@ msgstr "Hızı mph yerine km/h olarak göster."
 msgid "Distracted Driving"
 msgstr "Dikkat Dağınık Sürüş"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Done"
+msgstr "Tamam"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Done! Tap check"
 msgstr "Tamamlandı! Onaya dokunun"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Dongle ID"
 msgstr "Dongle kimliği"
 
@@ -365,6 +442,10 @@ msgstr "Sürücü İzleme"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "Sürüş Kişiliği"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ECUs {}-{} of {}"
+msgstr "ECU {}-{} / {}"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "EDIT"
@@ -466,6 +547,18 @@ msgstr "Yüz algılanmadı"
 msgid "Failed to connect. Check your internet connection."
 msgstr "Bağlanılamadı. İnternet bağlantınızı kontrol edin."
 
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to erase data partition."
+msgstr "Veri bölümü silinemedi."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition (storage I/O error)."
+msgstr "Veri bölümü biçimlendirilemedi (depolama G/Ç hatası)."
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Failed to format data partition."
+msgstr "Veri bölümü biçimlendirilemedi."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
@@ -495,6 +588,14 @@ msgstr "Firehose Modu, bir erişim noktasına veya sınırsız SIM karta bağlı
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "Firehose Modu, openpilot'u geliştirmek için eğitim verisi yüklemelerini en üst düzeye çıkarır."
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"For a deeper reset, go to\n"
+"https://flash.comma.ai"
+msgstr ""
+"Daha derin bir sıfırlama için gidin:\n"
+"https://flash.comma.ai"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "For maximum effectiveness, bring your device inside weekly."
@@ -531,6 +632,14 @@ msgstr "GitHub ayarlarınızdaki tüm açık anahtarlara SSH erişimi verin. Yal
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "YÜKSEK"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Hardware & Harness"
+msgstr "Donanım ve Kablo Demeti"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Harness"
+msgstr "Kablo Demeti"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Help"
@@ -616,6 +725,10 @@ msgstr "Dikkatiniz dağılırsa openpilot giderek şiddetlenen uyarılar göster
 msgid "If you are traveling above 20 mph (32 km/h), openpilot can perform a lane change."
 msgstr "20 mph (32 km/s) üzerinde seyrederken openpilot şerit değiştirebilir."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Ignition"
+msgstr "Kontak"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Improve Driver Monitoring"
 msgstr "Sürücü İzlemeyi Geliştir"
@@ -627,6 +740,11 @@ msgstr "7/24 LTE bağlantısı, 1 yıl sürüş depolama alanı ve uzaktan eriş
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
 msgstr "Başlangıç Azami Hızı"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."
+msgstr "Araç tanıma durumunu, kablo demeti bağlantısını, algılanan ECU'ları ve comma destek QR kodunu inceleyin."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
@@ -667,6 +785,10 @@ msgstr "YÜKLENİYOR"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "LTE"
 msgstr "LTE"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Last Route"
+msgstr "Son Rota"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -760,7 +882,10 @@ msgstr "Cihazı sola/sağa 4°, yukarı 5° veya aşağı 9° içinde monte edin
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "N/A"
 msgstr "Yok"
 
@@ -779,6 +904,10 @@ msgstr "Sırada comma four'un sizi görebildiğini doğrulayacağız."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "No"
 msgstr "Hayır"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No ECU firmware responses recorded."
+msgstr "Kaydedilen ECU yazılım yanıtı yok."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
@@ -800,6 +929,14 @@ msgstr "Sürüm notu mevcut değil."
 msgid "Not active"
 msgstr "Etkin değil"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Not connected yet"
+msgstr "Henüz bağlı değil"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Bildirim"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "OFFLINE"
 msgstr "ÇEVRİMDIŞI"
@@ -812,6 +949,14 @@ msgstr "OK"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "ÇEVRİMİÇİ"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Off"
+msgstr "Kapalı"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "On"
+msgstr "Açık"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "On certain supported cars, openpilot controls your speed."
@@ -866,6 +1011,10 @@ msgstr "Cihazınızı comma hesabınızla eşleştirin"
 msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
 msgstr "Cihazınızı comma connect (connect.comma.ai) ile eşleştirin ve comma prime teklifinizi alın."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Panda"
+msgstr "Panda"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Pay Attention"
 msgstr "Dikkat Edin"
@@ -873,6 +1022,10 @@ msgstr "Dikkat Edin"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
 msgstr "Şerit Değiştirme"
+
+#: openpilot/system/ui/lib/reset_runner.py
+msgid "Permission denied while erasing data partition."
+msgstr "Veri bölümü silinirken izin reddedildi."
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -918,8 +1071,10 @@ msgid "Preview the cabin camera to ensure that driver monitoring has good visibi
 msgstr "Sürücü izlemenin iyi bir görüşe sahip olduğundan emin olmak için kabin kamerasını önizleyin. (araç kapalı olmalıdır)"
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
-#: openpilot/selfdrive/ui/widgets/prime_dialog.py
+#: openpilot/selfdrive/ui/widgets/qr_code_dialog.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "QR Code Error"
 msgstr "QR Kod Hatası"
 
@@ -952,6 +1107,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Daha fazla bilgi için docs.comma.ai/limitations adresini okuyun."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Yeniden Başlat"
 
@@ -962,6 +1118,11 @@ msgstr "Cihazı Yeniden Başlat"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Yeniden Başlat ve Güncelle"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recognized"
+msgstr "Tanındı"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
@@ -1024,6 +1185,22 @@ msgstr "Sıfırla"
 msgid "Reset Calibration"
 msgstr "Kalibrasyonu Sıfırla"
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Reset failed. Reboot to try again."
+msgstr "Sıfırlama başarısız oldu. Tekrar denemek için yeniden başlatın."
+
+#: openpilot/system/ui/tici_reset.py
+msgid ""
+"Resetting device...\n"
+"This may take up to a minute."
+msgstr ""
+"Cihaz sıfırlanıyor...\n"
+"Bu işlem bir dakikaya kadar sürebilir."
+
+#: openpilot/system/ui/mici_reset.py
+msgid "Resetting erases all user content & data."
+msgstr "Sıfırlama tüm kullanıcı içeriklerini ve verilerini siler."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Restart"
 msgstr "Yeniden Başlat"
@@ -1068,6 +1245,10 @@ msgstr "SSH Anahtarları"
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "SSL error. Check your internet connection and system time."
 msgstr "SSL hatası. İnternet bağlantınızı ve sistem saatini kontrol edin."
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Scan for comma support"
+msgstr "comma destek için tarayın"
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -1114,6 +1295,7 @@ msgid "Select the software branch to download on the next update check."
 msgstr "Bir sonraki güncelleme kontrolünde indirilecek yazılım dalını seçin."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Serial"
 msgstr "Seri"
 
@@ -1133,10 +1315,6 @@ msgstr "Verilerinizi comma ile paylaşmak openpilot'u herkes için geliştirmeye
 msgid "Show touch locations and the UI frame rate."
 msgstr "Dokunma konumlarını ve arayüz kare hızını gösterin."
 
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Snooze Update"
-msgstr "Güncellemeyi Ertele"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Yazılım"
@@ -1149,6 +1327,10 @@ msgstr "Standart"
 msgid "Standard is recommended."
 msgstr "Standart önerilir."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Status"
+msgstr "Durum"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
@@ -1157,9 +1339,18 @@ msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
 msgid "Subscription"
 msgstr "Abonelik"
 
+#: openpilot/system/ui/mici_reset.py
+#: openpilot/system/ui/tici_reset.py
+msgid "System Reset"
+msgstr "Sistem Sıfırlama"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "System Unresponsive"
 msgstr "Sistem Yanıt Vermiyor"
+
+#: openpilot/system/ui/tici_reset.py
+msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
+msgstr "Sistem sıfırlama tetiklendi. Tüm içerik ve ayarları silmek için onayla düğmesine basın. Başlatmaya devam etmek için iptal düğmesine basın."
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "TAKE CONTROL IMMEDIATELY"
@@ -1172,6 +1363,10 @@ msgstr "SIC."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "DENEME"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Tap for options ›"
+msgstr "Seçenekler için dokunun ›"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -1216,6 +1411,10 @@ msgstr "Cihazı eşleştirmek için dokunun"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Tap to scan QR code"
 msgstr "QR kodu taramak için dokunun"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Görüntülemek veya kapatmak için dokunun"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap “SET” in the image to continue"
@@ -1302,11 +1501,16 @@ msgstr "YÜKSELT"
 msgid "Unable to generate pairing code. Tap Retry to try again."
 msgstr "Eşleştirme kodu oluşturulamadı. Tekrar denemek için Yeniden Dene'ye dokunun."
 
+#: openpilot/system/ui/tici_reset.py
+msgid "Unable to mount data partition. Partition may be corrupted. Press confirm to erase and reset your device."
+msgstr "Veri bölümü bağlanamadı. Bölüm bozulmuş olabilir. Cihazınızı silmek ve sıfırlamak için onayla düğmesine basın."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "Eşleştirme QR kodu oluşturulamadı. Tekrar denemek için Yeniden Dene'ye dokunun."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Uninstall"
 msgstr "Kaldır"
 
@@ -1318,6 +1522,14 @@ msgstr "openpilot kaldırılıyor..."
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "Bilinmiyor"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Unrecognized"
+msgstr "Tanınmadı"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Unrecognized ({})"
+msgstr "Tanınmadı ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Update available. {}Tap to update. Read the release notes at blog.comma.ai."
@@ -1367,6 +1579,28 @@ msgstr "ARAÇ"
 msgid "VIEW"
 msgstr "GÖRÜNTÜLE"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle"
+msgstr "Araç"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Diagnostics"
+msgstr "Araç Tanılama"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Identity"
+msgstr "Araç Kimliği"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle Recognized"
+msgstr "Araç Tanındı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Vehicle must be off to preview driver camera."
+msgstr "Sürücü kamerasını önizlemek için araç kapalı olmalıdır."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "UYARI: alfa boylamsal kontrol Otomatik Acil Frenlemeyi (AEB) devre dışı bırakabilir"
@@ -1375,9 +1609,18 @@ msgstr "UYARI: alfa boylamsal kontrol Otomatik Acil Frenlemeyi (AEB) devre dış
 msgid "Waiting for GPS..."
 msgstr "GPS bekleniyor..."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Waiting for Vehicle"
+msgstr "Araç Bekleniyor"
+
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
 msgstr "Rota bekleniyor"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Waiting for vehicle"
+msgstr "Araç bekleniyor"
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
@@ -1517,6 +1760,10 @@ msgstr "sürekli sürücü izleme"
 msgid "apn settings"
 msgstr "APN ayarları"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "otomatik"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "geri"
@@ -1524,6 +1771,10 @@ msgstr "geri"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "dal"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "parlak"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "cabin camera data"
@@ -1535,6 +1786,10 @@ msgstr "kabin kamerası verisi"
 #: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
 msgid "camera starting"
 msgstr "kamera başlatılıyor"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "cancel"
+msgstr "iptal"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "cellular metered"
@@ -1577,6 +1832,10 @@ msgstr "comma prime"
 msgid "comma prime lite"
 msgstr "comma prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "comma support"
+msgstr "comma destek"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "commacare"
 msgstr "commacare"
@@ -1606,6 +1865,10 @@ msgstr "bağlı"
 msgid "connecting..."
 msgstr "bağlanıyor..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "dashcam mode"
+msgstr "kamera modu"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid ""
 "decline &\n"
@@ -1619,6 +1882,14 @@ msgstr ""
 msgid "default"
 msgstr "varsayılan"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "detected ECUs (0)"
+msgstr "algılanan ECU (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "detected ECUs ({})"
+msgstr "algılanan ECU ({})"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "developer"
 msgstr "geliştirici"
@@ -1628,12 +1899,25 @@ msgid "device"
 msgstr "cihaz"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "device ID"
 msgstr "cihaz kimliği"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "loş"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "kapat"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "dismiss alert"
+msgstr "uyarıyı kapat"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "ekran parlaklığı"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "do you want to share video data for training?"
@@ -1749,6 +2033,10 @@ msgstr "eSIM"
 msgid "esim error"
 msgstr "eSIM hatası"
 
+#: openpilot/system/ui/mici_reset.py
+msgid "factory reset"
+msgstr "fabrika ayarlarına sıfırla"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "failed to check for update"
 msgstr "güncelleme kontrolü başarısız"
@@ -1785,9 +2073,21 @@ msgstr "unutuluyor..."
 msgid "generate pairing QR code"
 msgstr "eşleştirme QR kodu oluştur"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "harness"
+msgstr "kablo demeti"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
 msgstr "QR kodu kameraya tutun"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ignition off"
+msgstr "kontak kapalı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "ignition on"
+msgstr "kontak açık"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "initial max speed"
@@ -1814,7 +2114,6 @@ msgstr ""
 "ayıklama"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -1826,6 +2125,10 @@ msgstr "km/s"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "lane departure warnings"
 msgstr "şerit takip uyarıları"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "last route"
+msgstr "son rota"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
@@ -1870,10 +2173,13 @@ msgstr "prime yönet"
 msgid "metered"
 msgstr "sayaçlı"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "model"
+msgstr "model"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
 msgstr "mph"
@@ -1906,6 +2212,14 @@ msgstr "takma ad"
 msgid "no"
 msgstr "hayır"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"no ECU firmware\n"
+"responses recorded"
+msgstr ""
+"ECU yazılım yanıtı\n"
+"kaydedilmedi"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "uyarı yok"
@@ -1925,6 +2239,10 @@ msgstr "otonom bir araç değildir"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "bağlı değil"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "not connected yet"
+msgstr "henüz bağlı değil"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "not in range"
@@ -2027,6 +2345,10 @@ msgstr "connect ile eşleştir"
 msgid "paired"
 msgstr "eşleştirildi"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "panda"
+msgstr "panda"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "lütfen bekleyin"
@@ -2067,6 +2389,23 @@ msgstr "openpilot sınırlamaları hakkında bilgi"
 msgid "reboot"
 msgstr "yeniden başlat"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reboot\n"
+"device"
+msgstr ""
+"cihazı\n"
+"yeniden başlat"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reboot to try again"
+msgstr "tekrar denemek için yeniden başlatın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recognized"
+msgstr "tanındı"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "record & upload cabin camera"
 msgstr "kabin kamerası kaydet/yükle"
@@ -2087,9 +2426,41 @@ msgstr "rahat"
 msgid "reset"
 msgstr "sıfırla"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset &\n"
+"erase"
+msgstr ""
+"sıfırla ve\n"
+"sil"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "kalibrasyonu sıfırla"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "reset failed"
+msgstr "sıfırlama başarısız"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"reset triggered by\n"
+"tapping the screen"
+msgstr ""
+"ekrana dokunularak\n"
+"sıfırlama tetiklendi"
+
+#: openpilot/system/ui/mici_reset.py
+msgid "resetting device"
+msgstr "cihaz sıfırlanıyor"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"resetting erases\n"
+"all user content & data"
+msgstr ""
+"sıfırlama tüm kullanıcı\n"
+"içerik ve verilerini siler"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -2110,6 +2481,14 @@ msgstr "sağ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "scan QR code"
 msgstr "QR kodu tara"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"scan QR code for\n"
+"comma support"
+msgstr ""
+"comma destek için\n"
+"QR kodu tarayın"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "scan QR code or visit connect.comma.ai"
@@ -2159,14 +2538,6 @@ msgstr "SIM"
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
-"acknowledge"
-msgstr ""
-"onaylamak için\n"
-"kaydırın"
-
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
-msgid ""
-"slide to\n"
 "reboot"
 msgstr ""
 "yeniden başlatmak için\n"
@@ -2175,9 +2546,9 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
-"snooze update"
+"uninstall"
 msgstr ""
-"güncellemeyi ertelemek için\n"
+"kaldırmak için\n"
 "kaydırın"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
@@ -2249,6 +2620,14 @@ msgstr "erişim noktası"
 msgid "tethering password"
 msgstr "erişim noktası parolası"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"bu işlem bir dakikaya\n"
+"kadar sürebilir"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""
 "try prime for\n"
@@ -2277,6 +2656,11 @@ msgstr "kaldırılıyor"
 #: openpilot/system/ui/widgets/network.py
 msgid "unmetered"
 msgstr "sayaçsız"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "unrecognized"
+msgstr "tanınmadı"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "unsupported"
@@ -2355,9 +2739,42 @@ msgstr "yüklenen segmentler:"
 msgid "use metric units"
 msgstr "metrik birim kullan"
 
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"user data partition\n"
+"could not be mounted"
+msgstr ""
+"kullanıcı veri bölümü\n"
+"bağlanamadı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "vehicle"
+msgstr "araç"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"vehicle\n"
+"diagnostics"
+msgstr ""
+"araç\n"
+"tanılama"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "version"
 msgstr "sürüm"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"waiting for first\n"
+"vehicle connection"
+msgstr ""
+"ilk araç bağlantısı\n"
+"bekleniyor"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "waiting for vehicle"
+msgstr "araç bekleniyor"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "welcome to openpilot"
@@ -2407,431 +2824,3 @@ msgstr "✓ ABONE"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "Auto"
-msgstr "Otomatik"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Automatically dims below 30% backlight at night. Choose Dim for dark cabins "
-"or Bright for sunny drives."
-msgstr ""
-"Gece arka ışığı otomatik olarak yüzde 30'un altına kısar. Karanlık kabinler "
-"için Loş veya güneşli sürüşler için Parlak seçin."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "Bright"
-msgstr "Parlak"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "Dim"
-msgstr "Loş"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "Display Brightness"
-msgstr "Ekran Parlaklığı"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "auto"
-msgstr "otomatik"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "bright"
-msgstr "parlak"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "dim"
-msgstr "loş"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "display brightness"
-msgstr "ekran parlaklığı"
-
-#: openpilot/system/ui/tici_reset.py
-msgid "Are you sure you want to reset your device?"
-msgstr "Cihazınızı sıfırlamak istediğinizden emin misiniz?"
-
-#: openpilot/system/ui/tici_reset.py
-msgid "Confirm"
-msgstr "Onayla"
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Data partition is busy and could not be unmounted."
-msgstr "Veri bölümü meşgul ve bağlantısı kesilemedi."
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Data partition was not found."
-msgstr "Veri bölümü bulunamadı."
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Failed to erase data partition."
-msgstr "Veri bölümü silinemedi."
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Failed to format data partition (storage I/O error)."
-msgstr "Veri bölümü biçimlendirilemedi (depolama G/Ç hatası)."
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Failed to format data partition."
-msgstr "Veri bölümü biçimlendirilemedi."
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"For a deeper reset, go to\n"
-"https://flash.comma.ai"
-msgstr ""
-"Daha derin bir sıfırlama için gidin:\n"
-"https://flash.comma.ai"
-
-#: openpilot/system/ui/lib/reset_runner.py
-msgid "Permission denied while erasing data partition."
-msgstr "Veri bölümü silinirken izin reddedildi."
-
-#: openpilot/system/ui/tici_reset.py
-msgid "Reset failed. Reboot to try again."
-msgstr "Sıfırlama başarısız oldu. Tekrar denemek için yeniden başlatın."
-
-#: openpilot/system/ui/tici_reset.py
-msgid ""
-"Resetting device...\n"
-"This may take up to a minute."
-msgstr ""
-"Cihaz sıfırlanıyor...\n"
-"Bu işlem bir dakikaya kadar sürebilir."
-
-#: openpilot/system/ui/mici_reset.py
-msgid "Resetting erases all user content & data."
-msgstr "Sıfırlama tüm kullanıcı içeriklerini ve verilerini siler."
-
-#: openpilot/system/ui/mici_reset.py openpilot/system/ui/tici_reset.py
-msgid "System Reset"
-msgstr "Sistem Sıfırlama"
-
-#: openpilot/system/ui/tici_reset.py
-msgid ""
-"System reset triggered. Press confirm to erase all content and settings. "
-"Press cancel to resume boot."
-msgstr ""
-"Sistem sıfırlama tetiklendi. Tüm içerik ve ayarları silmek için onayla "
-"düğmesine basın. Başlatmaya devam etmek için iptal düğmesine basın."
-
-#: openpilot/system/ui/tici_reset.py
-msgid ""
-"Unable to mount data partition. Partition may be corrupted. Press confirm to"
-" erase and reset your device."
-msgstr ""
-"Veri bölümü bağlanamadı. Bölüm bozulmuş olabilir. Cihazınızı silmek ve "
-"sıfırlamak için onayla düğmesine basın."
-
-#: openpilot/system/ui/mici_reset.py
-msgid "cancel"
-msgstr "iptal"
-
-#: openpilot/system/ui/mici_reset.py
-msgid "factory reset"
-msgstr "fabrika ayarlarına sıfırla"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"reboot\n"
-"device"
-msgstr ""
-"cihazı\n"
-"yeniden başlat"
-
-#: openpilot/system/ui/mici_reset.py
-msgid "reboot to try again"
-msgstr "tekrar denemek için yeniden başlatın"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"reset &\n"
-"erase"
-msgstr ""
-"sıfırla ve\n"
-"sil"
-
-#: openpilot/system/ui/mici_reset.py
-msgid "reset failed"
-msgstr "sıfırlama başarısız"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"reset triggered by\n"
-"tapping the screen"
-msgstr ""
-"ekrana dokunularak\n"
-"sıfırlama tetiklendi"
-
-#: openpilot/system/ui/mici_reset.py
-msgid "resetting device"
-msgstr "cihaz sıfırlanıyor"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"resetting erases\n"
-"all user content & data"
-msgstr ""
-"sıfırlama tüm kullanıcı\n"
-"içerik ve verilerini siler"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"this may take up to\n"
-"a minute"
-msgstr ""
-"bu işlem bir dakikaya\n"
-"kadar sürebilir"
-
-#: openpilot/system/ui/mici_reset.py
-msgid ""
-"user data partition\n"
-"could not be mounted"
-msgstr ""
-"kullanıcı veri bölümü\n"
-"bağlanamadı"
-
-#: openpilot/selfdrive/ui/widgets/notification.py
-msgid "Dismiss"
-msgstr "Kapat"
-
-#: openpilot/selfdrive/ui/widgets/notification.py
-msgid "Dismiss this notification to return to your home screen."
-msgstr "Ana ekrana dönmek için bu bildirimi kapatın."
-
-#: openpilot/selfdrive/ui/widgets/notification.py
-msgid "Notification"
-msgstr "Bildirim"
-
-#: openpilot/selfdrive/ui/widgets/notification.py
-msgid "Tap to view or dismiss"
-msgstr "Görüntülemek veya kapatmak için dokunun"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Alert Dismissed"
-msgstr "Uyarı Kapatıldı"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Branch"
-msgstr "Dal"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Car Not Recognized (Dashcam Mode)"
-msgstr "Araç Tanınmadı (Araç Kamerası Modu)"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Connect to a vehicle and start ignition to inspect ECUs."
-msgstr "ECU'ları incelemek için bir araca bağlanın ve kontağı açın."
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Dashcam Mode"
-msgstr "Araç Kamerası Modu"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Detected ECUs ({})"
-msgstr "Algılanan ECU'lar ({})"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Dismiss Alert"
-msgstr "Uyarıyı Kapat"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Done"
-msgstr "Tamam"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "ECUs {}-{} of {}"
-msgstr "ECU {}-{} / {}"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Hardware & Harness"
-msgstr "Donanım ve Kablo Demeti"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Harness"
-msgstr "Kablo Demeti"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Ignition"
-msgstr "Kontak"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Inspect vehicle recognition status, harness connection, detected ECUs, and "
-"comma support QR code."
-msgstr ""
-"Araç tanıma durumunu, kablo demeti bağlantısını, algılanan ECU'ları ve comma"
-" destek QR kodunu inceleyin."
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Last Route"
-msgstr "Son Rota"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "No ECU firmware responses recorded."
-msgstr "Kaydedilen ECU yazılım yanıtı yok."
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Not connected yet"
-msgstr "Henüz bağlı değil"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Off"
-msgstr "Kapalı"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "On"
-msgstr "Açık"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Panda"
-msgstr "Panda"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Recognized"
-msgstr "Tanındı"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Scan for comma support"
-msgstr "comma destek için tarayın"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Status"
-msgstr "Durum"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "Unrecognized"
-msgstr "Tanınmadı"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Unrecognized ({})"
-msgstr "Tanınmadı ({})"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Vehicle"
-msgstr "Araç"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Vehicle Diagnostics"
-msgstr "Araç Tanılama"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Vehicle Identity"
-msgstr "Araç Kimliği"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Vehicle Recognized"
-msgstr "Araç Tanındı"
-
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Waiting for Vehicle"
-msgstr "Araç Bekleniyor"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
-msgid "Waiting for vehicle"
-msgstr "Araç bekleniyor"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "comma support"
-msgstr "comma destek"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "dashcam mode"
-msgstr "kamera modu"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "detected ECUs (0)"
-msgstr "algılanan ECU (0)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "detected ECUs ({})"
-msgstr "algılanan ECU ({})"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "dismiss alert"
-msgstr "uyarıyı kapat"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "harness"
-msgstr "kablo demeti"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "ignition off"
-msgstr "kontak kapalı"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "ignition on"
-msgstr "kontak açık"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "last route"
-msgstr "son rota"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "model"
-msgstr "model"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid ""
-"no ECU firmware\n"
-"responses recorded"
-msgstr ""
-"ECU yazılım yanıtı\n"
-"kaydedilmedi"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "not connected yet"
-msgstr "henüz bağlı değil"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "panda"
-msgstr "panda"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "recognized"
-msgstr "tanındı"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid ""
-"scan QR code for\n"
-"comma support"
-msgstr ""
-"comma destek için\n"
-"QR kodu tarayın"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "unrecognized"
-msgstr "tanınmadı"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "vehicle"
-msgstr "araç"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"vehicle\n"
-"diagnostics"
-msgstr ""
-"araç\n"
-"tanılama"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid ""
-"waiting for first\n"
-"vehicle connection"
-msgstr ""
-"ilk araç bağlantısı\n"
-"bekleniyor"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "waiting for vehicle"
-msgstr "araç bekleniyor"

@@ -1,6 +1,7 @@
 import time
 import raylib_nb as rl
 import openpilot.cereal.messaging as messaging
+from openpilot.selfdrive.selfdrived.offroad_alert_actions import OffroadAlertActionId
 from openpilot.selfdrive.ui.mici.layouts.home import MiciHomeLayout
 from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsLayout
 from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
@@ -72,7 +73,7 @@ class MiciMainLayout(Scroller):
     return self._body_onroad_layout if ui_state.is_body else self._car_onroad_layout
 
   def _setup_callbacks(self):
-    self._alerts_layout.set_pairing_callback(self._settings_layout.show_pairing)
+    self._alerts_layout.set_action_callback(self._handle_alert_action)
     self._home_layout.set_callbacks(
       on_settings=lambda: gui_app.push_widget(self._settings_layout),
       on_alerts=lambda: gui_app.push_widget(self._alerts_layout),
@@ -84,6 +85,27 @@ class MiciMainLayout(Scroller):
 
     device.add_interactive_timeout_callback(self._on_interactive_timeout)
     ui_state.add_on_body_changed_callbacks(self._on_body_changed)
+
+  def _handle_alert_action(self, action_id: OffroadAlertActionId):
+    if action_id == OffroadAlertActionId.SNOOZE_UPDATE:
+      self._alerts_layout.params.put_bool("SnoozeUpdate", True)
+      gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._home_layout))
+    elif action_id == OffroadAlertActionId.OPEN_NETWORK:
+      self._settings_layout.show_network()
+    elif action_id == OffroadAlertActionId.OPEN_DEVICE:
+      self._settings_layout.show_device()
+    elif action_id == OffroadAlertActionId.OPEN_DRIVER_VIEW:
+      self._settings_layout.show_driver_view()
+    elif action_id == OffroadAlertActionId.OPEN_SOFTWARE:
+      self._settings_layout.show_software()
+    elif action_id == OffroadAlertActionId.SHOW_DONGLE_ID:
+      self._settings_layout.show_dongle_id()
+    elif action_id == OffroadAlertActionId.CONFIRM_UNINSTALL:
+      self._alerts_layout.confirm_uninstall()
+    elif action_id == OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION:
+      self._alerts_layout.acknowledge_excessive_actuation()
+    elif action_id == OffroadAlertActionId.OPEN_PAIRING:
+      self._settings_layout.show_pairing()
 
   def _scroll_to(self, layout: Widget):
     layout_x = int(layout.rect.x)

@@ -3,10 +3,13 @@ from unittest.mock import MagicMock, patch
 import raylib_nb as rl
 
 from openpilot.cereal import log
+from openpilot.selfdrive.selfdrived.offroad_alert_actions import OffroadAlertActionId
 from openpilot.selfdrive.ui.layouts.sidebar import Colors, Sidebar
 from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
+from openpilot.selfdrive.ui.mici.widgets.button import BigPillButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.selfdrive.ui.widgets.offroad_alerts import AlertConstants, AlertData, OffroadAlert, UpdateAlert
+from openpilot.system.ui.widgets.scroller import NavScroller
 
 
 def _fake_texture(width: int = 64, height: int = 64) -> rl.Texture:
@@ -67,6 +70,8 @@ class TestMiciOffroadAlerts(unittest.TestCase):
 
   def test_excessive_actuation_acknowledges_instead_of_uninstalling(self):
     alerts, mock_params = self._make_mici_alerts()
+    dispatched: list[OffroadAlertActionId] = []
+    alerts.set_action_callback(dispatched.append)
     item = self._find_item(alerts, "Offroad_ExcessiveActuation")
     assert item._click_callback is not None
 
@@ -74,25 +79,33 @@ class TestMiciOffroadAlerts(unittest.TestCase):
     with (
       patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.push_widget", side_effect=pushed.append),
-      patch("openpilot.system.ui.widgets.slider.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.system.ui.widgets.label.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
     ):
       item._click_callback()
       mock_params.remove.assert_not_called()
       mock_params.put_bool.assert_not_called()
       assert len(pushed) == 1
-      dialog = pushed[0]
-      assert isinstance(dialog, BigConfirmationDialog)
-      assert dialog._exit_on_confirm is True
+      sheet = pushed[0]
+      assert isinstance(sheet, NavScroller)
+      buttons = [w for w in sheet._scroller.items if isinstance(w, BigPillButton)]
+      assert len(buttons) == 3
 
-      with patch.object(dialog, "dismiss", side_effect=lambda cb=None: cb() if cb else None) as mock_dismiss:
-        dialog._on_confirm()
+      ack_btn = buttons[1]
+      assert ack_btn._click_callback is not None
+      with patch.object(sheet, "dismiss", side_effect=lambda cb=None: cb() if cb else None) as mock_dismiss:
+        ack_btn._click_callback()
         mock_dismiss.assert_called_once()
+      assert dispatched == [OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION]
+
+      alerts.acknowledge_excessive_actuation()
       mock_params.remove.assert_called_once_with("Offroad_ExcessiveActuation")
       mock_params.put_bool.assert_not_called()
 
   def test_connectivity_needed_snoozes_update_after_confirmation(self):
     alerts, mock_params = self._make_mici_alerts()
+    dispatched: list[OffroadAlertActionId] = []
+    alerts.set_action_callback(dispatched.append)
     item = self._find_item(alerts, "Offroad_ConnectivityNeeded")
     assert item._click_callback is not None
 
@@ -100,20 +113,23 @@ class TestMiciOffroadAlerts(unittest.TestCase):
     with (
       patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.selfdrive.ui.mici.layouts.offroad_alerts.gui_app.push_widget", side_effect=pushed.append),
-      patch("openpilot.system.ui.widgets.slider.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.system.ui.widgets.label.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
     ):
       item._click_callback()
       mock_params.put_bool.assert_not_called()
       assert len(pushed) == 1
-      dialog = pushed[0]
-      assert isinstance(dialog, BigConfirmationDialog)
-      assert dialog._exit_on_confirm is True
+      sheet = pushed[0]
+      assert isinstance(sheet, NavScroller)
+      buttons = [w for w in sheet._scroller.items if isinstance(w, BigPillButton)]
+      assert len(buttons) == 2
 
-      with patch.object(dialog, "dismiss", side_effect=lambda cb=None: cb() if cb else None) as mock_dismiss:
-        dialog._on_confirm()
+      snooze_btn = buttons[1]
+      assert snooze_btn._click_callback is not None
+      with patch.object(sheet, "dismiss", side_effect=lambda cb=None: cb() if cb else None) as mock_dismiss:
+        snooze_btn._click_callback()
         mock_dismiss.assert_called_once()
-      mock_params.put_bool.assert_called_once_with("SnoozeUpdate", True)
+      assert dispatched == [OffroadAlertActionId.SNOOZE_UPDATE]
 
 
 class TestTiciOffroadAlerts(unittest.TestCase):

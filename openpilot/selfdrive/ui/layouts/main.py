@@ -60,6 +60,7 @@ class MainLayout(Widget):
     self._sidebar.set_callbacks(on_settings=self._on_settings_clicked,
                                 on_flag=self._on_bookmark_clicked,
                                 open_settings=lambda: self.open_settings(PanelType.TOGGLES))
+    self._home_layout.set_open_settings_callback(self.open_settings)
     self._home_layout._setup_widget.set_open_settings_callback(lambda: self.open_settings(PanelType.FIREHOSE))
     self._settings_layout.set_callbacks(on_close=self._set_mode_for_state)
 

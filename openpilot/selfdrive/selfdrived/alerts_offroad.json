@@ -6,15 +6,26 @@
   "Offroad_ConnectivityNeededPrompt": {
     "text": "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1.",
     "severity": 0,
-    "_comment": "Set extra field to number of days"
+    "_comment": "Set extra field to number of days",
+    "actions": [
+      {"id": "open_network", "label": "Wi-Fi Settings"}
+    ]
   },
   "Offroad_ConnectivityNeeded": {
     "text": "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates.",
-    "severity": 1
+    "severity": 1,
+    "actions": [
+      {"id": "open_network", "label": "Wi-Fi Settings"},
+      {"id": "snooze_update", "label": "Snooze Update"}
+    ]
   },
   "Offroad_UpdateFailed": {
     "text": "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai.",
-    "severity": 1
+    "severity": 1,
+    "actions": [
+      {"id": "open_software", "label": "Software"},
+      {"id": "confirm_uninstall", "label": "Uninstall"}
+    ]
   },
   "Offroad_ChestnutBranch": {
     "text": "External GPU accessory detected! Switch to a compatible software branch in settings to use enhanced driving models.",
@@ -46,11 +57,17 @@
   },
   "Offroad_UnregisteredHardware": {
     "text": "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support.",
-    "severity": 1
+    "severity": 1,
+    "actions": [
+      {"id": "show_dongle_id", "label": "Dongle ID"}
+    ]
   },
   "Offroad_UploadsIgnored": {
     "text": "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error.",
-    "severity": 1
+    "severity": 1,
+    "actions": [
+      {"id": "show_dongle_id", "label": "Dongle ID"}
+    ]
   },
   "Offroad_CarUnrecognized": {
     "text": "Car not recognized. openpilot entered Dashcam Mode because your vehicle could not be identified. Open Vehicle Diagnostics to inspect harness and ECU status or reach comma support.",
@@ -62,16 +79,27 @@
   },
   "Offroad_DriverMonitoringUncertain": {
     "text": "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert.",
-    "severity": 0
+    "severity": 0,
+    "actions": [
+      {"id": "open_driver_view", "label": "Driver Camera"}
+    ]
   },
   "Offroad_ExcessiveActuation": {
     "text": "Excessive %1 detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting.",
     "severity": 1,
-    "_comment": "Set extra field to steering or acceleration."
+    "_comment": "Set extra field to steering or acceleration.",
+    "actions": [
+      {"id": "show_dongle_id", "label": "Dongle ID"},
+      {"id": "acknowledge_excessive_actuation", "label": "Acknowledge"},
+      {"id": "confirm_uninstall", "label": "Uninstall"}
+    ]
   },
   "Offroad_Pairing": {
     "text": "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes.",
     "severity": -2,
-    "icon": "icons_mici/settings/device/green_settings.png"
+    "icon": "icons_mici/settings/device/green_settings.png",
+    "actions": [
+      {"id": "open_pairing", "label": "Pair Device"}
+    ]
   }
 }
