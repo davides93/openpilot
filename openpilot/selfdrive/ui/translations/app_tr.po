@@ -199,6 +199,10 @@ msgstr "BAĞLANIYOR..."
 msgid "Cabin Camera"
 msgstr "Kabin Kamerası"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "Kamera başlatılıyor..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "Hızı mph yerine km/h olarak göster."
 msgid "Distracted Driving"
 msgstr "Dikkat Dağınık Sürüş"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "Tamamlandı! Onaya dokunun"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "Dongle kimliği"
@@ -450,6 +458,10 @@ msgstr "Hata"
 msgid "FORGETTING..."
 msgstr "UNUTULUYOR..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "Yüz algılanmadı"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Kullanılabilir dallar alınamadı. İnternete bağlı olduğunuzdan emin olun ve tekrar deneyin."
@@ -511,6 +523,10 @@ msgstr "GitHub ayarlarınızdaki tüm açık anahtarlara SSH erişimi verin. Yal
 msgid "HIGH"
 msgstr "YÜKSEK"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "Yardım"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "Sürüş verilerinizi eğitim veri setine dahil ederek sürücü izlemeyi geliştirmeye yardımcı olun."
@@ -518,6 +534,10 @@ msgstr "Sürüş verilerinizi eğitim veri setine dahil ederek sürücü izlemey
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Gizli Ağ"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "Sabit tutun..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -666,6 +686,10 @@ msgstr "Oturum açma sağlayıcısı"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Boylamsal Manevra Modu"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "Düz ileri bakın"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -882,6 +906,7 @@ msgstr "Sürücü izleme görüşünü kontrol etmek için kabin kamerasını ö
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Sürücü izlemenin iyi bir görüşe sahip olduğundan emin olmak için kabin kamerasını önizleyin. (araç kapalı olmalıdır)"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1031,6 +1056,10 @@ msgstr "connect.comma.ai üzerinde yükseltmek için sağdaki QR kodu tarayın"
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "Sağdaki QR kodu telefonunuzla tarayın"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "Şartları okumak için tarayın"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1256,6 +1285,10 @@ msgstr "Eşleştirme QR kodu oluşturulamadı. Tekrar denemek için Yeniden Dene
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Kaldır"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "openpilot kaldırılıyor..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2196,6 +2229,10 @@ msgstr "kaldır"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "openpilot'u kaldır"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "kaldırılıyor"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py

@@ -199,6 +199,10 @@ msgstr "CONECTANDO..."
 msgid "Cabin Camera"
 msgstr "Câmera da cabine"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "Iniciando câmera..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "Exibir velocidade em km/h em vez de mph."
 msgid "Distracted Driving"
 msgstr "Direção distraída"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "Pronto! Toque no check"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "ID do Dongle"
@@ -450,6 +458,10 @@ msgstr "Erro"
 msgid "FORGETTING..."
 msgstr "ESQUECENDO..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "Rosto não detectado"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Falha ao obter branches disponíveis. Verifique sua conexão e tente novamente."
@@ -511,6 +523,10 @@ msgstr "Concede acesso SSH às chaves públicas do seu GitHub. Use apenas seu us
 msgid "HIGH"
 msgstr "ALTO"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "Ajuda"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "Ajude a melhorar o monitoramento incluindo seus dados no treinamento."
@@ -518,6 +534,10 @@ msgstr "Ajude a melhorar o monitoramento incluindo seus dados no treinamento."
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Rede oculta"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "Mantenha firme..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -666,6 +686,10 @@ msgstr "Provedor de login"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Modo de Manobra Longitudinal"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "Olhe para frente"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -882,6 +906,7 @@ msgstr "Visualize a câmera da cabine para checar a visibilidade. O veículo dev
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Visualize a câmera da cabine para garantir boa visibilidade. (veículo deve estar desligado)"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1031,6 +1056,10 @@ msgstr "Escaneie o QR code à direita para fazer upgrade em connect.comma.ai"
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "Escaneie o QR code à direita com seu celular"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "Escaneie para ler os termos"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1256,6 +1285,10 @@ msgstr "Não foi possível exibir o código QR de pareamento. Toque em Tentar no
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Desinstalar"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "Desinstalando openpilot..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2196,6 +2229,10 @@ msgstr "desinstalar"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "desinstalar"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "desinstalando"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py

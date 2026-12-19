@@ -199,6 +199,10 @@ msgstr "연결 중..."
 msgid "Cabin Camera"
 msgstr "실내 카메라"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "카메라 시작 중..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "속도를 mph 대신 km/h로 표시합니다."
 msgid "Distracted Driving"
 msgstr "주의 산만 운전"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "완료! 확인을 탭하세요"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "동글 ID"
@@ -450,6 +458,10 @@ msgstr "오류"
 msgid "FORGETTING..."
 msgstr "삭제 중..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "얼굴이 감지되지 않음"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "사용 가능한 브랜치를 가져오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요."
@@ -511,6 +523,10 @@ msgstr "GitHub 설정의 모든 공개 키에 SSH 접속을 허용합니다. 본
 msgid "HIGH"
 msgstr "높음"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "도움말"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "주행 데이터를 학습 데이터셋에 포함하여 운전자 모니터링 개선을 돕습니다."
@@ -518,6 +534,10 @@ msgstr "주행 데이터를 학습 데이터셋에 포함하여 운전자 모니
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "숨겨진 네트워크"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "그대로 유지하세요..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -666,6 +686,10 @@ msgstr "로그인 제공자"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "롱컨 기동 모드"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "정면을 바라보세요"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -882,6 +906,7 @@ msgstr "실내 카메라를 미리 보아 운전자 모니터링 시야를 확�
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "실내 카메라를 미리 보아 운전자 모니터링 시야가 양호한지 확인합니다. (차량 시동 꺼짐)"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1031,6 +1056,10 @@ msgstr "오른쪽 QR 코드를 스캔해 connect.comma.ai에서 업그레이드�
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "휴대폰으로 오른쪽 QR 코드를 스캔하세요"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "스캔하여 약관 읽기"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1256,6 +1285,10 @@ msgstr "페어링 QR 코드를 표시할 수 없습니다. 다시 시도를 탭�
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "제거"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "openpilot 제거 중..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2194,6 +2227,10 @@ msgstr "제거"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "openpilot 제거"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "제거 중"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
