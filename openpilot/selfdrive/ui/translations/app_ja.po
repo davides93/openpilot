@@ -105,8 +105,8 @@ msgid "Account"
 msgstr "アカウント"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "過度な作動を承認"
+msgid "Acknowledge Safety Warning"
+msgstr "安全警告を確認"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -314,9 +314,17 @@ msgstr "開発者"
 msgid "Device"
 msgstr "デバイス"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "デバイスをペアリングしました"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "ペアリングするには、デバイスがcomma.aiバックエンドに登録されている必要があります。"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "デバイスの署名キーが利用できません。ペアリングするには再起動するかセットアップを完了してください。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -683,6 +691,10 @@ msgstr "確認しましょう。openpilotができること："
 msgid "Limited Features"
 msgstr "制限された機能"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "地図を読み込み中..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "ログインプロバイダー"
@@ -755,10 +767,6 @@ msgstr "左右4°、上5°、下9°以内にデバイスを取り付けてくだ
 msgid "N/A"
 msgstr "該当なし"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "いいえ"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "ネットワーク"
@@ -782,6 +790,10 @@ msgstr "ユーザー'{}'のSSH鍵が見つかりません"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "Wi-Fi ネットワークが見つかりません"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "有効なルートがありません"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -836,10 +848,6 @@ msgstr "connect.comma.ai でデバイスの prime 設定を開く"
 msgid "PAIR"
 msgstr "ペアリング"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "プレビュー"
@@ -873,14 +881,10 @@ msgstr "前方に注意"
 msgid "Perform Lane Change"
 msgstr "車線変更の実行"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "初回ペアリングを完了するにはWi‑Fiに接続してください"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "初期ペアリングを完了するにはWi-Fiに接続してください。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -918,11 +922,14 @@ msgstr "車内カメラをプレビューしてドライバー監視の視界を
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "車内カメラをプレビューしてドライバー監視の視界が良好か確認します。（車両電源オフ時）"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QRコードエラー"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "QRコードを表示できません。「再試行」をタップしてください。"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1019,6 +1026,11 @@ msgstr "再起動"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "レジュームで前回の最高速度を復元します。"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "再試行"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1281,6 +1293,15 @@ msgstr "USBエクスポートモード"
 msgid "USB Export Mode is only available while the vehicle is off."
 msgstr "USBエクスポートモードは車両の電源がオフのときのみ利用できます。"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "ペアリングコードを生成できません。「再試行」をタップしてやり直してください。"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "ペアリング用QRコードを表示できません。「再試行」をタップしてやり直してください。"
+
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "利用不可"
@@ -1345,6 +1366,10 @@ msgstr "表示"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "警告：アルファ版縦方向制御により自動緊急ブレーキ（AEB）が無効になる場合があります"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "GPS待機中..."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Waiting for USB-C computer connection..."
@@ -1442,6 +1467,10 @@ msgstr "常に注意を保ち、いつでも車両の制御を引き継げるよ
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "openpilotでの運転中は常にあなたの注意が必要です。"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "デバイスは comma connect とペアリングされました。"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1602,6 +1631,10 @@ msgstr "デバイス"
 msgid "device ID"
 msgstr "デバイスID"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "comma connect と連携済み"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "閉じる"
@@ -1751,6 +1784,10 @@ msgstr "「{}」向け"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "削除中..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "ペアリング用QRコードを生成"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
@@ -1991,6 +2028,7 @@ msgid "pair to connect"
 msgstr "connectとペアリング"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "ペアリング済み"
 
@@ -2053,6 +2091,10 @@ msgstr "リセット"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "キャリブレーション初期化"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "再試行"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
