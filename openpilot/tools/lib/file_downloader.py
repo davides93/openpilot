@@ -20,9 +20,12 @@ import shutil
 import sys
 import tempfile
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
 from openpilot.common.hardware.hw import Paths
+
+TAIL_PROBE_WINDOW = 16
 
 
 def api_call(func):
@@ -139,15 +142,22 @@ def resolve_route_files(route_name: str, begin: int = 0, end: int = -1, selector
   segments: dict[int, dict[str, str]] = {seg: {} for seg in indices}
   internal_errors: dict[str, Exception] = {}
 
-  def resolve(key, requested):
+  def fetch(key: str, requested: list[int]) -> tuple[dict[int, str], Exception | None]:
     files = {seg: api_files[seg][key] for seg in requested if key in api_files.get(seg, {})}
     missing = [seg for seg in requested if seg not in files]
+    error: Exception | None = None
     if missing:
       try:
         files.update(internal_source(sr, missing, fields[key]))
       except Exception as e:
         if e is not InternalUnavailableException:
-          internal_errors[key] = e
+          error = e
+    return files, error
+
+  def resolve(key: str, requested: list[int]) -> None:
+    files, error = fetch(key, requested)
+    if error is not None:
+      internal_errors[key] = error
     for seg, path in files.items():
       segments[seg][key] = path
 
@@ -158,29 +168,65 @@ def resolve_route_files(route_name: str, begin: int = 0, end: int = -1, selector
     resolve(key, [seg for seg in indices if not segments[seg]])
   if open_ended and not local_internal:
     # Remote internal storage exposes individual files, not a segment listing.
-    # Probe the contiguous tail beyond the API's last segment until no selected log exists.
+    # Probe contiguous windows beyond the API's last segment until no selected log exists.
     number = end + 1
     while True:
-      internal_errors.clear()
-      segments[number] = {}
+      window = list(range(number, number + TAIL_PROBE_WINDOW))
+      window_segments: dict[int, dict[str, str]] = {seg: {} for seg in window}
+      window_error = False
       for key in log_types:
-        if not segments[number]:
-          resolve(key, [number])
-      if not segments[number]:
-        if internal_errors:
-          print(f"Internal discovery stopped at segment {number}; keeping resolved logs", file=sys.stderr)
-          traceback.print_exception(next(iter(internal_errors.values())))
-        del segments[number]
+        needed = [seg for seg in window if not window_segments[seg]]
+        if not needed:
+          break
+        files, error = fetch(key, needed)
+        if error is not None:
+          window_error = True
+          break
+        for seg, path in files.items():
+          window_segments[seg][key] = path
+
+      if window_error:
+        # Fall back to per-segment probing so partial segments before the failing segment are preserved
+        # and the exact stopping segment/error is reported.
+        while True:
+          internal_errors.clear()
+          segments[number] = {}
+          for key in log_types:
+            if not segments[number]:
+              resolve(key, [number])
+          if not segments[number]:
+            if internal_errors:
+              print(f"Internal discovery stopped at segment {number}; keeping resolved logs", file=sys.stderr)
+              traceback.print_exception(next(iter(internal_errors.values())))
+            del segments[number]
+            break
+          indices.append(number)
+          number += 1
         break
-      indices.append(number)
-      number += 1
+
+      stopped = False
+      for seg in window:
+        if not window_segments[seg]:
+          stopped = True
+          break
+        segments[seg] = window_segments[seg]
+        indices.append(seg)
+      if stopped:
+        break
+      number += TAIL_PROBE_WINDOW
   available = [seg for seg in indices if segments[seg]]
   if not available:
     if api_error is not None:
       raise api_error
     raise FileNotFoundError(f"No {selector} logs found for {sr.route_name} in segments {indices} through the API or internal storage")
-  for key in ("narrow_road", "cabin", "wide_road", "qcamera"):
-    resolve(key, available)
+  camera_keys = ("narrow_road", "cabin", "wide_road", "qcamera")
+  with ThreadPoolExecutor(max_workers=len(camera_keys)) as executor:
+    camera_results = list(executor.map(lambda key: fetch(key, available), camera_keys))
+  for key, (files, error) in zip(camera_keys, camera_results, strict=True):
+    if error is not None:
+      internal_errors[key] = error
+    for seg, path in files.items():
+      segments[seg][key] = path
   return {seg: segments[seg] for seg in available}
 
 
