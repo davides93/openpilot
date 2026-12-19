@@ -17,12 +17,14 @@
 #include <chrono>
 #include <cmath>
 #include <cfloat>
+#include <cstdint>
 #include <cstring>
 #include <condition_variable>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <mutex>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 #include <unordered_set>
@@ -94,9 +96,28 @@ fs::path resolve_layout_path(const std::string &layout_arg) {
   return candidate;
 }
 
+std::string fnv1a_64_hex(std::string_view input) {
+  uint64_t hash = 14695981039346656037ULL;
+  for (const unsigned char c : input) {
+    hash ^= static_cast<uint64_t>(c);
+    hash *= 1099511628211ULL;
+  }
+  std::ostringstream oss;
+  oss << std::hex << std::setfill('0') << std::setw(16) << hash;
+  return oss.str();
+}
+
 fs::path autosave_path_for_layout(const fs::path &layout_path) {
-  const std::string stem = layout_path.empty() ? "untitled" : layout_path.stem().string();
-  return autosave_dir() / (sanitize_layout_stem(stem) + ".json");
+  if (layout_path.empty()) {
+    return autosave_dir() / "untitled.json";
+  }
+  std::error_code ec;
+  fs::path canonical = fs::weakly_canonical(layout_path, ec);
+  if (ec) {
+    canonical = layout_path.lexically_normal();
+  }
+  const std::string stem = sanitize_layout_stem(layout_path.stem().string());
+  return autosave_dir() / (stem + "-" + fnv1a_64_hex(canonical.generic_string()) + ".json");
 }
 
 bool is_builtin_layout_path(const fs::path &layout_path) {
@@ -679,10 +700,14 @@ void clear_layout_autosave(const AppSession &session) {
 
 bool autosave_layout(AppSession *session, UiState *state) {
   try {
+    session->layout.current_tab_index = state->active_tab_index;
+    if (!session->layout_custom_python_trusted && layout_has_custom_python(session->layout)) {
+      state->layout_dirty = true;
+      return true;
+    }
     if (session->autosave_path.empty()) {
       session->autosave_path = autosave_path_for_layout(session->layout_path);
     }
-    session->layout.current_tab_index = state->active_tab_index;
     save_layout_json(session->layout, session->autosave_path);
     state->layout_dirty = true;
     return true;
@@ -1853,16 +1878,19 @@ int run(const Options &options) {
     .layout = options.layout.empty() ? make_empty_layout() : load_sketch_layout(layout_path),
   };
   UiState ui_state;
-  if (!layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path)) {
+  const bool load_draft = !layout_path.empty() && !session.autosave_path.empty() && fs::exists(session.autosave_path);
+  if (load_draft) {
     session.layout = load_sketch_layout(session.autosave_path);
     ui_state.layout_dirty = true;
   }
+  const fs::path loaded_layout_path = load_draft ? session.autosave_path : layout_path;
   const bool has_custom_python = layout_has_custom_python(session.layout);
-  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(layout_path) || options.trust_layout;
+  session.layout_custom_python_trusted = !has_custom_python || is_builtin_layout_path(loaded_layout_path) || options.trust_layout;
   if (!session.layout_custom_python_trusted) {
     if (!options.show) {
-      std::cerr << "Refusing to execute untrusted custom_python scripts in external layout \""
-                << layout_path.string()
+      std::cerr << "Refusing to execute untrusted custom_python scripts in "
+                << (load_draft ? "layout draft \"" : "external layout \"")
+                << loaded_layout_path.string()
                 << "\" in headless mode. Pass --trust-layout to explicitly allow execution.\n";
       return 1;
     }
