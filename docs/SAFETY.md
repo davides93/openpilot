@@ -39,7 +39,7 @@ For additional safety implementation details, refer to [panda safety model](http
 
 ---
 
-### Forks of openpilot
+## Forks of openpilot
 
 * Do not disable or nerf [driver monitoring](https://github.com/commaai/openpilot/tree/master/openpilot/selfdrive/monitoring)
 * Do not disable or nerf [excessive actuation checks](https://github.com/commaai/openpilot/tree/master/openpilot/selfdrive/selfdrived/helpers.py)

@@ -1,8 +1,9 @@
+import itertools
 import re
 
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.car.docs import CARS_MD_TEMPLATE, STAR_ALT_TEXT, _star_icon, generate_cars_md
-from opendbc.car.docs import get_all_car_docs
+from opendbc.car.docs import get_all_car_docs, get_all_footnotes
 from opendbc.car.docs_definitions import Star
 
 
@@ -18,6 +19,28 @@ class TestCarDocs(OpenpilotTestCase):
     assert '(##)' not in generated
     assert '![star](' not in generated
     assert '|Hardware Needed|' in generated
+
+    headings = [
+      (len(m.group(1)), m.group(2).strip())
+      for line in generated.splitlines()
+      if (m := re.match(r'^(#{1,6})\s+(.+)$', line))
+    ]
+    h1_headings = [text for level, text in headings if level == 1]
+    assert h1_headings == ['Supported Cars'], f"Expected single h1 'Supported Cars', got {h1_headings}"
+    assert headings[0] == (1, 'Supported Cars')
+    for (prev_level, prev_text), (level, text) in itertools.pairwise(headings):
+      assert level <= prev_level + 1, f"Skipped heading level from h{prev_level} ({prev_text}) to h{level} ({text})"
+
+    footnotes_match = re.search(r'^### Footnotes\n\n(.*?)\n\n^## ', generated, flags=re.MULTILINE | re.DOTALL)
+    assert footnotes_match is not None, "Expected blank line after ### Footnotes before ordered list"
+    footnotes_block = footnotes_match.group(1)
+    assert '<br' not in footnotes_block.lower(), "Footnotes should use an ordered Markdown list instead of <br />"
+    assert '<sup>' not in footnotes_block.lower(), "Footnotes should not prefix list items with <sup>"
+    footnote_lines = footnotes_block.splitlines()
+    expected_footnotes = get_all_footnotes()
+    assert len(footnote_lines) == len(expected_footnotes)
+    for i, line in enumerate(footnote_lines, start=1):
+      assert line.startswith(f"{i}. "), f"Expected ordered list item {i}, got: {line}"
 
     img_tags = re.findall(r'<img\b[^>]*>', generated)
     assert img_tags, "Expected YouTube <img> tags in generated CARS.md"
