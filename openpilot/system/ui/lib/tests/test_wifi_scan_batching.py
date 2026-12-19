@@ -28,6 +28,7 @@ from openpilot.system.ui.lib.networkmanager import (
 from openpilot.system.ui.lib.wifi_manager import (
   ConnectStatus,
   MeteredType,
+  ScanState,
   WifiManager,
   WifiState,
 )
@@ -136,6 +137,9 @@ def _make_wm(router: FakeNMRouter, connections: dict[str, str] | None = None,
   wm._disconnected = []
   wm._scan_lock = threading.Lock()
   wm._scan_pending = False
+  wm._hidden_ssids = {}
+  wm._scan_state = ScanState.INITIALIZING
+  wm._last_scan = 0
   wm._requests = queue.Queue()
   return wm
 
