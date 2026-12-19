@@ -2585,3 +2585,19 @@ msgid ""
 msgstr ""
 "無法掛載\n"
 "使用者資料分割區"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "關閉"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "關閉此通知以返回主畫面。"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "通知"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "點擊查看或關閉"

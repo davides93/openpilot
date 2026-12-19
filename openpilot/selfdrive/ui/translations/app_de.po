@@ -2592,3 +2592,20 @@ msgid ""
 msgstr ""
 "Benutzerdatenpartition\n"
 "konnte nicht eingehängt werden"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Schließen"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr ""
+"Schließen Sie diese Benachrichtigung, um zum Startbildschirm zurückzukehren."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Benachrichtigung"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Zum Anzeigen oder Schließen tippen"

@@ -2594,3 +2594,19 @@ msgid ""
 msgstr ""
 "не вдалося змонтувати\n"
 "розділ даних"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Закрити"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Закрийте це сповіщення, щоб повернутися на головний екран."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Сповіщення"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Торкніться, щоб переглянути або закрити"

@@ -2591,3 +2591,19 @@ msgid ""
 msgstr ""
 "kullanıcı veri bölümü\n"
 "bağlanamadı"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ana ekrana dönmek için bu bildirimi kapatın."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Bildirim"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Görüntülemek veya kapatmak için dokunun"

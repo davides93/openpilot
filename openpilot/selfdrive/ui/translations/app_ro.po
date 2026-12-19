@@ -2595,3 +2595,19 @@ msgid ""
 msgstr ""
 "partiția de date nu\n"
 "a putut fi montată"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Închide"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Închideți această notificare pentru a reveni la ecranul principal."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Notificare"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Atingeți pentru a vizualiza sau a închide"

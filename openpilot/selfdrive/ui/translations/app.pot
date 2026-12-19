@@ -2521,3 +2521,18 @@ msgstr ""
 msgid "QR code unavailable. Tap Retry."
 msgstr ""
 
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr ""

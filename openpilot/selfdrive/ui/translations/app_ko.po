@@ -2579,3 +2579,19 @@ msgid ""
 msgstr ""
 "사용자 데이터 파티션을\n"
 "마운트할 수 없습니다"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "닫기"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "이 알림을 닫아 홈 화면으로 돌아갑니다."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "알림"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "탭하여 보기 또는 닫기"

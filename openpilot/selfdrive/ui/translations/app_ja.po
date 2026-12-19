@@ -2580,3 +2580,19 @@ msgid ""
 msgstr ""
 "ユーザーデータパーティションを\n"
 "マウントできませんでした"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "閉じる"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "この通知を閉じてホーム画面に戻ります。"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "通知"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "タップして表示または閉じる"

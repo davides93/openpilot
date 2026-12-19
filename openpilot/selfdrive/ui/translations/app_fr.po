@@ -2595,3 +2595,19 @@ msgid ""
 msgstr ""
 "la partition de données\n"
 "n'a pas pu être montée"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "Ignorer"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "Ignorez cette notification pour revenir à l'écran d'accueil."
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "Notification"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "Appuyez pour afficher ou ignorer"

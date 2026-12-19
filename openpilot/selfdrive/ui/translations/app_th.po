@@ -2587,3 +2587,19 @@ msgid ""
 msgstr ""
 "ไม่สามารถเมานต์พาร์ติชัน\n"
 "ข้อมูลผู้ใช้ได้"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss"
+msgstr "ปิด"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Dismiss this notification to return to your home screen."
+msgstr "ปิดการแจ้งเตือนนี้เพื่อกลับไปยังหน้าจอหลักของคุณ"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Notification"
+msgstr "การแจ้งเตือน"
+
+#: openpilot/selfdrive/ui/widgets/notification.py
+msgid "Tap to view or dismiss"
+msgstr "แตะเพื่อดูหรือปิด"
