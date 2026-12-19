@@ -199,6 +199,10 @@ msgstr "SE CONECTEAZĂ..."
 msgid "Cabin Camera"
 msgstr "Cameră interioară"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "Camera pornește..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "Afișează viteza în km/h în loc de mph."
 msgid "Distracted Driving"
 msgstr "Condus distras"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "Gata! Atinge bifa"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "ID dongle"
@@ -450,6 +458,10 @@ msgstr "Eroare"
 msgid "FORGETTING..."
 msgstr "SE UITĂ..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "Fața nu este detectată"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Failed to connect. Check your internet connection."
 msgstr "Conectarea a eșuat. Verificați conexiunea la internet."
@@ -520,6 +532,10 @@ msgstr "Acordați acces SSH tuturor cheilor publice din setările GitHub. Introd
 msgid "HIGH"
 msgstr "RIDICAT"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "Ajutor"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "Ajutați la îmbunătățirea monitorizării șoferului incluzând datele dvs. în setul de antrenare."
@@ -527,6 +543,10 @@ msgstr "Ajutați la îmbunătățirea monitorizării șoferului incluzând datel
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Rețea ascunsă"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "Menține privirea..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -675,6 +695,10 @@ msgstr "Furnizor de autentificare"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Mod manevre longitudinale"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "Privește drept înainte"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -893,6 +917,7 @@ msgstr "Previzualizați camera de cabină pentru a verifica vizibilitatea monito
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Previzualizează camera interioară pentru a verifica vizibilitatea monitorizării șoferului. (mașina trebuie să fie oprită)"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1055,6 +1080,10 @@ msgstr "Scanează codul QR din dreapta pentru a face upgrade pe connect.comma.ai
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "Scanează codul QR din dreapta cu telefonul"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "Scanează pentru a citi termenii"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1280,6 +1309,10 @@ msgstr "Nu s-a putut afișa codul QR de asociere. Atingeți Reîncearcă pentru 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Dezinstalează"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "Se dezinstalează openpilot..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2235,6 +2268,10 @@ msgstr "dezinstalează"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "dezinstalează openpilot"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "dezinstalare"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py

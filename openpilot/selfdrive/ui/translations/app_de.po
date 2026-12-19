@@ -199,6 +199,10 @@ msgstr "VERBINDEN..."
 msgid "Cabin Camera"
 msgstr "Innenraumkamera"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "Kamera wird gestartet..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "Geschwindigkeit in km/h statt mph anzeigen."
 msgid "Distracted Driving"
 msgstr "Abgelenktes Fahren"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "Fertig! Häkchen tippen"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "Dongle-ID"
@@ -450,6 +458,10 @@ msgstr "Fehler"
 msgid "FORGETTING..."
 msgstr "VERGESSEN..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "Gesicht nicht erkannt"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Failed to connect. Check your internet connection."
 msgstr "Verbindung fehlgeschlagen. Überprüfen Sie Ihre Internetverbindung."
@@ -520,6 +532,10 @@ msgstr "Gewährt SSH-Zugriff für alle öffentlichen Schlüssel in deinen GitHub
 msgid "HIGH"
 msgstr "HOCH"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "Hilfe"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "Hilf, die Fahrerüberwachung zu verbessern, indem deine Fahrdaten ins Training einfließen."
@@ -527,6 +543,10 @@ msgstr "Hilf, die Fahrerüberwachung zu verbessern, indem deine Fahrdaten ins Tr
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "Verstecktes Netzwerk"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "Ruhig halten..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -675,6 +695,10 @@ msgstr "Anmeldeanbieter"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "Längsmanövermodus"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "Geradeaus schauen"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -893,6 +917,7 @@ msgstr "Vorschau der Innenraumkamera zur Prüfung der Fahrerüberwachung. Das Fa
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Vorschau der Innenraumkamera, um gute Sicht für die Fahrerüberwachung sicherzustellen. (Fahrzeug muss aus sein)"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1055,6 +1080,10 @@ msgstr "Scanne den QR-Code rechts, um auf connect.comma.ai ein Upgrade durchzuf�
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "Scanne den QR-Code rechts mit deinem Telefon"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "Zum Lesen der Bedingungen scannen"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1280,6 +1309,10 @@ msgstr "Kopplungs-QR-Code konnte nicht angezeigt werden. Tippe auf Erneut versuc
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "Deinstallieren"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "openpilot wird deinstalliert..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2235,6 +2268,10 @@ msgstr "deinstallieren"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "openpilot deinstall."
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "deinstallieren"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py

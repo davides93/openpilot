@@ -199,6 +199,10 @@ msgstr "連線中..."
 msgid "Cabin Camera"
 msgstr "車內攝影機"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Camera starting..."
+msgstr "正在啟動攝影機..."
+
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
 #: openpilot/system/ui/widgets/network.py
@@ -338,6 +342,10 @@ msgstr "以 km/h 顯示速度（非 mph）。"
 msgid "Distracted Driving"
 msgstr "分心駕駛"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Done! Tap check"
+msgstr "完成！點擊勾選"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
 msgstr "裝置 ID"
@@ -450,6 +458,10 @@ msgstr "錯誤"
 msgid "FORGETTING..."
 msgstr "正在遺忘..."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Face not detected"
+msgstr "未偵測到臉部"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Failed to connect. Check your internet connection."
 msgstr "連線失敗。請檢查您的網路連線。"
@@ -520,6 +532,10 @@ msgstr "授予您 GitHub 設定中所有公開金鑰的 SSH 存取權限。請�
 msgid "HIGH"
 msgstr "高"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Help"
+msgstr "說明"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
 msgstr "將您的駕駛資料納入訓練集，協助改進駕駛員監控。"
@@ -527,6 +543,10 @@ msgstr "將您的駕駛資料納入訓練集，協助改進駕駛員監控。"
 #: openpilot/system/ui/widgets/network.py
 msgid "Hidden Network"
 msgstr "隱藏網路"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Hold steady..."
+msgstr "請保持注視..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "How to change lanes with openpilot"
@@ -675,6 +695,10 @@ msgstr "登入提供者"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "縱向操作模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Look straight ahead"
+msgstr "請直視前方"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "MANAGE"
@@ -893,6 +917,7 @@ msgstr "預覽車內攝影機以檢查駕駛員監控視野。車輛必須處於
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "預覽車內攝影機以確保駕駛員監控視野良好。（車輛需熄火）"
 
+#: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
@@ -1055,6 +1080,10 @@ msgstr "掃描右側 QR code，在 connect.comma.ai 升級"
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "用手機掃描右側 QR code"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Scan to read terms"
+msgstr "掃碼閱讀條款"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
@@ -1280,6 +1309,10 @@ msgstr "無法顯示配對 QR 碼。請點選「重試」再試一次。"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "解除安裝"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Uninstalling openpilot..."
+msgstr "正在解除安裝 openpilot..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2235,6 +2268,10 @@ msgstr "解除安裝"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "解除安裝 openpilot"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "uninstalling"
+msgstr "正在解除安裝"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
