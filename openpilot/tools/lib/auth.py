@@ -22,7 +22,9 @@ Examples::
 """
 
 import argparse
+import hmac
 import json
+import secrets
 import sys
 import subprocess
 import pprint
@@ -35,9 +37,25 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from openpilot.tools.lib.api import CommaApi, UnauthorizedError
 from openpilot.tools.lib.auth_config import set_token, get_token
 
+def _is_valid_state(query_params: dict[str, Any], expected_nonce: str, expected_state: str = '') -> bool:
+  if not expected_nonce:
+    return False
+  states = query_params.get('state')
+  if not isinstance(states, list) or len(states) != 1 or not isinstance(states[0], str) or not states[0]:
+    return False
+  returned_state = states[0].encode('utf-8')
+  if hmac.compare_digest(returned_state, expected_nonce.encode('utf-8')):
+    return True
+  if expected_state and hmac.compare_digest(returned_state, expected_state.encode('utf-8')):
+    return True
+  return False
+
+
 class ClientRedirectServer(ThreadingHTTPServer):
-  def __init__(self, *args, **kwargs):
+  def __init__(self, *args, state_nonce: str = '', **kwargs):
     super().__init__(*args, **kwargs)
+    self.state_nonce = state_nonce
+    self.expected_state = f'service,localhost:{self.server_port},{state_nonce}' if state_nonce else ''
     self.query_params: dict[str, Any] = {}
     self.result_lock = threading.Lock()
 
@@ -56,6 +74,16 @@ class ClientRedirectHandler(BaseHTTPRequestHandler):
 
     query_parsed = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
     assert isinstance(self.server, ClientRedirectServer)
+    if not _is_valid_state(query_parsed, self.server.state_nonce, self.server.expected_state):
+      self.send_response(403)
+      self.send_header('Content-type', 'text/plain')
+      self.end_headers()
+      try:
+        self.wfile.write(b'Invalid sign-in state.')
+      except ConnectionError:
+        pass
+      return
+
     with self.server.result_lock:
       if not self.server.query_params and ('code' in query_parsed or 'error' in query_parsed):
         self.server.query_params = query_parsed
@@ -72,7 +100,10 @@ class ClientRedirectHandler(BaseHTTPRequestHandler):
     pass  # this prevent http server from dumping messages to stdout
 
 
-def auth_redirect_link(method, port):
+def auth_redirect_link(method: str, port: int, state_nonce: str) -> str:
+  if not state_nonce or not state_nonce.strip():
+    raise ValueError("state_nonce must be a non-empty string")
+
   provider_id = {
     'google': 'g',
     'apple': 'a',
@@ -81,7 +112,7 @@ def auth_redirect_link(method, port):
 
   params = {
     'redirect_uri': f"https://api.comma.ai/v2/auth/{provider_id}/redirect/",
-    'state': f'service,localhost:{port}',
+    'state': f'service,localhost:{port},{state_nonce}',
   }
 
   if method == 'google':
@@ -114,8 +145,9 @@ def auth_redirect_link(method, port):
 def login(method, timeout=180):
   """Sign in through a browser and save the token, returning a success/error status."""
   try:
-    with ClientRedirectServer(('localhost', 0), ClientRedirectHandler) as server:
-      url = auth_redirect_link(method, server.server_port)
+    state_nonce = secrets.token_urlsafe(32)
+    with ClientRedirectServer(('localhost', 0), ClientRedirectHandler, state_nonce=state_nonce) as server:
+      url = auth_redirect_link(method, server.server_port, state_nonce)
       print(f'To sign in, use your browser and navigate to {url}', file=sys.stderr)
       browser = subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', url],
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -123,12 +155,20 @@ def login(method, timeout=180):
       while time.monotonic() < deadline:
         server.timeout = min(0.1, max(0, deadline - time.monotonic()))
         server.handle_request()
-        params = server.query_params
+        with server.result_lock:
+          params = server.query_params
         if 'error' in params:
+          if not _is_valid_state(params, state_nonce, server.expected_state):
+            return {"error": "Invalid sign-in response. Please try again."}
           return {"error": "Sign-in was declined. Choose a provider to try again."}
         if 'code' in params:
           provider = {'google': 'g', 'apple': 'a', 'github': 'h'}[method]
-          if len(params['code']) != 1 or not params['code'][0].strip() or params.get('provider') != [provider]:
+          if (
+            not _is_valid_state(params, state_nonce, server.expected_state)
+            or len(params['code']) != 1
+            or not params['code'][0].strip()
+            or params.get('provider') != [provider]
+          ):
             return {"error": "Invalid sign-in response. Please try again."}
           response = CommaApi().post('v2/auth/', data={'code': params['code'], 'provider': params['provider']}, timeout=30)
           token = response.get('access_token')
