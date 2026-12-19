@@ -134,10 +134,12 @@ class AdvancedNetworkSettings(Widget):
 
     # Tethering
     self._tethering_action = ToggleAction(initial_state=False)
-    tethering_btn = ListItem(lambda: tr("Enable Tethering"), action_item=self._tethering_action, callback=self._toggle_tethering)
+    tethering_btn = ListItem(lambda: tr("Enable Tethering"), description=lambda: self._wifi_manager.tethering_ssid,
+                             action_item=self._tethering_action, callback=self._toggle_tethering)
 
     # Edit tethering password
     self._tethering_password_action = ButtonAction(lambda: tr("EDIT"))
+    self._tethering_password_action.set_value(lambda: self._wifi_manager.tethering_password)
     tethering_password_btn = ListItem(lambda: tr("Tethering Password"), action_item=self._tethering_password_action, callback=self._edit_tethering_password)
 
     # Roaming toggle
@@ -264,7 +266,7 @@ class AdvancedNetworkSettings(Widget):
       self._tethering_password_action.set_enabled(False)
 
     self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH)
-    self._keyboard.set_title(tr("Enter new tethering password"), "")
+    self._keyboard.set_title(tr("Enter new tethering password"), self._wifi_manager.tethering_ssid)
     self._keyboard.set_text(self._wifi_manager.tethering_password)
     self._keyboard.set_callback(update_password)
     gui_app.push_widget(self._keyboard)
