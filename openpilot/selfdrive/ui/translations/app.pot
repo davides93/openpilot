@@ -177,7 +177,7 @@ msgid "Snooze Update"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
+msgid "Acknowledge Safety Warning"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -464,14 +464,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
-msgstr ""
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr ""
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
@@ -2196,6 +2188,22 @@ msgid "driver detected"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for route"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr ""
 
@@ -2205,10 +2213,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/onroad/navigation.py
-msgid "Waiting for route"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py

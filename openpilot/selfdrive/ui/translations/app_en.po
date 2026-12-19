@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "Account"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "Acknowledge Excessive Actuation"
+msgid "Acknowledge Safety Warning"
+msgstr "Acknowledge Safety Warning"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -647,6 +647,10 @@ msgstr "Let's review. openpilot can:"
 msgid "Limited Features"
 msgstr "Limited Features"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "Loading map..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "Login provider"
@@ -719,10 +723,6 @@ msgstr "Mount the device within 4° left or right and 5° up or 9° down. openpi
 msgid "N/A"
 msgstr "N/A"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "NO"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Network"
@@ -746,6 +746,10 @@ msgstr "No SSH keys found for user '{}'"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "No Wi-Fi networks found"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "No active route"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -795,10 +799,6 @@ msgstr "Open your device's prime settings on connect.comma.ai"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "PAIR"
-
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1292,6 +1292,10 @@ msgstr "VIEW"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "Waiting for GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
