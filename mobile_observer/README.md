@@ -15,3 +15,7 @@ Il modello (non committato) viene scaricato dalla CI con `python3 lfs.py pull` e
 **APK**: la CI (`.github/workflows/mobile-observer.yml`) esegue i test del modello e dell'app e pubblica l'APK debug nella prerelease `dev-latest` di GitHub Releases. Installazione: abilita le origini sconosciute.
 
 **Limiti noti**: FOV camera stimato a 70° (nessuna calibrazione), inferenza su CPU (il modello è pensato per 20 Hz: sotto questa frequenza i comandi sono meno fedeli), la velocità viene dal GPS, nessuna prova su telefono reale.
+
+## Replay locale su iOS e Android
+
+Apri la pagina web da Safari o Chrome in HTTPS. Da fermo carica il JSONL registrato su Android per riprodurre gli eventi cmd, oppure usa la traccia sintetica. La barra temporale mostra il comando precedente o coincidente con il tempo selezionato. Nessun caricamento in rete. Il browser non esegue inferenza sul video. La registrazione salva il formato offerto dal browser, MP4 oppure WebM.
