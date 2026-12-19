@@ -2,7 +2,7 @@
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn import linear_model
+from sklearn import linear_model  # ty: ignore[import-not-found]
 from opendbc.car.toyota.values import STEER_THRESHOLD
 
 from openpilot.tools.lib.logreader import LogReader

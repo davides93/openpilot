@@ -10,6 +10,8 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.request
+import urllib.response
 from unittest import mock
 
 from openpilot.system.ui.lib.setup_updater import (
@@ -27,12 +29,22 @@ from openpilot.system.ui.lib.setup_updater import (
 
 
 class _FakeHTTPResponse:
-  def __init__(self, chunks: list[bytes], content_length: int | None = None, error_on_chunk: BaseException | None = None):
+  def __init__(
+    self,
+    chunks: list[bytes],
+    content_length: int | None = None,
+    error_on_chunk: BaseException | None = None,
+    final_url: str | None = None,
+  ):
     self._chunks = list(chunks)
     self._error_on_chunk = error_on_chunk
+    self._final_url = final_url
     self.headers = {}
     if content_length is not None:
       self.headers["content-length"] = str(content_length)
+
+  def geturl(self) -> str:
+    return self._final_url or ""
 
   def read(self, _size: int = -1) -> bytes:
     if self._chunks:
@@ -50,6 +62,12 @@ class _FakeHTTPResponse:
     return False
 
 
+class _FakeAddInfoURL(urllib.response.addinfourl):
+  def __init__(self, body: bytes, headers: Message, url: str, code: int, msg: str):
+    super().__init__(io.BytesIO(body), headers, url, code=code)
+    self.msg = msg
+
+
 class TestURLNormalization(unittest.TestCase):
   def test_shorthand_expands_to_comma_installer(self):
     self.assertEqual(normalize_installer_url("commaai/nightly"), "https://installer.comma.ai/commaai/nightly")
@@ -61,10 +79,21 @@ class TestURLNormalization(unittest.TestCase):
 
   def test_full_urls_preserved(self):
     self.assertEqual(normalize_installer_url("https://openpilot.comma.ai"), "https://openpilot.comma.ai")
-    self.assertEqual(normalize_installer_url("http://192.168.1.10/installer"), "http://192.168.1.10/installer")
+    with self.assertRaises(InvalidURLError):
+      normalize_installer_url("http://192.168.1.10/installer")
 
   def test_invalid_urls_raise(self):
-    for bad in ("", "   ", "https://example.com/has space", "ftp://example.com/file", "javascript:alert(1)", "https://example.com:notaport/a"):
+    for bad in (
+      "",
+      "   ",
+      "https://example.com/has space",
+      "http://example.com/installer",
+      "HTTP://example.com/installer",
+      "http:example.com/installer",
+      "ftp://example.com/file",
+      "javascript:alert(1)",
+      "https://example.com:notaport/a",
+    ):
       with self.subTest(url=bad):
         with self.assertRaises(InvalidURLError):
           normalize_installer_url(bad)
@@ -202,6 +231,115 @@ class TestDownloadInstaller(unittest.TestCase):
     self.assertFalse(result.success)
     self.assertFalse(called)
     assert "invalid url" in (result.error or "").lower()
+
+  def test_http_url_rejected_without_network(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      dest_path = os.path.join(tmpdir, "installer")
+      url_path = os.path.join(tmpdir, "installer_url")
+      called = False
+
+      def fake_urlopen(_req, timeout=30.0):
+        nonlocal called
+        called = True
+        return _FakeHTTPResponse([b"\x7fELF"])
+
+      result = download_installer(
+        "http://192.168.1.10/installer",
+        destination_path=dest_path,
+        url_path=url_path,
+        headers={"User-Agent": "test"},
+        urlopen=fake_urlopen,
+      )
+      self.assertFalse(result.success)
+      self.assertFalse(called)
+      assert "invalid url" in (result.error or "").lower()
+      self.assertFalse(os.path.exists(dest_path))
+      self.assertFalse(os.path.exists(url_path))
+
+  def test_https_to_http_redirect_rejected_without_writing_destination(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      dest_path = os.path.join(tmpdir, "installer")
+      url_path = os.path.join(tmpdir, "installer_url")
+      http_called = False
+
+      def fake_https_open(_self, req):
+        headers = Message()
+        headers["Location"] = "http://127.0.0.1:8080/downgraded-installer"
+        return _FakeAddInfoURL(b"", headers, req.full_url, code=302, msg="Found")
+
+      def fake_http_open(_self, _req):
+        nonlocal http_called
+        http_called = True
+        raise AssertionError("Plaintext HTTP request should never be issued on redirect")
+
+      with (
+        mock.patch.object(urllib.request.HTTPSHandler, "https_open", fake_https_open),
+        mock.patch.object(urllib.request.HTTPHandler, "http_open", fake_http_open),
+      ):
+        result = download_installer(
+          "https://example.com/installer",
+          destination_path=dest_path,
+          url_path=url_path,
+          headers={"User-Agent": "test"},
+        )
+
+      self.assertFalse(result.success)
+      self.assertFalse(http_called)
+      assert "invalid url" in (result.error or "").lower()
+      self.assertFalse(os.path.exists(dest_path))
+      self.assertFalse(os.path.exists(url_path))
+      self.assertEqual(os.listdir(tmpdir), [])
+
+  def test_https_relative_redirect_succeeds(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      dest_path = os.path.join(tmpdir, "installer")
+      url_path = os.path.join(tmpdir, "installer_url")
+      requested_urls: list[str] = []
+
+      def fake_https_open(_self, req):
+        requested_urls.append(req.full_url)
+        headers = Message()
+        if req.full_url.endswith("/installer"):
+          headers["Location"] = "/releases/final-installer"
+          return _FakeAddInfoURL(b"", headers, req.full_url, code=302, msg="Found")
+        payload = b"\x7fELF-VALID-INSTALLER"
+        headers["Content-Length"] = str(len(payload))
+        return _FakeAddInfoURL(payload, headers, req.full_url, code=200, msg="OK")
+
+      with mock.patch.object(urllib.request.HTTPSHandler, "https_open", fake_https_open):
+        result = download_installer(
+          "https://example.com/installer",
+          destination_path=dest_path,
+          url_path=url_path,
+          headers={"User-Agent": "test"},
+        )
+
+      self.assertTrue(result.success)
+      self.assertEqual(requested_urls, ["https://example.com/installer", "https://example.com/releases/final-installer"])
+      self.assertTrue(os.path.exists(dest_path))
+      self.assertTrue(os.path.exists(url_path))
+
+  def test_non_https_final_response_url_rejected(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      dest_path = os.path.join(tmpdir, "installer")
+      url_path = os.path.join(tmpdir, "installer_url")
+
+      def fake_urlopen(_req, timeout=30.0):
+        return _FakeHTTPResponse([b"\x7fELF" + b"\x00" * 16], content_length=20, final_url="http://example.com/downgraded")
+
+      result = download_installer(
+        "https://example.com/installer",
+        destination_path=dest_path,
+        url_path=url_path,
+        headers={"User-Agent": "test"},
+        urlopen=fake_urlopen,
+      )
+
+      self.assertFalse(result.success)
+      assert "invalid url" in (result.error or "").lower()
+      self.assertFalse(os.path.exists(dest_path))
+      self.assertFalse(os.path.exists(url_path))
+      self.assertEqual(os.listdir(tmpdir), [])
 
 
 class TestUpdaterProcessAndParsing(unittest.TestCase):

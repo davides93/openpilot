@@ -2,12 +2,11 @@ import os
 from pathlib import Path
 
 import bootstrap_icons
-import imgui
 import libusb
 from openpilot.common.basedir import BASEDIR
 from opendbc.dbc.generator.generator import generate_all
 
-Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs')
+Import('env', 'arch', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpeg_libs', 'configure_imgui_env')
 
 opendbc_path = '-DOPENDBC_FILE_PATH=\'"%s"\'' % (env.Dir("../../../opendbc_repo/opendbc/dbc").abspath)
 
@@ -18,22 +17,6 @@ generated_dbcs = env.Command(
   'python3 -m opendbc.dbc.generator.generator',
 )
 
-# embed the bootstrap icons SVG into the binary
-def build_bootstrap_icons_src(target, source, env):
-  data = open(str(source[0]), 'rb').read()
-  with open(str(target[0]), 'w') as f:
-    f.write('#include <cstddef>\n')
-    f.write('extern const unsigned char bootstrap_icons_svg[];\n')
-    f.write('extern const size_t bootstrap_icons_svg_len;\n')
-    f.write('const unsigned char bootstrap_icons_svg[] = {\n')
-    for i in range(0, len(data), 32):
-      f.write(','.join(str(b) for b in data[i:i+32]) + ',\n')
-    f.write('};\n')
-    f.write('const size_t bootstrap_icons_svg_len = sizeof(bootstrap_icons_svg);\n')
-  return None
-
-bootstrap_icons_src = env.Command('assets/bootstrap_icons.cc', str(bootstrap_icons.SVG_PATH), build_bootstrap_icons_src)
-
 # sources shared by the imgui frontend and the core test
 core_srcs = ['streams/pandastream.cc', 'streams/devicestream.cc', 'streams/livestream.cc', 'streams/abstractstream.cc', 'streams/replaystream.cc',
              'dbc/dbc.cc', 'dbc/dbcfile.cc', 'dbc/dbcmanager.cc', 'utils/export.cc', 'utils/util.cc', 'utils/strings.cc',
@@ -43,23 +26,16 @@ if arch != "Darwin":
 
 # imgui frontend (tools/cabana/ui), no Qt
 ui_env = env.Clone()
-ui_env['CPPPATH'] += [imgui.INCLUDE_DIR, libusb.INCLUDE_DIR]
-ui_env['LIBPATH'] += [imgui.MESA_DIR, libusb.LIB_DIR]
+imgui_libs = configure_imgui_env(ui_env, extra_frameworks=('Security',))
+ui_env['CPPPATH'] += [libusb.INCLUDE_DIR]
+ui_env['LIBPATH'] += [libusb.LIB_DIR]
 ui_env['CXXFLAGS'] += [
   opendbc_path,
-  "-DGLFW_INCLUDE_NONE",
   '-DCABANA_FONTS_DIR=\'"%s"\'' % os.path.join(os.path.realpath(BASEDIR), "openpilot", "selfdrive", "assets", "fonts"),
-  '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
 ]
 ui_objs = [ui_env.Object('ui/obj/' + src.replace('/', '_')[:-3], src) for src in core_srcs]
-ui_objs += [ui_env.Object('ui/obj/bootstrap_icons', bootstrap_icons_src)]
 ui_objs += ui_env.Glob('ui/*.cc') + ui_env.Glob('ui/widgets/*.cc') + ui_env.Glob('ui/dialogs/*.cc') + ui_env.Glob('ui/chart/*.cc') + ui_env.Glob('ui/tools/*.cc')
-ui_libs = [replay_lib, common, messaging, visionipc, cereal, File(f"{imgui.LIB_DIR}/libimgui.a"), File(f"{imgui.LIB_DIR}/libglfw3.a")] + \
-          ffmpeg_libs + ['zstd', 'm', 'pthread', 'usb-1.0']
-if arch == "Darwin":
-  ui_env['FRAMEWORKS'] = ['OpenGL', 'Cocoa', 'IOKit', 'CoreFoundation', 'CoreVideo', 'CoreMedia', 'Security', 'VideoToolbox']
-else:
-  ui_libs += ['GL', 'dl']
+ui_libs = [replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ['zstd', 'm', 'pthread', 'usb-1.0']
 cabana_ui = ui_env.Program('cabana', ui_objs, LIBS=ui_libs)
 ui_env.Requires(cabana_ui, generated_dbcs)
 
@@ -73,7 +49,6 @@ if GetOption('extras'):
     cabana_core_test_env.Object('tests/cabana_core_manager', 'dbc/dbcmanager.cc'),
     cabana_core_test_env.Object('tests/cabana_core_strings', 'utils/strings.cc'),
     cabana_core_test_env.Object('tests/cabana_core_util', 'utils/util.cc'),
-    cabana_core_test_env.Object('tests/cabana_core_icons', bootstrap_icons_src),
     cabana_core_test_env.Object('tests/cabana_core_routes', 'routes.cc'),
   ]
   cabana_core_test = cabana_core_test_env.Program('tests/test_cabana', cabana_core_test_objects, LIBS=[replay_lib, common])

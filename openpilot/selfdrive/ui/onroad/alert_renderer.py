@@ -1,15 +1,14 @@
 import time
 import raylib_nb as rl
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.common.hardware import COMMA_HARDWARE
-from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment, TextAlignmentVertical
-from openpilot.system.ui.lib.multilang import tr
-from openpilot.system.ui.lib.text_measure import measure_text_cached
+from openpilot.system.ui.lib.application import FontWeight, FONT_SCALE, TextAlignment, TextAlignmentVertical
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.widgets import Widget
-from openpilot.system.ui.widgets.label import Label
+from openpilot.system.ui.widgets.label import Label, UnifiedLabel
 
 AlertSize = log.SelfdriveState.AlertSize
 AlertStatus = log.SelfdriveState.AlertStatus
@@ -17,6 +16,8 @@ AlertStatus = log.SelfdriveState.AlertStatus
 ALERT_MARGIN = 40
 ALERT_PADDING = 60
 ALERT_LINE_SPACING = 45
+ALERT_VERTICAL_PADDING = 8
+ALERT_MID_LINE_SPACING = 24
 ALERT_BORDER_RADIUS = 30
 
 ALERT_FONT_SMALL = 66
@@ -51,25 +52,29 @@ class Alert:
 
 # Pre-defined alert instances
 ALERT_STARTUP_PENDING = Alert(
-  text1=tr("openpilot Unavailable"),
-  text2=tr("Waiting to start"),
+  text1=tr_noop("openpilot Unavailable"),
+  text2=tr_noop("Waiting to start"),
   size=AlertSize.mid,
   status=AlertStatus.normal,
 )
 
 ALERT_CRITICAL_TIMEOUT = Alert(
-  text1=tr("TAKE CONTROL IMMEDIATELY"),
-  text2=tr("System Unresponsive"),
+  text1=tr_noop("TAKE CONTROL IMMEDIATELY"),
+  text2=tr_noop("System Unresponsive"),
   size=AlertSize.full,
   status=AlertStatus.critical,
 )
 
 ALERT_CRITICAL_REBOOT = Alert(
-  text1=tr("System Unresponsive"),
-  text2=tr("Reboot Device"),
+  text1=tr_noop("System Unresponsive"),
+  text2=tr_noop("Reboot Device"),
   size=AlertSize.mid,
   status=AlertStatus.normal,
 )
+
+
+def _translate_alert(alert: Alert) -> Alert:
+  return replace(alert, text1=tr(alert.text1), text2=tr(alert.text2))
 
 
 def get_alert(sm: messaging.SubMaster) -> Alert | None:
@@ -83,15 +88,15 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
     # 1. Never received selfdriveState since going onroad
     waiting_for_startup = not ui_state.received_since_started('selfdriveState')
     if waiting_for_startup and time_since_onroad > 10:
-      return ALERT_STARTUP_PENDING
+      return _translate_alert(ALERT_STARTUP_PENDING)
 
     # 2. Lost communication with selfdriveState after receiving it
     if COMMA_HARDWARE and not waiting_for_startup:
       ss_missing = time.monotonic() - sm.recv_time['selfdriveState']
       if ss_missing > SELFDRIVE_STATE_TIMEOUT:
         if ss.enabled and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < SELFDRIVE_UNRESPONSIVE_TIMEOUT:
-          return ALERT_CRITICAL_TIMEOUT
-        return ALERT_CRITICAL_REBOOT
+          return _translate_alert(ALERT_CRITICAL_TIMEOUT)
+        return _translate_alert(ALERT_CRITICAL_REBOOT)
 
   # No alert if size is none
   if ss.alertSize == 0:
@@ -109,8 +114,36 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
 class AlertRenderer(Widget):
   def __init__(self):
     super().__init__()
-    self.font_regular: rl.Font = gui_app.font(FontWeight.NORMAL)
-    self.font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
+    self._small_text1_label = UnifiedLabel(
+      "",
+      font_size=ALERT_FONT_MEDIUM,
+      font_weight=FontWeight.BOLD,
+      text_color=rl.WHITE,
+      alignment=TextAlignment.CENTER,
+      alignment_vertical=TextAlignmentVertical.MIDDLE,
+      elide=True,
+      wrap_text=True,
+    )
+    self._mid_text1_label = UnifiedLabel(
+      "",
+      font_size=ALERT_FONT_BIG,
+      font_weight=FontWeight.BOLD,
+      text_color=rl.WHITE,
+      alignment=TextAlignment.CENTER,
+      alignment_vertical=TextAlignmentVertical.TOP,
+      elide=True,
+      wrap_text=True,
+    )
+    self._mid_text2_label = UnifiedLabel(
+      "",
+      font_size=ALERT_FONT_SMALL,
+      font_weight=FontWeight.NORMAL,
+      text_color=rl.WHITE,
+      alignment=TextAlignment.CENTER,
+      alignment_vertical=TextAlignmentVertical.TOP,
+      elide=True,
+      wrap_text=True,
+    )
 
     # font size is set dynamically
     self._full_text1_label = Label("", font_size=0, font_weight=FontWeight.BOLD, text_alignment=TextAlignment.CENTER,
@@ -126,11 +159,12 @@ class AlertRenderer(Widget):
     alert_rect = self._get_alert_rect(rect, alert.size)
     self._draw_background(alert_rect, alert)
 
+    vertical_padding = ALERT_PADDING if alert.size == AlertSize.full else ALERT_VERTICAL_PADDING
     text_rect = rl.Rectangle(
       alert_rect.x + ALERT_PADDING,
-      alert_rect.y + ALERT_PADDING,
+      alert_rect.y + vertical_padding,
       alert_rect.width - 2 * ALERT_PADDING,
-      alert_rect.height - 2 * ALERT_PADDING
+      alert_rect.height - 2 * vertical_padding,
     )
     self._draw_text(text_rect, alert)
 
@@ -153,12 +187,37 @@ class AlertRenderer(Widget):
 
   def _draw_text(self, rect: rl.Rectangle, alert: Alert) -> None:
     if alert.size == AlertSize.small:
-      self._draw_centered(alert.text1, rect, self.font_bold, ALERT_FONT_MEDIUM)
+      self._small_text1_label.set_text(alert.text1)
+      self._small_text1_label.render(rect)
 
     elif alert.size == AlertSize.mid:
-      self._draw_centered(alert.text1, rect, self.font_bold, ALERT_FONT_BIG, center_y=False)
-      rect.y += ALERT_FONT_BIG + ALERT_LINE_SPACING
-      self._draw_centered(alert.text2, rect, self.font_regular, ALERT_FONT_SMALL, center_y=False)
+      self._mid_text1_label.set_text(alert.text1)
+      text1_height = self._mid_text1_label.get_content_height(rect.width)
+
+      if alert.text2:
+        self._mid_text2_label.set_text(alert.text2)
+        text2_height = self._mid_text2_label.get_content_height(rect.width)
+        total_height = text1_height + ALERT_MID_LINE_SPACING + text2_height
+
+        if total_height <= rect.height:
+          start_y = rect.y + (rect.height - total_height) / 2
+          text1_rect = rl.Rectangle(rect.x, start_y, rect.width, text1_height)
+          text2_rect = rl.Rectangle(rect.x, start_y + text1_height + ALERT_MID_LINE_SPACING, rect.width, text2_height)
+        else:
+          min_text2_height = min(text2_height, ALERT_FONT_SMALL * FONT_SCALE)
+          max_text1_height = max(0.0, rect.height - ALERT_MID_LINE_SPACING - min_text2_height)
+          text1_alloc = min(text1_height, max_text1_height)
+          text2_y = rect.y + text1_alloc + ALERT_MID_LINE_SPACING
+          text2_alloc = max(0.0, rect.y + rect.height - text2_y)
+          text1_rect = rl.Rectangle(rect.x, rect.y, rect.width, text1_alloc)
+          text2_rect = rl.Rectangle(rect.x, text2_y, rect.width, text2_alloc)
+
+        self._mid_text1_label.render(text1_rect)
+        self._mid_text2_label.render(text2_rect)
+      else:
+        text1_alloc = min(text1_height, rect.height)
+        start_y = rect.y + (rect.height - text1_alloc) / 2
+        self._mid_text1_label.render(rl.Rectangle(rect.x, start_y, rect.width, text1_alloc))
 
     else:
       is_long = len(alert.text1) > 15
@@ -174,9 +233,3 @@ class AlertRenderer(Widget):
       subtitle_rect = rl.Rectangle(rect.x, rect.y + rect.height - bottom_offset, rect.width, 300)
       self._full_text2_label.set_text(alert.text2)
       self._full_text2_label.render(subtitle_rect)
-
-  def _draw_centered(self, text, rect, font, font_size, center_y=True, color=rl.WHITE) -> None:
-    text_size = measure_text_cached(font, text, font_size)
-    x = rect.x + (rect.width - text_size.x) / 2
-    y = rect.y + ((rect.height - text_size.y) / 2 if center_y else 0)
-    rl.draw_text_ex(font, text, rl.Vector2(x, y), font_size, 0, color)

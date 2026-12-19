@@ -6,19 +6,21 @@ from openpilot.cereal import messaging, log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
 from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
-from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.ui_state import parse_display_brightness_mode, ui_state
 from openpilot.selfdrive.ui.layouts.training_guide import TrainingGuide
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
 from openpilot.selfdrive.ui.widgets.usb_export_dialog import UsbExportDialog
+from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDiagnosticsDialog
 from openpilot.system.ui.lib.application import FontWeight, gui_app
 from openpilot.system.ui.lib.multilang import multilang, tr, tr_noop
 from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
 from openpilot.system.ui.widgets.html_render import HtmlModal
-from openpilot.system.ui.widgets.list_view import text_item, button_item, dual_button_item
+from openpilot.system.ui.widgets.list_view import text_item, button_item, dual_button_item, multiple_button_item
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
@@ -30,7 +32,9 @@ PROVIDER_NAMES = {
 
 # Description constants
 DESCRIPTIONS = {
+  'display_brightness': tr_noop("Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."),
   'pair_device': tr_noop("Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."),
+  'vehicle_diagnostics': tr_noop("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
   'cabin_camera': tr_noop("Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"),
   'usb_export': tr_noop("Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"),
   'reset_calibration': tr_noop("openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."),
@@ -53,6 +57,15 @@ class DeviceLayout(Widget):
     ui_state.add_offroad_transition_callback(self._offroad_transition)
 
   def _initialize_items(self):
+    self._brightness_setting = multiple_button_item(
+      lambda: tr("Display Brightness"),
+      lambda: tr(DESCRIPTIONS['display_brightness']),
+      buttons=[lambda: tr("Auto"), lambda: tr("Dim"), lambda: tr("Bright")],
+      button_width=255,
+      callback=self._set_display_brightness,
+      selected_index=int(parse_display_brightness_mode(self._params.get("DisplayBrightnessMode", return_default=True))),
+    )
+
     self._pair_device_btn = button_item(lambda: tr("Pair Device"), lambda: tr("PAIR"), lambda: tr(DESCRIPTIONS['pair_device']),
                                         callback=self._show_pairing)
     self._pair_device_btn.set_visible(lambda: not ui_state.prime_state.is_paired())
@@ -70,11 +83,22 @@ class DeviceLayout(Widget):
     self._power_off_btn = dual_button_item(lambda: tr("Reboot"), lambda: tr("Power Off"),
                                            left_callback=self._reboot_prompt, right_callback=self._power_off_prompt)
 
+    self._vehicle_diagnostics_btn = button_item(
+      lambda: tr("Vehicle Diagnostics"),
+      lambda: tr("VIEW"),
+      lambda: tr(DESCRIPTIONS['vehicle_diagnostics']),
+      callback=lambda: gui_app.push_widget(VehicleDiagnosticsDialog()),
+      enabled=ui_state.is_offroad,
+    )
+    self._vehicle_diagnostics_btn.action_item.set_value(self._get_vehicle_diagnostics_summary)
+
     items = [
       text_item(lambda: tr("Dongle ID"), self._params.get("DongleId") or (lambda: tr("N/A"))),
       text_item(lambda: tr("Serial"), self._params.get("HardwareSerial") or (lambda: tr("N/A"))),
+      self._brightness_setting,
       self._pair_device_btn,
       self._prime_account_btn,
+      self._vehicle_diagnostics_btn,
       button_item(lambda: tr("Cabin Camera"), lambda: tr("PREVIEW"), lambda: tr(DESCRIPTIONS['cabin_camera']),
                   callback=lambda: gui_app.push_widget(CabinCameraDialog()), enabled=ui_state.is_offroad),
       button_item(lambda: tr("USB Export Mode"), lambda: tr("OPEN"), lambda: tr(DESCRIPTIONS['usb_export']),
@@ -94,7 +118,14 @@ class DeviceLayout(Widget):
   def show_event(self):
     super().show_event()
     self._scroller.show_event()
+    mode = parse_display_brightness_mode(self._params.get("DisplayBrightnessMode", return_default=True))
+    self._brightness_setting.action_item.set_selected_button(int(mode))
     ui_state.prime_state.start_onroad_fetch_window()
+
+  def _set_display_brightness(self, button_index: int):
+    mode = parse_display_brightness_mode(button_index)
+    self._params.put("DisplayBrightnessMode", int(mode), block=True)
+    ui_state.set_display_brightness_mode(mode)
 
   def _render(self, rect):
     self._scroller.render(rect)
@@ -112,6 +143,14 @@ class DeviceLayout(Widget):
     if ui_state.prime_state.can_claim_prime_trial():
       return tr("TRIAL")
     return tr("UPGRADE")
+
+  def _get_vehicle_diagnostics_summary(self) -> str:
+    snap = collect_vehicle_diagnostics(ui_state, self._params)
+    if snap.status == RecognitionStatus.RECOGNIZED:
+      return snap.car_fingerprint or snap.brand or tr("Recognized")
+    if snap.status == RecognitionStatus.UNRECOGNIZED:
+      return tr("Unrecognized")
+    return tr("Waiting for vehicle")
 
   def _get_prime_account_summary(self) -> str:
     account = ui_state.prime_state.get_pairing_account()

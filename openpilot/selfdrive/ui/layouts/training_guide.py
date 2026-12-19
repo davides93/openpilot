@@ -1,3 +1,4 @@
+import math
 import os
 import threading
 from collections.abc import Callable
@@ -5,7 +6,7 @@ from typing import NamedTuple
 
 import raylib_nb as rl
 from openpilot.common.basedir import BASEDIR
-from openpilot.system.ui.lib.application import FontWeight, gui_app
+from openpilot.system.ui.lib.application import FontWeight, MousePos, gui_app
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
@@ -110,16 +111,16 @@ def _wrap(paragraph: Paragraph, font_size: int, max_width: float) -> list[list[t
 
 
 def draw_paragraphs(paragraphs: tuple[Paragraph, ...], x: float, y: float, max_width: float, font_size: int,
-                    line_height: float, paragraph_gap: float = 0) -> float:
+                    line_height: float, paragraph_gap: float = 0, color: rl.Color = rl.WHITE) -> float:
   """Draws left aligned paragraphs top down, returns the y below the last line."""
   for paragraph in paragraphs:
     for line in _wrap(paragraph, font_size, max_width):
       run_x = x
       for text, span in line:
         size = measure_text_cached(_font(span.bold), text, font_size)
-        rl.draw_text_ex(_font(span.bold), text, rl.Vector2(run_x, y), font_size, 0, rl.WHITE)
+        rl.draw_text_ex(_font(span.bold), text, rl.Vector2(run_x, y), font_size, 0, color)
         if span.underline:
-          rl.draw_rectangle_rec(rl.Rectangle(run_x, y + font_size * 1.05, size.x, 4), rl.WHITE)
+          rl.draw_rectangle_rec(rl.Rectangle(run_x, y + font_size * 1.05, size.x, 4), color)
         run_x += size.x
       y += line_height
     y += paragraph_gap
@@ -193,14 +194,47 @@ class TextureLoader:
 
 
 class TapArea(Widget):
-  """Invisible tap target, e.g. part of a photo."""
+  """Interactive tap target over a photo with a subtle pulsing outline and missed-tap flash."""
+  HINT_PULSE_DURATION = 0.65
 
   def __init__(self, click_callback: Callable[[], None]):
     super().__init__()
     self._click_callback = click_callback
+    self._hint_pulse_until = 0.0
+    self._hint_pulse_duration = self.HINT_PULSE_DURATION
 
-  def _render(self, _):
-    pass
+  def trigger_hint_pulse(self, duration: float = HINT_PULSE_DURATION) -> None:
+    self._hint_pulse_duration = max(duration, 1e-3)
+    self._hint_pulse_until = rl.get_time() + self._hint_pulse_duration
+
+  def reset_hint_pulse(self) -> None:
+    self._hint_pulse_until = 0.0
+
+  @property
+  def hint_pulse_strength(self) -> float:
+    remaining = self._hint_pulse_until - rl.get_time()
+    if remaining <= 0.0:
+      return 0.0
+    return min(1.0, remaining / self._hint_pulse_duration)
+
+  def _render(self, rect: rl.Rectangle):
+    if rect.width <= 0 or rect.height <= 0:
+      return
+    pulse = 0.5 + 0.5 * math.sin(rl.get_time() * 3.0)
+    boost = self.hint_pulse_strength
+    inset = 6.0
+    draw_rect = rl.Rectangle(
+      rect.x + inset,
+      rect.y + inset,
+      max(rect.width - 2 * inset, 1.0),
+      max(rect.height - 2 * inset, 1.0),
+    )
+    roundness = min(0.2, 24.0 / (min(draw_rect.width, draw_rect.height) / 2))
+    fill_alpha = min(255, int(18 + 20 * pulse + 70 * boost + (30 if self.is_pressed else 0)))
+    line_alpha = min(255, int(110 + 75 * pulse + 70 * boost))
+    line_thick = 4.0 + 4.0 * boost
+    rl.draw_rectangle_rounded(draw_rect, roundness, 12, rl.Color(255, 255, 255, fill_alpha))
+    rl.draw_rectangle_rounded_lines_ex(draw_rect, roundness, 12, line_thick, rl.Color(255, 255, 255, line_alpha))
 
 
 class BackButton(Widget):
@@ -331,8 +365,26 @@ class PhotoStep(Step):
     self._prompt = prompt
     self._photo = f"{ASSETS}/photo_{photo}.png"
     self._loader = loader
+    self._tap_area: TapArea | None = None
     if tap_rect is not None and on_next is not None:
-      self.add_control(TapArea(on_next), tap_rect)
+      self._tap_area = TapArea(on_next)
+      self.add_control(self._tap_area, tap_rect)
+
+  def show_event(self):
+    super().show_event()
+    if self._tap_area is not None:
+      self._tap_area.reset_hint_pulse()
+
+  def _handle_mouse_press(self, mouse_pos: MousePos):
+    if self._tap_area is None:
+      return
+    point = rl.Vector2(mouse_pos.x, mouse_pos.y)
+    if rl.check_collision_point_rec(point, self._tap_area.rect):
+      return
+    back_rect = rl.Rectangle(self._rect.x + BACK_RECT.x, self._rect.y + BACK_RECT.y, BACK_RECT.width, BACK_RECT.height)
+    if rl.check_collision_point_rec(point, back_rect):
+      return
+    self._tap_area.trigger_hint_pulse()
 
   def textures(self) -> list[str]:
     return [self._photo]
@@ -356,7 +408,25 @@ class PhotoStep(Step):
     draw_paragraphs(self._body, rect.x + MARGIN, body_y, PHOTO_X - 2 * MARGIN, BODY_SIZE, BODY_LINE, BODY_GAP)
 
     if self._prompt:
-      draw_paragraphs((Span(self._prompt, bold=True),), rect.x + MARGIN, rect.y + 894, PHOTO_X - 2 * MARGIN, BODY_SIZE, BODY_LINE)
+      prompt_span = Span(self._prompt, bold=True)
+      prompt_width = PHOTO_X - 2 * MARGIN
+      prompt_x = rect.x + MARGIN
+      prompt_y = rect.y + 894
+      boost = self._tap_area.hint_pulse_strength if self._tap_area is not None else 0.0
+      prompt_color = rl.WHITE
+      if boost > 0.0:
+        prompt_lines = max(1, len(_wrap(prompt_span, BODY_SIZE, prompt_width)))
+        pad_x, pad_y = 24.0, 12.0
+        highlight_rect = rl.Rectangle(
+          prompt_x - pad_x,
+          prompt_y - pad_y,
+          prompt_width + 2 * pad_x,
+          prompt_lines * BODY_LINE + 2 * pad_y,
+        )
+        rl.draw_rectangle_rounded(highlight_rect, 0.25, 10, rl.Color(255, 255, 255, int(55 * boost)))
+        rl.draw_rectangle_rounded_lines_ex(highlight_rect, 0.25, 10, 3.0, rl.Color(255, 240, 140, int(220 * boost)))
+        prompt_color = rl.Color(255, int(255 - 15 * boost), int(255 - 115 * boost), 255)
+      draw_paragraphs((prompt_span,), prompt_x, prompt_y, prompt_width, BODY_SIZE, BODY_LINE, color=prompt_color)
 
 
 class HeroStep(Step):
@@ -433,9 +503,7 @@ class TrainingGuide(Widget):
         tr_noop("The lead car indicator is displayed as a triangle under the lead car."),
         tr_noop("openpilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."),
         tr_noop("If no triangle is present, your car may be using its stock ACC system, and some openpilot features may not be available."),
-        "–",
-        Span(tr_noop("Tap the lead car indicator"), bold=True),
-      ),), None, "lead", NAVY, loader, LEAD_RECT, nxt),
+      ),), tr_noop("Tap the lead car indicator"), "lead", NAVY, loader, LEAD_RECT, nxt),
       SectionStep(2, tr_noop("How to engage and control openpilot"), (
         (
           tr_noop("openpilot is controlled using your car's cruise control inputs."),

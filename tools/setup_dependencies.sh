@@ -19,6 +19,14 @@ function retry() {
   return 1
 }
 
+APT_SOURCES_DIR=""
+function cleanup_apt_sources() {
+  if [[ -n "$APT_SOURCES_DIR" ]]; then
+    rm -rf "$APT_SOURCES_DIR"
+    APT_SOURCES_DIR=""
+  fi
+}
+
 function install_linux_deps() {
   SUDO=()
 
@@ -51,8 +59,25 @@ function install_linux_deps() {
     # the native package managers are slow, so skip if we can
     echo "[ ] system packages already installed t=$SECONDS"
   elif command -v apt-get > /dev/null 2>&1; then
-    "${SUDO[@]}" apt-get update
-    "${SUDO[@]}" apt-get install -y --no-install-recommends ca-certificates build-essential curl libcurl4-openssl-dev locales git xclip wl-clipboard
+    local apt_opts=(-o Acquire::Retries=3)
+    if [[ -n "${CI:-}" ]]; then
+      local official_sources=()
+      for src in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/debian.sources; do
+        if [[ -f "$src" ]]; then
+          official_sources+=("$src")
+        fi
+      done
+      if [[ "${#official_sources[@]}" -gt 0 ]]; then
+        APT_SOURCES_DIR="$(mktemp -d)"
+        trap cleanup_apt_sources EXIT
+        chmod 755 "$APT_SOURCES_DIR"
+        cp "${official_sources[@]}" "$APT_SOURCES_DIR/"
+        apt_opts+=(-o "Dir::Etc::sourceparts=$APT_SOURCES_DIR")
+      fi
+    fi
+    retry 3 "${SUDO[@]}" apt-get "${apt_opts[@]}" update --allow-releaseinfo-change
+    retry 3 "${SUDO[@]}" apt-get "${apt_opts[@]}" install -y --no-install-recommends ca-certificates build-essential curl libcurl4-openssl-dev locales git xclip wl-clipboard
+    cleanup_apt_sources
   elif command -v dnf > /dev/null 2>&1; then
     "${SUDO[@]}" dnf install -y ca-certificates gcc gcc-c++ make curl libcurl-devel glibc-langpack-en git
   elif command -v yum > /dev/null 2>&1; then
@@ -129,9 +154,27 @@ function install_python_deps() {
 
 # --- Main ---
 
+PYTHON_ONLY=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --python-only)
+      PYTHON_ONLY=1
+      shift
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
 if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-  install_linux_deps
-  echo "[ ] installed system dependencies t=$SECONDS"
+  if [[ "$PYTHON_ONLY" -eq 0 ]]; then
+    install_linux_deps
+    echo "[ ] installed system dependencies t=$SECONDS"
+  else
+    echo "[ ] skipping system dependencies (--python-only) t=$SECONDS"
+  fi
 elif [[ "$OSTYPE" == "darwin"* ]]; then
   if [[ $SHELL == "/bin/zsh" ]]; then
     RC_FILE="$HOME/.zshrc"

@@ -3,11 +3,35 @@
 #include <atomic>
 #include <functional>
 #include <string>
+#include <vector>
 
 typedef std::function<void(uint64_t cur, uint64_t total, bool success)> DownloadProgressHandler;
 void installDownloadProgressHandler(DownloadProgressHandler handler);
 
 namespace PyTools {
+
+struct BatchFetchRequest {
+  int seg_num = 0;
+  std::string op;    // "download" or "decompress"
+  std::string path;  // URL or local file path
+  bool use_cache = true;
+};
+
+struct BatchFetchResult {
+  int seg_num = 0;
+  std::string local_path;
+  bool is_temp = false;
+  std::string error;
+};
+
+using BatchFetchCallback = std::function<void(const BatchFetchResult &result)>;
+
+// Fetches/decompresses a batch of files in one persistent Python worker process,
+// invoking callback as each item finishes (possibly out of order).
+bool batchFetch(const std::vector<BatchFetchRequest> &requests,
+                const BatchFetchCallback &callback,
+                std::atomic<bool> *abort = nullptr,
+                int max_workers = 8);
 
 // Downloads url to local cache, returns local file path. Reports progress via installDownloadProgressHandler.
 std::string download(const std::string &url, bool use_cache = true, std::atomic<bool> *abort = nullptr);

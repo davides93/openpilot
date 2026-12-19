@@ -60,7 +60,7 @@ def generate_cars_md(all_car_docs, template_fn: str, **kwargs) -> str:
 
   footnotes = [fn.value.text.replace('</br>', '') for fn in get_all_footnotes()]
   footnotes_md = "\n".join(
-    f"<sup>{i}</sup>{text} <br />"
+    f"{i}. {text}"
     for i, text in enumerate(footnotes, start=1)
   ) + ("\n" if footnotes else "")
 

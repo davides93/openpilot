@@ -2,7 +2,6 @@ import functools
 import raylib_nb as rl
 import numpy as np
 from dataclasses import dataclass
-from typing import Optional
 from openpilot.system.ui.lib.application import gui_app
 
 
@@ -55,7 +54,7 @@ def _gradient_ramp(gradient: Gradient, origin_rect: rl.Rectangle) -> tuple[np.nd
 
 
 def draw_polygon(origin_rect: rl.Rectangle, points: np.ndarray,
-                 color: Optional[rl.Color] = None, gradient: Gradient | None = None):  # noqa: UP045  # rl.Color is a function, so `rl.Color | None` fails
+                 color: rl.Color | None = None, gradient: Gradient | None = None):
   """Fill a polygon with a color or a gradient, by the nonzero winding rule"""
   assert (color is not None) != (gradient is not None), "Either color or gradient must be provided"
   if len(points) < 3:

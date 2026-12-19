@@ -40,6 +40,8 @@ public:
             bool local_cache = false, const ProgressCallback &progress = {});
   bool load(const char *data, size_t size, std::atomic<bool> *abort = nullptr,
             const ProgressCallback &progress = {});
+  bool loadBytes(std::string &&data, std::atomic<bool> *abort = nullptr,
+                 const ProgressCallback &progress = {});
   std::vector<Event> events;
 
   uint64_t compressed_size() const { return compressed_size_; }

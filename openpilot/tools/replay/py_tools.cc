@@ -5,6 +5,7 @@
 #include <mutex>
 #include <vector>
 
+#include "json11/json11.hpp"
 #include "tools/replay/py_process.h"
 
 namespace {
@@ -48,6 +49,47 @@ void installDownloadProgressHandler(DownloadProgressHandler handler) {
 }
 
 namespace PyTools {
+
+bool batchFetch(const std::vector<BatchFetchRequest> &requests,
+                const BatchFetchCallback &callback,
+                std::atomic<bool> *abort,
+                int max_workers) {
+  if (requests.empty()) return true;
+
+  std::string stdin_data;
+  stdin_data.reserve(requests.size() * 160);
+  for (const auto &req : requests) {
+    json11::Json::object obj = {
+      {"seg", req.seg_num},
+      {"op", req.op},
+      {"path", req.path},
+      {"cache", req.use_cache},
+    };
+    stdin_data += json11::Json(obj).dump();
+    stdin_data.push_back('\n');
+  }
+
+  const int workers = max_workers > 0 ? max_workers : 8;
+  return PyProcess::runModuleStream(
+      DOWNLOADER_MODULE, {"worker", "--workers", std::to_string(workers)}, stdin_data,
+      [&](const std::string &line) {
+        if (line.empty()) return;
+        std::string parse_err;
+        json11::Json resp = json11::Json::parse(line, parse_err);
+        if (!parse_err.empty() || !resp.is_object() || !resp["seg"].is_number()) return;
+
+        BatchFetchResult res;
+        res.seg_num = resp["seg"].int_value();
+        if (resp["error"].is_string()) {
+          res.error = resp["error"].string_value();
+        } else {
+          res.local_path = resp["path"].string_value();
+          res.is_temp = resp["temp"].bool_value();
+        }
+        if (callback) callback(res);
+      },
+      abort);
+}
 
 std::string download(const std::string &url, bool use_cache, std::atomic<bool> *abort) {
   std::vector<std::string> args = {"download", url};

@@ -3,15 +3,10 @@
 
 #include "openpilot/cereal/services.h"
 #include "common/timing.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
-#include "imgui_impl_opengl3_loader.h"
-#include "implot.h"
 #include "common/yuv.h"
 #include "msgq_repo/msgq/ipc.h"
+#include "tools/imgui_common/texture.h"
 #include "tools/replay/framereader.h"
-
-#include <GLFW/glfw3.h>
 
 #include <chrono>
 #include <cmath>
@@ -39,7 +34,6 @@ extern char **environ;
 
 namespace {
 
-std::atomic<bool> g_glfw_alive{false};
 const bool kLogCameraTimings = env_flag_enabled("JOTP_CAMERA_TIMINGS");
 
 CameraType decoder_camera_type(CameraViewKind view) {
@@ -95,74 +89,16 @@ void glfw_error_callback(int error, const char *description) {
 
 }  // namespace
 
-GlfwRuntime::GlfwRuntime(const Options &options) {
-  glfwSetErrorCallback(glfw_error_callback);
-  if (!glfwInit()) throw std::runtime_error("glfwInit failed");
-  g_glfw_alive.store(true);
-
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-  glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-#ifdef __APPLE__
-  glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-#endif
-  const bool fixed_size = !options.show;
-  glfwWindowHint(GLFW_RESIZABLE, fixed_size ? GLFW_FALSE : GLFW_TRUE);
-  glfwWindowHint(GLFW_VISIBLE, options.show ? GLFW_TRUE : GLFW_FALSE);
-
-  window_ = glfwCreateWindow(options.width, options.height, "jotpluggler", nullptr, nullptr);
-  if (window_ == nullptr) {
-    glfwTerminate();
-    throw std::runtime_error("glfwCreateWindow failed");
-  }
-
-  if (fixed_size) {
-    glfwSetWindowSizeLimits(window_, options.width, options.height, options.width, options.height);
-  }
-  glfwMakeContextCurrent(window_);
-  glfwSwapInterval(options.show ? 1 : 0);
-}
-
-GlfwRuntime::~GlfwRuntime() {
-  if (window_ != nullptr) {
-    glfwDestroyWindow(window_);
-  }
-  g_glfw_alive.store(false);
-  glfwTerminate();
-}
-
-GLFWwindow *GlfwRuntime::window() const {
-  return window_;
-}
-
-ImGuiRuntime::ImGuiRuntime(GLFWwindow *window) {
-  IMGUI_CHECKVERSION();
-  ImGui::CreateContext();
-  ImPlot::CreateContext();
-
-  ImGuiIO &io = ImGui::GetIO();
-  io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-  io.IniFilename = nullptr;
-  io.LogFilename = nullptr;
-
-  if (!ImGui_ImplGlfw_InitForOpenGL(window, true)) {
-    ImPlot::DestroyContext();
-    ImGui::DestroyContext();
-    throw std::runtime_error("ImGui_ImplGlfw_InitForOpenGL failed");
-  }
-  if (!ImGui_ImplOpenGL3_Init("#version 330")) {
-    ImGui_ImplGlfw_Shutdown();
-    ImPlot::DestroyContext();
-    ImGui::DestroyContext();
-    throw std::runtime_error("ImGui_ImplOpenGL3_Init failed");
-  }
-}
-
-ImGuiRuntime::~ImGuiRuntime() {
-  ImGui_ImplOpenGL3_Shutdown();
-  ImGui_ImplGlfw_Shutdown();
-  ImPlot::DestroyContext();
-  ImGui::DestroyContext();
+imgui_common::GlfwConfig make_glfw_config(const Options &options) {
+  return {
+    .title = "jotpluggler",
+    .width = options.width,
+    .height = options.height,
+    .visible = options.show,
+    .resizable = options.show,
+    .swap_interval = options.show ? 1 : 0,
+    .error_callback = glfw_error_callback,
+  };
 }
 
 struct TerminalRouteProgress::Impl {
@@ -438,16 +374,6 @@ struct StreamPoller::Impl {
       pending_can_slots.clear();
       error_text.clear();
     }
-  }
-
-  void set_error_text(std::string text) {
-    std::lock_guard<std::mutex> lock(mutex);
-    error_text = std::move(text);
-  }
-
-  void clear_error_text() {
-    std::lock_guard<std::mutex> lock(mutex);
-    error_text.clear();
   }
 
   void stop() {
@@ -837,8 +763,8 @@ struct CameraFeedView::Impl {
       }
     }
     ImGui::InvisibleButton("##camera_feed_sized", size);
-    if (texture != 0) {
-      ImGui::GetWindowDrawList()->AddImage(static_cast<ImTextureID>(texture),
+    if (texture.valid()) {
+      ImGui::GetWindowDrawList()->AddImage(texture.textureId(),
                                            top_left,
                                            ImVec2(top_left.x + frame_size.x, top_left.y + frame_size.y),
                                            uv0,
@@ -922,24 +848,7 @@ struct CameraFeedView::Impl {
   void upload_result(const DecodeResult &result) {
     remember_cached_result(result);
 
-    const bool new_size = texture_width != result.width || texture_height != result.height;
-    if (texture == 0) {
-      glGenTextures(1, &texture);
-    }
-    glBindTexture(GL_TEXTURE_2D, texture);
-    if (new_size) {
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, result.width, result.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, result.rgba.data());
-      texture_width = result.width;
-      texture_height = result.height;
-    } else {
-      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, result.width, result.height, GL_RGBA, GL_UNSIGNED_BYTE, result.rgba.data());
-    }
-    glBindTexture(GL_TEXTURE_2D, 0);
+    texture.upload(result.width, result.height, result.rgba.data());
 
     frame_width = result.width;
     frame_height = result.height;
@@ -999,12 +908,7 @@ struct CameraFeedView::Impl {
   }
 
   void destroy_texture() {
-    if (texture != 0 && g_glfw_alive.load() && glfwGetCurrentContext() != nullptr) {
-      glDeleteTextures(1, &texture);
-    }
-    texture = 0;
-    texture_width = 0;
-    texture_height = 0;
+    texture.destroy();
     frame_width = 0;
     frame_height = 0;
   }
@@ -1264,9 +1168,7 @@ struct CameraFeedView::Impl {
   std::unordered_map<int, std::shared_ptr<FrameReader>> readers;
   std::unordered_set<int> loading_segments;
   uint64_t readers_generation = 0;
-  GLuint texture = 0;
-  int texture_width = 0;
-  int texture_height = 0;
+  imgui_common::GlRgbaTexture texture;
   int frame_width = 0;
   int frame_height = 0;
 };

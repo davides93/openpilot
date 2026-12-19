@@ -83,6 +83,7 @@ class Result(unittest.TestResult):
     self.capture.start()
 
   def stopTest(self, test):
+    assert self.current is not None
     self.current["time"] = time.monotonic() - self.started
     keep = self.current["status"] in FAILURES
     stdout, stderr = self.capture.stop(keep)
@@ -102,10 +103,10 @@ class Result(unittest.TestResult):
       self.current["detail"] += ("\n\n" if self.current["detail"] else "") + detail
 
   def addFailure(self, test, err):
-    self.mark(test, "failed", self._exc_info_to_string(err, test))
+    self.mark(test, "failed", self._exc_info_to_string(err, test))  # ty: ignore[missing-attribute]
 
   def addError(self, test, err):
-    self.mark(test, "error", self._exc_info_to_string(err, test))
+    self.mark(test, "error", self._exc_info_to_string(err, test))  # ty: ignore[missing-attribute]
 
   def addSkip(self, test, reason):
     self.mark(test, "skipped")
@@ -119,7 +120,7 @@ class Result(unittest.TestResult):
   def addSubTest(self, test, subtest, err):
     if err:
       status = "failed" if issubclass(err[0], test.failureException) else "error"
-      self.mark(test, status, f"{subtest}\n{self._exc_info_to_string(err, test)}")
+      self.mark(test, status, f"{subtest}\n{self._exc_info_to_string(err, test)}")  # ty: ignore[missing-attribute]
 
 
 def flatten(suite):
@@ -213,8 +214,12 @@ def run_batch(test_ids, capture_output):
   return result.records
 
 
+def init_worker(warning_action):
+  warnings.simplefilter(warning_action)
+
+
 def run_parallel(batches, workers, warning_action, capture_output):
-  with ProcessPoolExecutor(max_workers=workers, initializer=warnings.simplefilter, initargs=(warning_action,)) as pool:
+  with ProcessPoolExecutor(max_workers=workers, initializer=init_worker, initargs=(warning_action,)) as pool:
     futures = {pool.submit(run_batch, batch, capture_output): batch for batch in batches}
     for future in as_completed(futures):
       try:

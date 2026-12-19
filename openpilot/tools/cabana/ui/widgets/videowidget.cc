@@ -352,19 +352,6 @@ void VideoWidget::updateSliderThumbnail() {
   }
 }
 
-float VideoWidget::sizeHintHeight() const {
-  // the camera minimum height plus the slider and the toolbar
-  return MIN_VIDEO_HEIGHT + SLIDER_HEIGHT + toolbarHeight();
-}
-
-// Keep the pane's default proportions stable as frames arrive or cameras change.
-float VideoWidget::defaultHeight(float width) const {
-  if (!cam_widget_) return ImGui::GetFrameHeight();  // live streams have no camera or slider
-  const float cam_height = std::max((float)MIN_VIDEO_HEIGHT, width / DEFAULT_CAMERA_ASPECT_RATIO);
-  const float tab_height = camera_tab_->count() >= 2 ? ImGui::GetFrameHeight() : 0.0f;
-  return cam_height + tab_height + SLIDER_HEIGHT + toolbarHeight();
-}
-
 void VideoWidget::draw() {
   if (!can->liveStreaming())
     drawCameraWidget();
@@ -478,7 +465,7 @@ void Slider::handleMousePress() {
 
 StreamCameraView::StreamCameraView(std::string stream_name, VisionStreamType stream_type)
     : CameraWidget(stream_name, stream_type) {
-  big_thumbnail_texture_.mipmap = true;  // the hover thumbnail is drawn at a quarter of the stored size
+  big_thumbnail_texture_.setMipmap(true);  // the hover thumbnail is drawn at a quarter of the stored size
 }
 
 StreamCameraView::~StreamCameraView() {
@@ -540,7 +527,7 @@ void StreamCameraView::draw(const ImVec2 &size, double thumbnail_time) {
 const RgbImage *StreamCameraView::thumbnailAt(double sec) {
   auto it = big_thumbnails_.lower_bound(can->toMonoTime(sec));
   if (it == big_thumbnails_.end()) return nullptr;
-  if (big_thumbnail_texture_.id == 0 || big_thumbnail_texture_.key != it->first) {
+  if (big_thumbnail_texture_.id() == 0 || big_thumbnail_texture_.key != it->first) {
     big_thumbnail_texture_.upload(it->second);
     big_thumbnail_texture_.key = it->first;
   }
