@@ -1589,10 +1589,6 @@ msgstr "dispozitiv"
 msgid "device ID"
 msgstr "ID dispozitiv"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "dispozitiv conectat la comma connect"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "închide"
@@ -1763,6 +1759,10 @@ msgstr "instalează acum"
 msgid "installing profile"
 msgstr "instalare profil"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "cod QR eSIM nevalid"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1880,10 +1880,6 @@ msgstr "nu, nu încărca"
 msgid "not a self-driving car"
 msgstr "nu este o mașină autonomă"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "nu este cod LPA"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "neconectat"
@@ -1986,7 +1982,6 @@ msgid "pair to connect"
 msgstr "asociază cu connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "asociat"
 
