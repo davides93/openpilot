@@ -884,6 +884,10 @@ msgstr "Visualize a câmera da cabine para garantir boa visibilidade. (veículo 
 msgid "QR Code Error"
 msgstr "Erro no QR Code"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Quiet Mode"
+msgstr "Modo Silencioso"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
 msgstr "REMOVER"
@@ -931,6 +935,11 @@ msgstr "Grave e armazene o áudio do microfone enquanto dirige. O áudio será i
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Record microphone audio while driving."
 msgstr "Grava o áudio do microfone ao dirigir."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."
+msgstr "Reduzir o volume dos sons rotineiros de ativação e desativação. Os alertas críticos de segurança permanecem no volume máximo."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Regulatory"
@@ -1964,6 +1973,10 @@ msgstr "O prime permite ver vídeo ao vivo e GPS remotamente no connect."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "prime lite"
 msgstr "prime lite"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "quiet mode"
+msgstr "modo silencioso"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "read more about openpilot limitations"

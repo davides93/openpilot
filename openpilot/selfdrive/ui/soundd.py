@@ -7,6 +7,7 @@ import wave
 from openpilot.cereal import log, messaging
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
@@ -18,6 +19,7 @@ SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
 MIN_VOLUME = 0.1
+QUIET_MODE_VOLUME_MULTIPLIER = 0.5
 ALERT_RAMP_TIME = 4 # seconds to ramp critical alerts to max volume
 ALERT_MAX_TIME = 8 # seconds before critical alerts switch to the max sound
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
@@ -56,6 +58,16 @@ sound_list: dict[int, tuple[str, int | None, float]] = {
   DM_CRITICAL_MAX: ("dm_critical_max.wav", None, MAX_VOLUME),
 }
 
+# routine chimes attenuated when QuietMode is enabled
+quiet_mode_sounds = {
+  AudibleAlert.engage,
+  AudibleAlert.disengage,
+  AudibleAlert.refuse,
+  AudibleAlert.preAlert,
+  AudibleAlert.prompt,
+  AudibleAlert.promptRepeat,
+}
+
 # critical alerts ramp up in volume, then switch to their max sound
 critical_max_sounds = {
   AudibleAlert.warningSoft: CRITICAL_MAX,
@@ -76,6 +88,8 @@ def check_selfdrive_timeout_alert(sm):
 class Soundd:
   def __init__(self):
     self.load_sounds()
+    self.params = Params()
+    self.quiet_mode = self.params.get_bool("QuietMode")
 
     self.current_alert = AudibleAlert.none
     self.current_sound = AudibleAlert.none
@@ -105,9 +119,17 @@ class Soundd:
         length = wavefile.getnframes()
         self.loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
 
+  def get_alert_volume(self, alert=None) -> float:
+    if alert is None:
+      alert = self.current_alert
+    if self.quiet_mode and alert in quiet_mode_sounds:
+      return max(MIN_VOLUME, self.current_volume * QUIET_MODE_VOLUME_MULTIPLIER)
+    return self.current_volume
+
   def get_sound_data(self, frames): # get "frames" worth of data from the current alert sound, looping when required
 
     ret = np.zeros(frames, dtype=np.float32)
+    volume = self.get_alert_volume()
 
     if self.current_alert != AudibleAlert.none:
       num_loops = sound_list[self.current_alert][1]
@@ -130,7 +152,7 @@ class Soundd:
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    return ret * volume
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
@@ -138,6 +160,7 @@ class Soundd:
     data_out[:frames, 0] = self.get_sound_data(frames)
 
   def update_alert(self, new_alert):
+    self.quiet_mode = self.params.get_bool("QuietMode")
     current_alert_played_once = self.current_alert == AudibleAlert.none or self.current_sound_frame >= len(self.loaded_sounds[self.current_sound])
     # let looping sounds finish the current loop instead of cutting off mid tone
     if new_alert == AudibleAlert.none and self.current_alert != AudibleAlert.none and sound_list[self.current_alert][1] is None:
@@ -191,6 +214,7 @@ class Soundd:
       cloudlog.info(f"soundd stream started: {stream.samplerate=} {stream.channels=} {stream.dtype=} {stream.device=}, {stream.blocksize=}")
       while True:
         sm.update(0)
+        self.quiet_mode = self.params.get_bool("QuietMode")
 
         # freeze volume during alerts to avoid mic feedback increasing volume
         if sm.updated['soundPressure']:
