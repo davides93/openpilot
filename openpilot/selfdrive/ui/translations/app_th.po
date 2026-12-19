@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "รับทราบการดำเนินการที่มากเกินไป"
+msgid "Acknowledge Safety Warning"
+msgstr "รับทราบคำเตือนด้านความปลอดภัย"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -286,9 +286,17 @@ msgstr "นักพัฒนา"
 msgid "Device"
 msgstr "อุปกรณ์"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "จับคู่อุปกรณ์แล้ว"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "อุปกรณ์ต้องลงทะเบียนกับระบบหลังบ้านของ comma.ai ก่อนจึงจะจับคู่ได้"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "ไม่พบคีย์ลงนามของอุปกรณ์ โปรดรีบูตหรือตั้งค่าให้เสร็จสิ้นเพื่อจับคู่"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -442,6 +450,11 @@ msgstr "ข้อผิดพลาด"
 msgid "FORGETTING..."
 msgstr "กำลังลืม..."
 
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr "เชื่อมต่อไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "ไม่สามารถดึงรายชื่อแบรนช์ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
@@ -490,6 +503,10 @@ msgstr "ดี"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr "สัญญาณ GPS"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr "ข้อผิดพลาด GitHub โปรดลองอีกครั้งในภายหลัง"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
@@ -647,6 +664,10 @@ msgstr "มาทบทวนกัน openpilot สามารถ:"
 msgid "Limited Features"
 msgstr "ฟีเจอร์ที่จำกัด"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "กำลังโหลดแผนที่..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "ผู้ให้บริการลงชื่อเข้าใช้"
@@ -719,10 +740,6 @@ msgstr "ติดตั้งอุปกรณ์ภายใน 4° ซ้า�
 msgid "N/A"
 msgstr "ไม่มี"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "เลขที่"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "เครือข่าย"
@@ -746,6 +763,10 @@ msgstr "ไม่พบคีย์ SSH สำหรับผู้ใช้ '{}
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "ไม่พบเครือข่าย Wi-Fi"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "ไม่มีเส้นทางที่ใช้งานอยู่"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -796,10 +817,6 @@ msgstr "เปิดการตั้งค่า prime ของอุปก�
 msgid "PAIR"
 msgstr "คู่"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "แพนด้า"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "ดูตัวอย่าง"
@@ -833,19 +850,17 @@ msgstr "ตั้งใจขับขี่"
 msgid "Perform Lane Change"
 msgstr "ดำเนินการเปลี่ยนเลน"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อทำการจับคู่ครั้งแรกให้เสร็จสิ้น"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อทำการจับคู่เริ่มต้นให้เสร็จสิ้น"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Please connect to Wi-Fi to fetch your key."
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อดึงคีย์ของคุณ"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Please connect to Wi-Fi to update."
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่ออัปเดต"
@@ -878,11 +893,14 @@ msgstr "ดูตัวอย่างกล้องในห้องโดย
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "ดูตัวอย่างกล้องในห้องโดยสารเพื่อให้แน่ใจว่ามุมมองตรวจจับผู้ขับขี่ชัดเจน (รถต้องดับเครื่อง)"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "ข้อผิดพลาดรหัส QR"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "ไม่พร้อมแสดงคิวอาร์โค้ด แตะลองใหม่"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -980,6 +998,11 @@ msgstr "เริ่มใหม่"
 msgid "Resume restores the previous max speed."
 msgstr "ปุ่ม Resume จะคืนค่าความเร็วสูงสุดก่อนหน้า"
 
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "ลองใหม่"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
 msgstr "ทบทวนคู่มือการฝึกอบรม"
@@ -1007,6 +1030,10 @@ msgstr "เลือก"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "คีย์ SSH"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr "ข้อผิดพลาด SSL โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและเวลาของระบบ"
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -1232,6 +1259,15 @@ msgstr "อัปเดต"
 msgid "UPGRADE"
 msgstr "อัปเกรด"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "ไม่สามารถสร้างรหัสจับคู่ได้ แตะลองใหม่เพื่อลองอีกครั้ง"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "ไม่สามารถแสดงคิวอาร์โค้ดสำหรับจับคู่ได้ แตะลองใหม่เพื่อลองอีกครั้ง"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
 msgstr "ถอนการติดตั้ง"
@@ -1292,6 +1328,10 @@ msgstr "ดู"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "คำเตือน: การควบคุมความเร็วแบบอัลฟาอาจปิดระบบเบรกฉุกเฉินอัตโนมัติ (AEB)"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "รอสัญญาณ GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
@@ -1385,6 +1425,10 @@ msgstr "คุณต้องตื่นตัวและพร้อมเข
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "ต้องใช้ความตั้งใจของคุณตลอดเวลาเมื่อขับขี่ด้วย openpilot"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "อุปกรณ์ของคุณจับคู่กับ comma connect แล้ว"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1545,6 +1589,10 @@ msgstr "อุปกรณ์"
 msgid "device ID"
 msgstr "รหัสอุปกรณ์"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "เชื่อมต่ออุปกรณ์กับ comma connect แล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "ปิด"
@@ -1694,6 +1742,10 @@ msgstr "สำหรับ \"{}\""
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "กำลังลบ..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "สร้างคิวอาร์โค้ดสำหรับจับคู่"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
@@ -1934,6 +1986,7 @@ msgid "pair to connect"
 msgstr "จับคู่กับ connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "จับคู่แล้ว"
 
@@ -1996,6 +2049,10 @@ msgstr "รีเซ็ต"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset calibration"
 msgstr "รีเซ็ตการปรับเทียบ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "ลองใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
@@ -2184,6 +2241,26 @@ msgstr "เป็นเวอร์ชันล่าสุด ตรวจส�
 msgid "update available"
 msgstr "มีอัปเดตใหม่"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr "อัปเดตล้มเหลว: ข้อผิดพลาด SSL"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr "อัปเดตล้มเหลว: ไม่มีอินเทอร์เน็ต"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr "อัปเดตล้มเหลว: พื้นที่จัดเก็บไม่เพียงพอ"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr "อัปเดตล้มเหลว: ข้อผิดพลาดเซิร์ฟเวอร์"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr "อัปเดตล้มเหลว: หมดเวลา"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "updater failed\n"
@@ -2191,6 +2268,10 @@ msgid ""
 msgstr ""
 "ตัวอัปเดต\n"
 "ไม่ตอบสนอง"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "updater failed to respond"
+msgstr "ตัวอัปเดตไม่ตอบสนอง"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""

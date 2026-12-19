@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+HOOKS_DIR="$(git rev-parse --git-common-dir)/hooks"
+
+if [[ -x "$HOOKS_DIR/pre-commit.d/pre-commit" ]]; then
+  "$HOOKS_DIR/pre-commit.d/pre-commit" "$@"
+fi
+
+if [[ -f "$ROOT/.venv/bin/activate" ]]; then
+  source "$ROOT/.venv/bin/activate"
+fi
+
+"$ROOT/scripts/lint/lint.sh" --staged

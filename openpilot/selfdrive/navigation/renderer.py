@@ -180,7 +180,8 @@ class MapRenderer:
   def prefetch(self, route: np.ndarray):
     self.archive.prefetch((self.zoom, x, y) for x, y in self.route_tiles(route))
 
-  def render(self, longitude: float, latitude: float, bearing: float, route: np.ndarray) -> tuple[np.ndarray, bool]:
+  def render(self, longitude: float, latitude: float, bearing: float, route: np.ndarray,
+             route_mercator: np.ndarray | None = None) -> tuple[np.ndarray, bool]:
     """The map image at a position and bearing, and whether every tile was present with a road near the ego."""
     image = np.full((SIZE, SIZE), BACKGROUND, dtype=np.uint8)
     loaded = [self.roads(x, y) for x, y in self.view_tiles(longitude, latitude)]
@@ -202,7 +203,24 @@ class MapRenderer:
           draw_segments(image, starts[chosen], ends[chosen], (widths[chosen] + CUT_WIDTH) / 2, BACKGROUND,
                         overlay=True, caps=~caps[chosen])
         draw_segments(image, starts[chosen], ends[chosen], widths[chosen] / 2, ROAD_INTENSITY)
-    pixels = project(mercator(route), longitude, latitude, bearing)
-    draw_segments(image, pixels[:-1], pixels[1:], ROUTE_WIDTH / 2, ROUTE_INTENSITY, overlay=True)
+    route_pts = mercator(route) if route_mercator is None else route_mercator
+    if len(route_pts) >= 2:
+      origin = mercator(np.array([[longitude, latitude]]))[0]
+      radius = (math.hypot(SIZE / 2, SIZE / 2 + FORWARD_OFFSET) + ROUTE_WIDTH / 2 + 2) / (
+        EARTH_CIRCUMFERENCE * math.cos(math.radians(latitude)))
+      if 0.0 <= origin[0] - radius and origin[0] + radius <= 1.0:
+        sx, sy = route_pts[:-1, 0], route_pts[:-1, 1]
+        ex, ey = route_pts[1:, 0], route_pts[1:, 1]
+        visible = np.flatnonzero(
+          (np.maximum(sx, ex) >= origin[0] - radius) & (np.minimum(sx, ex) <= origin[0] + radius) &
+          (np.maximum(sy, ey) >= origin[1] - radius) & (np.minimum(sy, ey) <= origin[1] + radius)
+        )
+        if len(visible):
+          route_starts = project(route_pts[visible], longitude, latitude, bearing)
+          route_ends = project(route_pts[visible + 1], longitude, latitude, bearing)
+          draw_segments(image, route_starts, route_ends, ROUTE_WIDTH / 2, ROUTE_INTENSITY, overlay=True)
+      else:
+        pixels = project(route_pts, longitude, latitude, bearing)
+        draw_segments(image, pixels[:-1], pixels[1:], ROUTE_WIDTH / 2, ROUTE_INTENSITY, overlay=True)
     draw_vehicle(image)
     return image, len(tiles) == len(loaded) and road_distance <= MAX_ROAD_DISTANCE
