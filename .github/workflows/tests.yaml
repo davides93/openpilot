@@ -54,7 +54,9 @@ jobs:
     - name: Build devel
       timeout-minutes: 1
       run: TARGET_DIR=$STRIPPED_DIR tools/release/build_stripped.sh
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot and run checks
       timeout-minutes: 30
       working-directory: ${{ env.STRIPPED_DIR }}
@@ -81,7 +83,9 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup --python-only
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        python-only: "true"
     - name: Static analysis
       timeout-minutes: 1
       run: scripts/lint/lint.sh
@@ -99,7 +103,9 @@ jobs:
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: tools/op.sh build
     - name: Run unit tests
@@ -121,7 +127,9 @@ jobs:
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: scons
     - name: Run replay
@@ -189,7 +197,9 @@ jobs:
     if: false  # FIXME: Started to timeout recently
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Build openpilot
       run: scons
     - name: Driving test
@@ -212,7 +222,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: ./tools/op.sh setup
+      - uses: ./.github/actions/setup-openpilot
+        with:
+          cache-scons: true
       - name: Build openpilot
         run: scons
       - name: Create UI Report
