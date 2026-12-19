@@ -2,7 +2,6 @@ import abc
 import math
 import re
 import raylib_nb as rl
-from typing import Union
 from collections.abc import Callable
 from openpilot.system.ui.widgets.nav_widget import NavWidget
 from openpilot.system.ui.widgets.scroller import NavScroller
@@ -28,7 +27,7 @@ class BigDialogBase(NavWidget, abc.ABC):
 
 
 class BigDialog(BigDialogBase):
-  def __init__(self, title: str, description: str, icon: Union[rl.Texture, None] = None):
+  def __init__(self, title: str, description: str, icon: rl.Texture | None = None):
     super().__init__()
     self._card = GreyBigButton(title, description, icon)
 
@@ -42,7 +41,7 @@ class BigDialog(BigDialogBase):
 
 
 class SettingDescriptionDialog(NavScroller):
-  def __init__(self, title: str, description: str, icon: Union[rl.Texture, None] = None):
+  def __init__(self, title: str, description: str, icon: rl.Texture | None = None):
     super().__init__()
     cards = [GreyBigButton(title, tr("scroll for details"), icon or gui_app.texture("icons_mici/setup/green_info.png", 64, 64))]
     # Explicit lines are authored cards; otherwise prefer sentence boundaries (including CJK punctuation).

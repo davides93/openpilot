@@ -4,6 +4,10 @@ on:
     - cron: '0 9 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 permissions: {}
 
 env:
@@ -15,6 +19,7 @@ jobs:
   build_masterci:
     name: build master-ci
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: github.repository == 'commaai/openpilot'
     permissions:
       checks: read
