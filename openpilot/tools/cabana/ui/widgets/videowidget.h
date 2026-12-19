@@ -84,8 +84,6 @@ class VideoWidget {
 public:
   VideoWidget();
   void draw();  // content only; MainWindow puts it in a child region above the charts
-  float sizeHintHeight() const;
-  float defaultHeight(float width) const;
   // MainWindow calls this every frame with the video dock visibility, so the camera widget gets its
   // vipc thread started and stopped
   void setVisible(bool visible);
