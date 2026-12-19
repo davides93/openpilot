@@ -226,35 +226,59 @@ def get_display_speed(speed_ms: float, metric: bool) -> str:
 
 # ********** alert callback functions **********
 
-AlertCallbackType = Callable[[car.CarParams, car.CarState, messaging.SubMaster, bool, int, log.ControlsState], Alert]
+AlertCallbackType = Callable[..., Alert]
+
+CAMERA_NAMES = {
+  'narrowRoadCameraState': 'Front camera',
+  'wideRoadCameraState': 'Wide camera',
+  'cabinCameraState': 'Driver camera',
+}
 
 
 def soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
-  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+           show_debug_info: bool = False) -> Alert:
     if soft_disable_time < int(0.5 / DT_CTRL):
       return ImmediateDisableAlert(alert_text_2)
     return SoftDisableAlert(alert_text_2)
   return func
 
+
+def debug_soft_disable_alert(default_text: str, debug_text: str) -> AlertCallbackType:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+           show_debug_info: bool = False) -> Alert:
+    text = debug_text if show_debug_info else default_text
+    if soft_disable_time < int(0.5 / DT_CTRL):
+      return ImmediateDisableAlert(text)
+    return SoftDisableAlert(text)
+  return func
+
+
 def user_soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
-  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+           show_debug_info: bool = False) -> Alert:
     if soft_disable_time < int(0.5 / DT_CTRL):
       return UserImmediateDisableAlert(alert_text_2)
     return UserSoftDisableAlert(alert_text_2)
   return func
 
-def startup_master_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+
+def startup_master_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                         show_debug_info: bool = False) -> Alert:
   branch = get_short_branch()  # Ensure get_short_branch is cached to avoid lags on startup
   if "REPLAY" in os.environ:
     branch = "replay"
 
   return StartupAlert("WARNING: This branch is not tested", branch, alert_status=AlertStatus.userPrompt)
 
-def below_engage_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+
+def below_engage_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                             show_debug_info: bool = False) -> Alert:
   return NoEntryAlert(f"Drive above {get_display_speed(CP.minEnableSpeed, metric)} to engage")
 
 
-def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                            show_debug_info: bool = False) -> Alert:
   return Alert(
     f"Steer Assist Unavailable Below {get_display_speed(CP.minSteerSpeed, metric)}",
     "",
@@ -262,7 +286,8 @@ def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.S
     Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 0.4)
 
 
-def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                                 show_debug_info: bool = False) -> Alert:
   calib = sm['extrinsicsCalibration']
   first_word = 'Recalibrating' if calib.calStatus == log.ExtrinsicsCalibration.Status.recalibrating else 'Calibrating'
   alert_text_2 = f"Drive Above {get_display_speed(MIN_SPEED_FILTER, metric)}"
@@ -278,7 +303,8 @@ def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messag
     Priority.LOWEST, VisualAlert.none, AudibleAlert.none, .2)
 
 
-def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                         show_debug_info: bool = False) -> Alert:
   if sm['driverMonitoringState'].lockout:
     if sm['driverMonitoringState'].lockoutUntilRestart:
       return NoEntryAlert("Too Distracted", "Unavailable Until Restart", priority=Priority.HIGH)
@@ -289,47 +315,67 @@ def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 # *** debug alerts ***
 
-def out_of_space_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def out_of_space_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                       show_debug_info: bool = False) -> Alert:
   full_perc = round(100. - sm['deviceState'].freeSpacePercent)
   return NormalPermanentAlert("Out of Storage", f"{full_perc}% full")
 
 
-def posenet_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def posenet_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                          show_debug_info: bool = False) -> Alert:
   mdl = sm['modelV2'].velocity.x[0] if len(sm['modelV2'].velocity.x) else math.nan
   err = CS.vEgo - mdl
-  msg = f"Speed Error: {err:.1f} m/s"
-  return NoEntryAlert(msg, alert_text_1="Posenet Speed Invalid")
+  title = "Posenet Speed Invalid" if show_debug_info else "Speed Estimate Invalid"
+  if math.isfinite(err):
+    msg = f"Speed Error: {get_display_speed(err, metric)}"
+  else:
+    msg = "Speed Error: NaN" if show_debug_info else "Wait a moment or reboot your device"
+  return NoEntryAlert(msg, alert_text_1=title)
 
 
-def _process_not_running_text(sm: messaging.SubMaster) -> str:
-  not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
-  if not_running:
-    return f"{', '.join(not_running)} - Reboot Your Device"
+def _process_not_running_text(sm: messaging.SubMaster, show_debug_info: bool = False) -> str:
+  if show_debug_info:
+    not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
+    if not_running:
+      return f"{', '.join(not_running)} - Reboot Your Device"
   return "Reboot Your Device"
 
 
-def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  return NoEntryAlert(_process_not_running_text(sm), alert_text_1="Process Not Running", priority=Priority.HIGH)
+def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                              show_debug_info: bool = False) -> Alert:
+  title = "Process Not Running" if show_debug_info else "System Error"
+  return NoEntryAlert(_process_not_running_text(sm, show_debug_info), alert_text_1=title, priority=Priority.HIGH)
 
 
 def process_not_running_permanent_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster,
-                                        metric: bool, soft_disable_time: int, personality) -> Alert:
-  return NormalPermanentAlert("Process Not Running", _process_not_running_text(sm), priority=Priority.MID)
+                                        metric: bool, soft_disable_time: int, personality, show_debug_info: bool = False) -> Alert:
+  title = "Process Not Running" if show_debug_info else "System Error"
+  return NormalPermanentAlert(title, _process_not_running_text(sm, show_debug_info), priority=Priority.MID)
 
 
-def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  bs = [s for s in sm.data.keys() if not sm.all_checks([s, ])]
-  msg = ', '.join(bs[:4])  # can't fit too many on one line
-  return NoEntryAlert(msg, alert_text_1="Communication Issue Between Processes")
+def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                     show_debug_info: bool = False) -> Alert:
+  if show_debug_info:
+    bs = [s for s in sm.data.keys() if not sm.all_checks([s, ])]
+    msg = ', '.join(bs[:4]) if bs else "Reboot Your Device"  # can't fit too many on one line
+    return NoEntryAlert(msg, alert_text_1="Communication Issue Between Processes")
+  return NoEntryAlert("Wait a moment or reboot your device", alert_text_1="System Communication Error")
 
 
-def camera_malfunction_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def camera_malfunction_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                             show_debug_info: bool = False) -> Alert:
   all_cams = ('narrowRoadCameraState', 'cabinCameraState', 'wideRoadCameraState')
-  bad_cams = [s.replace('State', '') for s in all_cams if s in sm.data.keys() and not sm.all_checks([s, ])]
-  return NormalPermanentAlert("Camera Malfunction", ', '.join(bad_cams))
+  bad_cam_keys = [s for s in all_cams if s in sm.data.keys() and not sm.all_checks([s, ])]
+  if show_debug_info:
+    bad_cams = [s.replace('State', '') for s in bad_cam_keys]
+    return NormalPermanentAlert("Camera Malfunction", ', '.join(bad_cams))
+  bad_cams = [CAMERA_NAMES[s] for s in bad_cam_keys]
+  msg = f"{', '.join(bad_cams)} - Reboot Your Device" if bad_cams else "Reboot Your Device"
+  return NormalPermanentAlert("Camera Malfunction", msg)
 
 
-def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                              show_debug_info: bool = False) -> Alert:
   rpy = sm['extrinsicsCalibration'].rpyCalib
   up_limit = int(abs(math.degrees(PITCH_LIMITS[0])))
   down_limit = int(math.degrees(PITCH_LIMITS[1]))
@@ -357,7 +403,14 @@ def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging
   return NormalPermanentAlert(title, angles)
 
 
-def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def locationd_temporary_error_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                                    show_debug_info: bool = False) -> Alert:
+  title = "locationd Temporary Error" if show_debug_info else "Localization Temporarily Unavailable"
+  return NoEntryAlert("Wait a moment or reboot your device", alert_text_1=title)
+
+
+def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                          show_debug_info: bool = False) -> Alert:
   if not sm['vehicleParameters'].angleOffsetValid:
     angle_offset_deg = sm['vehicleParameters'].angleOffsetDeg
     title = "Steering misalignment detected"
@@ -371,40 +424,48 @@ def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.Sub
     title = "Abnormal tire stiffness"
     text = f"Check tires, pressure, or alignment (Factor: {stiffness_factor:.1f})"
   else:
-    return NoEntryAlert("Wait a moment or reboot your device", alert_text_1="Vehicle Parameters Temporarily Unavailable")
+    title = "paramsd Temporary Error" if show_debug_info else "Vehicle Parameters Temporarily Unavailable"
+    return NoEntryAlert("Wait a moment or reboot your device", alert_text_1=title)
 
   return NoEntryAlert(alert_text_1=title, alert_text_2=text)
 
-def overheat_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+
+def overheat_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                   show_debug_info: bool = False) -> Alert:
   cpu = max(sm['deviceState'].cpuTempC, default=0.)
   gpu = max(sm['deviceState'].gpuTempC, default=0.)
   temp = max((cpu, gpu, sm['deviceState'].memoryTempC))
   return NormalPermanentAlert("System Overheated", f"{temp:.0f} °C")
 
 
-def low_memory_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def low_memory_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                     show_debug_info: bool = False) -> Alert:
   return NormalPermanentAlert("Low Memory", f"{sm['deviceState'].memoryUsagePercent}% used")
 
 
-def modeld_lagging_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def modeld_lagging_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                         show_debug_info: bool = False) -> Alert:
   return NormalPermanentAlert("Driving Model Lagging", f"{sm['modelV2'].frameDropPerc:.1f}% frames dropped")
 
 
-def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                         show_debug_info: bool = False) -> Alert:
   text = "Enable Adaptive Cruise to Engage"
   if CP.brand == "honda":
     text = "Enable Main Switch to Engage"
   return NoEntryAlert(text)
 
 
-def joystick_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def joystick_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                   show_debug_info: bool = False) -> Alert:
   gb = sm['carControl'].actuators.accel / 4.
   steer = sm['carControl'].actuators.torque
   vals = f"Gas: {round(gb * 100.)}%, Steer: {round(steer * 100.)}%"
   return NormalPermanentAlert("Joystick Mode", vals)
 
 
-def longitudinal_maneuver_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def longitudinal_maneuver_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                                show_debug_info: bool = False) -> Alert:
   ad = sm['alertDebug']
   audible_alert = AudibleAlert.prompt if 'Active' in ad.alertText1 else AudibleAlert.none
   alert_status = AlertStatus.userPrompt if 'Active' in ad.alertText1 else AlertStatus.normal
@@ -414,12 +475,14 @@ def longitudinal_maneuver_alert(CP: car.CarParams, CS: car.CarState, sm: messagi
                Priority.LOW, VisualAlert.none, audible_alert, 0.2)
 
 
-def personality_changed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def personality_changed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                              show_debug_info: bool = False) -> Alert:
   personality = str(personality).title()
   return NormalPermanentAlert(f"Driving Personality: {personality}", duration=1.5)
 
 
-def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                               show_debug_info: bool = False) -> Alert:
   text = "Toggle stock LKAS on or off to engage"
   if CP.brand == "tesla":
     text = "Switch to Traffic-Aware Cruise Control to engage"
@@ -699,8 +762,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # Unused
 
   EventName.locationdTemporaryError: {
-    ET.NO_ENTRY: NoEntryAlert("Wait a moment or reboot your device", alert_text_1="Localization Temporarily Unavailable"),
-    ET.SOFT_DISABLE: soft_disable_alert("Localization Unavailable: Wait or Reboot Device"),
+    ET.NO_ENTRY: locationd_temporary_error_alert,
+    ET.SOFT_DISABLE: debug_soft_disable_alert("Localization Unavailable: Wait or Reboot Device", "locationd Temporary Error"),
   },
 
   # openpilot tries to learn certain parameters about your car by observing
@@ -713,7 +776,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # bad alignment or bad sensor data. If this happens consistently consider creating an issue on GitHub
   EventName.paramsdTemporaryError: {
     ET.NO_ENTRY: paramsd_invalid_alert,
-    ET.SOFT_DISABLE: soft_disable_alert("Vehicle Parameters Unavailable: Wait or Reboot Device"),
+    ET.SOFT_DISABLE: debug_soft_disable_alert("Vehicle Parameters Unavailable: Wait or Reboot Device", "paramsd Temporary Error"),
   },
 
   # ********** events that affect controls state transitions **********
@@ -901,7 +964,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # is thrown. This can mean a service crashed, did not broadcast a message for
   # ten times the regular interval, or the average interval is more than 10% too high.
   EventName.commIssue: {
-    ET.SOFT_DISABLE: soft_disable_alert("Communication Issue Between Processes"),
+    ET.SOFT_DISABLE: debug_soft_disable_alert("System Communication Error", "Communication Issue Between Processes"),
     ET.NO_ENTRY: comm_issue_alert,
   },
   EventName.commIssueAvgFreq: {
@@ -946,7 +1009,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # usually means the model has trouble understanding the scene. This is used
   # as a heuristic to warn the driver.
   EventName.posenetInvalid: {
-    ET.SOFT_DISABLE: soft_disable_alert("Posenet Speed Invalid"),
+    ET.SOFT_DISABLE: debug_soft_disable_alert("Speed Estimate Invalid", "Posenet Speed Invalid"),
     ET.NO_ENTRY: posenet_invalid_alert,
   },
 
