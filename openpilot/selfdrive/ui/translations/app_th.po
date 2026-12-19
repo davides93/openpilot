@@ -2113,10 +2113,26 @@ msgstr "ซิม"
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
-"uninstall"
+"acknowledge"
 msgstr ""
 "เลื่อนเพื่อ\n"
-"ถอนการติดตั้ง"
+"รับทราบ"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid ""
+"slide to\n"
+"reboot"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"รีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid ""
+"slide to\n"
+"snooze update"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"เลื่อนการอัปเดต"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
