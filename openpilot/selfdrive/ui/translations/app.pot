@@ -397,11 +397,28 @@ msgid "Request timed out"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Enter your GitHub username"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Please connect to Wi-Fi to fetch your key."
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/home.py
@@ -842,6 +859,26 @@ msgstr ""
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr ""
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr ""
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Enable ADB"
 msgstr ""
@@ -1190,7 +1227,13 @@ msgid "SELECT"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
-msgid "failed to check for update"
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Please connect to Wi-Fi to update."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
@@ -1198,11 +1241,19 @@ msgid "UNINSTALL"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
-msgid "update available"
+msgid "updater failed to respond"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "failed to check for update"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "update available"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
@@ -1660,10 +1711,6 @@ msgstr ""
 msgid "loading..."
 msgstr ""
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
-msgid "Please connect to Wi-Fi to fetch your key."
-msgstr ""
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 msgid "driving personality"
@@ -1861,10 +1908,6 @@ msgid "uninstall"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Please connect to Wi-Fi to update."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Select the software branch to download on the next update check."
 msgstr ""
 
@@ -1880,10 +1923,6 @@ msgstr ""
 msgid ""
 "updater failed\n"
 "to respond"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
@@ -1951,7 +1990,6 @@ msgid ""
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr ""
 
@@ -2003,25 +2041,7 @@ msgid "status"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime lets you view live video and GPS location remotely in connect."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "prime also includes commacare extended device warranty."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "manage prime"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid ""
-"scan to open\n"
-"device prime settings"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2034,18 +2054,6 @@ msgstr ""
 msgid ""
 "upgrade\n"
 "to prime"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "retry"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "generate pairing QR code"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2065,6 +2073,32 @@ msgid ""
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "prime also includes commacare extended device warranty."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid ""
+"scan to open\n"
+"device prime settings"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "finish setup"
 msgstr ""
 
@@ -2074,6 +2108,10 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "connect lets you review recent driving footage and bookmark events."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+msgid "not connected"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2090,10 +2128,6 @@ msgid "wi-fi"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-msgid "not connected"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr ""
 
@@ -2107,10 +2141,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "obtaining IP..."
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
@@ -2134,11 +2164,15 @@ msgid "enter a nickname..."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
+msgid "invalid eSIM QR code"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "installing profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py

@@ -462,6 +462,11 @@ msgstr "삭제 중..."
 msgid "Face not detected"
 msgstr "얼굴이 감지되지 않음"
 
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Failed to connect. Check your internet connection."
+msgstr "연결에 실패했습니다. 인터넷 연결을 확인하세요."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "사용 가능한 브랜치를 가져오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요."
@@ -510,6 +515,10 @@ msgstr "양호"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "GPS fix"
 msgstr "GPS 수신"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "GitHub error. Please try again later."
+msgstr "GitHub 오류입니다. 나중에 다시 시도하세요."
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
@@ -871,9 +880,11 @@ msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "초기 페어링을 완료하려면 Wi‑Fi에 연결하세요"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Please connect to Wi-Fi to fetch your key."
 msgstr "키를 가져오려면 Wi-Fi에 연결하세요."
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Please connect to Wi-Fi to update."
 msgstr "업데이트하려면 Wi-Fi에 연결하세요."
@@ -1044,6 +1055,10 @@ msgstr "선택"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "SSH 키"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "SSL error. Check your internet connection and system time."
+msgstr "SSL 오류입니다. 인터넷 연결과 시스템 시간을 확인하세요."
 
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right to claim your 30-day free trial"
@@ -1607,10 +1622,6 @@ msgstr "장치"
 msgid "device ID"
 msgstr "장치 ID"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "기기가 comma connect에 연결됨"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "닫기"
@@ -1781,6 +1792,10 @@ msgstr "지금 설치"
 msgid "installing profile"
 msgstr "프로필 설치 중"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "유효하지 않은 eSIM QR 코드"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1898,10 +1913,6 @@ msgstr "업로드 안 함"
 msgid "not a self-driving car"
 msgstr "자율주행차가 아닙니다"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "LPA 코드가 아닙니다"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "연결 안 됨"
@@ -2004,7 +2015,6 @@ msgid "pair to connect"
 msgstr "connect 페어링"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "페어링됨"
 
@@ -2261,6 +2271,26 @@ msgstr "최신입니다. 마지막 확인: {}"
 msgid "update available"
 msgstr "업데이트 가능"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: SSL error"
+msgstr "업데이트 실패: SSL 오류"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no internet"
+msgstr "업데이트 실패: 인터넷 연결 없음"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: no space left"
+msgstr "업데이트 실패: 저장 공간 부족"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: server error"
+msgstr "업데이트 실패: 서버 오류"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
+msgid "update failed: timed out"
+msgstr "업데이트 실패: 시간 초과"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "updater failed\n"
@@ -2268,6 +2298,10 @@ msgid ""
 msgstr ""
 "업데이터가\n"
 "응답하지 않음"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "updater failed to respond"
+msgstr "업데이터가 응답하지 않음"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid ""

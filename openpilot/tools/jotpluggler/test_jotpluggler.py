@@ -11,6 +11,21 @@ from openpilot.common.test import OpenpilotTestCase
 JOTPLUGGLER_DIR = Path(__file__).parent
 MATH_EVAL_PATH = JOTPLUGGLER_DIR / "math_eval.py"
 LAYOUTS_DIR = JOTPLUGGLER_DIR / "layouts"
+AUTOSAVE_DIR = LAYOUTS_DIR / ".jotpluggler_autosave"
+
+
+def _fnv1a_64_hex(text: str) -> str:
+  h = 14695981039346656037
+  for b in text.encode("utf-8"):
+    h ^= b
+    h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+  return f"{h:016x}"
+
+
+def _autosave_path_for_layout(layout_path: Path) -> Path:
+  canonical = layout_path.resolve().as_posix()
+  stem = layout_path.stem.lower()
+  return AUTOSAVE_DIR / f"{stem}-{_fnv1a_64_hex(canonical)}.json"
 
 
 def _iter_custom_python_curves(layout_path: Path):
@@ -82,6 +97,10 @@ class TestJotpluggler(OpenpilotTestCase):
     assert "Usage:" in result.stderr
     assert "--trust-layout" in result.stderr
 
+  def test_plot_cache_unit_tests(self):
+    result = subprocess.run(["./tests/test_plot_cache"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+
   def test_headless_refuses_untrusted_external_layout(self):
     with tempfile.TemporaryDirectory() as tmp:
       tmp_dir = Path(tmp)
@@ -116,6 +135,52 @@ class TestJotpluggler(OpenpilotTestCase):
       assert result.returncode != 0
       assert "--trust-layout" in result.stderr
       assert not output_path.exists()
+
+  def test_headless_refuses_untrusted_autosave_draft_for_builtin_layout(self):
+    builtin_layout = LAYOUTS_DIR / "longitudinal.json"
+    draft_path = _autosave_path_for_layout(builtin_layout)
+    autosave_dir_existed = AUTOSAVE_DIR.exists()
+    previous_draft = draft_path.read_bytes() if draft_path.exists() else None
+    try:
+      AUTOSAVE_DIR.mkdir(parents=True, exist_ok=True)
+      draft_path.write_text(json.dumps({
+        "current_tab_index": 0,
+        "tabs": [{
+          "name": "tab1",
+          "root": {
+            "title": "Plot",
+            "curves": [{
+              "name": "custom_curve",
+              "color": "#236bb4",
+              "custom_python": {
+                "linked_source": "/carState/vEgo",
+                "additional_sources": [],
+                "globals_code": "",
+                "function_code": "return value * 2",
+              },
+            }],
+          },
+        }],
+      }), encoding="utf-8")
+
+      with tempfile.TemporaryDirectory() as tmp:
+        output_path = Path(tmp) / "out.png"
+        result = subprocess.run(
+          ["./jotpluggler", "--layout", "longitudinal", "--output", str(output_path)],
+          cwd=JOTPLUGGLER_DIR,
+          capture_output=True,
+          text=True,
+        )
+        assert result.returncode != 0
+        assert "--trust-layout" in result.stderr
+        assert not output_path.exists()
+    finally:
+      if previous_draft is not None:
+        draft_path.write_bytes(previous_draft)
+      elif draft_path.exists():
+        draft_path.unlink()
+      if not autosave_dir_existed and AUTOSAVE_DIR.exists() and not any(AUTOSAVE_DIR.iterdir()):
+        AUTOSAVE_DIR.rmdir()
 
   def test_math_eval_rejects_malicious_payloads(self):
     with tempfile.TemporaryDirectory() as tmp:

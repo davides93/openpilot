@@ -5,6 +5,7 @@ from enum import IntEnum
 from collections.abc import Callable
 
 from openpilot.common.time_helpers import system_time_valid
+from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import EngagedConfirmationButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
@@ -140,8 +141,9 @@ class CheckUpdateButton(BigButton):
       self.set_rotate_icon(False)
       if failed:
         self.set_enabled(True)  # allow retry when failure came from updater param
-        if self.get_value() != tr("failed to update"):
-          self.set_value(tr("failed to update"))
+        error_text = classify_update_exception(ui_state.params.get("LastUpdateException")) or tr("failed to update")
+        if self.get_value() != error_text:
+          self.set_value(error_text)
 
       elif ui_state.params.get_bool("UpdaterFetchAvailable"):
         self.set_enabled(True)

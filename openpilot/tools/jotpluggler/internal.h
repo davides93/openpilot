@@ -96,18 +96,6 @@ void apply_dbc_override_change(AppSession *session, UiState *state, const std::s
 
 void app_push_bold_font();
 void app_pop_bold_font();
-void draw_vertical_splitter(const char *id, float height, float min_left, float max_left, float *left_width);
-void draw_right_splitter(const char *id, float height, float min_right, float max_right, float *right_width);
-bool draw_horizontal_splitter(const char *id, float width, float min_top, float max_top, float *top_height);
-void draw_payload_bytes(std::string_view data, const std::string *prev_data = nullptr);
-void draw_payload_preview_boxes(const char *id, std::string_view data, const std::string *prev_data, float max_width);
-void draw_signal_sparkline(const AppSession &session,
-                           const UiState &state,
-                           std::string_view signal_path,
-                           bool selected,
-                           ImVec2 size = ImVec2(0.0f, 24.0f));
-ImU32 mix_color(ImU32 a, ImU32 b, float t);
-void draw_empty_panel(const char *title, const char *message);
 
 UiMetrics compute_ui_metrics(const ImVec2 &size, float top_offset, float sidebar_width);
 void draw_sidebar(AppSession *session, const UiMetrics &ui, UiState *state, bool show_camera_feed);
@@ -115,7 +103,26 @@ void draw_workspace(AppSession *session, const UiMetrics &ui, UiState *state);
 void draw_pane_windows(AppSession *session, UiState *state);
 
 // plot.cc
-void draw_plot(const AppSession &session, Pane *pane, UiState *state);
+void draw_plot(const AppSession &session, Pane *pane, UiState *state, TabUiState *tab_state = nullptr, int pane_index = -1);
+bool build_curve_series(const AppSession &session,
+                        const Curve &curve,
+                        const UiState &state,
+                        int max_points,
+                        PreparedCurve *prepared,
+                        size_t *slice_begin_out = nullptr,
+                        size_t *slice_end_out = nullptr);
+std::optional<double> sample_curve_legend_value(const AppSession &session,
+                                                const Curve &curve,
+                                                const UiState &state,
+                                                bool stairs,
+                                                std::optional<std::pair<size_t, size_t>> cached_slice = std::nullopt);
+void prepare_pane_curves(const AppSession &session,
+                         const Pane &pane,
+                         const UiState &state,
+                         int max_points,
+                         TabUiState::PlotPaneCache *pane_cache,
+                         std::vector<CachedPlotCurve *> *out_curves);
+const std::vector<StateBlock> &cached_state_blocks_for_curve(CachedPlotCurve *entry);
 bool draw_pane_close_button_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
 void draw_pane_frame_overlay(const ImVec2 &content_min, const ImVec2 &content_max);
 std::optional<PaneMenuAction> draw_pane_context_menu(const WorkspaceTab &tab, int pane_index);
