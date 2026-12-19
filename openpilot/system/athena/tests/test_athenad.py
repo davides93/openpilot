@@ -1,11 +1,13 @@
 from functools import wraps
 import errno
+import http.server
 import json
 import multiprocessing
 import os
 import requests
 import shutil
 import subprocess
+import socket
 import time
 import threading
 import queue
@@ -22,8 +24,8 @@ from openpilot.cereal import messaging
 
 from openpilot.common.params import Params
 from openpilot.common.timeout import Timeout
-from openpilot.system.athena import athenad
-from openpilot.system.athena.athenad import MAX_RETRY_COUNT, UPLOAD_SESS, dispatcher
+from openpilot.system.athena import athenad, rpc
+from openpilot.system.athena.athenad import MAX_RETRY_COUNT, dispatcher
 from openpilot.system.athena.tests.helpers import HTTPRequestHandler, MockWebsocket, MockApi, EchoSocket
 from openpilot.selfdrive.test.helpers import http_server_context
 from openpilot.common.hardware.hw import Paths
@@ -33,7 +35,7 @@ def seed_athena_server(host, port):
   with Timeout(2, 'HTTP Server seeding failed'):
     while True:
       try:
-        UPLOAD_SESS.put(f'http://{host}:{port}/qlog.zst', data='', timeout=10)
+        requests.put(f'http://{host}:{port}/qlog.zst', data='', timeout=10)
         break
       except requests.exceptions.ConnectionError:
         time.sleep(0.1)
@@ -103,6 +105,14 @@ class TestAthenadMethods(OpenpilotTestCase):
     with open(fn, 'wb') as f:
       f.write(data)
     return fn
+
+  @staticmethod
+  def _allow_local_uploads(mocker):
+    test_sess = requests.Session()
+    mocker.patch.object(athenad, "UPLOAD_SESS", test_sess)
+    mocker.patch.object(athenad, "is_valid_upload_url",
+                        lambda url: isinstance(url, str) and url.startswith(("http://127.0.0.1:", "http://localhost:")))
+    return test_sess
 
 
   # *** test cases ***
@@ -454,7 +464,8 @@ class TestAthenadMethods(OpenpilotTestCase):
       assert athenad.strip_zst_extension(fn) == fn[:-4]
 
   @parameterized.expand([True, False], names=("compress",))
-  def test_do_upload(self, host, compress):
+  def test_do_upload(self, host, compress, mocker):
+    self._allow_local_uploads(mocker)
     # random bytes to ensure rather large object post-compression
     fn = self._create_file('qlog', data=os.urandom(10000 * 1024))
 
@@ -467,28 +478,30 @@ class TestAthenadMethods(OpenpilotTestCase):
     resp = athenad._do_upload(item)
     assert resp.status_code == 201
 
-  def test_upload_file_to_url(self, host):
+  def test_upload_file_to_url(self):
     fn = self._create_file('qlog.zst')
+    url = "https://commadata2.blob.core.windows.net/qlog.zst"
 
-    resp = dispatcher["uploadFileToUrl"]("qlog.zst", f"{host}/qlog.zst", {})
+    resp = dispatcher["uploadFileToUrl"]("qlog.zst", url, {})
     assert resp['enqueued'] == 1
     assert 'failed' not in resp
-    assert {"path": fn, "url": f"{host}/qlog.zst", "headers": {}}.items() <= resp['items'][0].items()
+    assert {"path": fn, "url": url, "headers": {}}.items() <= resp['items'][0].items()
     assert resp['items'][0].get('id') is not None
     assert athenad.upload_queue.qsize() == 1
 
-  def test_upload_file_to_url_duplicate(self, host):
+  def test_upload_file_to_url_duplicate(self):
     self._create_file('qlog.zst')
 
-    url1 = f"{host}/qlog.zst?sig=sig1"
+    url1 = "https://commadata2.blob.core.windows.net/qlog.zst?sig=sig1"
     dispatcher["uploadFileToUrl"]("qlog.zst", url1, {})
 
     # Upload same file again, but with different signature
-    url2 = f"{host}/qlog.zst?sig=sig2"
+    url2 = "https://commadata2.blob.core.windows.net/qlog.zst?sig=sig2"
     resp = dispatcher["uploadFileToUrl"]("qlog.zst", url2, {})
     assert resp == {'enqueued': 0, 'items': []}
 
-  def test_upload_files_to_urls_deduplicates_within_batch(self, host):
+  def test_upload_files_to_urls_deduplicates_within_batch(self):
+    host = "https://commadata2.blob.core.windows.net"
     self._create_file('qlog.zst')
     self._create_file('rlog.zst')
 
@@ -501,7 +514,8 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert [item['url'] for item in resp['items']] == [f"{host}/qlog.zst?sig=sig1", f"{host}/rlog.zst?sig=sig3"]
     assert athenad.upload_queue.qsize() == 2
 
-  def test_upload_files_to_urls_deduplicates_active_upload(self, host):
+  def test_upload_files_to_urls_deduplicates_active_upload(self):
+    host = "https://commadata2.blob.core.windows.net"
     fn = self._create_file('qlog.zst')
     self._create_file('rlog.zst')
 
@@ -519,7 +533,8 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert [item['url'] for item in resp['items']] == [f"{host}/rlog.zst?sig=new"]
     assert athenad.upload_queue.qsize() == 1
 
-  def test_upload_files_to_urls_reenqueues_cancelled_item(self, host):
+  def test_upload_files_to_urls_reenqueues_cancelled_item(self):
+    host = "https://commadata2.blob.core.windows.net"
     self._create_file('qlog.zst')
 
     first_resp = dispatcher["uploadFileToUrl"]("qlog.zst", f"{host}/qlog.zst?sig=sig1", {})
@@ -534,7 +549,8 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert resp['items'][0]['url'] == f"{host}/qlog.zst?sig=sig2"
     assert resp['items'][0]['id'] != first_id
 
-  def test_upload_files_to_urls_linear_asdict(self, mocker, host):
+  def test_upload_files_to_urls_linear_asdict(self, mocker):
+    host = "https://commadata2.blob.core.windows.net"
     for i in range(5):
       athenad.upload_queue.put_nowait(athenad.UploadItem(
         path=f"queued_{i}.zst", url=f"{host}/queued_{i}.zst?sig=q{i}", headers={},
@@ -554,12 +570,149 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert resp['enqueued'] == len(files_data)
     assert asdict_spy.call_count == len(files_data)
 
-  def test_upload_file_to_url_does_not_exist(self, host):
-    not_exists_resp = dispatcher["uploadFileToUrl"]("does_not_exist.zst", "http://localhost:1238", {})
+  def test_upload_file_to_url_does_not_exist(self):
+    not_exists_resp = dispatcher["uploadFileToUrl"]("does_not_exist.zst", "https://commadata2.blob.core.windows.net/does_not_exist.zst", {})
     assert not_exists_resp == {'enqueued': 0, 'items': [], 'failed': ['does_not_exist.zst']}
 
+  def test_upload_url_validation_rejects_unsafe_urls(self):
+    fn = self._create_file('qlog.zst')
+    disallowed_urls = [
+      "http://commadata2.blob.core.windows.net/qlog.zst",
+      "http://127.0.0.1:8080/qlog.zst",
+      "https://127.0.0.1/qlog.zst",
+      "https://localhost/qlog.zst",
+      "https://sub.localhost/qlog.zst",
+      "https://[::1]/qlog.zst",
+      "https://10.0.0.1/qlog.zst",
+      "https://172.16.0.1/qlog.zst",
+      "https://192.168.1.1/qlog.zst",
+      "https://169.254.169.254/latest/meta-data/",
+      "https://[fc00::1]/qlog.zst",
+      "https://[fe80::1]/qlog.zst",
+      "https://[::ffff:127.0.0.1]/qlog.zst",
+      "https://224.0.0.1/qlog.zst",
+      "https://0.0.0.0/qlog.zst",
+      "https://evil.example.com/qlog.zst",
+      "https://evilcomma.ai/qlog.zst",
+      "https://commadata2.blob.core.windows.net@127.0.0.1/qlog.zst",
+      "https://commadata2.blob.core.windows.net:99999/qlog.zst",
+      "https://commadata2.blob.core.windows.net/qlog.zst\r\n",
+    ]
+    for url in disallowed_urls:
+      with self.assertRaises(TypeError, msg=f"uploadFileToUrl accepted {url}"):
+        dispatcher["uploadFileToUrl"]("qlog.zst", url, {})
+      with self.assertRaises(TypeError, msg=f"uploadFilesToUrls accepted {url}"):
+        dispatcher["uploadFilesToUrls"]([{"fn": "qlog.zst", "url": url, "headers": {}}])
+      item = athenad.UploadItem(path=fn, url=url, headers={}, created_at=int(time.time()*1000), id='')  # noqa: TID251
+      with self.assertRaises(ValueError, msg=f"_do_upload accepted {url}"):
+        athenad._do_upload(item)
+
+    with self.assertRaises(requests.exceptions.InvalidSchema):
+      athenad.UPLOAD_SESS.put("http://127.0.0.1:1238/qlog.zst", data=b"", timeout=1)
+
+  def test_upload_url_validation_allows_trusted_and_custom_hosts(self, mocker):
+    for url in (
+      "https://commadata2.blob.core.windows.net/commadata2/qlog.zst?sig=abc",
+      "https://uploads.comma.ai/qlog.zst",
+      "https://api.commadotai.com/v1/upload",
+      "https://storage.googleapis.com/bucket/qlog.zst",
+      "https://bucket.s3.amazonaws.com/qlog.zst",
+    ):
+      assert athenad.is_valid_upload_url(url), f"expected allowed url: {url}"
+
+    mocker.patch.object(athenad, "ATHENA_HOST", "wss://athena.selfhosted.example")
+    assert athenad.is_valid_upload_url("https://athena.selfhosted.example/upload/qlog.zst")
+
+    mocker.patch.object(athenad, "ATHENA_HOST", "wss://127.0.0.1:8443")
+    assert not athenad.is_valid_upload_url("https://127.0.0.1:8443/upload/qlog.zst")
+
+    self.enterContext(mock.patch.dict(os.environ, {"ATHENA_UPLOAD_ALLOWED_HOSTS": "uploads.custom.example, .mybucket.example"}))
+    assert athenad.is_valid_upload_url("https://uploads.custom.example/qlog.zst")
+    assert athenad.is_valid_upload_url("https://a.mybucket.example/qlog.zst")
+    assert not athenad.is_valid_upload_url("http://uploads.custom.example/qlog.zst")
+
+  def test_upload_headers_rejects_sensitive_overrides(self):
+    fn = self._create_file('qlog.zst')
+    url = "https://commadata2.blob.core.windows.net/qlog.zst"
+
+    assert athenad.UPLOAD_HEADERS({"x-ms-blob-type": "BlockBlob", "Content-Type": "application/octet-stream"})
+
+    for header in ("Host", "host", "Connection", "Keep-Alive", "Proxy-Authorization", "Proxy-Connection",
+                   "TE", "Transfer-Encoding", "Upgrade", "Content-Length", "content-length"):
+      headers = {header: "injected"}
+      with self.assertRaises(TypeError, msg=f"uploadFileToUrl accepted header {header}"):
+        dispatcher["uploadFileToUrl"]("qlog.zst", url, headers)
+      item = athenad.UploadItem(path=fn, url=url, headers=headers, created_at=int(time.time()*1000), id='')  # noqa: TID251
+      with self.assertRaises(ValueError, msg=f"_do_upload accepted header {header}"):
+        athenad._do_upload(item)
+
+  def test_upload_dns_rebinding_rejected(self, mocker):
+    disallowed_resolved = [
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("127.0.0.1", 443))],
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.5", 443))],
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("169.254.169.254", 443))],
+      [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("::1", 443, 0, 0))],
+      [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("::ffff:127.0.0.1", 443, 0, 0))],
+      [
+        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("20.150.26.4", 443)),
+        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("192.168.1.10", 443)),
+      ],
+    ]
+    mock_socket = mocker.patch("openpilot.system.athena.athenad.socket.socket")
+    for addrs in disallowed_resolved:
+      mocker.patch("openpilot.system.athena.athenad.socket.getaddrinfo", return_value=addrs)
+      conn = athenad._UploadHTTPSConnection("commadata2.blob.core.windows.net", port=443)
+      with self.assertRaises(ValueError):
+        conn._new_conn()
+    mock_socket.assert_not_called()
+
+    mocker.patch("openpilot.system.athena.athenad.socket.getaddrinfo", return_value=[
+      (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("20.150.26.4", 443)),
+    ])
+    validated = athenad._resolve_and_validate_upload_addrs("commadata2.blob.core.windows.net", 443)
+    assert validated == [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, ("20.150.26.4", 443))]
+
+  def test_do_upload_disables_redirects(self, mocker):
+    redirect_hits = []
+
+    class RedirectHandler(http.server.BaseHTTPRequestHandler):
+      def do_PUT(self):
+        length = int(self.headers.get('Content-Length', '0'))
+        self.rfile.read(length)
+        if self.path == '/start':
+          self.send_response(302)
+          self.send_header('Location', '/redirected')
+          self.end_headers()
+        else:
+          redirect_hits.append(self.path)
+          self.send_response(201)
+          self.end_headers()
+
+      def log_message(self, *args, **kwargs) -> None:
+        pass
+
+    self._allow_local_uploads(mocker)
+    fn = self._create_file('qlog.zst', data=b'test-data')
+    with http_server_context(handler=RedirectHandler) as (srv_host, srv_port):
+      item = athenad.UploadItem(path=fn, url=f"http://{srv_host}:{srv_port}/start", headers={},
+                                created_at=int(time.time()*1000), id='')  # noqa: TID251
+      with self.assertRaisesRegex(ValueError, "upload redirect disallowed: 302"):
+        athenad._do_upload(item)
+    assert redirect_hits == []
+
+  def test_upload_ssrf_rpc_poc_blocked(self, host):
+    self._create_file('boot/0', data=b'secret-log')
+    rpc_req = json.dumps({
+      "jsonrpc": "2.0", "id": 1, "method": "uploadFileToUrl",
+      "params": {"fn": "boot/0", "url": f"{host}/ssrf-canary", "headers": {"X-Canary-Header": "ssrf-marker"}},
+    })
+    raw_resp = json.loads(rpc.handle(rpc_req))
+    assert raw_resp["error"]["code"] == rpc.INVALID_PARAMS
+    assert athenad.upload_queue.qsize() == 0
+
   @with_upload_handler
-  def test_upload_handler(self, host):
+  def test_upload_handler(self, host, mocker):
+    self._allow_local_uploads(mocker)
     fn = self._create_file('qlog.zst')
     item = athenad.UploadItem(path=fn, url=f"{host}/qlog.zst", headers={}, created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
 
@@ -573,26 +726,30 @@ class TestAthenadMethods(OpenpilotTestCase):
 
   @parameterized.expand([(500,True), (412,False)], names=("status", "retry"))
   @with_upload_handler
-  def test_upload_handler_retry(self, mocker, host, status, retry):
+  def test_upload_handler_retry(self, mocker, status, retry):
     mock_put = mocker.patch('openpilot.system.athena.athenad.UPLOAD_SESS.put')
     mock_put.return_value.__enter__.return_value.status_code = status
     fn = self._create_file('qlog.zst')
-    item = athenad.UploadItem(path=fn, url=f"{host}/qlog.zst", headers={}, created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
+    item = athenad.UploadItem(path=fn, url="https://commadata2.blob.core.windows.net/qlog.zst", headers={},
+                              created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
 
     athenad.upload_queue.put_nowait(item)
     self._wait_for_upload()
     time.sleep(0.1)
 
     assert athenad.upload_queue.qsize() == (1 if retry else 0)
+    assert mock_put.call_args.kwargs["allow_redirects"] is False
 
     if retry:
       assert athenad.upload_queue.get().retry_count == 1
 
   @with_upload_handler
-  def test_upload_handler_timeout(self):
+  def test_upload_handler_timeout(self, mocker):
     """When an upload times out or fails to connect it should be placed back in the queue"""
+    mocker.patch('openpilot.system.athena.athenad.UPLOAD_SESS.put', side_effect=requests.exceptions.ConnectionError)
     fn = self._create_file('qlog.zst')
-    item = athenad.UploadItem(path=fn, url="http://localhost:44444/qlog.zst", headers={}, created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
+    item = athenad.UploadItem(path=fn, url="https://commadata2.blob.core.windows.net/qlog.zst", headers={},
+                              created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
     item_no_retry = replace(item, retry_count=MAX_RETRY_COUNT)
 
     athenad.upload_queue.put_nowait(item_no_retry)
@@ -646,7 +803,8 @@ class TestAthenadMethods(OpenpilotTestCase):
     assert len(items) == 0
 
   @with_upload_handler
-  def test_list_upload_queue_current(self, host: str):
+  def test_list_upload_queue_current(self, host: str, mocker):
+    self._allow_local_uploads(mocker)
     fn = self._create_file('qlog.zst')
     item = athenad.UploadItem(path=fn, url=f"{host}/qlog.zst", headers={}, created_at=int(time.time()*1000), id='', allow_cellular=True)  # noqa: TID251
 

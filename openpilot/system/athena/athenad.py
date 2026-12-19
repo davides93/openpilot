@@ -5,6 +5,7 @@ import base64
 import ctypes
 import fcntl
 import hashlib
+import ipaddress
 import itertools
 import json
 import math
@@ -25,11 +26,17 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from functools import partial, total_ordering
 from queue import Queue
-from typing import cast
+from typing import Any, cast
 from collections.abc import Callable, Iterable
+from urllib.parse import urlparse
 
 import requests
 from requests.adapters import HTTPAdapter, DEFAULT_POOLBLOCK
+from urllib3.connection import HTTPSConnection
+from urllib3.connectionpool import HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
+from urllib3.util.connection import allowed_gai_family
+from urllib3.util.timeout import _DEFAULT_TIMEOUT
 from websocket import (ABNF, WebSocket, WebSocketException, WebSocketTimeoutException,
                        create_connection)
 
@@ -89,22 +96,179 @@ UploadFilesToUrlResponse = dict[str, int | list[UploadItemDict] | list[str]]
 
 # param validators for RPC inputs
 DATA_PATH = r'(?!.*\.\.)[\w\-.][\w\-./]*'  # relative to log root
-UPLOAD_URL = regex(r'https?://[\x21-\x7e]+')
-UPLOAD_HEADERS = dict_of(regex(r'[\w\-]+'), regex(r'[\x20-\x7e]*'))
+DEFAULT_UPLOAD_ALLOWED_HOSTS = (
+  ".comma.ai",
+  ".commadotai.com",
+  ".blob.core.windows.net",
+  ".storage.googleapis.com",
+  "storage.googleapis.com",
+  ".amazonaws.com",
+)
+DISALLOWED_UPLOAD_HEADERS = frozenset({
+  "host",
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "trailers",
+  "transfer-encoding",
+  "upgrade",
+  "content-length",
+})
+_UPLOAD_URL_ASCII_RE = re.compile(r'[\x21-\x7e]+', re.ASCII)
+_UPLOAD_HEADER_NAME_RE = re.compile(r'[\w\-]+', re.ASCII)
+
+
+def _is_disallowed_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+  if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+    ip = ip.ipv4_mapped
+  return (
+    ip.is_private
+    or ip.is_loopback
+    or ip.is_link_local
+    or ip.is_multicast
+    or ip.is_reserved
+    or ip.is_unspecified
+    or not ip.is_global
+  )
+
+
+def _is_ip_literal(hostname: str) -> bool:
+  try:
+    ipaddress.ip_address(hostname.split("%", 1)[0])
+    return True
+  except ValueError:
+    return False
+
+
+def _get_allowed_upload_hosts() -> tuple[str, ...]:
+  allowed = list(DEFAULT_UPLOAD_ALLOWED_HOSTS)
+  athena_hostname = urlparse(ATHENA_HOST).hostname
+  if athena_hostname:
+    athena_hostname = athena_hostname.rstrip(".").lower()
+    if not _is_ip_literal(athena_hostname) and athena_hostname != "localhost" and not athena_hostname.endswith(".localhost"):
+      allowed.append(athena_hostname)
+  extra_hosts = os.getenv("ATHENA_UPLOAD_ALLOWED_HOSTS", "")
+  for entry in extra_hosts.split(","):
+    entry = entry.strip().rstrip(".").lower()
+    if entry:
+      allowed.append(entry)
+  return tuple(allowed)
+
+
+def _is_allowed_upload_host(hostname: str) -> bool:
+  for pattern in _get_allowed_upload_hosts():
+    if pattern.startswith("."):
+      if hostname.endswith(pattern):
+        return True
+    elif hostname == pattern:
+      return True
+  return False
+
+
+def is_valid_upload_url(url: Any) -> bool:
+  if not isinstance(url, str) or _UPLOAD_URL_ASCII_RE.fullmatch(url) is None:
+    return False
+  try:
+    parsed = urlparse(url)
+    _ = parsed.port
+  except ValueError:
+    return False
+  if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
+    return False
+  if not parsed.hostname:
+    return False
+  hostname = parsed.hostname.rstrip(".").lower()
+  if not hostname or hostname == "localhost" or hostname.endswith(".localhost") or _is_ip_literal(hostname):
+    return False
+  return _is_allowed_upload_host(hostname)
+
+
+def is_valid_upload_header_name(name: Any) -> bool:
+  return (
+    isinstance(name, str)
+    and _UPLOAD_HEADER_NAME_RE.fullmatch(name) is not None
+    and name.lower() not in DISALLOWED_UPLOAD_HEADERS
+  )
+
+
+UPLOAD_URL = lambda url: is_valid_upload_url(url)  # noqa: E731
+UPLOAD_HEADERS = dict_of(is_valid_upload_header_name, regex(r'[\x20-\x7e]*'))
 UPLOAD_ID = regex(r'[0-9a-f]{40}')
 CLIP_FILENAME = regex(r'[\w\-][\w\-.]*')
 UPLOAD_FILE = struct({"fn": regex(DATA_PATH), "url": UPLOAD_URL, "headers": UPLOAD_HEADERS},
                      {"allow_cellular": boolean, "priority": integer(0, DEFAULT_UPLOAD_PRIORITY)})
 
 
+def _resolve_and_validate_upload_addrs(host: str, port: int) -> list[tuple[int, int, int, tuple]]:
+  if host.startswith("[") and host.endswith("]"):
+    host = host[1:-1]
+  addrs = socket.getaddrinfo(host, port, allowed_gai_family(), socket.SOCK_STREAM)
+  if not addrs:
+    raise OSError("getaddrinfo returns an empty list")
+  validated: list[tuple[int, int, int, tuple]] = []
+  for af, socktype, proto, _canonname, sockaddr in addrs:
+    ip = ipaddress.ip_address(str(sockaddr[0]).split("%", 1)[0])
+    if _is_disallowed_ip(ip):
+      raise ValueError(f"disallowed upload ip: {ip}")
+    validated.append((af, socktype, proto, sockaddr))
+  return validated
+
+
+class _UploadHTTPSConnection(HTTPSConnection):
+  def _new_conn(self) -> socket.socket:
+    try:
+      addrs = _resolve_and_validate_upload_addrs(self._dns_host, self.port)
+    except socket.gaierror as e:
+      raise NameResolutionError(self.host, self, e) from e
+    except OSError as e:
+      raise NewConnectionError(self, f"Failed to establish a new connection: {e}") from e
+
+    err: OSError | None = None
+    for af, socktype, proto, sockaddr in addrs:
+      sock: socket.socket | None = None
+      try:
+        sock = socket.socket(af, socktype, proto)
+        if self.socket_options:
+          for opt in self.socket_options:
+            if af == socket.AF_INET6 and opt[0] == socket.IPPROTO_IP:
+              continue
+            sock.setsockopt(*opt)
+        if self.timeout is not _DEFAULT_TIMEOUT:
+          sock.settimeout(self.timeout)
+        if self.source_address:
+          sock.bind(self.source_address)
+        sock.connect(sockaddr)
+        sys.audit("http.client.connect", self, self.host, self.port)
+        return sock
+      except TimeoutError as e:
+        if sock is not None:
+          sock.close()
+        raise ConnectTimeoutError(self, f"Connection to {self.host} timed out. (connect timeout={self.timeout})") from e
+      except OSError as e:
+        err = e
+        if sock is not None:
+          sock.close()
+
+    raise NewConnectionError(self, f"Failed to establish a new connection: {err}") from err
+
+
+class _UploadHTTPSConnectionPool(HTTPSConnectionPool):
+  ConnectionCls = cast(Any, _UploadHTTPSConnection)
+
+
 class UploadTOSAdapter(HTTPAdapter):
   def init_poolmanager(self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs):
     pool_kwargs["socket_options"] = [(socket.IPPROTO_IP, socket.IP_TOS, UPLOAD_TOS)]
     super().init_poolmanager(connections, maxsize, block, **pool_kwargs)
+    self.poolmanager.pool_classes_by_scheme = cast(Any, {"https": _UploadHTTPSConnectionPool})
 
 
 UPLOAD_SESS = requests.Session()
-UPLOAD_SESS.mount("http://", UploadTOSAdapter())
+UPLOAD_SESS.adapters.pop("http://", None)
 UPLOAD_SESS.mount("https://", UploadTOSAdapter())
 
 
@@ -374,6 +538,11 @@ def upload_handler(end_event: threading.Event) -> None:
 
 
 def _do_upload(upload_item: UploadItem, callback: Callable | None = None) -> requests.Response:
+  if not is_valid_upload_url(upload_item.url):
+    raise ValueError(f"disallowed upload url: {upload_item.url}")
+  if not UPLOAD_HEADERS(upload_item.headers):
+    raise ValueError("disallowed upload headers")
+
   path = upload_item.path
   compress = False
 
@@ -388,7 +557,12 @@ def _do_upload(upload_item: UploadItem, callback: Callable | None = None) -> req
     response = UPLOAD_SESS.put(upload_item.url,
                                data=CallbackReader(stream, callback, content_length) if callback else stream,
                                headers={**upload_item.headers, 'Content-Length': str(content_length)},
-                               timeout=30)
+                               timeout=30,
+                               allow_redirects=False)
+    if isinstance(response.status_code, int) and 300 <= response.status_code < 400:
+      status_code = response.status_code
+      response.close()
+      raise ValueError(f"upload redirect disallowed: {status_code}")
     return response
   finally:
     if stream:
