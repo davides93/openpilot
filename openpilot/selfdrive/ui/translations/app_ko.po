@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "계정"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "과도한 작동을 확인"
+msgid "Acknowledge Safety Warning"
+msgstr "안전 경고 확인"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -303,9 +303,17 @@ msgstr "개발자"
 msgid "Device"
 msgstr "장치"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "기기 페어링 완료"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "페어링하려면 장치가 comma.ai 백엔드에 등록되어 있어야 합니다."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "기기 서명 키를 사용할 수 없습니다. 페어링하려면 재부팅하거나 설정을 완료하세요."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -684,6 +692,10 @@ msgstr "복습해 봅시다. openpilot이 할 수 있는 일:"
 msgid "Limited Features"
 msgstr "제한된 기능"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "지도 불러오는 중..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "로그인 제공자"
@@ -756,10 +768,6 @@ msgstr "장치를 좌우 4°, 위 5°, 아래 9° 이내로 장착하세요. ope
 msgid "N/A"
 msgstr "해당 없음"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "아니오"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "네트워크"
@@ -783,6 +791,10 @@ msgstr "사용자 '{}'의 SSH 키를 찾을 수 없습니다"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "Wi-Fi 네트워크를 찾을 수 없음"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "활성 경로 없음"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -833,10 +845,6 @@ msgstr "connect.comma.ai에서 기기의 prime 설정 열기"
 msgid "PAIR"
 msgstr "페어링"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "미리보기"
@@ -874,14 +882,10 @@ msgstr "차선 변경 수행"
 msgid "Permission denied while erasing data partition."
 msgstr "데이터 파티션을 삭제하는 중 권한이 거부되었습니다."
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "초기 페어링을 완료하려면 Wi‑Fi에 연결하세요"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "초기 페어링을 완료하려면 Wi-Fi에 연결하세요."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -919,11 +923,14 @@ msgstr "실내 카메라를 미리 보아 운전자 모니터링 시야를 확�
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "실내 카메라를 미리 보아 운전자 모니터링 시야가 양호한지 확인합니다. (차량 시동 꺼짐)"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "QR 코드 오류"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "QR 코드를 사용할 수 없습니다. 다시 시도를 탭하세요."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1037,6 +1044,11 @@ msgstr "재시작"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "재개를 누르면 이전 최고 속도로 복원됩니다."
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "다시 시도"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1299,9 +1311,18 @@ msgstr "업데이트"
 msgid "UPGRADE"
 msgstr "업그레이드"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "페어링 코드를 생성할 수 없습니다. 다시 시도를 탭하여 재시도하세요."
+
 #: openpilot/system/ui/tici_reset.py
 msgid "Unable to mount data partition. Partition may be corrupted. Press confirm to erase and reset your device."
 msgstr "데이터 파티션을 마운트할 수 없습니다. 파티션이 손상되었을 수 있습니다. 기기를 삭제하고 초기화하려면 확인을 누르세요."
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "페어링 QR 코드를 표시할 수 없습니다. 다시 시도를 탭하여 재시도하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
@@ -1363,6 +1384,10 @@ msgstr "보기"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "경고: 알파 종방향 제어는 자동 긴급 제동(AEB)을 비활성화할 수 있습니다"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "GPS 대기 중..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
@@ -1456,6 +1481,10 @@ msgstr "항상 경계를 유지하고 언제든지 차량 제어권을 되찾을
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "openpilot으로 주행할 때는 항상 운전자의 주의가 필요합니다."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "기기가 comma connect에 페어링되었습니다."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1620,6 +1649,10 @@ msgstr "장치"
 msgid "device ID"
 msgstr "장치 ID"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "기기가 comma connect에 연결됨"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "닫기"
@@ -1773,6 +1806,10 @@ msgstr "\"{}\"용"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "삭제 중..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "페어링 QR 코드 생성"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
@@ -2013,6 +2050,7 @@ msgid "pair to connect"
 msgstr "connect 페어링"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "페어링됨"
 
@@ -2119,6 +2157,10 @@ msgid ""
 msgstr ""
 "초기화하면 모든 사용자\n"
 "콘텐츠와 데이터가 삭제됩니다"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "다시 시도"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""

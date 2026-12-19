@@ -5,6 +5,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 import glob
 from typing import NoReturn
@@ -36,9 +37,13 @@ def clear_apport_folder():
 
 def get_apport_stacktrace(fn):
   try:
-    cmd = f'apport-retrace -s <(cat <(echo "Package: openpilot") "{fn}")'
-    return subprocess.check_output(cmd, shell=True, encoding='utf8', timeout=30, executable='/bin/bash')
-  except subprocess.CalledProcessError:
+    with tempfile.NamedTemporaryFile(delete=True) as tmp:
+      tmp.write(b"Package: openpilot\n")
+      with open(fn, "rb") as crash_file:
+        shutil.copyfileobj(crash_file, tmp)
+      tmp.flush()
+      return subprocess.check_output(["apport-retrace", "-s", tmp.name], encoding='utf8', timeout=30)
+  except (subprocess.CalledProcessError, OSError):
     return "Error getting stacktrace"
   except subprocess.TimeoutExpired:
     return "Timeout getting stacktrace"
@@ -53,8 +58,8 @@ def get_tombstones():
       for _, f in zip(range(1000), d, strict=False):
         if f.name.startswith("tombstone"):
           files.append((f.path, int(f.stat().st_ctime)))
-        elif f.name.endswith(".crash") and f.stat().st_mode == 0o100640:
-          files.append((f.path, int(f.stat().st_ctime)))
+        elif f.name.endswith(".crash") and f.is_file(follow_symlinks=False) and f.stat(follow_symlinks=False).st_mode == 0o100640:
+          files.append((f.path, int(f.stat(follow_symlinks=False).st_ctime)))
   return files
 
 

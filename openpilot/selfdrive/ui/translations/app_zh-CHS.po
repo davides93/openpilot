@@ -81,8 +81,8 @@ msgid "Account"
 msgstr "账户"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Acknowledge Excessive Actuation"
-msgstr "确认过度作动"
+msgid "Acknowledge Safety Warning"
+msgstr "确认安全警告"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Active"
@@ -303,9 +303,17 @@ msgstr "开发者"
 msgid "Device"
 msgstr "设备"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Device Paired"
+msgstr "设备已配对"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "设备必须先在 comma.ai 后台注册才能配对。"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
+msgstr "无法获取设备签名密钥。请重启或完成设置后再进行配对。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -684,6 +692,10 @@ msgstr "回顾一下。openpilot 可以："
 msgid "Limited Features"
 msgstr "受限功能"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Loading map..."
+msgstr "正在加载地图..."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Login provider"
 msgstr "登录提供商"
@@ -756,10 +768,6 @@ msgstr "请将设备安装在左右 4°、向上 5° 或向下 9° 以内。open
 msgid "N/A"
 msgstr "无"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "NO"
-msgstr "否"
-
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "网络"
@@ -783,6 +791,10 @@ msgstr "未找到用户“{}”的 SSH 密钥"
 #: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr "未找到 Wi-Fi 网络"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "No active route"
+msgstr "无活动路线"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -833,10 +845,6 @@ msgstr "在 connect.comma.ai 上打开设备的 prime 设置"
 msgid "PAIR"
 msgstr "配对"
 
-#: openpilot/selfdrive/ui/layouts/sidebar.py
-msgid "PANDA"
-msgstr "PANDA"
-
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "预览"
@@ -874,14 +882,10 @@ msgstr "执行变道"
 msgid "Permission denied while erasing data partition."
 msgstr "清除数据分区时权限被拒绝。"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
-#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "请连接 Wi‑Fi 以完成初始配对"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid "Please connect to Wi-Fi to complete initial pairing."
-msgstr "请连接 Wi-Fi 以完成初始配对。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Please connect to Wi-Fi to fetch your key."
@@ -919,11 +923,14 @@ msgstr "预览车内摄像头以检查驾驶员监控视野。车辆必须处于
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "预览车内摄像头以确保驾驶员监控视野良好。（车辆需熄火）"
 
-#: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "QR Code Error"
 msgstr "二维码错误"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+msgid "QR code unavailable. Tap Retry."
+msgstr "无法显示二维码。请点击“重试”。"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1037,6 +1044,11 @@ msgstr "重启"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "恢复键可恢复之前的最高速度。"
+
+#: openpilot/selfdrive/ui/mici/widgets/qr.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Retry"
+msgstr "重试"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -1299,9 +1311,18 @@ msgstr "更新"
 msgid "UPGRADE"
 msgstr "升级"
 
+#: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Unable to generate pairing code. Tap Retry to try again."
+msgstr "无法生成配对码。请点击“重试”再试一次。"
+
 #: openpilot/system/ui/tici_reset.py
 msgid "Unable to mount data partition. Partition may be corrupted. Press confirm to erase and reset your device."
 msgstr "无法挂载数据分区。分区可能已损坏。按确认以清除并重置您的设备。"
+
+#: openpilot/selfdrive/ui/lib/pairing.py
+msgid "Unable to render pairing QR code. Tap Retry to try again."
+msgstr "无法显示配对二维码。请点击“重试”再试一次。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Uninstall"
@@ -1363,6 +1384,10 @@ msgstr "查看"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "警告：Alpha 纵向控制可能会禁用自动紧急制动（AEB）"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for GPS..."
+msgstr "等待GPS..."
 
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for route"
@@ -1456,6 +1481,10 @@ msgstr "您必须保持警觉，随时准备重新接管车辆控制权。"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your attention is required at all times to drive with openpilot."
 msgstr "使用 openpilot 驾驶时，始终需要您保持专注。"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Your device is now paired with comma connect."
+msgstr "您的设备现已与 comma connect 配对。"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
@@ -1620,6 +1649,10 @@ msgstr "设备"
 msgid "device ID"
 msgstr "设备 ID"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "device linked to comma connect"
+msgstr "设备已关联至 comma connect"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "关闭"
@@ -1773,6 +1806,10 @@ msgstr "用于“{}”"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "forgetting..."
 msgstr "正在忘记..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "generate pairing QR code"
+msgstr "生成配对二维码"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
@@ -2013,6 +2050,7 @@ msgid "pair to connect"
 msgstr "配对 connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "已配对"
 
@@ -2119,6 +2157,10 @@ msgid ""
 msgstr ""
 "重置将清除所有\n"
 "用户内容与数据"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
+msgid "retry"
+msgstr "重试"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid ""
