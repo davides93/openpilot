@@ -307,7 +307,11 @@ def _render_blocks(text: str, page: str) -> str:
     if m := _HEADING.match(s):
       content, level = m.group(2).rstrip("#").strip(), len(m.group(1))
       sid = slugify(content)
-      out.append(f'<h{level} id="{sid}">{render_inline(content, page)}<a class="headerlink" href="#{sid}" title="Permanent link">#</a></h{level}>')
+      rendered = render_inline(content, page)
+      heading_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", rendered))).strip()
+      aria_label = f"Permanent link to {heading_text}" if heading_text else "Permanent link"
+      link = f'<a class="headerlink" href="#{sid}" title="Permanent link" aria-label="{html.escape(aria_label, quote=True)}">#</a>'
+      out.append(f'<h{level} id="{sid}">{rendered}{link}</h{level}>')
       i += 1
       continue
 
