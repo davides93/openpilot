@@ -10,48 +10,31 @@
 
 #include "tools/cabana/core/color.h"
 #include "tools/cabana/core/message_id.h"
+#include "tools/dbc/dbc.h"
 
 const std::string UNTITLED = "untitled";
 const std::string DEFAULT_NODE_NAME = "XXX";
 constexpr int CAN_MAX_DATA_BYTES = 64;
 
-typedef std::vector<std::pair<double, std::string>> ValueDescription;
+using ValueDescription = tools::dbc::ValueDescription;
 
 namespace cabana {
 
-class Signal {
+class Signal : public tools::dbc::Signal {
 public:
   Signal() = default;
   Signal(const Signal &other) = default;
+  explicit Signal(const tools::dbc::Signal &base) : tools::dbc::Signal(base) {}
   void update();
   bool getValue(const uint8_t *data, size_t data_size, double *val) const;
   std::string formatValue(double value, bool with_unit = true) const;
   bool operator==(const cabana::Signal &other) const;
   inline bool operator!=(const cabana::Signal &other) const { return !(*this == other); }
 
-  enum class Type {
-    Normal = 0,
-    Multiplexed,
-    Multiplexor
-  };
-
-  Type type = Type::Normal;
-  std::string name;
-  int start_bit, msb, lsb, size;
-  double factor = 1.0;
-  double offset = 0;
-  bool is_signed;
-  bool is_little_endian;
-  double min, max;
-  std::string unit;
-  std::string comment;
-  std::string receiver_name;
-  ValueDescription val_desc;
   int precision = 0;
   CabanaColor color;
 
   // Multiplexed
-  int multiplex_value = 0;
   Signal *multiplexor = nullptr;
 };
 
@@ -86,7 +69,7 @@ public:
 // Helper functions
 double get_raw_value(const uint8_t *data, size_t data_size, const cabana::Signal &sig);
 void updateMsbLsb(cabana::Signal &s);
-inline int flipBitPos(int start_bit) { return 8 * (start_bit / 8) + 7 - start_bit % 8; }
+inline int flipBitPos(int start_bit) { return tools::dbc::flipBitPos(start_bit); }
 inline std::string doubleToString(double value) {
   char buf[64];
   snprintf(buf, sizeof(buf), "%.*g", std::numeric_limits<double>::digits10, value);
