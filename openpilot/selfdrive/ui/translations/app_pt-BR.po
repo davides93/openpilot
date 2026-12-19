@@ -2407,3 +2407,43 @@ msgstr "✓ ASSINADO"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Auto"
+msgstr "Auto"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"Automatically dims below 30% backlight at night. Choose Dim for dark cabins "
+"or Bright for sunny drives."
+msgstr ""
+"Escurece automaticamente abaixo de 30% da luz de fundo à noite. Escolha "
+"Escuro para cabines escuras ou Claro para viagens ensolaradas."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Bright"
+msgstr "Claro"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dim"
+msgstr "Escuro"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Display Brightness"
+msgstr "Brilho da tela"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "auto"
+msgstr "auto"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "bright"
+msgstr "claro"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "dim"
+msgstr "escuro"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "display brightness"
+msgstr "brilho da tela"
