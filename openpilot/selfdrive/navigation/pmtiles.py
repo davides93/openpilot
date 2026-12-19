@@ -1,10 +1,14 @@
 """PMTiles v3 reader for the gzip-compressed Protomaps MVT basemap, over any byte-range source."""
+from bisect import bisect_right
+from collections import OrderedDict
+from collections.abc import Callable
+from contextlib import nullcontext
 import gzip
 import struct
-from bisect import bisect_right
-from functools import lru_cache
+import threading
 
 HEADER_LENGTH = 127
+DIRECTORY_CACHE_SIZE = 32
 
 
 def read_varint(data: bytes, offset: int) -> tuple[int, int]:
@@ -65,11 +69,17 @@ def decode_directory(data: bytes) -> tuple[list[int], list[tuple[int, int, int]]
   return ids, list(zip(runs, lengths, offsets, strict=True))
 
 
+class FetchCanceled(Exception):
+  """Raised internally when an in-flight prefetch is canceled."""
+
+
 class PMTiles:
   def __init__(self, source):
     """source has size, read(offset, length), prefetch(ranges) and close()."""
     self.source = source
     self.size = source.size
+    self._dir_lock = threading.Lock()
+    self._dir_cache: OrderedDict[tuple[int, int], tuple[list[int], list[tuple[int, int, int]]]] = OrderedDict()
     try:
       header = self.read(0, HEADER_LENGTH)
       if header[:8] != b'PMTiles\x03':
@@ -83,31 +93,65 @@ class PMTiles:
       for offset, length in ((self.root_offset, self.root_length), (self.leaf_offset, self.leaf_length), (self.data_offset, self.data_length)):
         if offset + length > self.size:
           raise ValueError("PMTiles section outside archive")
-      self.directory = lru_cache(maxsize=32)(self._read_directory)
       self.directory(self.root_offset, self.root_length)
     except Exception:
       self.source.close()
       raise
 
-  def read(self, offset: int, length: int) -> bytes:
+  def _validate_range(self, offset: int, length: int):
     if offset < 0 or length < 0 or offset + length > self.size:
       raise ValueError("PMTiles read outside archive")
-    data = self.source.read(offset, length)
+
+  def read(self, offset: int, length: int, *, canceled: Callable[[], bool] | None = None) -> bytes:
+    self._validate_range(offset, length)
+    data = self.source.read(offset, length, canceled=canceled) if canceled is not None else self.source.read(offset, length)
     if len(data) != length:
       raise ValueError("Truncated PMTiles archive")
     return data
 
-  def _read_directory(self, offset: int, length: int):
-    return decode_directory(gzip.decompress(self.read(offset, length)))
+  def read_cached(self, offset: int, length: int) -> bytes | None:
+    self._validate_range(offset, length)
+    data = self.source.read_cached(offset, length) if hasattr(self.source, 'read_cached') else self.source.read(offset, length)
+    if data is None:
+      return None
+    if len(data) != length:
+      raise ValueError("Truncated PMTiles archive")
+    return data
 
-  def locate(self, z: int, x: int, y: int) -> tuple[int, int] | None:
+  def directory(self, offset: int, length: int, *, cache_only: bool = False,
+                canceled: Callable[[], bool] | None = None) -> tuple[list[int], list[tuple[int, int, int]]] | None:
+    key = (offset, length)
+    with self._dir_lock:
+      cached = self._dir_cache.get(key)
+      if cached is not None:
+        self._dir_cache.move_to_end(key)
+        return cached
+    if cache_only:
+      data = self.read_cached(offset, length)
+      if data is None:
+        return None
+    else:
+      data = self.read(offset, length, canceled=canceled)
+    decoded = decode_directory(gzip.decompress(data))
+    with self._dir_lock:
+      self._dir_cache[key] = decoded
+      self._dir_cache.move_to_end(key)
+      while len(self._dir_cache) > DIRECTORY_CACHE_SIZE:
+        self._dir_cache.popitem(last=False)
+    return decoded
+
+  def locate(self, z: int, x: int, y: int, *, cache_only: bool = False,
+             canceled: Callable[[], bool] | None = None) -> tuple[int, int] | None:
     """The byte range of a tile in the archive, or None when there is no such tile."""
     if not self.min_zoom <= z <= self.max_zoom:
       return None
     target = tile_id(z, x, y)
     offset, length = self.root_offset, self.root_length
     for _ in range(4):
-      ids, entries = self.directory(offset, length)
+      entry = self.directory(offset, length, cache_only=cache_only, canceled=canceled)
+      if entry is None:
+        return None
+      ids, entries = entry
       index = bisect_right(ids, target) - 1
       if index < 0:
         return None
@@ -123,14 +167,35 @@ class PMTiles:
       offset += self.leaf_offset
     raise ValueError("PMTiles directory nesting exceeds four levels")
 
-  def get(self, z: int, x: int, y: int) -> bytes | None:
-    located = self.locate(z, x, y)
-    return gzip.decompress(self.read(*located)) if located else None
+  def get(self, z: int, x: int, y: int, *, cache_only: bool = False) -> bytes | None:
+    located = self.locate(z, x, y, cache_only=cache_only)
+    if located is None:
+      return None
+    data = self.read_cached(*located) if cache_only else self.read(*located)
+    return gzip.decompress(data) if data is not None else None
 
-  def prefetch(self, tiles):
+  def prefetch(self, tiles, canceled: Callable[[], bool] | None = None):
     """Cache the (z, x, y) tiles ahead of reads."""
-    self.source.prefetch([located for located in (self.locate(*tile) for tile in tiles) if located])
+    batch = self.source.batch() if hasattr(self.source, 'batch') else nullcontext()
+    with batch:
+      ranges = []
+      for tile in tiles:
+        if canceled is not None and canceled():
+          return
+        try:
+          located = self.locate(*tile, canceled=canceled)
+        except FetchCanceled:
+          return
+        if located:
+          ranges.append(located)
+      if canceled is not None and canceled():
+        return
+      if canceled is not None:
+        self.source.prefetch(ranges, canceled=canceled)
+      else:
+        self.source.prefetch(ranges)
 
   def close(self):
-    self.directory.cache_clear()
+    with self._dir_lock:
+      self._dir_cache.clear()
     self.source.close()
