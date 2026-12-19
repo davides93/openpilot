@@ -1,5 +1,5 @@
 import raylib_nb as rl
-from openpilot.common.time_helpers import system_time_valid
+from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE
@@ -90,8 +90,9 @@ class SetupWidget(Widget):
 
   @staticmethod
   def _show_pairing():
-    if not system_time_valid():
-      dlg = alert_dialog(tr("Please connect to Wi-Fi to complete initial pairing"))
+    readiness = check_pairing_readiness()
+    if not readiness.ready:
+      dlg = alert_dialog(readiness.message)
       gui_app.push_widget(dlg)
       return
 
