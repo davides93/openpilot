@@ -106,14 +106,20 @@ class PrimeState:
   def start_onroad_fetch_window(self) -> None:
     self._onroad_fetch_window_start = time.monotonic()
 
-  def get_pairing_url(self) -> str:
+  def get_pairing_url(self) -> str | None:
     try:
       dongle_id = self._params.get("DongleId") or ""
+      if not dongle_id or dongle_id == UNREGISTERED_DONGLE_ID:
+        cloudlog.warning("Cannot generate pairing URL for unregistered device")
+        return None
       token = Api(dongle_id).get_token({'pair': True})
+      if not token:
+        cloudlog.warning("Pairing token is empty")
+        return None
+      return f"https://connect.comma.ai/?pair={token}"
     except Exception:
       cloudlog.exception("Failed to get pairing token")
-      token = ""
-    return f"https://connect.comma.ai/?pair={token}"
+      return None
 
   def set_type(self, prime_type: PrimeType) -> None:
     with self._lock:

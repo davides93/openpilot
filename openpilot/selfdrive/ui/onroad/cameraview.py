@@ -83,6 +83,7 @@ class CameraView(Widget):
     return self._stream_type
 
   def close(self) -> None:
+    ui_state.remove_offroad_transition_callback(self._offroad_transition)
     self.frame = None
     self.available_streams.clear()
     self.client = None

@@ -132,7 +132,6 @@ lint.ignore = [
   "E741",
   "E402",
   "B027",
-  "UP007",  # this doesn't play nice with raylib atm
   "RUF001", "RUF005", "RUF010", "RUF012", "RUF015", "RUF046",
   "PLW0108", "PLW0603", "PLW1510", "PLW1641", "PLW2901",
 ]

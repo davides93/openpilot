@@ -314,10 +314,22 @@ class BaseCabinCameraDialog(Widget):
 
 
 class CabinCameraDialog(NavWidget, BaseCabinCameraDialog):
-  def __init__(self):
-    super().__init__()
-    # TODO: this can grow unbounded, should be given some thought
-    device.add_interactive_timeout_callback(gui_app.pop_widget)
+  def _on_interactive_timeout(self):
+    if gui_app.get_active_widget() is self:
+      gui_app.pop_widget()
+
+  def show_event(self):
+    super().show_event()
+    device.add_interactive_timeout_callback(self._on_interactive_timeout)
+
+  def hide_event(self):
+    super().hide_event()
+    device.remove_interactive_timeout_callback(self._on_interactive_timeout)
+    self.close()
+
+  def close(self):
+    device.remove_interactive_timeout_callback(self._on_interactive_timeout)
+    super().close()
 
 
 if __name__ == "__main__":
