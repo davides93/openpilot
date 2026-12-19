@@ -1589,10 +1589,6 @@ msgstr "裝置"
 msgid "device ID"
 msgstr "裝置 ID"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "裝置已連結至 comma connect"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "關閉"
@@ -1763,6 +1759,10 @@ msgstr "立即安裝"
 msgid "installing profile"
 msgstr "正在安裝設定檔"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "無效的 eSIM QR 碼"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1880,10 +1880,6 @@ msgstr "不，不要上傳"
 msgid "not a self-driving car"
 msgstr "不是自動駕駛汽車"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "不是 LPA 代碼"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "未連線"
@@ -1986,7 +1982,6 @@ msgid "pair to connect"
 msgstr "配對 connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "已配對"
 

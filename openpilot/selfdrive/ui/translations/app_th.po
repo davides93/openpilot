@@ -1589,10 +1589,6 @@ msgstr "อุปกรณ์"
 msgid "device ID"
 msgstr "รหัสอุปกรณ์"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
-msgid "device linked to comma connect"
-msgstr "เชื่อมต่ออุปกรณ์กับ comma connect แล้ว"
-
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "ปิด"
@@ -1763,6 +1759,10 @@ msgstr "ติดตั้งเลย"
 msgid "installing profile"
 msgstr "กำลังติดตั้งโปรไฟล์"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+msgid "invalid eSIM QR code"
+msgstr "คิวอาร์โค้ด eSIM ไม่ถูกต้อง"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -1880,10 +1880,6 @@ msgstr "ไม่ ไม่อัปโหลด"
 msgid "not a self-driving car"
 msgstr "ไม่ใช่รถยนต์ไร้คนขับ"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-msgid "not an LPA code"
-msgstr "ไม่ใช่รหัส LPA"
-
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "not connected"
 msgstr "ไม่ได้เชื่อมต่อ"
@@ -1986,7 +1982,6 @@ msgid "pair to connect"
 msgstr "จับคู่กับ connect"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "paired"
 msgstr "จับคู่แล้ว"
 

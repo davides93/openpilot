@@ -352,19 +352,6 @@ void VideoWidget::updateSliderThumbnail() {
   }
 }
 
-float VideoWidget::sizeHintHeight() const {
-  // the camera minimum height plus the slider and the toolbar
-  return MIN_VIDEO_HEIGHT + SLIDER_HEIGHT + toolbarHeight();
-}
-
-// Keep the pane's default proportions stable as frames arrive or cameras change.
-float VideoWidget::defaultHeight(float width) const {
-  if (!cam_widget_) return ImGui::GetFrameHeight();  // live streams have no camera or slider
-  const float cam_height = std::max((float)MIN_VIDEO_HEIGHT, width / DEFAULT_CAMERA_ASPECT_RATIO);
-  const float tab_height = camera_tab_->count() >= 2 ? ImGui::GetFrameHeight() : 0.0f;
-  return cam_height + tab_height + SLIDER_HEIGHT + toolbarHeight();
-}
-
 void VideoWidget::draw() {
   if (!can->liveStreaming())
     drawCameraWidget();
