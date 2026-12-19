@@ -8,22 +8,38 @@ Subcommands:
   resolve-route-files <route> - Resolve logs and cameras from API and internal storage
   download <url>         - Download/decompress URL to local cache, print local path
   decompress <path>      - Decompress a local log file, print temporary path
+  worker                 - Persistent line-delimited JSON batch download/decompress worker
   devices                - List user's devices as JSON
   device-routes <did>    - List routes for a device as JSON
 """
 import argparse
 import bz2
+import concurrent.futures
 import hashlib
 import json
 import os
-import shutil
+import signal
 import sys
 import tempfile
+import threading
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
-from openpilot.common.hardware.hw import Paths
+DEFAULT_DOWNLOAD_CACHE_ROOT = "/tmp/comma_download_cache"
+_pool_lock = threading.Lock()
+
+
+def download_cache_root() -> str:
+  if comma_cache := os.environ.get("COMMA_CACHE"):
+    return comma_cache.rstrip("/") + "/"
+  return DEFAULT_DOWNLOAD_CACHE_ROOT + os.environ.get("OPENPILOT_PREFIX", "") + "/"
+
+
+def get_pool_manager():
+  with _pool_lock:
+    from openpilot.tools.lib.url_file import URLFile
+    return URLFile.pool_manager()
 
 TAIL_PROBE_WINDOW = 16
 
@@ -51,7 +67,7 @@ def cache_file_path(url, compression=None):
   url_without_query = url.split("?")[0]
   if compression:
     url_without_query = f"decompressed-{compression}:{url_without_query}"
-  return os.path.join(Paths.download_cache_root(), hashlib.sha256(url_without_query.encode()).hexdigest())
+  return os.path.join(download_cache_root(), hashlib.sha256(url_without_query.encode()).hexdigest())
 
 
 def compression_type(data):
@@ -88,11 +104,13 @@ def materialize_cached_file(source, url, compression):
   if os.path.exists(local_path):
     return local_path
 
-  tmp_fd, tmp_path = tempfile.mkstemp(dir=Paths.download_cache_root())
+  cache_dir = download_cache_root()
+  os.makedirs(cache_dir, exist_ok=True)
+  tmp_fd, tmp_path = tempfile.mkstemp(dir=cache_dir)
   os.close(tmp_fd)
   try:
     decompress_file(source, tmp_path, compression)
-    shutil.move(tmp_path, local_path)
+    os.replace(tmp_path, local_path)
   except Exception:
     try:
       os.unlink(tmp_path)
@@ -243,47 +261,39 @@ def cmd_resolve_route_files(args):
   sys.stdout.flush()
 
 
-def cmd_download(args):
-  url = args.url
-  use_cache = not args.no_cache
-
+def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
   if use_cache:
     for compression in ('bz2', 'zst'):
       decompressed_path = cache_file_path(url, compression)
       if os.path.exists(decompressed_path):
-        sys.stdout.write(decompressed_path + "\n")
-        sys.stdout.flush()
-        return
+        return decompressed_path, False
 
     local_path = cache_file_path(url)
     if os.path.exists(local_path):
       with open(local_path, 'rb') as f:
         compression = compression_type(f.read(4))
-        if compression:
-          local_path = materialize_cached_file(local_path, url, compression)
-      sys.stdout.write(local_path + "\n")
-      sys.stdout.flush()
-      return
+      if compression:
+        local_path = materialize_cached_file(local_path, url, compression)
+      return local_path, False
 
+  # Stream the file in a single HTTP request instead of making
+  # a separate Range request per chunk (which was very slow).
+  pool = get_pool_manager()
+  r = pool.request("GET", url, preload_content=False)
   try:
-    # Stream the file in a single HTTP request instead of making
-    # a separate Range request per chunk (which was very slow).
-    from openpilot.tools.lib.url_file import URLFile
-    pool = URLFile.pool_manager()
-    r = pool.request("GET", url, preload_content=False)
     if r.status not in (200, 206):
-      sys.stderr.write(f"ERROR:HTTP {r.status}\n")
-      sys.stderr.flush()
-      sys.exit(1)
+      raise RuntimeError(f"HTTP {r.status}")
 
-    total = int(r.headers.get('content-length', 0))
-    if total <= 0:
-      sys.stderr.write("ERROR:File not found or empty\n")
-      sys.stderr.flush()
-      sys.exit(1)
+    content_length_hdr = r.headers.get('content-length')
+    total = int(content_length_hdr) if content_length_hdr is not None else 0
+    if content_length_hdr is not None and total <= 0:
+      raise RuntimeError("File not found or empty")
 
-    os.makedirs(Paths.download_cache_root(), exist_ok=True)
-    tmp_fd, tmp_path = tempfile.mkstemp(dir=Paths.download_cache_root())
+    cache_dir = download_cache_root()
+    os.makedirs(cache_dir, exist_ok=True)
+    tmp_fd, tmp_path = tempfile.mkstemp(dir=cache_dir)
+    if temp_tracker is not None:
+      temp_tracker.add(tmp_path)
     try:
       downloaded = 0
       chunk_size = 1024 * 1024
@@ -291,63 +301,154 @@ def cmd_download(args):
       decompressor = None
       with os.fdopen(tmp_fd, 'wb') as f:
         for data in r.stream(chunk_size):
+          if not data:
+            continue
           if downloaded == 0:
             compression = compression_type(data)
             if compression:
               decompressor = make_decompressor(compression)
           f.write(decompressor.decompress(data) if decompressor else data)
           downloaded += len(data)
-          sys.stderr.write(f"PROGRESS:{downloaded}:{total}\n")
-          sys.stderr.flush()
+          if progress_cb is not None:
+            progress_cb(downloaded, total)
+
+      if downloaded == 0:
+        raise RuntimeError("File not found or empty")
 
       if decompressor and not decompressor.eof:
         raise EOFError(f"Compressed {compression} file ended before the end-of-stream marker")
 
-      if decompressor:
-        if use_cache:
-          output_path = cache_file_path(url, compression)
-          shutil.move(tmp_path, output_path)
-        else:
-          output_path = tmp_path
-        sys.stdout.write(output_path + "\n")
-      elif use_cache:
-        shutil.move(tmp_path, local_path)
-        sys.stdout.write(local_path + "\n")
-      else:
-        sys.stdout.write(tmp_path + "\n")
+      if use_cache:
+        output_path = cache_file_path(url, compression) if decompressor else cache_file_path(url)
+        os.replace(tmp_path, output_path)
+        if temp_tracker is not None:
+          temp_tracker.discard(tmp_path)
+        return output_path, False
+
+      return tmp_path, True
     except Exception:
       try:
         os.unlink(tmp_path)
       except OSError:
         pass
+      if temp_tracker is not None:
+        temp_tracker.discard(tmp_path)
       raise
-    finally:
-      r.release_conn()
+  finally:
+    r.release_conn()
 
+
+def decompress_to_temp(path, temp_tracker=None):
+  cache_dir = download_cache_root()
+  os.makedirs(cache_dir, exist_ok=True)
+  output_fd, output_path = tempfile.mkstemp(dir=cache_dir)
+  os.close(output_fd)
+  if temp_tracker is not None:
+    temp_tracker.add(output_path)
+  try:
+    decompress_file(path, output_path)
+  except Exception:
+    try:
+      os.unlink(output_path)
+    except OSError:
+      pass
+    if temp_tracker is not None:
+      temp_tracker.discard(output_path)
+    raise
+  return output_path, True
+
+
+def cmd_download(args):
+  def report_progress(downloaded, total):
+    sys.stderr.write(f"PROGRESS:{downloaded}:{total}\n")
+    sys.stderr.flush()
+
+  try:
+    output_path, _ = download_to_path(args.url, use_cache=not args.no_cache, progress_cb=report_progress)
   except Exception as e:
     sys.stderr.write(f"ERROR:{e}\n")
     sys.stderr.flush()
     sys.exit(1)
 
+  sys.stdout.write(output_path + "\n")
   sys.stdout.flush()
 
 
 def cmd_decompress(args):
-  os.makedirs(Paths.download_cache_root(), exist_ok=True)
-  output_fd, output_path = tempfile.mkstemp(dir=Paths.download_cache_root())
-  os.close(output_fd)
   try:
-    decompress_file(args.path, output_path)
+    output_path, _ = decompress_to_temp(args.path)
   except Exception as e:
-    try:
-      os.unlink(output_path)
-    except OSError:
-      pass
     sys.stderr.write(f"ERROR:{e}\n")
     sys.stderr.flush()
     sys.exit(1)
   sys.stdout.write(output_path + "\n")
   sys.stdout.flush()
+
+
+def cmd_worker(args):
+  temp_files: set[str] = set()
+  stdout_lock = threading.Lock()
+
+  def cleanup_temp_files():
+    for _ in range(3):
+      try:
+        paths = list(temp_files)
+        break
+      except RuntimeError:
+        continue
+    else:
+      paths = []
+    for p in paths:
+      try:
+        os.unlink(p)
+      except OSError:
+        pass
+
+  def handle_signal(signum, _frame):
+    cleanup_temp_files()
+    os._exit(128 + signum)
+
+  signal.signal(signal.SIGTERM, handle_signal)
+  signal.signal(signal.SIGINT, handle_signal)
+
+  def emit(payload):
+    line = json.dumps(payload, separators=(",", ":")) + "\n"
+    with stdout_lock:
+      sys.stdout.write(line)
+      sys.stdout.flush()
+
+  def process_request(req):
+    seg = req.get("seg")
+    op = req.get("op")
+    path = req.get("path")
+    use_cache = bool(req.get("cache", True))
+    try:
+      if not path or not isinstance(path, str):
+        raise ValueError("Missing or invalid path")
+      if op == "download":
+        local_path, is_temp = download_to_path(path, use_cache=use_cache, temp_tracker=temp_files)
+      elif op == "decompress":
+        local_path, is_temp = decompress_to_temp(path, temp_tracker=temp_files)
+      else:
+        raise ValueError(f"Unsupported op: {op}")
+      emit({"seg": seg, "path": local_path, "temp": is_temp})
+    except Exception as e:
+      emit({"seg": seg, "error": str(e)})
+
+  max_workers = max(1, args.workers)
+  with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+    for raw_line in sys.stdin:
+      line = raw_line.strip()
+      if not line:
+        continue
+      try:
+        req = json.loads(line)
+        if not isinstance(req, dict):
+          raise ValueError("Request must be a JSON object")
+      except Exception as e:
+        emit({"seg": None, "error": f"Invalid request: {e}"})
+        continue
+      executor.submit(process_request, req)
 
 
 def cmd_devices(args):
@@ -390,6 +491,10 @@ def main():
   p_dc = subparsers.add_parser("decompress")
   p_dc.add_argument("path")
   p_dc.set_defaults(func=cmd_decompress)
+
+  p_worker = subparsers.add_parser("worker")
+  p_worker.add_argument("--workers", type=int, default=8)
+  p_worker.set_defaults(func=cmd_worker)
 
   p_dev = subparsers.add_parser("devices")
   p_dev.set_defaults(func=cmd_devices)
