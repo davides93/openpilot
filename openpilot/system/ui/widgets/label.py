@@ -1,7 +1,6 @@
 import math
 from enum import IntEnum
 from collections.abc import Callable
-from typing import Union
 import raylib_nb as rl
 
 from openpilot.system.ui.lib.application import gui_app, FontWeight, DEFAULT_TEXT_SIZE, DEFAULT_TEXT_COLOR, FONT_SCALE, TextAlignment, TextAlignmentVertical
@@ -84,7 +83,7 @@ class Label(Widget):
                text_alignment_vertical: int = TextAlignmentVertical.MIDDLE,
                text_padding: int = 0,
                text_color: rl.Color = DEFAULT_TEXT_COLOR,
-               icon: Union[rl.Texture, None] = None,
+               icon: rl.Texture | None = None,
                elide_right: bool = False,
                line_scale=1.0,
                ):
