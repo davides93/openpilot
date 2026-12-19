@@ -13,12 +13,12 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.nav_widget import NavWidget
 
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton, LABEL_COLOR
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog, BigConfirmationDialog
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigPillButton, LABEL_COLOR
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog, BigConfirmationDialog, SettingDescriptionDialog
 from openpilot.common.esim.base import Profile
 from openpilot.common.esim.lpa import parse_lpa_activation_code
 from openpilot.system.ui.lib.application import DEFAULT_TEXT_COLOR, FontWeight, MousePos, TextAlignment, gui_app
-from openpilot.system.ui.lib.cellular_manager import CellularManager
+from openpilot.system.ui.lib.cellular_manager import CellularManager, EsimError, OperationKind
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel, gui_label
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
@@ -127,7 +127,7 @@ class QRScannerDialog(NavWidget):
     else:
       label_y = rect.y + rect.height * 3 / 4
       label_rect = rl.Rectangle(rect.x, label_y + (rect.height - label_y) / 2 - 20, rect.width, 40)
-      text = tr("not an LPA code") if rl.get_time() < self._invalid_code_until else tr("hold QR code to camera")
+      text = tr("invalid eSIM QR code") if rl.get_time() < self._invalid_code_until else tr("hold QR code to camera")
       gui_label(label_rect, text, font_size=32, font_weight=FontWeight.MEDIUM,
                 alignment=TextAlignment.CENTER,
                 color=rl.Color(255, 255, 255, int(255 * 0.9)))
@@ -135,11 +135,11 @@ class QRScannerDialog(NavWidget):
     rl.end_scissor_mode()
 
 
-class InstallingProfileDialog(BigDialog):
+class EsimProgressDialog(BigDialog):
   DOT_STEP = 0.6
 
-  def __init__(self):
-    super().__init__(tr("installing profile"), f"{tr('please wait')}...")
+  def __init__(self, title: str | None = None):
+    super().__init__(title or tr("installing profile"), f"{tr('please wait')}...")
     self._show_time = 0.0
 
   def show_event(self):
@@ -157,6 +157,14 @@ class InstallingProfileDialog(BigDialog):
     super()._render(_)
 
 
+_OPERATION_PROGRESS_TITLES: dict[OperationKind, str] = {
+  OperationKind.DOWNLOAD: "installing profile",
+  OperationKind.SWITCH: "switching profile",
+  OperationKind.DELETE: "deleting profile",
+  OperationKind.NICKNAME: "renaming profile",
+}
+
+
 class EsimProfileButton(BigButton):
   SUB_LABEL_DISABLED = rl.Color(255, 255, 255, int(255 * 0.585))
   CHECK_ICON_COLOR = rl.Color(255, 255, 255, int(255 * 0.9 * 0.65))
@@ -164,9 +172,18 @@ class EsimProfileButton(BigButton):
   LABEL_WIDTH = 402 - 98 - 28
   SUB_LABEL_WIDTH = 402 - BigButton.LABEL_HORIZONTAL_PADDING * 2
 
-  def __init__(self, profile: Profile, cellular_manager: CellularManager, profiles_enabled: Callable[[], bool]):
+  def __init__(
+    self,
+    profile: Profile,
+    cellular_manager: CellularManager,
+    profiles_enabled: Callable[[], bool],
+    on_delete: Callable[[Profile], None] | None = None,
+    on_rename: Callable[[Profile, str], None] | None = None,
+  ):
     self._cellular_manager = cellular_manager
     self._profiles_enabled = profiles_enabled
+    self._on_delete_callback = on_delete
+    self._on_rename_callback = on_rename
     super().__init__(profile.display_name, scroll=True)
 
     self._profile = profile
@@ -192,10 +209,13 @@ class EsimProfileButton(BigButton):
     self._profile = profile
     active = profile.enabled
     self.set_text(profile.display_name)
-    self.set_value(tr("active") if active else tr("switch"))
+    self.set_value(tr("active") if active else ("locked" if self._locked else tr("switch")))
 
   def _update_state(self):
     super()._update_state()
+    expected_value = tr("active") if self._profile.enabled else ("locked" if self._locked else tr("switch"))
+    if self.value != expected_value:
+      self.set_value(expected_value)
     self._sub_label.set_color(DEFAULT_TEXT_COLOR if self.enabled else self.SUB_LABEL_DISABLED)
     self._sub_label.set_font_weight(FontWeight.SEMI_BOLD if self.enabled else FontWeight.ROMAN)
 
@@ -222,11 +242,18 @@ class EsimProfileButton(BigButton):
       if ui_state.sm["deviceState"].networkType == log.DeviceState.NetworkType.none:
         gui_app.push_widget(BigDialog("", tr("Ensure you're connected to the internet and try again.")))
         return
-      self._cellular_manager.delete_profile(self._profile.iccid)
+      if self._on_delete_callback is not None:
+        self._on_delete_callback(self._profile)
+      else:
+        self._cellular_manager.delete_profile(self._profile.iccid)
 
   def _on_nickname_entered(self, nickname: str):
     if not self._locked and not self._cellular_manager.busy:
-      self._cellular_manager.nickname_profile(self._profile.iccid, nickname.strip())
+      cleaned = nickname.strip()
+      if self._on_rename_callback is not None:
+        self._on_rename_callback(self._profile, cleaned)
+      else:
+        self._cellular_manager.nickname_profile(self._profile.iccid, cleaned)
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     if self._show_delete_btn and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._delete_btn.rect):
@@ -293,37 +320,76 @@ class EsimProfileButton(BigButton):
 
 
 class EsimErrorDialog(NavRawScrollPanel):
-  def __init__(self, error: str):
+  def __init__(self, error: EsimError, on_retry: Callable[[], None] | None = None):
     super().__init__()
+    self._error_info = error
     self._title = UnifiedLabel(tr("esim error"), font_size=64, font_weight=FontWeight.BOLD)
-    self._error = UnifiedLabel(error, font_size=36, elide=False)
+    self._error = UnifiedLabel(error.user_message, font_size=36, elide=False)
+    self._hint = (
+      UnifiedLabel(error.recovery_hint, font_size=30, text_color=rl.Color(255, 255, 255, int(255 * 0.65)), elide=False)
+      if error.recovery_hint else None
+    )
+    self._retry_btn: BigPillButton | None = None
+    if error.retryable and on_retry is not None:
+      self._retry_btn = self._child(BigPillButton("retry"))
+      self._retry_btn.set_click_callback(lambda: self.dismiss(on_retry))
+      self._retry_btn.set_touch_valid_callback(lambda: self.enabled and not self.is_dismissing and self._scroll_panel.is_touch_valid())
 
   def _render(self, rect: rl.Rectangle):
     width = int(rect.width - 80)
     title_height = self._title.get_content_height(width)
     error_height = self._error.get_content_height(width)
-    offset = self._scroll_panel.update(rect, title_height + error_height + 100)
+    hint_height = self._hint.get_content_height(width) if self._hint is not None else 0
+    retry_height = int(self._retry_btn.rect.height) + 28 if self._retry_btn is not None else 0
+    content_height = title_height + 20 + error_height + (16 + hint_height if self._hint else 0) + retry_height + 80
+    offset = self._scroll_panel.update(rect, content_height)
     y = rect.y + 40 + offset
 
     rl.begin_scissor_mode(int(rect.x), int(rect.y), int(rect.width), int(rect.height))
     self._title.render(rl.Rectangle(rect.x + 40, y, width, title_height))
-    self._error.render(rl.Rectangle(rect.x + 40, y + title_height + 20, width, error_height))
+    y += title_height + 20
+    self._error.render(rl.Rectangle(rect.x + 40, y, width, error_height))
+    y += error_height
+    if self._hint is not None:
+      y += 16
+      self._hint.render(rl.Rectangle(rect.x + 40, y, width, hint_height))
+      y += hint_height
+    if self._retry_btn is not None:
+      y += 28
+      btn_x = rect.x + (rect.width - self._retry_btn.rect.width) / 2
+      self._retry_btn.render(rl.Rectangle(btn_x, y, self._retry_btn.rect.width, self._retry_btn.rect.height))
     rl.end_scissor_mode()
 
 
 class EsimUI(NavScroller):
-  def __init__(self, cellular_manager: CellularManager, profiles_enabled: Callable[[], bool]):
+  def __init__(
+    self,
+    cellular_manager: CellularManager,
+    profiles_enabled: Callable[[], bool],
+    lock_reason: Callable[[], str | None] | None = None,
+  ):
     super().__init__()
 
     self._cellular_manager = cellular_manager
     self._profiles_enabled = profiles_enabled
+    self._lock_reason = lock_reason or (lambda: None)
+
+    self._info_icon = gui_app.texture("icons_mici/setup/green_info.png", 64, 64)
+    self._lock_info_btn = BigButton("prime active", "eSIMs locked", self._info_icon)
+    self._lock_info_btn.set_click_callback(self._on_lock_info_clicked)
+    self._lock_info_btn.set_visible(False)
+    self._scroller.add_widget(self._lock_info_btn)
 
     self._add_profile_btn = BigButton(tr("add profile"), tr("scan QR code"))
     self._add_profile_btn.set_click_callback(self._on_add_profile)
     self._scroller.add_widget(self._add_profile_btn)
-    self._installing_dialog: InstallingProfileDialog | None = None
+
+    self._progress_dialog: EsimProgressDialog | None = None
+    self._last_retry_action: Callable[[], None] | None = None
+    self._pre_download_iccids: set[str] | None = None
 
     self._cellular_manager.on_profiles_updated = self._on_profiles_updated
+    self._cellular_manager.on_operation_finished = self._on_operation_finished
     self._cellular_manager.on_operation_error = self._on_error
 
   def show_event(self):
@@ -331,15 +397,41 @@ class EsimUI(NavScroller):
     self._update_buttons(re_sort=True)
     self._cellular_manager.refresh_profiles()
 
-  def _on_profiles_updated(self):
-    if self._installing_dialog:
-      existing = {btn.profile.iccid for btn in self._scroller.items if isinstance(btn, EsimProfileButton)}
-      added = [profile for profile in self._cellular_manager.profiles if profile.iccid not in existing]
-      # Start the normal tap-to-activate flow once the profile list is visible again.
-      self._installing_dialog.dismiss(lambda: self._on_profile_clicked(added[0]) if len(added) == 1 else None)
-      self._installing_dialog = None
+  def _on_lock_info_clicked(self):
+    reason = self._lock_reason()
+    if reason:
+      gui_app.push_widget(SettingDescriptionDialog("comma prime", reason, self._info_icon))
 
+  def _start_operation(self, operation: OperationKind, action: Callable[[], None]):
+    self._last_retry_action = lambda: self._start_operation(operation, action)
+    if operation == OperationKind.DOWNLOAD:
+      self._pre_download_iccids = {p.iccid for p in self._cellular_manager.profiles}
+    self._progress_dialog = EsimProgressDialog(_OPERATION_PROGRESS_TITLES[operation])
+    gui_app.push_widget(self._progress_dialog)
+    action()
+
+  def _on_profiles_updated(self):
     self._update_buttons()
+
+  def _on_operation_finished(self, operation: OperationKind):
+    self._last_retry_action = None
+    on_dismiss: Callable[[], None] | None = None
+    if operation == OperationKind.DOWNLOAD and self._pre_download_iccids is not None:
+      added = [profile for profile in self._cellular_manager.profiles if profile.iccid not in self._pre_download_iccids]
+      self._pre_download_iccids = None
+      # Start the normal tap-to-activate flow once the profile list is visible again.
+      if len(added) == 1:
+        profile_to_activate = added[0]
+
+        def on_dismiss():
+          self._on_profile_clicked(profile_to_activate)
+
+    if self._progress_dialog is not None:
+      dlg = self._progress_dialog
+      self._progress_dialog = None
+      dlg.dismiss(on_dismiss)
+    elif on_dismiss is not None:
+      on_dismiss()
 
   def _update_buttons(self, re_sort: bool = False):
     existing = {btn.profile.iccid: btn for btn in self._scroller.items if isinstance(btn, EsimProfileButton)}
@@ -347,7 +439,13 @@ class EsimUI(NavScroller):
     for profile in self._cellular_manager.profiles:
       btn = existing.get(profile.iccid)
       if btn is None:
-        btn = EsimProfileButton(profile, self._cellular_manager, self._profiles_enabled)
+        btn = EsimProfileButton(
+          profile,
+          self._cellular_manager,
+          self._profiles_enabled,
+          on_delete=self._delete_profile,
+          on_rename=self._rename_profile,
+        )
         btn.set_click_callback(lambda btn=btn: self._on_profile_clicked(btn.profile))
         self._scroller.add_widget(btn)
       else:
@@ -359,6 +457,7 @@ class EsimUI(NavScroller):
     else:
       self._scroller.items[:] = [btn for btn in self._scroller.items if btn in buttons]
 
+    self._scroller.items.append(self._lock_info_btn)
     self._scroller.items.append(self._add_profile_btn)
 
   def _move_profile_to_front(self, iccid: str | None, scroll: bool = False):
@@ -374,6 +473,11 @@ class EsimUI(NavScroller):
   def _update_state(self):
     super()._update_state()
 
+    lock_reason = self._lock_reason()
+    self._lock_info_btn.set_visible(bool(lock_reason))
+    add_value = "locked by prime" if lock_reason else tr("scan QR code")
+    if self._add_profile_btn.value != add_value:
+      self._add_profile_btn.set_value(add_value)
     self._add_profile_btn.set_enabled(not self._cellular_manager.busy and self._profiles_enabled())
     active = self._cellular_manager.active_profile
     self._move_profile_to_front(active.iccid if active else None)
@@ -392,21 +496,33 @@ class EsimUI(NavScroller):
     gui_app.push_widget(dlg)
 
   def _download_profile(self, lpa_code: str, nickname: str):
-    self._installing_dialog = InstallingProfileDialog()
-    gui_app.push_widget(self._installing_dialog)
-    self._cellular_manager.download_profile(lpa_code, nickname.strip())
+    cleaned = nickname.strip()
+    self._start_operation(OperationKind.DOWNLOAD, lambda: self._cellular_manager.download_profile(lpa_code, cleaned))
 
-  def _on_error(self, error: str):
-    cloudlog.error("eSIM error: %s", error)
-    dlg = EsimErrorDialog(error)
-    if self._installing_dialog:
-      self._installing_dialog.dismiss(lambda: gui_app.push_widget(dlg))
-      self._installing_dialog = None
+  def _delete_profile(self, profile: Profile):
+    if self._cellular_manager.busy or not self._profiles_enabled():
+      return
+    self._start_operation(OperationKind.DELETE, lambda: self._cellular_manager.delete_profile(profile.iccid))
+
+  def _rename_profile(self, profile: Profile, nickname: str):
+    if self._cellular_manager.busy or not self._profiles_enabled():
+      return
+    self._start_operation(OperationKind.NICKNAME, lambda: self._cellular_manager.nickname_profile(profile.iccid, nickname))
+
+  def _on_error(self, error: EsimError):
+    cloudlog.error("eSIM error: %s", error.technical_detail)
+    self._pre_download_iccids = None
+    retry_action = self._last_retry_action if error.retryable else None
+    dlg = EsimErrorDialog(error, on_retry=retry_action)
+    if self._progress_dialog is not None:
+      progress = self._progress_dialog
+      self._progress_dialog = None
+      progress.dismiss(lambda: gui_app.push_widget(dlg))
     else:
       gui_app.push_widget(dlg)
 
   def _on_profile_clicked(self, profile: Profile):
     if self._cellular_manager.busy or not self._profiles_enabled():
       return
-    self._cellular_manager.switch_profile(profile.iccid)
+    self._start_operation(OperationKind.SWITCH, lambda: self._cellular_manager.switch_profile(profile.iccid))
     self._move_profile_to_front(profile.iccid, scroll=True)

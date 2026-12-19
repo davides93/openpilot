@@ -71,7 +71,7 @@ BUTTON_PRESSED_BACKGROUND_COLORS = {
   ButtonStyle.TRANSPARENT_WHITE_TEXT: rl.BLANK,
   ButtonStyle.TRANSPARENT_WHITE_BORDER: rl.BLANK,
   ButtonStyle.ACTION: rl.Color(130, 130, 130, 255),
-  ButtonStyle.LIST_ACTION: rl.Color(74, 74, 74, 74),
+  ButtonStyle.LIST_ACTION: rl.Color(74, 74, 74, 255),
   ButtonStyle.NO_EFFECT: rl.Color(51, 51, 51, 255),
   ButtonStyle.KEYBOARD: rl.Color(51, 51, 51, 255),
   ButtonStyle.FORGET_WIFI: rl.Color(130, 130, 130, 255),
@@ -131,11 +131,9 @@ class Button(Widget):
 
   def _render(self, _):
     roundness = self._border_radius / (min(self._rect.width, self._rect.height) / 2)
+    rl.draw_rectangle_rounded(self._rect, roundness, 10, self._background_color)
     if self._button_style == ButtonStyle.TRANSPARENT_WHITE_BORDER:
-      rl.draw_rectangle_rounded(self._rect, roundness, 10, rl.BLACK)
       rl.draw_rectangle_rounded_lines_ex(self._rect, roundness, 10, 2, rl.WHITE)
-    else:
-      rl.draw_rectangle_rounded(self._rect, roundness, 10, self._background_color)
     self._label.render(self._rect)
 
 
@@ -162,10 +160,14 @@ class ButtonRadio(Button):
     self.selected = not self.selected
 
   def _update_state(self):
-    if self.selected:
-      self._background_color = BUTTON_BACKGROUND_COLORS[ButtonStyle.PRIMARY]
+    style = ButtonStyle.PRIMARY if self.selected else ButtonStyle.NORMAL
+    if self.enabled:
+      self._label.set_text_color(BUTTON_TEXT_COLOR[style])
+      self._background_color = BUTTON_PRESSED_BACKGROUND_COLORS[style] if self.is_pressed else BUTTON_BACKGROUND_COLORS[style]
     else:
-      self._background_color = BUTTON_BACKGROUND_COLORS[ButtonStyle.NORMAL]
+      base_bg = BUTTON_BACKGROUND_COLORS[style]
+      self._background_color = rl.Color(base_bg.r, base_bg.g, base_bg.b, 150)
+      self._label.set_text_color(BUTTON_DISABLED_TEXT_COLORS.get(style, rl.Color(228, 228, 228, 51)))
 
   def _render(self, _):
     roundness = self._border_radius / (min(self._rect.width, self._rect.height) / 2)
@@ -192,9 +194,12 @@ class IconButton(Widget):
       self._opacity_filter.x = opacity
 
   def _render(self, rect: rl.Rectangle):
-    color = rl.Color(180, 180, 180, int(150 * self._opacity_filter.x)) if self.is_pressed else rl.WHITE
     if not self.enabled:
       color = rl.Color(255, 255, 255, int(255 * 0.9 * 0.35 * self._opacity_filter.x))
+    elif self.is_pressed:
+      color = rl.Color(180, 180, 180, int(150 * self._opacity_filter.x))
+    else:
+      color = rl.Color(255, 255, 255, int(255 * self._opacity_filter.x))
     draw_x = rect.x + (rect.width - self._texture.width) / 2
     draw_y = rect.y + (rect.height - self._texture.height) / 2
     rl.draw_texture_ex(self._texture, rl.Vector2(draw_x, draw_y), 0.0, 1.0, color)

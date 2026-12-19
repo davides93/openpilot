@@ -5,21 +5,9 @@
 #include <cmath>
 #include <utility>
 
-#include <GLFW/glfw3.h>
-#include "imgui_impl_opengl3_loader.h"
-
 #include "common/yuv.h"
 #include "tools/cabana/utils/util.h"
 #include "tools/cabana/settings.h"
-
-namespace {
-constexpr GLenum GL_LINEAR_MIPMAP_LINEAR_ = 0x2703;
-// glGenerateMipmap is not part of the imgui GL loader
-void generateMipmap() {
-  static auto fn = (void (*)(GLenum))glfwGetProcAddress("glGenerateMipmap");
-  if (fn) fn(GL_TEXTURE_2D);
-}
-}  // namespace
 
 void drawVideoFrame(ImDrawList *draw_list, ImTextureRef texture, const ImRect &rect, const VideoPlacement &placement) {
   const ImVec2 size(placement.max.x - placement.min.x, placement.max.y - placement.min.y);
@@ -36,39 +24,6 @@ void drawVideoFrame(ImDrawList *draw_list, ImTextureRef texture, const ImRect &r
   draw_list->PushClipRect(placement.min, placement.max, true);
   draw_list->AddImageRounded(texture, rect.Min, rect.Max, uv0, uv1, IM_COL32_WHITE, ImGui::GetStyle().ChildRounding);
   draw_list->PopClipRect();
-}
-
-void GlTexture::upload(const RgbImage &image) {
-  if (id == 0) {
-    glGenTextures(1, &id);
-    glBindTexture(GL_TEXTURE_2D, id);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mipmap ? GL_LINEAR_MIPMAP_LINEAR_ : GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  } else {
-    glBindTexture(GL_TEXTURE_2D, id);
-  }
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  if (width != image.width || height != image.height) {
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width, image.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image.data.data());
-    width = image.width;
-    height = image.height;
-  } else {
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, image.data.data());
-  }
-  if (mipmap) generateMipmap();
-  glBindTexture(GL_TEXTURE_2D, 0);
-}
-
-void GlTexture::destroy() {
-  if (id != 0) {
-    glDeleteTextures(1, &id);
-  }
-  id = 0;
-  width = height = 0;
-  key = 0;
 }
 
 CameraWidget::CameraWidget(std::string stream_name, VisionStreamType type)
@@ -109,8 +64,8 @@ void CameraWidget::draw(const ImVec2 &size) {
 }
 
 float CameraWidget::frameAspectRatio() const {
-  if (frame_texture_.width > 0 && frame_texture_.height > 0) {
-    return (float)frame_texture_.width / frame_texture_.height;
+  if (frame_texture_.width() > 0 && frame_texture_.height() > 0) {
+    return (float)frame_texture_.width() / frame_texture_.height();
   }
   return DEFAULT_CAMERA_ASPECT_RATIO;  // the road camera, until the first frame arrives
 }

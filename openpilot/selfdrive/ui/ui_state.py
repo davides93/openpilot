@@ -1,8 +1,11 @@
+import os
+import datetime
 import numpy as np
 import time
 import threading
 from collections.abc import Callable
-from enum import Enum
+from enum import Enum, IntEnum
+from dataclasses import dataclass, replace
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -20,8 +23,28 @@ from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
 BACKLIGHT_MIN = 30  # the lowest backlight the display shows properly
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
-BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6 if HARDWARE.get_device_type() == "mici" else BACKLIGHT_MIN
+BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6
+MAX_SOFTWARE_DIM = 0.65
 PARAM_UPDATE_TIME = 1 / 5.0
+ENGAGEABLE_HYSTERESIS = 0.25  # seconds to debounce readiness transitions
+CHESTNUT_ALERT_KEYS: tuple[str, ...] = tuple(
+  k for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0
+)
+
+
+class DisplayBrightnessMode(IntEnum):
+  AUTO = 0
+  DIM = 1
+  BRIGHT = 2
+
+
+def parse_display_brightness_mode(value: object) -> DisplayBrightnessMode:
+  if isinstance(value, int) and not isinstance(value, bool):
+    try:
+      return DisplayBrightnessMode(value)
+    except ValueError:
+      pass
+  return DisplayBrightnessMode.AUTO
 
 
 class UIStatus(Enum):
@@ -37,6 +60,28 @@ class ChestnutState(Enum):
   LOADING = "loading"
   ACTIVE = "active"
   FAILED = "failed"
+
+
+def _decode_release_notes(raw: bytes | str | None) -> str:
+  if isinstance(raw, bytes):
+    return raw.decode("utf-8", "replace")
+  return raw or ""
+
+
+@dataclass(frozen=True, slots=True)
+class SoftwareParamsSnapshot:
+  updater_current_description: str = ""
+  updater_current_release_notes: str = ""
+  updater_state: str = ""
+  update_failed_count: int = 0
+  updater_fetch_available: bool = False
+  update_available: bool = False
+  last_update_time: datetime.datetime | None = None
+  updater_target_branch: str = ""
+  updater_new_description: str = ""
+  updater_new_release_notes: str = ""
+  version: str = ""
+  git_branch: str = ""
 
 
 class UIState:
@@ -88,6 +133,9 @@ class UIState:
     self.started_time: float = 0.0
     self._engaged_prev: bool = False
     self._started_prev: bool = False
+    self._engageable: bool = False
+    self._engageable_prev_available: bool = False
+    self._engageable_pending_time: float | None = None
 
     # Core state variables
     self.is_metric: bool = self.params.get_bool("IsMetric")
@@ -96,6 +144,9 @@ class UIState:
     self.always_on_dm: bool = self.params.get_bool("AlwaysOnDM")
     self.navigation_enabled: bool = self.params.get_bool("NavigationEnabled")
     self.nav_destination_set: bool = self.params.get("NavDestination") is not None
+    self.display_brightness_mode: DisplayBrightnessMode = parse_display_brightness_mode(
+      self.params.get("DisplayBrightnessMode", return_default=True)
+    )
     self.chestnut_present: bool = False
     self.chestnut_compiled: bool = chestnut_compiled()
     self.chestnut_active: bool | None = None
@@ -118,6 +169,26 @@ class UIState:
     self.light_sensor: float = -1.0
 
     self._params_thread: threading.Thread | None = None
+    self._params_dir: str = self.params.get_param_path()
+    self._car_params_path: str = self.params.get_param_path("CarParamsPersistent")
+    self._nav_destination_path: str = self.params.get_param_path("NavDestination")
+    self._params_dir_stat: tuple[int, int] | None = None
+    self._car_params_stat: tuple[int, int, int] | None = None
+    self._car_params_bytes: bytes | None = None
+    self._nav_destination_stat: tuple[int, int, int] | None = None
+    self._record_audio_param: bool = False
+    self._params_wakeup_event = threading.Event()
+
+    # Software settings parameter snapshot (refreshed in background only while visible)
+    self._software_params_lock = threading.Lock()
+    self._software_params_subscribers: int = 0
+    self._software_params_refresh_requested: bool = False
+    self._current_release_notes_bytes: bytes | None = None
+    self._current_release_notes_text: str = ""
+    self._new_release_notes_bytes: bytes | None = None
+    self._new_release_notes_text: str = ""
+    self.software_params: SoftwareParamsSnapshot = SoftwareParamsSnapshot()
+    self.update_software_params()
 
     # Callbacks
     self._offroad_transition_callbacks: list[Callable[[], None]] = []
@@ -125,7 +196,12 @@ class UIState:
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
   def add_offroad_transition_callback(self, callback: Callable[[], None]):
-    self._offroad_transition_callbacks.append(callback)
+    if callback not in self._offroad_transition_callbacks:
+      self._offroad_transition_callbacks.append(callback)
+
+  def remove_offroad_transition_callback(self, callback: Callable[[], None]):
+    if callback in self._offroad_transition_callbacks:
+      self._offroad_transition_callbacks.remove(callback)
 
   def add_engaged_transition_callback(self, callback: Callable[[], None]):
     self._engaged_transition_callbacks.append(callback)
@@ -136,6 +212,10 @@ class UIState:
   @property
   def engaged(self) -> bool:
     return self.started and self.sm["selfdriveState"].enabled
+
+  @property
+  def engageable(self) -> bool:
+    return self.started and self._engageable
 
   def is_onroad(self) -> bool:
     return self.started
@@ -159,11 +239,76 @@ class UIState:
     self._update_chestnut_state()
     device.update()
 
+  @property
+  def software_params_refresh_enabled(self) -> bool:
+    with self._software_params_lock:
+      return self._software_params_subscribers > 0
+
+  def enable_software_params_refresh(self) -> None:
+    with self._software_params_lock:
+      self._software_params_subscribers += 1
+      self._software_params_refresh_requested = True
+    self._params_wakeup_event.set()
+
+  def disable_software_params_refresh(self) -> None:
+    with self._software_params_lock:
+      self._software_params_subscribers = max(0, self._software_params_subscribers - 1)
+
+  def request_software_params_refresh(self, *, updater_target_branch: str | None = None) -> None:
+    if updater_target_branch is not None:
+      self.software_params = replace(self.software_params, updater_target_branch=updater_target_branch)
+    with self._software_params_lock:
+      self._software_params_refresh_requested = True
+    self._params_wakeup_event.set()
+
+  def _should_refresh_software_params(self) -> bool:
+    with self._software_params_lock:
+      return self._software_params_subscribers > 0 or self._software_params_refresh_requested
+
+  def update_software_params(self) -> None:
+    with self._software_params_lock:
+      self._software_params_refresh_requested = False
+
+    current_notes_raw = self.params.get("UpdaterCurrentReleaseNotes")
+    if current_notes_raw != self._current_release_notes_bytes:
+      self._current_release_notes_bytes = current_notes_raw
+      self._current_release_notes_text = _decode_release_notes(current_notes_raw)
+
+    new_notes_raw = self.params.get("UpdaterNewReleaseNotes")
+    if new_notes_raw != self._new_release_notes_bytes:
+      self._new_release_notes_bytes = new_notes_raw
+      self._new_release_notes_text = _decode_release_notes(new_notes_raw)
+
+    self.software_params = SoftwareParamsSnapshot(
+      updater_current_description=self.params.get("UpdaterCurrentDescription") or "",
+      updater_current_release_notes=self._current_release_notes_text,
+      updater_state=self.params.get("UpdaterState") or "",
+      update_failed_count=int(self.params.get("UpdateFailedCount") or 0),
+      updater_fetch_available=self.params.get_bool("UpdaterFetchAvailable"),
+      update_available=self.params.get_bool("UpdateAvailable"),
+      last_update_time=self.params.get("LastUpdateTime"),
+      updater_target_branch=self.params.get("UpdaterTargetBranch") or "",
+      updater_new_description=self.params.get("UpdaterNewDescription") or "",
+      updater_new_release_notes=self._new_release_notes_text,
+      version=self.params.get("Version") or "",
+      git_branch=self.params.get("GitBranch") or "",
+    )
+
   def _params_refresh_worker(self):
     drop_realtime()
+    next_params_update = 0.0
     while True:
-      self.update_params()
-      time.sleep(PARAM_UPDATE_TIME)
+      now = time.monotonic()
+      if now >= next_params_update:
+        self.update_params(force=False)
+        self._update_usb_state()
+        next_params_update = time.monotonic() + PARAM_UPDATE_TIME
+      elif self._should_refresh_software_params():
+        self.update_software_params()
+
+      timeout = max(0.0, next_params_update - time.monotonic())
+      if self._params_wakeup_event.wait(timeout):
+        self._params_wakeup_event.clear()
 
   def _update_state(self) -> None:
     # Handle panda states updates
@@ -205,6 +350,8 @@ class UIState:
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
 
+    self._update_engageable()
+
     # Check for engagement state changes
     if self.engaged != self._engaged_prev:
       for callback in self._engaged_transition_callbacks:
@@ -214,15 +361,42 @@ class UIState:
     # Handle onroad/offroad transition
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
+      self._reset_engageable()
       if self.started:
         self._started_frame = self.sm.frame
         self.started_time = time.monotonic()
         self.chestnut_present = self.sm["deviceState"].chestnutPresent or (self.chestnut_compiled and self.usb_connected and not usb_host_connected())
 
-      for callback in self._offroad_transition_callbacks:
+      for callback in list(self._offroad_transition_callbacks):
         callback()
 
       self._started_prev = self.started
+
+  def _reset_engageable(self) -> None:
+    self._engageable = False
+    self._engageable_prev_available = False
+    self._engageable_pending_time = None
+
+  def _update_engageable(self) -> None:
+    if not self.started or not self.received_since_started("selfdriveState"):
+      self._reset_engageable()
+      return
+
+    ss = self.sm["selfdriveState"]
+    cs = self.sm["carState"]
+    # braking disengages without making openpilot unavailable while otherwise ready
+    if not cs.brakePressed:
+      self._engageable_prev_available = bool(ss.enabled or ss.engageable)
+    raw_engageable = bool(ss.enabled or ss.engageable or (cs.brakePressed and self._engageable_prev_available))
+
+    now = time.monotonic()
+    if raw_engageable == self._engageable:
+      self._engageable_pending_time = None
+    elif self._engageable_pending_time is None:
+      self._engageable_pending_time = now
+    elif now - self._engageable_pending_time >= ENGAGEABLE_HYSTERESIS:
+      self._engageable = raw_engageable
+      self._engageable_pending_time = None
 
   def _update_chestnut_state(self) -> None:
     detected = self.sm["deviceState"].chestnutPresent
@@ -247,27 +421,7 @@ class UIState:
     else:
       self.chestnut_state = ChestnutState.ACTIVE
 
-  def update_params(self) -> None:
-    # For slower operations
-    # Update longitudinal control state
-    CP_bytes = self.params.get("CarParamsPersistent")
-    if CP_bytes is not None:
-      self.CP = messaging.log_from_bytes(CP_bytes, car.CarParams)
-      if self.CP.alphaLongitudinalAvailable:
-        self.has_longitudinal_control = self.params.get_bool("AlphaLongitudinalEnabled")
-      else:
-        self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
-
-    self.recording_audio = self.params.get_bool("RecordAudio") and self.started
-    self.is_metric = self.params.get_bool("IsMetric")
-    self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
-    self.always_on_dm = self.params.get_bool("AlwaysOnDM")
-    self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
-    self.navigation_enabled = self.params.get_bool("NavigationEnabled")
-    self.nav_destination_set = self.params.get("NavDestination") is not None
-    self.chestnut_active = self.params.get("ChestnutActive")
-    self.chestnut_loading = self.params.get_bool("ChestnutLoading")
-    self.chestnut_alert = any(self.params.get(k) is not None for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0)
+  def _update_usb_state(self) -> None:
     now = time.monotonic()
     if cable_connected():
       self.usb_disconnected_ts = None
@@ -286,6 +440,75 @@ class UIState:
         self.usb_connected_ts = None
         self.usb_unknown = False
 
+  def update_params(self, force: bool = True) -> None:
+    if self._should_refresh_software_params():
+      self.update_software_params()
+    # For slower operations
+    try:
+      dir_st = os.stat(self._params_dir)
+      dir_stat: tuple[int, int] | None = (dir_st.st_mtime_ns, dir_st.st_ino)
+    except OSError:
+      dir_stat = None
+      self._params_dir_stat = None
+
+    if not force and dir_stat is not None and dir_stat == self._params_dir_stat:
+      self.recording_audio = self._record_audio_param and self.started
+      return
+
+    # Update longitudinal control state
+    try:
+      cp_st = os.stat(self._car_params_path)
+      cp_stat: tuple[int, int, int] | None = (cp_st.st_mtime_ns, cp_st.st_size, cp_st.st_ino)
+    except OSError:
+      cp_stat = None
+      self._car_params_stat = None
+
+    if cp_stat is None or cp_stat != self._car_params_stat:
+      CP_bytes = self.params.get("CarParamsPersistent")
+      if CP_bytes is not None:
+        self._car_params_stat = cp_stat
+        if CP_bytes != self._car_params_bytes:
+          self.CP = messaging.log_from_bytes(CP_bytes, car.CarParams)
+          self._car_params_bytes = CP_bytes
+      else:
+        self._car_params_stat = None
+
+    if self.CP is not None:
+      if self.CP.alphaLongitudinalAvailable:
+        self.has_longitudinal_control = self.params.get_bool("AlphaLongitudinalEnabled")
+      else:
+        self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
+
+    self._record_audio_param = self.params.get_bool("RecordAudio")
+    self.recording_audio = self._record_audio_param and self.started
+    self.is_metric = self.params.get_bool("IsMetric")
+    self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.display_brightness_mode = parse_display_brightness_mode(
+      self.params.get("DisplayBrightnessMode", return_default=True)
+    )
+    self.always_on_dm = self.params.get_bool("AlwaysOnDM")
+    self.personality_param = self.params.get("LongitudinalPersonality", return_default=True)
+    self.navigation_enabled = self.params.get_bool("NavigationEnabled")
+
+    try:
+      nav_st = os.stat(self._nav_destination_path)
+      nav_stat: tuple[int, int, int] | None = (nav_st.st_mtime_ns, nav_st.st_size, nav_st.st_ino)
+    except OSError:
+      nav_stat = None
+      self._nav_destination_stat = None
+
+    if nav_stat is None or nav_stat != self._nav_destination_stat:
+      self.nav_destination_set = self.params.get("NavDestination") is not None
+      self._nav_destination_stat = nav_stat
+
+    self.chestnut_active = self.params.get("ChestnutActive")
+    self.chestnut_loading = self.params.get_bool("ChestnutLoading")
+    self.chestnut_alert = any(self.params.get(k) is not None for k in CHESTNUT_ALERT_KEYS)
+    self._params_dir_stat = dir_stat
+
+  def set_display_brightness_mode(self, mode: int | DisplayBrightnessMode) -> None:
+    self.display_brightness_mode = parse_display_brightness_mode(int(mode))
+
 
 class Device:
   def __init__(self):
@@ -296,7 +519,7 @@ class Device:
     self._prev_timed_out = False
     self._awake: bool = True
 
-    self._offroad_brightness: int = BACKLIGHT_OFFROAD
+    self._offroad_brightness_override: int | None = None
     self._last_brightness: int = 0
     self._brightness_filter = FirstOrderFilter(BACKLIGHT_OFFROAD, 10.00, 1 / gui_app.target_fps)
     self._brightness_thread: threading.Thread | None = None
@@ -306,6 +529,10 @@ class Device:
   @property
   def awake(self) -> bool:
     return self._awake
+
+  @property
+  def is_interacting(self) -> bool:
+    return time.monotonic() <= self._interaction_time
 
   def set_override_interactive_timeout(self, timeout: int | None) -> None:
     # Override the interactive timeout duration temporarily
@@ -324,7 +551,12 @@ class Device:
     self._interaction_time = time.monotonic() + self.interactive_timeout
 
   def add_interactive_timeout_callback(self, callback: Callable):
-    self._interactive_timeout_callbacks.append(callback)
+    if callback not in self._interactive_timeout_callbacks:
+      self._interactive_timeout_callbacks.append(callback)
+
+  def remove_interactive_timeout_callback(self, callback: Callable):
+    if callback in self._interactive_timeout_callbacks:
+      self._interactive_timeout_callbacks.remove(callback)
 
   def update(self):
     self._start_brightness_thread()  # start thread after manager forks ui
@@ -350,11 +582,24 @@ class Device:
 
   def set_offroad_brightness(self, brightness: int | None):
     if brightness is None:
-      brightness = BACKLIGHT_OFFROAD
-    self._offroad_brightness = min(max(brightness, 0), 100)
+      self._offroad_brightness_override = None
+    else:
+      self._offroad_brightness_override = min(max(brightness, 0), 100)
+
+  @staticmethod
+  def _get_brightness_bounds(mode: DisplayBrightnessMode) -> tuple[float, float, int]:
+    if mode == DisplayBrightnessMode.DIM:
+      return BACKLIGHT_MIN * 0.35, 65.0, 35
+    if mode == DisplayBrightnessMode.BRIGHT:
+      return 50.0, 100.0, 80
+    return BRIGHTNESS_MIN, 100.0, BACKLIGHT_OFFROAD
 
   def _update_brightness(self):
-    clipped_brightness = self._offroad_brightness
+    mode = ui_state.display_brightness_mode
+    onroad_min, onroad_max, default_offroad = self._get_brightness_bounds(mode)
+    clipped_brightness: float = float(
+      self._offroad_brightness_override if self._offroad_brightness_override is not None else default_offroad
+    )
 
     if ui_state.started and ui_state.light_sensor >= 0:
       clipped_brightness = ui_state.light_sensor
@@ -365,10 +610,14 @@ class Device:
       else:
         clipped_brightness = ((clipped_brightness + 16.0) / 116.0) ** 3.0
 
-      clipped_brightness = float(np.interp(clipped_brightness, [0, 1], [BRIGHTNESS_MIN, 100]))
+      clipped_brightness = float(np.interp(clipped_brightness, [0, 1], [onroad_min, onroad_max]))
 
     brightness = self._brightness_filter.update(clipped_brightness)
-    gui_app.set_dim(1 - brightness / BACKLIGHT_MIN)
+    if mode == DisplayBrightnessMode.BRIGHT:
+      dim = 0.0
+    else:
+      dim = min(max(1.0 - brightness / BACKLIGHT_MIN, 0.0), MAX_SOFTWARE_DIM)
+    gui_app.set_dim(dim)
     brightness = round(max(brightness, BACKLIGHT_MIN))
     if not self._awake:
       brightness = 0
@@ -386,9 +635,9 @@ class Device:
     if ignition_just_turned_off or any(ev.left_down for ev in gui_app.mouse_events):
       self._reset_interactive_timeout()
 
-    interaction_timeout = time.monotonic() > self._interaction_time
+    interaction_timeout = not self.is_interacting
     if interaction_timeout and not self._prev_timed_out:
-      for callback in self._interactive_timeout_callbacks:
+      for callback in list(self._interactive_timeout_callbacks):
         callback()
     self._prev_timed_out = interaction_timeout
 
