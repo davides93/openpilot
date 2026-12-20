@@ -22,7 +22,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Scarica i pesi (LFS su bucket Hugging Face)
-        run: python3 lfs.py pull
+        run: |
+          ok=0
+          for i in 1 2 3 4 5; do
+            if python3 lfs.py pull; then ok=1; break; fi
+            echo "lfs pull fallito (tentativo $i), riprovo"; sleep $((i * 45))
+          done
+          [ "$ok" = 1 ]
       - run: pip install onnxruntime numpy pytest zstandard setproctitle
       - name: Test (con modello vero)
         run: python3 -m pytest -q -s mobile_observer/tests

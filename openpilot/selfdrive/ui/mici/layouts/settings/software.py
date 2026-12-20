@@ -142,7 +142,7 @@ class CheckUpdateButton(BigButton):
       self.set_rotate_icon(False)
       if failed:
         self.set_enabled(True)  # allow retry when failure came from updater param
-        error_text = classify_update_exception(ui_state.params.get("LastUpdateException")) or tr("failed to update")
+        error_text = classify_update_exception(snapshot.last_update_exception) or tr("failed to update")
         if self.get_value() != error_text:
           self.set_value(error_text)
 

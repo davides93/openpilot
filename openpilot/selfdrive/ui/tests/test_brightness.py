@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 import raylib_nb as rl
 
 from openpilot.common.params import Params
+from openpilot.common.prefix import OpenpilotPrefix
 from openpilot.selfdrive.ui import ui_state as ui_state_mod
 from openpilot.selfdrive.ui.layouts.settings.device import DeviceLayout
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import DeviceLayoutMici
@@ -176,18 +177,18 @@ class TestDisplayBrightnessLogic(unittest.TestCase):
 
 class TestDisplayBrightnessParamsAndUI(unittest.TestCase):
   def setUp(self):
+    # isolate params from other tests/workers sharing the default params dir
+    self._prefix = OpenpilotPrefix()
+    self._prefix.__enter__()
     self._params = Params()
-    self._had_param = self._params.get("DisplayBrightnessMode") is not None
-    self._orig_param = self._params.get("DisplayBrightnessMode")
+    self._orig_ui_params = ui_state_mod.ui_state.params
+    ui_state_mod.ui_state.params = self._params
     self._orig_mode = ui_state_mod.ui_state.display_brightness_mode
-    self._params.remove("DisplayBrightnessMode")
 
   def tearDown(self):
-    if self._had_param and self._orig_param is not None:
-      self._params.put("DisplayBrightnessMode", self._orig_param, block=True)
-    else:
-      self._params.remove("DisplayBrightnessMode")
     ui_state_mod.ui_state.display_brightness_mode = self._orig_mode
+    ui_state_mod.ui_state.params = self._orig_ui_params
+    self._prefix.__exit__(None, None, None)
 
   def test_param_persistence_and_update_params(self):
     assert self._params.get("DisplayBrightnessMode", return_default=True) == 0

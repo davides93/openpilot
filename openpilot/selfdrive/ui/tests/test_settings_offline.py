@@ -9,6 +9,7 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
 from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPDATED_TIMEOUT
 from openpilot.selfdrive.ui.mici.layouts.settings.software import CheckUpdateButton, UpdaterState
+from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot
 from openpilot.selfdrive.ui.widgets.ssh_key import SshKeyAction, SshKeyActionState, SshKeyFetcher
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
@@ -32,6 +33,32 @@ class _FakeParams:
 
   def remove(self, key: str):
     self._store.pop(key, None)
+
+
+def _snapshot_from_params(params: "_FakeParams") -> SoftwareParamsSnapshot:
+  return SoftwareParamsSnapshot(
+    updater_current_description=params.get("UpdaterCurrentDescription") or "",
+    updater_current_release_notes=params.get("UpdaterCurrentReleaseNotes") or "",
+    updater_state=params.get("UpdaterState") or "",
+    update_failed_count=int(params.get("UpdateFailedCount") or 0),
+    updater_fetch_available=params.get_bool("UpdaterFetchAvailable"),
+    update_available=params.get_bool("UpdateAvailable"),
+    last_update_time=params.get("LastUpdateTime"),
+    updater_target_branch=params.get("UpdaterTargetBranch") or "",
+    updater_new_description=params.get("UpdaterNewDescription") or "",
+    updater_new_release_notes=params.get("UpdaterNewReleaseNotes") or "",
+    version=params.get("Version") or "",
+    git_branch=params.get("GitBranch") or "",
+    last_update_exception=params.get("LastUpdateException") or "",
+  )
+
+
+def _make_fake_ui_state(params: "_FakeParams") -> MagicMock:
+  fake_ui_state = MagicMock()
+  fake_ui_state.params = params
+  # snapshot mirrors the params store so tests can keep mutating params between _update_state() calls
+  type(fake_ui_state).software_params = property(lambda self: _snapshot_from_params(self.params))
+  return fake_ui_state
 
 
 def _fake_texture(*_args, **_kwargs):
@@ -209,8 +236,7 @@ class TestSshKeyActionGuard(unittest.TestCase):
 
 class TestSoftwareLayoutTici(unittest.TestCase):
   def _make_layout(self, params: _FakeParams, network_type: int = 1):
-    fake_ui_state = MagicMock()
-    fake_ui_state.params = params
+    fake_ui_state = _make_fake_ui_state(params)
     fake_ui_state.is_onroad.return_value = False
     fake_ui_state.is_offroad.return_value = True
     fake_ui_state.sm = {"deviceState": types.SimpleNamespace(networkType=network_type)}
@@ -360,8 +386,7 @@ class TestSoftwareLayoutTici(unittest.TestCase):
 
 class TestCheckUpdateButtonMici(unittest.TestCase):
   def _make_button(self, params: _FakeParams):
-    fake_ui_state = MagicMock()
-    fake_ui_state.params = params
+    fake_ui_state = _make_fake_ui_state(params)
     fake_ui_state.started = False
     fake_ui_state.is_offroad.return_value = True
 
