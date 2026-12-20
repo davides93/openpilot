@@ -261,7 +261,7 @@ class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
 
   def test_comma_3x_device_layout_includes_vehicle_diagnostics(self):
     params = MagicMock()
-    params.get.side_effect = lambda key: "8a4f2c91b03e7d12" if key == "DongleId" else None
+    params.get.side_effect = lambda key, *args, **kwargs: "8a4f2c91b03e7d12" if key == "DongleId" else (0 if key == "DisplayBrightnessMode" else None)
     mock_ui_state = _make_ui_state(cp=_make_cp(brand="mock", fingerprint="mock"), offroad=True)
     mock_ui_state.prime_state = MagicMock()
     mock_ui_state.prime_state.is_paired.return_value = False

@@ -142,7 +142,7 @@ class SoftwareLayout(Widget):
         self._download_btn.action_item.set_value(tr("updater failed to respond"))
         self._download_btn.action_item.set_text(tr("DOWNLOAD") if fetch_available else tr("CHECK"))
       elif failed_count > 0:
-        error_text = classify_update_exception(ui_state.params.get("LastUpdateException")) or tr("failed to check for update")
+        error_text = classify_update_exception(snapshot.last_update_exception) or tr("failed to check for update")
         self._download_btn.action_item.set_value(error_text)
         self._download_btn.action_item.set_text(tr("CHECK"))
       elif fetch_available:

@@ -82,6 +82,7 @@ class SoftwareParamsSnapshot:
   updater_new_release_notes: str = ""
   version: str = ""
   git_branch: str = ""
+  last_update_exception: str = ""
 
 
 class UIState:
@@ -292,6 +293,7 @@ class UIState:
       updater_new_release_notes=self._new_release_notes_text,
       version=self.params.get("Version") or "",
       git_branch=self.params.get("GitBranch") or "",
+      last_update_exception=self.params.get("LastUpdateException") or "",
     )
 
   def _params_refresh_worker(self):
