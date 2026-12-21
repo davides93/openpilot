@@ -70,6 +70,18 @@ RAYLIB_BACKEND=headless tools/op.sh test
 
 You can also pass specific test paths or pytest arguments to `tools/op.sh test`.
 
+### Mobile Observer Tests (`mobile-observer` workflow)
+
+`mobile_observer/tests/test_web.py` uses Playwright with headless Chromium (and skips locally if `playwright` is not installed, while failing when `CI` is set). To run the Mobile Observer suite locally with CI parity (without modifying `pyproject.toml` or `uv.lock`), install `playwright` and Chromium into your local Python environment:
+
+```bash
+pip install playwright
+python3 -m playwright install chromium
+python3 -m pytest -q -s mobile_observer/tests
+```
+
+Set `CI=1` (for example `CI=1 python3 -m pytest -q -s mobile_observer/tests`) to ensure Playwright is required and not skipped.
+
 ## Dependency Cap Rules
 
 `openpilot` enforces a strict zero-growth dependency policy (see `pyproject.toml` and `scripts/lint/check_dependencies.py`):
