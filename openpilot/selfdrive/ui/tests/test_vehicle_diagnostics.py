@@ -17,11 +17,16 @@ from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.selfdrive.ui.layouts.settings.device import DeviceLayout
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import (
   COMMA_SUPPORT_URL,
+  DrivingAlertRecord,
   RecognitionStatus,
   build_support_url,
+  clear_recent_driving_alerts,
   collect_vehicle_diagnostics,
   dismiss_car_unrecognized_alert,
+  format_alert_route,
+  format_alert_timestamp,
   format_fw_version,
+  parse_recent_driving_alerts,
 )
 from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import DeviceLayoutMici
@@ -347,8 +352,8 @@ class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
     ):
       on_dismissed = MagicMock()
       mici_diag = VehicleDiagnosticsMici(on_alert_dismissed=on_dismissed)
-      # 3 info cards + 2 ECU cards (3 ECUs, 2 per card) + QR + support card + dismiss button = 8 widgets
-      assert len(mici_diag._scroller.items) == 8
+      # 3 info cards + 2 ECU cards (3 ECUs, 2 per card) + 1 empty recent alerts card + QR + support card + dismiss button = 9 widgets
+      assert len(mici_diag._scroller.items) == 9
       assert mici_diag._dismiss_btn is not None
       assert mici_diag._dismiss_btn.enabled is True
 
@@ -389,6 +394,152 @@ class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
     ):
       device_layout = DeviceLayoutMici()
       assert device_layout._vehicle_diagnostics_btn in device_layout._scroller.items
+
+
+class TestRecentDrivingAlertsDiagnostics(unittest.TestCase):
+  def _sample_alerts(self, count: int = 2) -> list[dict[str, str]]:
+    return [
+      {
+        "alert_text_1": f"Alert Title {i}",
+        "alert_text_2": f"Alert Detail {i}",
+        "alert_type": f"event_{i}/immediateDisable",
+        "event_type": "immediateDisable" if i % 2 == 0 else "noEntry",
+        "alert_status": "critical" if i % 2 == 0 else "normal",
+        "timestamp": f"2026-12-21T09:{i % 60:02d}:00Z",
+        "route": f"000001{i:02d}",
+      }
+      for i in range(count)
+    ]
+
+  def test_parse_recent_driving_alerts_ordering_capping_and_malformed_resilience(self):
+    assert parse_recent_driving_alerts(None) == ()
+    assert parse_recent_driving_alerts("{bad json") == ()
+    assert parse_recent_driving_alerts(b"\xff\xfe") == ()
+    assert parse_recent_driving_alerts({"not": "a list"}) == ()
+    assert parse_recent_driving_alerts(["bad", 123, {}]) == ()
+
+    raw = self._sample_alerts(60)
+    parsed = parse_recent_driving_alerts(raw)
+    assert len(parsed) == 50
+    # Reverse-chronological: most recent entry (59) appears first, oldest kept (10) appears last
+    assert parsed[0] == DrivingAlertRecord(
+      alert_text_1="Alert Title 59",
+      alert_text_2="Alert Detail 59",
+      alert_type="event_59/immediateDisable",
+      event_type="noEntry",
+      alert_status="normal",
+      timestamp="2026-12-21T09:59:00Z",
+      route="00000159",
+    )
+    assert parsed[-1].alert_type == "event_10/immediateDisable"
+
+  def test_format_alert_timestamp_and_route(self):
+    from datetime import UTC, datetime
+
+    now = datetime(2026, 12, 21, 15, 0, tzinfo=UTC)
+    assert format_alert_timestamp("2026-12-21T09:42:00Z", now=now) == "Today, 9:42 AM"
+    assert format_alert_timestamp("2026-12-20T18:05:00Z", now=now) == "Yesterday, 6:05 PM"
+    assert format_alert_timestamp("2026-12-18T17:51:00Z", now=now) == "Dec 18, 5:51 PM"
+    assert format_alert_timestamp("not-a-timestamp", now=now) == "not-a-timestamp"
+    assert format_alert_route("00000142") == "Route 00000142"
+    assert format_alert_route("Route 00000142") == "Route 00000142"
+    assert format_alert_route(None) == ""
+
+  def test_clear_recent_driving_alerts_requires_offroad(self):
+    with OpenpilotPrefix():
+      params = Params()
+      params.put("RecentDrivingAlerts", self._sample_alerts(2), block=True)
+      assert params.get("RecentDrivingAlerts") is not None
+
+      assert clear_recent_driving_alerts(params, is_offroad=False) is False
+      assert params.get("RecentDrivingAlerts") is not None
+
+      assert clear_recent_driving_alerts(params, is_offroad=True) is True
+      assert params.get("RecentDrivingAlerts") is None
+
+  def test_comma_3x_dialog_tabs_and_clear_history_guard(self):
+    stored_alerts: list[dict[str, str]] | None = self._sample_alerts(3)
+
+    params = MagicMock()
+    params.get.side_effect = lambda key: stored_alerts if key == "RecentDrivingAlerts" else ("8a4f2c91b03e7d12" if key == "DongleId" else None)
+
+    def _remove(key: str):
+      nonlocal stored_alerts
+      if key == "RecentDrivingAlerts":
+        stored_alerts = None
+
+    params.remove.side_effect = _remove
+
+    ui_onroad = _make_ui_state(cp=_make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2"), offroad=False)
+    ui_offroad = _make_ui_state(cp=_make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2"), offroad=True)
+
+    with (
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.ui_state", ui_onroad),
+    ):
+      dialog = VehicleDiagnosticsDialog()
+      assert dialog._active_tab == "vehicle"
+      assert len(dialog._snapshot.recent_alerts) == 3
+
+      dialog.set_active_tab("alerts")
+      assert dialog._active_tab == "alerts"
+
+      dialog._update_state()
+      assert dialog._clear_history_btn.enabled is False
+      dialog._on_clear_history()
+      params.remove.assert_not_called()
+      assert len(dialog._snapshot.recent_alerts) == 3
+
+    with patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.ui_state", ui_offroad):
+      dialog._update_state()
+      assert dialog._clear_history_btn.enabled is True
+      dialog._on_clear_history()
+      params.remove.assert_called_once_with("RecentDrivingAlerts")
+      assert dialog._snapshot.recent_alerts == ()
+
+      dialog._update_state()
+      assert dialog._clear_history_btn.enabled is False
+
+  def test_mici_recent_alerts_cards_and_offroad_clear_history(self):
+    stored_alerts: list[dict[str, str]] | None = self._sample_alerts(2)
+    params = MagicMock()
+    params.get.side_effect = lambda key: stored_alerts if key == "RecentDrivingAlerts" else ("8a4f2c91b03e7d12" if key == "DongleId" else None)
+
+    def _remove(key: str):
+      nonlocal stored_alerts
+      if key == "RecentDrivingAlerts":
+        stored_alerts = None
+
+    params.remove.side_effect = _remove
+
+    cp = _make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2")
+    ui_onroad = _make_ui_state(cp=cp, panda_states=[_make_panda_state()], offroad=False)
+    ui_offroad = _make_ui_state(cp=cp, panda_states=[_make_panda_state()], offroad=True)
+    mock_font = MagicMock()
+    mock_tex = MagicMock(width=64, height=64, id=0)
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.ui_state", ui_onroad),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.qr.make_texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, *args, **kwargs: (text, {})),
+    ):
+      mici_diag = VehicleDiagnosticsMici()
+      assert mici_diag._clear_history_btn is not None
+      assert mici_diag._clear_history_btn.enabled is False
+      mici_diag._on_clear_history()
+      params.remove.assert_not_called()
+
+      with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics.ui_state", ui_offroad):
+        assert mici_diag._clear_history_btn.enabled is True
+        mici_diag._on_clear_history()
+        params.remove.assert_called_once_with("RecentDrivingAlerts")
+        assert mici_diag._snapshot.recent_alerts == ()
+        assert mici_diag._clear_history_btn is None
 
 
 if __name__ == "__main__":

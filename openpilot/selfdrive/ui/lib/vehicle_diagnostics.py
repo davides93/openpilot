@@ -1,13 +1,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import Enum
+import json
 from typing import Any
 
 from openpilot.cereal import log
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
 COMMA_SUPPORT_URL = "https://comma.ai/support"
+RECENT_DRIVING_ALERTS_KEY = "RecentDrivingAlerts"
+MAX_RECENT_DRIVING_ALERTS = 50
+
+_ALERT_STATUS_NAMES: dict[int, str] = {
+  v: k for k, v in log.SelfdriveState.AlertStatus.schema.enumerants.items()
+}
 
 
 class RecognitionStatus(Enum):
@@ -21,6 +29,17 @@ class EcuInfo:
   ecu: str
   bus: int
   fw_version: str
+
+
+@dataclass(frozen=True)
+class DrivingAlertRecord:
+  alert_text_1: str
+  alert_text_2: str
+  alert_type: str
+  event_type: str
+  alert_status: str
+  timestamp: str
+  route: str | None
 
 
 @dataclass(frozen=True)
@@ -38,6 +57,7 @@ class VehicleDiagnosticsSnapshot:
   branch: str | None
   unrecognized_alert_active: bool
   support_url: str
+  recent_alerts: tuple[DrivingAlertRecord, ...] = ()
 
 
 PANDA_TYPE_NAMES: dict[int, str] = {
@@ -152,6 +172,110 @@ def dismiss_car_unrecognized_alert(params: Any, is_offroad: bool) -> bool:
   return True
 
 
+def clear_recent_driving_alerts(params: Any, is_offroad: bool) -> bool:
+  if not is_offroad:
+    return False
+  params.remove(RECENT_DRIVING_ALERTS_KEY)
+  return True
+
+
+def _normalize_alert_status(raw_status: Any) -> str:
+  if isinstance(raw_status, str):
+    cleaned = raw_status.strip()
+    if cleaned.isdigit():
+      return _ALERT_STATUS_NAMES.get(int(cleaned), "normal")
+    return cleaned or "normal"
+  try:
+    return _ALERT_STATUS_NAMES.get(int(raw_status), "normal")
+  except (TypeError, ValueError):
+    return "normal"
+
+
+def parse_recent_driving_alerts(raw: Any, *, max_entries: int = MAX_RECENT_DRIVING_ALERTS) -> tuple[DrivingAlertRecord, ...]:
+  if isinstance(raw, (bytes, bytearray)):
+    try:
+      raw = raw.decode("utf-8")
+    except UnicodeDecodeError:
+      return ()
+
+  if isinstance(raw, str):
+    try:
+      raw = json.loads(raw)
+    except ValueError:
+      return ()
+
+  if not isinstance(raw, list):
+    return ()
+
+  parsed: list[DrivingAlertRecord] = []
+  for item in raw:
+    if not isinstance(item, dict):
+      continue
+    alert_text_1 = str(item.get("alert_text_1") or "").strip()
+    alert_text_2 = str(item.get("alert_text_2") or "").strip()
+    alert_type = str(item.get("alert_type") or "").strip()
+    event_type = str(item.get("event_type") or "").strip()
+    if not alert_text_1 and not alert_text_2 and not alert_type:
+      continue
+    alert_status = _normalize_alert_status(item.get("alert_status", "normal"))
+    timestamp = str(item.get("timestamp") or "").strip()
+    raw_route = item.get("route")
+    route = str(raw_route).strip() if isinstance(raw_route, str) and raw_route.strip() else None
+    parsed.append(
+      DrivingAlertRecord(
+        alert_text_1=alert_text_1,
+        alert_text_2=alert_text_2,
+        alert_type=alert_type,
+        event_type=event_type,
+        alert_status=alert_status,
+        timestamp=timestamp,
+        route=route,
+      )
+    )
+
+  if len(parsed) > max_entries:
+    parsed = parsed[-max_entries:]
+
+  return tuple(reversed(parsed))
+
+
+def format_alert_timestamp(timestamp: str, now: datetime | None = None) -> str:
+  if not timestamp:
+    return ""
+  try:
+    normalized = timestamp[:-1] + "+00:00" if timestamp.endswith("Z") else timestamp
+    dt = datetime.fromisoformat(normalized)
+  except ValueError:
+    return timestamp
+
+  if dt.tzinfo is None:
+    dt = dt.replace(tzinfo=UTC)
+
+  ref_now = now if now is not None else datetime.now(UTC)
+  if ref_now.tzinfo is None:
+    ref_now = ref_now.replace(tzinfo=UTC)
+
+  local_tz = ref_now.tzinfo
+  dt_local = dt.astimezone(local_tz)
+  time_str = dt_local.strftime("%I:%M %p").lstrip("0")
+
+  day_delta = (ref_now.date() - dt_local.date()).days
+  if day_delta == 0:
+    return f"Today, {time_str}"
+  if day_delta == 1:
+    return f"Yesterday, {time_str}"
+  return f"{dt_local.strftime('%b %d')}, {time_str}"
+
+
+def format_alert_route(route: str | None) -> str:
+  if not route or not route.strip():
+    return ""
+  cleaned = route.strip()
+  if cleaned.lower().startswith("route "):
+    return cleaned
+  return f"Route {cleaned}"
+
+
 def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnosticsSnapshot:
   cp = getattr(ui_state, "CP", None)
   if cp is None:
@@ -203,6 +327,12 @@ def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnostic
   last_route = get_last_route(params)
   unrecognized_alert_active = params.get("Offroad_CarUnrecognized") is not None
 
+  try:
+    raw_recent_alerts = params.get(RECENT_DRIVING_ALERTS_KEY)
+  except Exception:
+    raw_recent_alerts = None
+  recent_alerts = parse_recent_driving_alerts(raw_recent_alerts)
+
   return VehicleDiagnosticsSnapshot(
     status=status,
     brand=brand,
@@ -217,4 +347,5 @@ def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnostic
     branch=branch,
     unrecognized_alert_active=unrecognized_alert_active,
     support_url=build_support_url(dongle_id),
+    recent_alerts=recent_alerts,
   )

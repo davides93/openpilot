@@ -5,10 +5,14 @@ from openpilot.common.params import Params
 from openpilot.common.qrcode import make_texture
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import (
+  DrivingAlertRecord,
   RecognitionStatus,
   VehicleDiagnosticsSnapshot,
+  clear_recent_driving_alerts,
   collect_vehicle_diagnostics,
   dismiss_car_unrecognized_alert,
+  format_alert_route,
+  format_alert_timestamp,
 )
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import FontWeight, MousePos, TextAlignment, TextAlignmentVertical, gui_app
@@ -36,10 +40,58 @@ TEXT_ON_PRIMARY = rl.Color(26, 28, 28, 255)
 
 AMBER_TEXT = rl.Color(255, 185, 95, 255)
 AMBER_BORDER = rl.Color(255, 185, 95, 115)
+AMBER_SEVERITY = rl.Color(238, 152, 0, 255)
+RED_SEVERITY = rl.Color(255, 122, 115, 255)
 GREEN_TEXT = rl.Color(70, 211, 105, 255)
 GREEN_BORDER = rl.Color(70, 211, 105, 115)
 
-ECU_ROW_HEIGHT = 58
+ECU_ROW_HEIGHT = 56
+ALERT_ROW_HEIGHT = 112
+
+
+class _TabButton(Widget):
+  def __init__(
+    self,
+    text: str | Callable[[], str],
+    *,
+    is_active: Callable[[], bool],
+    font_size: int = 30,
+    click_callback: Callable[[], None] | None = None,
+  ):
+    super().__init__()
+    self._text = text
+    self._is_active = is_active
+    self._font_size = font_size
+    if click_callback is not None:
+      self.set_click_callback(click_callback)
+
+  @property
+  def text(self) -> str:
+    return self._text if isinstance(self._text, str) else self._text()
+
+  def _render(self, rect: rl.Rectangle):
+    active = self._is_active()
+    roundness = min(0.28, 18.0 / max(min(rect.width, rect.height), 1.0))
+    if active:
+      rl.draw_rectangle_rounded(rect, roundness, 10, BG_BUTTON)
+      fg = TEXT_PRIMARY
+      weight = FontWeight.SEMI_BOLD
+    else:
+      if self.is_pressed:
+        rl.draw_rectangle_rounded(rect, roundness, 10, BG_BUTTON_DISABLED)
+      fg = TEXT_SECONDARY
+      weight = FontWeight.MEDIUM
+
+    gui_label(
+      rect,
+      self.text,
+      font_size=self._font_size,
+      color=fg,
+      font_weight=weight,
+      alignment=TextAlignment.CENTER,
+      alignment_vertical=TextAlignmentVertical.MIDDLE,
+      elide_right=True,
+    )
 
 
 class _TouchButton(Widget):
@@ -96,16 +148,41 @@ class VehicleDiagnosticsDialog(Widget):
     self._params = Params()
     self._on_alert_dismissed = on_alert_dismissed
     self._ecu_scroll = GuiScrollPanel()
+    self._alerts_scroll = GuiScrollPanel()
+    self._active_tab = "vehicle"
 
     self.qr_texture: rl.Texture | None = None
     self._qr_url: str | None = None
     self._dismissed_in_session = False
 
     self._back_btn = _TouchButton("<", font_size=44, click_callback=gui_app.pop_widget)
+    self._vehicle_tab_btn = _TabButton(
+      lambda: tr("Vehicle & ECUs"),
+      is_active=lambda: self._active_tab == "vehicle",
+      click_callback=lambda: self.set_active_tab("vehicle"),
+    )
+    self._alerts_tab_btn = _TabButton(
+      lambda: tr("Recent Alerts ({})").format(len(self._snapshot.recent_alerts)),
+      is_active=lambda: self._active_tab == "alerts",
+      click_callback=lambda: self.set_active_tab("alerts"),
+    )
+    self._clear_history_btn = _TouchButton(
+      lambda: tr("Clear History"),
+      font_size=28,
+      click_callback=self._on_clear_history,
+    )
     self._dismiss_btn = _TouchButton(self._dismiss_button_text, font_size=36, click_callback=self._on_dismiss_alert)
     self._done_btn = _TouchButton(lambda: tr("Done"), primary=True, font_size=36, click_callback=gui_app.pop_widget)
 
     self._snapshot: VehicleDiagnosticsSnapshot = collect_vehicle_diagnostics(ui_state, self._params)
+
+  def set_active_tab(self, tab: str) -> None:
+    if tab in ("vehicle", "alerts"):
+      self._active_tab = tab
+
+  def _on_clear_history(self) -> None:
+    if clear_recent_driving_alerts(self._params, ui_state.is_offroad()):
+      self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
 
   def _dismiss_button_text(self) -> str:
     if self._dismissed_in_session:
@@ -133,7 +210,9 @@ class VehicleDiagnosticsDialog(Widget):
 
   def _update_state(self) -> None:
     self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
-    self._dismiss_btn.set_enabled(self._snapshot.unrecognized_alert_active and ui_state.is_offroad())
+    is_offroad = ui_state.is_offroad()
+    self._dismiss_btn.set_enabled(self._snapshot.unrecognized_alert_active and is_offroad)
+    self._clear_history_btn.set_enabled(bool(self._snapshot.recent_alerts) and is_offroad)
 
   def _handle_mouse_release(self, mouse_pos: MousePos) -> None:
     super()._handle_mouse_release(mouse_pos)
@@ -244,18 +323,59 @@ class VehicleDiagnosticsDialog(Widget):
       elide_right=True,
     )
 
+  def _severity_color(self, alert: DrivingAlertRecord) -> rl.Color:
+    if alert.alert_status == "critical" or alert.event_type == "immediateDisable":
+      return RED_SEVERITY
+    if alert.alert_status == "userPrompt" or alert.event_type in ("softDisable", "noEntry", "warning", "permanent"):
+      return AMBER_SEVERITY
+    return TEXT_MUTED
+
   def _render_left_column(self, rect: rl.Rectangle, snap: VehicleDiagnosticsSnapshot) -> None:
     rl.draw_rectangle_rounded(rect, 0.03, 16, BG_CARD)
     rl.draw_rectangle_rounded_lines_ex(rect, 0.03, 16, 2, BORDER_COLOR)
 
-    pad = 28
+    pad = 24
     x = rect.x + pad
     w = rect.width - pad * 2
     y = rect.y + pad
 
+    # Segmented tab bar + Clear History button
+    tab_bar_h = 68
+    clear_w = 228
+    seg_pad = 6
+    seg_w = min(w - clear_w - 16, 680)
+    seg_rect = rl.Rectangle(x, y, seg_w, tab_bar_h)
+    rl.draw_rectangle_rounded(seg_rect, 0.18, 10, BG_CONTAINER)
+    rl.draw_rectangle_rounded_lines_ex(seg_rect, 0.18, 10, 1.5, BORDER_COLOR)
+
+    half_seg_w = (seg_w - seg_pad * 3) / 2
+    tab_h = tab_bar_h - seg_pad * 2
+    self._vehicle_tab_btn.render(rl.Rectangle(seg_rect.x + seg_pad, seg_rect.y + seg_pad, half_seg_w, tab_h))
+    self._alerts_tab_btn.render(rl.Rectangle(seg_rect.x + seg_pad * 2 + half_seg_w, seg_rect.y + seg_pad, half_seg_w, tab_h))
+
+    if self._active_tab == "alerts":
+      clear_h = 60
+      clear_rect = rl.Rectangle(x + w - clear_w, y + (tab_bar_h - clear_h) / 2, clear_w, clear_h)
+      self._clear_history_btn.render(clear_rect)
+
+    y += tab_bar_h + 14
+    rl.draw_line_ex(rl.Vector2(rect.x, y), rl.Vector2(rect.x + rect.width, y), 1.5, BORDER_COLOR)
+    y += 16
+
+    content_rect = rl.Rectangle(x, y, w, max(rect.y + rect.height - pad - y, 80))
+    if self._active_tab == "alerts":
+      self._render_recent_alerts_tab(content_rect, snap)
+    else:
+      self._render_vehicle_ecus_tab(content_rect, snap)
+
+  def _render_vehicle_ecus_tab(self, rect: rl.Rectangle, snap: VehicleDiagnosticsSnapshot) -> None:
+    x = rect.x
+    w = rect.width
+    y = rect.y
+
     # Section 1: Vehicle Identity
-    gui_label(rl.Rectangle(x, y, w, 42), tr("Vehicle Identity"), font_size=38, color=TEXT_PRIMARY, font_weight=FontWeight.SEMI_BOLD)
-    y += 44
+    gui_label(rl.Rectangle(x, y, w, 38), tr("Vehicle Identity"), font_size=36, color=TEXT_PRIMARY, font_weight=FontWeight.SEMI_BOLD)
+    y += 40
 
     if snap.status == RecognitionStatus.RECOGNIZED:
       status_text = tr("Recognized")
@@ -273,7 +393,7 @@ class VehicleDiagnosticsDialog(Widget):
       status_color = TEXT_SECONDARY
       vehicle_value = tr("Not connected yet")
 
-    row_h = 40
+    row_h = 36
     self._render_kv_row(x, y, w, row_h, tr("Status"), status_text, status_color)
     y += row_h
     self._render_kv_row(x, y, w, row_h, tr("Vehicle"), vehicle_value)
@@ -281,14 +401,14 @@ class VehicleDiagnosticsDialog(Widget):
     self._render_kv_row(x, y, w, row_h, tr("Last Route"), snap.last_route or tr("N/A"))
     y += row_h
     self._render_kv_row(x, y, w, row_h, tr("Branch"), snap.branch or tr("N/A"))
-    y += row_h + 10
+    y += row_h + 8
 
     rl.draw_line_ex(rl.Vector2(x, y), rl.Vector2(x + w, y), 1.5, BORDER_COLOR)
-    y += 14
+    y += 12
 
     # Section 2: Hardware & Harness
-    gui_label(rl.Rectangle(x, y, w, 42), tr("Hardware & Harness"), font_size=38, color=TEXT_PRIMARY, font_weight=FontWeight.SEMI_BOLD)
-    y += 44
+    gui_label(rl.Rectangle(x, y, w, 38), tr("Hardware & Harness"), font_size=36, color=TEXT_PRIMARY, font_weight=FontWeight.SEMI_BOLD)
+    y += 40
 
     self._render_kv_row(x, y, w, row_h, tr("Panda"), snap.panda_type)
     y += row_h
@@ -299,22 +419,22 @@ class VehicleDiagnosticsDialog(Widget):
       tr("On") if snap.ignition_on else tr("Off"),
       GREEN_TEXT if snap.ignition_on else TEXT_SECONDARY,
     )
-    y += row_h + 10
+    y += row_h + 8
 
     rl.draw_line_ex(rl.Vector2(x, y), rl.Vector2(x + w, y), 1.5, BORDER_COLOR)
-    y += 14
+    y += 12
 
     # Section 3: Detected ECUs
     gui_label(
-      rl.Rectangle(x, y, w, 42),
+      rl.Rectangle(x, y, w, 38),
       tr("Detected ECUs ({})").format(len(snap.ecus)),
-      font_size=38,
+      font_size=36,
       color=TEXT_PRIMARY,
       font_weight=FontWeight.SEMI_BOLD,
     )
-    y += 44
+    y += 40
 
-    ecu_area_h = max(rect.y + rect.height - pad - y, 80)
+    ecu_area_h = max(rect.y + rect.height - y, 80)
     ecu_area = rl.Rectangle(x, y, w, ecu_area_h)
 
     if not snap.ecus:
@@ -341,6 +461,109 @@ class VehicleDiagnosticsDialog(Widget):
       if i < len(snap.ecus) - 1:
         line_y = row_y + ECU_ROW_HEIGHT - 1
         rl.draw_line_ex(rl.Vector2(ecu_area.x, line_y), rl.Vector2(ecu_area.x + ecu_area.width, line_y), 1, BORDER_COLOR)
+    rl.end_scissor_mode()
+
+  def _render_recent_alerts_tab(self, rect: rl.Rectangle, snap: VehicleDiagnosticsSnapshot) -> None:
+    if not snap.recent_alerts:
+      center_y = rect.y + rect.height * 0.36
+      gui_label(
+        rl.Rectangle(rect.x, center_y, rect.width, 46),
+        tr("No Recent Alerts"),
+        font_size=38,
+        color=TEXT_PRIMARY,
+        font_weight=FontWeight.SEMI_BOLD,
+        alignment=TextAlignment.CENTER,
+        alignment_vertical=TextAlignmentVertical.MIDDLE,
+      )
+      empty_desc = tr("Disengagements, engagement refusals, and high-priority warnings will appear here automatically.")
+      font = gui_app.font(FontWeight.NORMAL)
+      wrapped = wrap_text(font, empty_desc, 30, int(rect.width - 64))
+      desc_y = center_y + 58
+      for line in wrapped:
+        gui_label(
+          rl.Rectangle(rect.x + 32, desc_y, rect.width - 64, 38),
+          line,
+          font_size=30,
+          color=TEXT_SECONDARY,
+          font_weight=FontWeight.NORMAL,
+          alignment=TextAlignment.CENTER,
+          alignment_vertical=TextAlignmentVertical.MIDDLE,
+        )
+        desc_y += 40
+      return
+
+    content_h = len(snap.recent_alerts) * ALERT_ROW_HEIGHT
+    scroll_offset = self._alerts_scroll.update(rect, rl.Rectangle(0, 0, rect.width, content_h))
+
+    rl.begin_scissor_mode(int(rect.x), int(rect.y), int(rect.width), int(rect.height))
+    for i, alert in enumerate(snap.recent_alerts):
+      row_y = rect.y + scroll_offset + i * ALERT_ROW_HEIGHT
+      if row_y + ALERT_ROW_HEIGHT < rect.y or row_y > rect.y + rect.height:
+        continue
+
+      bar_w = 8
+      bar_h = 66
+      bar_rect = rl.Rectangle(rect.x + 4, row_y + (ALERT_ROW_HEIGHT - bar_h) / 2, bar_w, bar_h)
+      rl.draw_rectangle_rounded(bar_rect, 0.9, 6, self._severity_color(alert))
+
+      text_x = bar_rect.x + bar_w + 20
+      meta_w = min(int(rect.width * 0.34), 340)
+      text_w = max(rect.width - (text_x - rect.x) - meta_w - 16, 120)
+
+      primary_text = alert.alert_text_1 or alert.alert_text_2 or alert.alert_type
+      secondary_text = alert.alert_text_2 if alert.alert_text_1 else ""
+
+      gui_label(
+        rl.Rectangle(text_x, row_y + 18, text_w, 38),
+        primary_text,
+        font_size=34,
+        color=TEXT_PRIMARY,
+        font_weight=FontWeight.SEMI_BOLD,
+        alignment=TextAlignment.LEFT,
+        alignment_vertical=TextAlignmentVertical.MIDDLE,
+        elide_right=True,
+      )
+      if secondary_text:
+        gui_label(
+          rl.Rectangle(text_x, row_y + 58, text_w, 34),
+          secondary_text,
+          font_size=28,
+          color=TEXT_SECONDARY,
+          font_weight=FontWeight.NORMAL,
+          alignment=TextAlignment.LEFT,
+          alignment_vertical=TextAlignmentVertical.MIDDLE,
+          elide_right=True,
+        )
+
+      meta_x = rect.x + rect.width - meta_w
+      time_text = format_alert_timestamp(alert.timestamp)
+      route_text = format_alert_route(alert.route)
+      if time_text:
+        gui_label(
+          rl.Rectangle(meta_x, row_y + 20, meta_w, 36),
+          time_text,
+          font_size=28,
+          color=TEXT_PRIMARY,
+          font_weight=FontWeight.NORMAL,
+          alignment=TextAlignment.RIGHT,
+          alignment_vertical=TextAlignmentVertical.MIDDLE,
+          elide_right=True,
+        )
+      if route_text:
+        gui_label(
+          rl.Rectangle(meta_x, row_y + 58, meta_w, 32),
+          route_text,
+          font_size=24,
+          color=TEXT_MUTED,
+          font_weight=FontWeight.NORMAL,
+          alignment=TextAlignment.RIGHT,
+          alignment_vertical=TextAlignmentVertical.MIDDLE,
+          elide_right=True,
+        )
+
+      if i < len(snap.recent_alerts) - 1:
+        line_y = row_y + ALERT_ROW_HEIGHT - 1
+        rl.draw_line_ex(rl.Vector2(rect.x, line_y), rl.Vector2(rect.x + rect.width, line_y), 1, BORDER_COLOR)
     rl.end_scissor_mode()
 
   def _render_right_column(self, rect: rl.Rectangle, snap: VehicleDiagnosticsSnapshot) -> None:
