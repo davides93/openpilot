@@ -72,6 +72,7 @@ class HtmlRenderer(Widget):
 
     self._cached_height: float | None = None
     self._cached_width: int = -1
+    self._last_html_content: str | None = None
 
     # Base paragraph size (Qt stylesheet default is 48px in offroad alerts)
     base_p_size = int(text_size.get(ElementType.P, 48))
@@ -104,9 +105,14 @@ class HtmlRenderer(Widget):
     self.parse_html_content(content)
 
   def parse_html_content(self, html_content: str) -> None:
+    if html_content == self._last_html_content:
+      return
+
+    self._last_html_content = html_content
     self.elements.clear()
     self._cached_height = None
     self._cached_width = -1
+    self._indent_level = 0
 
     # Remove HTML comments
     html_content = COMMENT_RE.sub('', html_content)
