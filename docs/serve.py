@@ -279,7 +279,12 @@ def _align(sep: str) -> str:
 
 def _list_info(line: str) -> tuple[int, str, str] | None:
   m = _LIST.match(line)
-  return None if not m else (len(m.group(1)) // 4, "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
+  return None if not m else (len(m.group(1).expandtabs(4)), "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
+
+
+def _interrupts_paragraph_list(line: str) -> bool:
+  m = _LIST.match(line)
+  return bool(m) and (m.group(2) in ("*", "+", "-") or m.group(2) == "1.")
 
 
 def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str:
@@ -381,7 +386,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
           body = render_inline("\n".join(body_lines), page)
           nested = ""
           if idx < len(items) and items[idx][0] > min_level:
-            nested, idx = render_list(items, idx, min_level + 1)
+            nested, idx = render_list(items, idx, items[idx][0])
           chunks.append(f"<li>{body}{nested}\n</li>" if nested else f"<li>{body}</li>")
         chunks.append(f"</{kind}>")
         return "\n".join(chunks), idx
@@ -418,7 +423,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
     i += 1
     while i < n and lines[i].strip():
       t = lines[i].strip()
-      if t.startswith(("```", ">")) or _HEADING.match(t) or _HR.fullmatch(t):
+      if t.startswith(("```", ">")) or _HEADING.match(t) or _HR.fullmatch(t) or _interrupts_paragraph_list(lines[i]):
         break
       if "|" in lines[i] and i + 1 < n and _is_sep(lines[i + 1]):
         break
@@ -461,7 +466,7 @@ def copy_assets() -> None:
     rel = src.relative_to(DOCS_DIR)
     if any(part in EXCLUDE_DIRS for part in rel.parts):
       continue
-    if src.suffix == ".md" or src in (Path(__file__).resolve(), TEMPLATE_FILE):
+    if src.suffix in (".md", ".py") or src == TEMPLATE_FILE:
       continue
     dest = SITE_DIR / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
