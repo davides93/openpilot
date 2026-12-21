@@ -1,6 +1,8 @@
 import ctypes.util
 import glob
 import os
+import subprocess
+import sys
 from SCons.Script import Action, Value
 from openpilot.common.transformations.camera import _ar_ox_fisheye, _os_fisheye
 from openpilot.common.transformations.model import MEDMODEL_INPUT_SIZE, DM_INPUT_SIZE
@@ -9,9 +11,55 @@ from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
 
 Import('env', 'arch')
 
+
+def _has_usable_darwin_metal() -> bool:
+  probe = """
+import ctypes
+import sys
+
+metal = ctypes.CDLL('/System/Library/Frameworks/Metal.framework/Metal')
+metal.MTLCreateSystemDefaultDevice.argtypes = []
+metal.MTLCreateSystemDefaultDevice.restype = ctypes.c_void_p
+device = metal.MTLCreateSystemDefaultDevice()
+if not device:
+  sys.exit(1)
+
+objc = ctypes.CDLL('/usr/lib/libobjc.A.dylib')
+objc.sel_registerName.argtypes = [ctypes.c_char_p]
+objc.sel_registerName.restype = ctypes.c_void_p
+new_buffer = ctypes.cast(
+  objc.objc_msgSend,
+  ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t),
+)
+buf = new_buffer(device, objc.sel_registerName(b'newBufferWithLength:options:'), 16, 0)
+if not buf:
+  sys.exit(1)
+
+release = ctypes.cast(objc.objc_msgSend, ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p))
+release(buf, objc.sel_registerName(b'release'))
+release(device, objc.sel_registerName(b'release'))
+"""
+  try:
+    result = subprocess.run(
+      [sys.executable, '-c', probe],
+      stdout=subprocess.DEVNULL,
+      stderr=subprocess.DEVNULL,
+      check=False,
+      timeout=10,
+    )
+  except (OSError, subprocess.SubprocessError):
+    return False
+  return result.returncode == 0
+
+
 # TODO: add GCC support to tinygrad?
-# tinygrad's CPU:LLVM backend requires libLLVM, skip the build on PC if it's not available
-if arch not in ('comma_arm64', 'Darwin') and ctypes.util.find_library('LLVM') is None:
+# tinygrad's CPU:LLVM backend requires libLLVM, skip the build on PC if it's not available;
+# on Darwin, virtualized runners may expose a Metal device whose buffer allocation aborts
+if arch == 'Darwin':
+  if not _has_usable_darwin_metal():
+    print("\033[93mmodeld: usable Metal GPU not found, skipping tinygrad model compilation.\033[0m")
+    Return()
+elif arch != 'comma_arm64' and ctypes.util.find_library('LLVM') is None:
   print("\033[93mmodeld: LLVM not found, skipping tinygrad model compilation. Install LLVM to compile models.\033[0m")
   Return()
 

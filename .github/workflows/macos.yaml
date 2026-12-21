@@ -20,6 +20,7 @@ on:
       - .python-version
       - tools/op.sh
       - tools/setup_dependencies.sh
+      - .github/actions/setup-openpilot/**
       - .github/workflows/macos.yaml
   schedule:
     - cron: '0 7 * * *'
@@ -52,6 +53,8 @@ jobs:
       run: |
         FILTERED=$(echo "$PATH" | tr ':' '\n' | grep -v '/opt/homebrew' | tr '\n' ':')
         echo "PATH=${FILTERED}/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" >> $GITHUB_ENV
-    - run: ./tools/op.sh setup
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
     - name: Building openpilot
       run: tools/op.sh build
