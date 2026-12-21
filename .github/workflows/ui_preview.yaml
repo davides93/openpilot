@@ -74,13 +74,24 @@ jobs:
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Getting proposed ui
-        uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          run_id: ${{ steps.get_run_id.outputs.run_id }}
-          search_artifacts: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.get_run_id.outputs.run_id }}
           name: ui-report-1-${{ env.REPORT_NAME }}
           path: ${{ github.workspace }}/pr_ui
+
+      - name: Validate proposed ui artifacts
+        run: |
+          for variant in $VARIANTS; do
+            IFS=':' read -r _ video _ <<< "$variant"
+            path="${{ github.workspace }}/pr_ui/${video}.mp4"
+            if [ ! -f "$path" ] || [ -L "$path" ]; then
+              echo "Invalid or missing artifact file: $path" >&2
+              exit 1
+            fi
+          done
 
       - name: Getting mici master ui
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -103,6 +114,11 @@ jobs:
         run: |
           for variant in $VARIANTS; do
             IFS=':' read -r name video branch <<< "$variant"
+            src="${{ github.workspace }}/pr_ui/${video}.mp4"
+            if [ ! -f "$src" ] || [ -L "$src" ]; then
+              echo "Invalid or missing artifact file: $src" >&2
+              exit 1
+            fi
             master_dir="${{ github.workspace }}/master_${name}"
             cd "$master_dir"
             git checkout --orphan=new_branch
@@ -111,7 +127,7 @@ jobs:
             git branch -m "$branch"
             git config user.name "GitHub Actions Bot"
             git config user.email "<>"
-            cp "${{ github.workspace }}/pr_ui/${video}.mp4" .
+            cp -- "$src" .
             git add .
             git commit -m "${name} video for commit ${{ env.SHA }}"
             git push origin "$branch" --force
@@ -169,7 +185,18 @@ jobs:
           git config user.email "<>"
           git checkout --orphan=${{ env.BRANCH_NAME }}
           git rm -rf *
-          mv ${{ github.workspace }}/pr_ui/* .
+          for variant in $VARIANTS; do
+            IFS=':' read -r name video _ <<< "$variant"
+            diff_name="${name}_diff"
+            for file in "${video}_master.mp4" "${video}_proposed.mp4" "${diff_name}.mp4" "${diff_name}.html"; do
+              src="${{ github.workspace }}/pr_ui/${file}"
+              if [ ! -f "$src" ] || [ -L "$src" ]; then
+                echo "Invalid or missing artifact file: $src" >&2
+                exit 1
+              fi
+              cp -- "$src" .
+            done
+          done
           git add .
           git commit -m "ui videos for PR #${{ github.event.number }}"
           git push origin ${{ env.BRANCH_NAME }} --force
