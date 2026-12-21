@@ -12,7 +12,7 @@ import struct
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 from openpilot.common.hardware.usb import UDC_PATH, chestnut_on_primary_usb, get_udc_name, usb_host_connected
 from openpilot.system.loggerd.xattr_cache import getxattr
@@ -76,10 +76,67 @@ NBD_CMD_TRIM = 4
 
 _DATE_PREFIX_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})--")
 
+USB_EXPORT_STATUS_PARAM = "UsbExportStatus"
+USB_EXPORT_STATUS_STARTING = "starting"
+USB_EXPORT_STATUS_READY_PREFIX = "ready:"
+USB_EXPORT_STATUS_ERROR_PREFIX = "error:"
+USB_ACCESSORY_BLOCKED_MSG = "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+
 
 class ParamsLike(Protocol):
+  def get(self, key: str, block: bool = False) -> Any: ...
+  def put(self, key: str, dat: Any, block: bool = False) -> None: ...
+  def remove(self, key: str) -> None: ...
   def get_bool(self, key: str, block: bool = False) -> bool: ...
   def put_bool(self, key: str, val: bool, block: bool = False) -> None: ...
+
+
+@dataclass(frozen=True)
+class UsbExportStatus:
+  state: Literal["idle", "starting", "ready", "error"]
+  summary: ExportSummary | None = None
+  error: str | None = None
+
+
+def format_usb_export_ready_status(summary: ExportSummary) -> str:
+  return f"{USB_EXPORT_STATUS_READY_PREFIX}{summary.segment_count}:{summary.bookmarked_count}:{summary.file_count}"
+
+
+def format_usb_export_error_status(message: str) -> str:
+  cleaned = " ".join(part.strip() for part in str(message).splitlines() if part.strip())
+  return f"{USB_EXPORT_STATUS_ERROR_PREFIX}{cleaned or 'USB export failed.'}"
+
+
+def parse_usb_export_status(raw: str | bytes | None) -> UsbExportStatus:
+  if raw is None:
+    return UsbExportStatus(state="idle")
+  text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+  text = text.strip()
+  if not text:
+    return UsbExportStatus(state="idle")
+  if text == USB_EXPORT_STATUS_STARTING:
+    return UsbExportStatus(state="starting")
+  if text.startswith(USB_EXPORT_STATUS_READY_PREFIX):
+    parts = text[len(USB_EXPORT_STATUS_READY_PREFIX):].split(":")
+    if len(parts) == 3:
+      try:
+        seg_count, bm_count, file_count = (int(p) for p in parts)
+        return UsbExportStatus(
+          state="ready",
+          summary=ExportSummary(
+            segment_count=seg_count,
+            bookmarked_count=bm_count,
+            file_count=file_count,
+            total_bytes=0,
+          ),
+        )
+      except ValueError:
+        pass
+    return UsbExportStatus(state="starting")
+  if text.startswith(USB_EXPORT_STATUS_ERROR_PREFIX):
+    msg = text[len(USB_EXPORT_STATUS_ERROR_PREFIX):].strip() or "USB export failed."
+    return UsbExportStatus(state="error", error=msg)
+  return UsbExportStatus(state="idle")
 
 
 @dataclass(frozen=True)
@@ -960,6 +1017,18 @@ class UsbExportController:
   def host_connected(self) -> bool:
     return bool(self._usb_host_connected_fn())
 
+  def _write_status(self, status: str) -> None:
+    try:
+      self._params.put(USB_EXPORT_STATUS_PARAM, status, block=True)
+    except Exception:
+      logger.exception("Error writing UsbExportStatus param")
+
+  def _clear_status(self) -> None:
+    try:
+      self._params.remove(USB_EXPORT_STATUS_PARAM)
+    except Exception:
+      logger.exception("Error clearing UsbExportStatus param")
+
   def start(self) -> ExportSummary:
     if self._active:
       return self._summary
@@ -967,11 +1036,15 @@ class UsbExportController:
     self._error = None
     if not self._is_offroad_fn():
       self._error = "USB Export Mode is only available while offroad."
+      self._write_status(format_usb_export_error_status(self._error))
       raise RuntimeError(self._error)
 
     if self._is_chestnut_on_primary_fn():
-      self._error = "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+      self._error = USB_ACCESSORY_BLOCKED_MSG
+      self._write_status(format_usb_export_error_status(self._error))
       raise RuntimeError(self._error)
+
+    self._write_status(USB_EXPORT_STATUS_STARTING)
 
     self._prior_adb_enabled = self._params.get_bool("AdbEnabled")
     if self._prior_adb_enabled:
@@ -988,13 +1061,15 @@ class UsbExportController:
       backing_path = self._backing.start()
       self._gadget.start(backing_path)
       self._active = True
+      self._write_status(format_usb_export_ready_status(self._summary))
       return self._summary
     except Exception as e:
-      self._error = str(e)
-      self.stop()
+      self._error = str(e) or "Failed to start USB Export Mode."
+      self._write_status(format_usb_export_error_status(self._error))
+      self.stop(clear_status=False)
       raise
 
-  def stop(self) -> None:
+  def stop(self, clear_status: bool = True) -> None:
     try:
       self._gadget.stop()
     except Exception:
@@ -1009,6 +1084,9 @@ class UsbExportController:
 
     self._image = None
     self._active = False
+
+    if clear_status and self._error is None:
+      self._clear_status()
 
     try:
       if self._params.get_bool("UsbExportMode"):
