@@ -26,3 +26,193 @@ def test_capture_page_produces_valid_log(tmp_path):
   evs = list(read_events(f))
   assert evs[0]["type"] == "meta" and evs[0]["d"]["width"] > 0
   assert any(e["type"] == "gps" and "lat" in e["d"] for e in evs)
+
+
+def test_mobile_replay_sync_phases_and_layout():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch()
+    page = b.new_page(viewport={"width": 375, "height": 667})
+    page.goto(INDEX.as_uri())
+
+    # Initial simulation safety notice is visible and separate from #hp
+    assert "Solo simulazione" in page.locator(".subtitle").inner_text()
+    assert page.locator("#hp").inner_text() in {"FRENA", "ACCELERA", "MANTIENI"}
+
+    # Switching #scenario updates status, summary, and HUD immediately without clicking #sample
+    page.select_option("#scenario", "braking")
+    assert "Rallentamento e sosta" in page.locator("#replay-status").inner_text()
+    assert "-2.6 m/s²" in page.locator("#trace-summary").inner_text()
+    assert page.locator("#replay-status").get_attribute("role") == "status"
+
+    # Seeking to braking peak renders FRENA, and straight acceleration renders ACCELERA / MANTIENI
+    page.locator("#seek").evaluate("el => { el.value = '8.5'; el.dispatchEvent(new Event('input')); }")
+    assert page.locator("#hp").inner_text() == "FRENA"
+    assert "Solo simulazione" in page.locator(".subtitle").inner_text()
+
+    page.select_option("#scenario", "straight")
+    assert "Tratto rettilineo" in page.locator("#replay-status").inner_text()
+    page.locator("#seek").evaluate("el => { el.value = '2.5'; el.dispatchEvent(new Event('input')); }")
+    assert page.locator("#hp").inner_text() == "ACCELERA"
+    page.locator("#seek").evaluate("el => { el.value = '10'; el.dispatchEvent(new Event('input')); }")
+    assert page.locator("#hp").inner_text() == "MANTIENI"
+
+    # Near-zero negative steering never renders -0°
+    page.evaluate("window.setCommand({steer_deg: -0.2, accel: -0.02, phase: 'MANTIENI'})")
+    assert page.locator("#hs").inner_text() == "Volante 0°"
+    assert page.locator("#ha").inner_text() == "0.0 m/s²"
+
+    # Mobile layout invariants at 375x667
+    metrics = page.evaluate("""() => {
+      const wheel = document.getElementById('wheel').getBoundingClientRect();
+      const accel = document.querySelector('.accel-bar').getBoundingClientRect();
+      const stage = getComputedStyle(document.querySelector('.video-stage'));
+      const clockBefore = document.getElementById('clock').getBoundingClientRect().x;
+      return {
+        wheelW: Math.round(wheel.width),
+        accelW: Math.round(accel.width),
+        overflow: stage.overflow,
+        radius: stage.borderTopLeftRadius,
+        clockBefore,
+      };
+    }""")
+    assert metrics["wheelW"] == 64
+    assert metrics["accelW"] == 18
+    assert metrics["overflow"] == "hidden"
+    assert metrics["radius"] == "16px"
+
+    # Clock shifts 0px when toggling Play / Pause
+    page.click("#play")
+    clock_playing = page.evaluate("document.getElementById('clock').getBoundingClientRect().x")
+    assert abs(clock_playing - metrics["clockBefore"]) < 0.01
+    page.click("#play")
+    clock_paused = page.evaluate("document.getElementById('clock').getBoundingClientRect().x")
+    assert abs(clock_paused - metrics["clockBefore"]) < 0.01
+
+    b.close()
+
+
+def test_mobile_upload_errors_and_file_input_reset(tmp_path):
+  bad_log = tmp_path / "sample.jsonl"
+  bad_log.write_text("not-json\n")
+
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch()
+    page = b.new_page(viewport={"width": 375, "height": 667})
+    page.goto(INDEX.as_uri())
+
+    normal_color = page.evaluate("getComputedStyle(document.getElementById('replay-status')).color")
+
+    # Upload invalid JSONL: alert role, distinct error color, cleared summary, disabled controls
+    page.set_input_files("#trace", str(bad_log))
+    page.wait_for_function("document.getElementById('replay-status').getAttribute('role') === 'alert'")
+    error_color = page.evaluate("getComputedStyle(document.getElementById('replay-status')).color")
+    assert error_color != normal_color
+    assert "non valido" in page.locator("#replay-status").inner_text()
+    assert page.locator("#trace-summary").inner_text() == ""
+    assert page.locator("#play").is_disabled()
+    assert page.locator("#seek").is_disabled()
+    assert page.locator("#trace").input_value() == ""
+
+    # Overwrite the same filename with zero-cmd JSONL and re-select it
+    bad_log.write_text(json.dumps({"t": 0.0, "type": "meta", "d": {"format": 1}}) + "\n")
+    page.set_input_files("#trace", str(bad_log))
+    page.wait_for_function("document.getElementById('replay-status').textContent.includes('almeno due')")
+    assert page.locator("#replay-status").get_attribute("role") == "alert"
+    assert page.locator("#trace-summary").inner_text() == ""
+    assert page.locator("#play").is_disabled()
+    assert page.locator("#seek").is_disabled()
+    assert page.locator("#trace").input_value() == ""
+
+    # Overwrite same filename with valid cmd events and re-select it
+    bad_log.write_text(
+      json.dumps({"t": 0.0, "type": "cmd", "d": {"steer_deg": 5.0, "accel": -1.0}}) + "\n" +
+      json.dumps({"t": 1.0, "type": "cmd", "d": {"steer_deg": -5.0, "accel": 0.8}}) + "\n"
+    )
+    page.set_input_files("#trace", str(bad_log))
+    page.wait_for_function("document.getElementById('replay-status').getAttribute('role') === 'status'")
+    assert "Replay locale · 2 campioni" in page.locator("#replay-status").inner_text()
+    assert page.locator("#hp").inner_text() == "FRENA"
+    assert not page.locator("#play").is_disabled()
+    assert not page.locator("#seek").is_disabled()
+    assert page.locator("#trace").input_value() == ""
+
+    # Switching scenario clears any stale file input and restores synthetic scenario
+    page.select_option("#scenario", "braking")
+    assert "Rallentamento e sosta" in page.locator("#replay-status").inner_text()
+    assert page.locator("#trace").input_value() == ""
+
+    b.close()
+
+
+def test_mobile_capture_stop_error_downloads_and_url_revocation():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    ctx = b.new_context(
+      viewport={"width": 375, "height": 667},
+      geolocation={"latitude": 45.46, "longitude": 9.19},
+      permissions=["geolocation", "camera"],
+    )
+    page = ctx.new_page()
+    page.add_init_script("""(() => {
+      window.__createdUrls = [];
+      window.__revokedUrls = [];
+      const origCreate = URL.createObjectURL.bind(URL);
+      const origRevoke = URL.revokeObjectURL.bind(URL);
+      URL.createObjectURL = blob => {
+        const u = origCreate(blob);
+        window.__createdUrls.push(u);
+        return u;
+      };
+      URL.revokeObjectURL = url => {
+        window.__revokedUrls.push(url);
+        return origRevoke(url);
+      };
+    })();""")
+    page.goto(INDEX.as_uri())
+
+    # 1st capture: start, verify HUD override, click stop (immediate disable), verify cleanup & links
+    page.click("#start")
+    page.wait_for_function("!document.getElementById('stop').disabled")
+    assert page.locator("#hp").inner_text() == "Acquisizione · nessuna inferenza"
+    page.wait_for_timeout(400)
+
+    stop_disabled_immediately = page.evaluate("""() => {
+      const btn = document.getElementById('stop');
+      btn.click();
+      return btn.disabled;
+    }""")
+    assert stop_disabled_immediately is True
+    page.wait_for_function("window.__lastLog && document.querySelectorAll('#downloads a').length === 2")
+
+    assert page.evaluate("document.getElementById('v').srcObject === null")
+    assert page.locator("#hp").inner_text() in {"FRENA", "ACCELERA", "MANTIENI"}
+    links = page.locator("#downloads a")
+    assert links.count() == 2
+    assert links.nth(0).get_attribute("download").endswith(".jsonl")
+    assert links.nth(1).get_attribute("download").endswith((".webm", ".mp4"))
+    first_urls = page.evaluate("window.__createdUrls.slice()")
+    assert len(first_urls) == 2
+
+    # 2nd capture revokes previous 2 object URLs
+    page.click("#start")
+    page.wait_for_function("!document.getElementById('stop').disabled")
+    page.wait_for_timeout(300)
+    page.click("#stop")
+    page.wait_for_function("window.__revokedUrls.length === 2")
+    revoked = page.evaluate("window.__revokedUrls.slice()")
+    assert set(first_urls) == set(revoked)
+
+    # Simulated capture failure clears srcObject and restores replay HUD
+    page.evaluate("""() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('denied'));
+    }""")
+    page.click("#start")
+    page.wait_for_function("document.getElementById('st').textContent.includes('non disponibile')")
+    assert page.evaluate("document.getElementById('v').srcObject === null")
+    assert page.locator("#hp").inner_text() in {"FRENA", "ACCELERA", "MANTIENI"}
+    assert not page.locator("#start").is_disabled()
+    assert page.locator("#stop").is_disabled()
+    assert not page.locator("#replay").is_disabled()
+
+    b.close()
+
