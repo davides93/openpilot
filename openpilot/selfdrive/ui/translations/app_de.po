@@ -16,6 +16,10 @@ msgstr " Die Lenkmoment-Reaktionskalibrierung ist zu {}% abgeschlossen."
 msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
 msgstr " Ihr Gerät ist um {:.1f}° {} und {:.1f}° {} ausgerichtet."
 
+#: openpilot/system/ui/text.py
+msgid "(PC mode: closes without modifying host files.)"
+msgstr "(PC-Modus: wird geschlossen, ohne Host-Dateien zu ändern.)"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "--"
 msgstr "--"
@@ -24,6 +28,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 Jahr Fahrtdatenspeicherung"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. Verbinde dieses Gerät per USB-C-Kabel mit deinem Windows-, macOS- oder Linux-Computer."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. Öffne das Laufwerk OPENPILOT, um Clips aus Bookmarked/ oder Routes/ zu kopieren."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "24/7 LTE‑Verbindung"
@@ -31,6 +43,10 @@ msgstr "24/7 LTE‑Verbindung"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. Wirf das Laufwerk auf deinem Computer sicher aus, bevor du den USB-Exportmodus beendest."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +76,10 @@ msgstr "Wenn openpilot aktiviert ist, erscheint ein grüner Rahmen um den Bildsc
 msgid "ACTIVE"
 msgstr "AKTIV"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "ADB über USB ist vorübergehend pausiert und wird beim Beenden wiederhergestellt."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "HINZUFÜGEN"
@@ -71,6 +91,14 @@ msgstr "APN‑Einstellung"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "Über 32 km/h (20 mph) blinken und Lenkrad leicht antippen."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Greife über USB-C als schreibgeschütztes Laufwerk unter Windows, macOS oder Linux auf aufgezeichnete Dashcam-Aufnahmen zu. (Fahrzeug muss aus sein)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "Greife über USB-C als schreibgeschütztes Laufwerk auf aufgezeichnete Dashcam-Aufnahmen zu. Das Fahrzeug muss aus sein."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -225,6 +253,7 @@ msgstr "Innenraumkamera"
 msgid "Camera starting..."
 msgstr "Kamera wird gestartet..."
 
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -273,6 +302,14 @@ msgstr "Schließen"
 msgid "Confirm"
 msgstr "Bestätigen"
 
+#: openpilot/system/ui/text.py
+msgid "Confirm Reset"
+msgstr "Zurücksetzen bestätigen"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Uninstall"
+msgstr "Deinstallation bestätigen"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
 msgstr "Glückwunsch! Du hast das openpilot-Training abgeschlossen."
@@ -284,6 +321,10 @@ msgstr "Schließe es an ein gutes USB-C-Netzteil und WLAN an."
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "Mit einem Fahrzeug verbinden und Zündung einschalten, um Steuergeräte zu prüfen."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "Mit Computer verbunden (Schreibgeschützt)"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
@@ -325,6 +366,10 @@ msgstr "Ablehnen"
 msgid "Decline, uninstall openpilot"
 msgstr "Ablehnen, openpilot deinstallieren"
 
+#: openpilot/system/ui/text.py
+msgid "Details"
+msgstr "Details"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Detected ECUs ({})"
 msgstr "Erkannte Steuergeräte ({})"
@@ -360,6 +405,10 @@ msgstr "Gedimmt"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Deaktivieren, um die werkseitige Fahrerassistenz zu nutzen."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "Trenne Chestnut vom primären USB-C-Anschluss, bevor du den USB-Exportmodus verwendest."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -535,6 +584,14 @@ msgstr "Geben Sie Ihren GitHub‑Benutzernamen ein"
 msgid "Error"
 msgstr "Fehler"
 
+#: openpilot/system/ui/text.py
+msgid "Exit"
+msgstr "Beenden"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USB-Exportmodus beenden"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "VERGESSEN..."
@@ -644,6 +701,10 @@ msgstr "Kabelbaum"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Help"
 msgstr "Hilfe"
+
+#: openpilot/system/ui/text.py
+msgid "Help QR"
+msgstr "Hilfe-QR"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
@@ -925,6 +986,10 @@ msgstr "Keine aktive Route"
 msgid "No release notes available."
 msgstr "Keine Versionshinweise verfügbar."
 
+#: openpilot/system/ui/text.py
+msgid "No technical details were captured."
+msgstr "Es wurden keine technischen Details erfasst."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Not active"
 msgstr "Nicht aktiv"
@@ -949,6 +1014,10 @@ msgstr "OK"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "VERBUNDEN"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "ÖFFNEN"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
@@ -985,6 +1054,10 @@ msgstr "Öffne die Prime-Einstellungen deines Geräts auf connect.comma.ai"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "KOPPELN"
+
+#: openpilot/system/ui/text.py
+msgid "PC mode: closes without modifying host files."
+msgstr "PC-Modus: wird geschlossen, ohne Host-Dateien zu ändern."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1107,6 +1180,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Mehr dazu unter docs.comma.ai/limitations."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Neustart"
@@ -1118,6 +1192,10 @@ msgstr "Gerät neu starten"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Neustarten und aktualisieren"
+
+#: openpilot/system/ui/text.py
+msgid "Reboot into factory reset to erase & reinstall openpilot?"
+msgstr "In den Werksreset neu starten, um openpilot zu löschen & neu zu installieren?"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1139,6 +1217,14 @@ msgstr "Mikrofonton während der Fahrt aufzeichnen und speichern. Die Audiospur 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Record microphone audio while driving."
 msgstr "Mikrofon-Audio während der Fahrt aufnehmen."
+
+#: openpilot/system/ui/text.py
+msgid "Recovery & Support"
+msgstr "Wiederherstellung & Support"
+
+#: openpilot/system/ui/text.py
+msgid "Recovery Help"
+msgstr "Wiederherstellungshilfe"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
@@ -1246,6 +1332,14 @@ msgstr "SSH‑Schlüssel"
 msgid "SSL error. Check your internet connection and system time."
 msgstr "SSL-Fehler. Überprüfen Sie Ihre Internetverbindung und Systemzeit."
 
+#: openpilot/system/ui/text.py
+msgid ""
+"Scan QR or visit:\n"
+"{}"
+msgstr ""
+"QR scannen oder besuchen:\n"
+"{}"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Scan for comma support"
 msgstr "Für comma Support scannen"
@@ -1261,6 +1355,10 @@ msgstr "Scanne den QR-Code rechts, um auf connect.comma.ai ein Upgrade durchzuf�
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "Scanne den QR-Code rechts mit deinem Telefon"
+
+#: openpilot/system/ui/text.py
+msgid "Scan the QR code with your phone or visit {} for recovery and reflash instructions."
+msgstr "Scannen Sie den QR-Code mit Ihrem Smartphone oder besuchen Sie {} für Anweisungen zur Wiederherstellung und Neuinstallation."
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Scan to read terms"
@@ -1339,6 +1437,10 @@ msgstr "Aktiv bleiben, während der Fahrer abgelenkt ist."
 msgid "Subscription"
 msgstr "Abo"
 
+#: openpilot/system/ui/text.py
+msgid "Summary"
+msgstr "Übersicht"
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1363,6 +1465,10 @@ msgstr "TEMP."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "TESTPHASE"
+
+#: openpilot/system/ui/text.py
+msgid "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+msgstr "Tippen Sie auf „Details“, um technische Protokolle anzuzeigen, oder auf „Deinstallieren / Zurücksetzen“, um Ihr Gerät wiederherzustellen."
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
@@ -1424,6 +1530,10 @@ msgstr "Tippe im Bild auf „SET“, um fortzufahren"
 msgid "Target Branch"
 msgstr "Zielzweig"
 
+#: openpilot/system/ui/text.py
+msgid "Technical Details"
+msgstr "Technische Details"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Tethering Password"
 msgstr "Tethering‑Passwort"
@@ -1459,6 +1569,10 @@ msgstr "Dies ist nur ein Maximum, keine Sollgeschwindigkeit. openpilot kann für
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "This means openpilot is designed to work with you, not without you."
 msgstr "Das bedeutet, openpilot arbeitet mit dir zusammen, nicht ohne dich."
+
+#: openpilot/system/ui/text.py
+msgid "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+msgstr "Das Gerät wird in den Werksreset-Bildschirm neu gestartet, damit Sie openpilot löschen und neu installieren können. Gespeicherte Fahrten und Einstellungen können gelöscht werden."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
@@ -1496,6 +1610,15 @@ msgstr "AKTUALISIEREN"
 msgid "UPGRADE"
 msgstr "UPGRADE"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USB-Exportmodus"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "Der USB-Exportmodus ist nur verfügbar, wenn das Fahrzeug ausgeschaltet ist."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1509,10 +1632,27 @@ msgstr "Datenpartition konnte nicht eingehängt werden. Die Partition ist mögli
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "Kopplungs-QR-Code konnte nicht angezeigt werden. Tippe auf Erneut versuchen."
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "Deinstallieren"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset Device?"
+msgstr "Gerät deinstallieren & zurücksetzen?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset?"
+msgstr "Deinstallieren & zurücksetzen?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall / Reset"
+msgstr "Deinstallieren / Zurücksetzen"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -1601,6 +1741,10 @@ msgstr "Fahrzeug erkannt"
 msgid "Vehicle must be off to preview driver camera."
 msgstr "Das Fahrzeug muss aus sein, um die Fahrerkamera anzuzeigen."
 
+#: openpilot/system/ui/text.py
+msgid "Visit {}"
+msgstr "Besuchen Sie {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "WARNUNG: Alpha-Längsregelung kann den Notbremsassistenten (AEB) deaktivieren"
@@ -1608,6 +1752,10 @@ msgstr "WARNUNG: Alpha-Längsregelung kann den Notbremsassistenten (AEB) deaktiv
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "Warte auf GPS..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "Warte auf USB-C-Computerverbindung..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -2289,6 +2437,26 @@ msgstr "openpilot kann assistierte Spurwechsel durchführen."
 msgid "openpilot cannot:"
 msgstr "openpilot kann nicht:"
 
+#: openpilot/system/ui/text.py
+msgid "openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "openpilot konnte den Build-Vorgang nicht abschließen. Versuchen Sie einen Neustart oder deinstallieren und setzen Sie das Gerät zurück, falls dies weiterhin auftritt."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "Bei openpilot ist ein Startfehler aufgetreten. Versuchen Sie einen Neustart oder deinstallieren und setzen Sie das Gerät zurück, falls dies weiterhin auftritt."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered an error during startup."
+msgstr "Beim Starten von openpilot ist ein Fehler aufgetreten."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to build"
+msgstr "openpilot konnte nicht erstellt werden"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to start"
+msgstr "openpilot konnte nicht gestartet werden"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "openpilot is a driver assistance system."
 msgstr "openpilot ist ein Fahrerassistenzsystem."
@@ -2312,6 +2480,10 @@ msgstr "openpilot lernt das Fahren, indem es Menschen wie dir zusieht."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "openpilot monitors your awareness through the device's driver-facing camera."
 msgstr "openpilot überwacht deine Aufmerksamkeit über die Fahrerkamera."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot recovery"
+msgstr "openpilot-Wiederherstellung"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
@@ -2736,6 +2908,14 @@ msgid "uploaded segments:"
 msgstr "hochgel. Segmente:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USB-Export-\n"
+"modus"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "metrische Einheiten"
 
@@ -2792,6 +2972,10 @@ msgstr "falsches Passwort"
 msgid "yes"
 msgstr "ja"
 
+#: openpilot/system/ui/text.py
+msgid "{} - Technical Details"
+msgstr "{} – Technische Details"
+
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
 msgid_plural "{} ALERTS"
@@ -2816,6 +3000,10 @@ msgid_plural "{} minutes ago"
 msgstr[0] "vor {} Minute"
 msgstr[1] "vor {} Minuten"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} Segmente ({} mit Lesezeichen) • {} Videodateien • Schreibgeschützt"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ABONNIERT"
@@ -2824,95 +3012,3 @@ msgstr "✓ ABONNIERT"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr ""
-"1. Verbinde dieses Gerät per USB-C-Kabel mit deinem Windows-, macOS- oder "
-"Linux-Computer."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr ""
-"2. Öffne das Laufwerk OPENPILOT, um Clips aus Bookmarked/ oder Routes/ zu "
-"kopieren."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr ""
-"3. Wirf das Laufwerk auf deinem Computer sicher aus, bevor du den USB-"
-"Exportmodus beendest."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr ""
-"ADB über USB ist vorübergehend pausiert und wird beim Beenden "
-"wiederhergestellt."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Greife über USB-C als schreibgeschütztes Laufwerk unter Windows, macOS oder "
-"Linux auf aufgezeichnete Dashcam-Aufnahmen zu. (Fahrzeug muss aus sein)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr ""
-"Greife über USB-C als schreibgeschütztes Laufwerk auf aufgezeichnete "
-"Dashcam-Aufnahmen zu. Das Fahrzeug muss aus sein."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "Mit Computer verbunden (Schreibgeschützt)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr ""
-"Trenne Chestnut vom primären USB-C-Anschluss, bevor du den USB-Exportmodus "
-"verwendest."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "USB-Exportmodus beenden"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "ÖFFNEN"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "USB-Exportmodus"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr ""
-"Der USB-Exportmodus ist nur verfügbar, wenn das Fahrzeug ausgeschaltet ist."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "Nicht verfügbar"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "Warte auf USB-C-Computerverbindung..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"USB-Export-\n"
-"modus"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} Segmente ({} mit Lesezeichen) • {} Videodateien • Schreibgeschützt"

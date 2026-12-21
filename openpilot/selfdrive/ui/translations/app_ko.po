@@ -16,6 +16,10 @@ msgstr " 스티어링 토크 응답 보정이 {}% 완료되었습니다."
 msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
 msgstr " 장치는 {:.1f}° {} 및 {:.1f}° {} 방향을 가리키고 있습니다."
 
+#: openpilot/system/ui/text.py
+msgid "(PC mode: closes without modifying host files.)"
+msgstr "(PC 모드: 호스트 파일을 수정하지 않고 종료합니다.)"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "--"
 msgstr "--"
@@ -24,6 +28,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "주행 데이터 1년 보관"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. 이 장치와 Windows, macOS 또는 Linux 컴퓨터를 USB-C 케이블로 연결하세요."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. OPENPILOT 드라이브를 열어 Bookmarked/ 또는 Routes/에서 클립을 복사하세요."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "연중무휴 LTE 연결"
@@ -31,6 +43,10 @@ msgstr "연중무휴 LTE 연결"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. USB 내보내기 모드를 종료하기 전에 컴퓨터에서 드라이브를 안전하게 꺼내세요."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +76,10 @@ msgstr "openpilot이 활성화되면 화면 주위에 녹색 테두리가 표시
 msgid "ACTIVE"
 msgstr "활성"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB ADB가 일시 중지되었으며 종료 시 복원됩니다."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "추가"
@@ -71,6 +91,14 @@ msgstr "APN 설정"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "20 mph (32 km/h) 이상에서 방향지시등을 켜고 핸들을 살짝 밀어 시작합니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Windows, macOS 또는 Linux에서 USB-C를 통해 읽기 전용 드라이브로 녹화된 대시캠 영상에 액세스합니다. (차량 시동이 꺼져 있어야 함)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "USB-C를 통해 읽기 전용 드라이브로 녹화된 대시캠 영상에 액세스합니다. 차량 시동이 꺼져 있어야 합니다."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -225,6 +253,7 @@ msgstr "실내 카메라"
 msgid "Camera starting..."
 msgstr "카메라 시작 중..."
 
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -273,6 +302,14 @@ msgstr "닫기"
 msgid "Confirm"
 msgstr "확인"
 
+#: openpilot/system/ui/text.py
+msgid "Confirm Reset"
+msgstr "초기화 확인"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Uninstall"
+msgstr "제거 확인"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
 msgstr "축하합니다! openpilot 트레이닝을 완료했습니다."
@@ -284,6 +321,10 @@ msgstr "안정적인 USB-C 어댑터와 Wi-Fi에 연결하세요."
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "차량에 연결하고 시동을 켜서 ECU를 확인하세요."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "컴퓨터에 연결됨 (읽기 전용)"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
@@ -325,6 +366,10 @@ msgstr "거부"
 msgid "Decline, uninstall openpilot"
 msgstr "거부하고 openpilot 제거"
 
+#: openpilot/system/ui/text.py
+msgid "Details"
+msgstr "세부 정보"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Detected ECUs ({})"
 msgstr "감지된 ECU ({})"
@@ -360,6 +405,10 @@ msgstr "어둡게"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "비활성화하면 차량 기본 운전자 보조 기능을 사용합니다."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 Chestnut을 분리하세요."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -535,6 +584,14 @@ msgstr "GitHub 사용자 이름 입력"
 msgid "Error"
 msgstr "오류"
 
+#: openpilot/system/ui/text.py
+msgid "Exit"
+msgstr "종료"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USB 내보내기 모드 종료"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "삭제 중..."
@@ -644,6 +701,10 @@ msgstr "하네스"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Help"
 msgstr "도움말"
+
+#: openpilot/system/ui/text.py
+msgid "Help QR"
+msgstr "도움말 QR"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
@@ -925,6 +986,10 @@ msgstr "활성 경로 없음"
 msgid "No release notes available."
 msgstr "릴리스 노트가 없습니다."
 
+#: openpilot/system/ui/text.py
+msgid "No technical details were captured."
+msgstr "기록된 기술 세부 정보가 없습니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Not active"
 msgstr "비활성"
@@ -949,6 +1014,10 @@ msgstr "확인"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "온라인"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "열기"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
@@ -985,6 +1054,10 @@ msgstr "connect.comma.ai에서 기기의 prime 설정 열기"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "페어링"
+
+#: openpilot/system/ui/text.py
+msgid "PC mode: closes without modifying host files."
+msgstr "PC 모드: 호스트 파일을 수정하지 않고 종료합니다."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1107,6 +1180,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "자세한 내용은 docs.comma.ai/limitations에서 확인하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "재시작"
@@ -1118,6 +1192,10 @@ msgstr "장치 재시작"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "재시작 및 업데이트"
+
+#: openpilot/system/ui/text.py
+msgid "Reboot into factory reset to erase & reinstall openpilot?"
+msgstr "openpilot을 삭제하고 재설치하기 위해 공장 초기화로 재부팅하시겠습니까?"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1139,6 +1217,14 @@ msgstr "주행 중 마이크 오디오를 기록하고 저장합니다. 오디�
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Record microphone audio while driving."
 msgstr "주행 중 마이크 오디오를 녹음합니다."
+
+#: openpilot/system/ui/text.py
+msgid "Recovery & Support"
+msgstr "복구 및 지원"
+
+#: openpilot/system/ui/text.py
+msgid "Recovery Help"
+msgstr "복구 도움말"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
@@ -1246,6 +1332,14 @@ msgstr "SSH 키"
 msgid "SSL error. Check your internet connection and system time."
 msgstr "SSL 오류입니다. 인터넷 연결과 시스템 시간을 확인하세요."
 
+#: openpilot/system/ui/text.py
+msgid ""
+"Scan QR or visit:\n"
+"{}"
+msgstr ""
+"QR 스캔 또는 방문:\n"
+"{}"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Scan for comma support"
 msgstr "스캔하여 comma 지원 문의"
@@ -1261,6 +1355,10 @@ msgstr "오른쪽 QR 코드를 스캔해 connect.comma.ai에서 업그레이드�
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Scan the QR code on the right with your phone"
 msgstr "휴대폰으로 오른쪽 QR 코드를 스캔하세요"
+
+#: openpilot/system/ui/text.py
+msgid "Scan the QR code with your phone or visit {} for recovery and reflash instructions."
+msgstr "복구 및 재설치 안내를 보려면 휴대폰으로 QR 코드를 스캔하거나 {}에 방문하세요."
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Scan to read terms"
@@ -1339,6 +1437,10 @@ msgstr "운전자가 주의 산만한 상태에서 작동을 유지하는 것."
 msgid "Subscription"
 msgstr "구독"
 
+#: openpilot/system/ui/text.py
+msgid "Summary"
+msgstr "요약"
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1363,6 +1465,10 @@ msgstr "온도"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "체험판"
+
+#: openpilot/system/ui/text.py
+msgid "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+msgstr "기술 로그를 확인하려면 세부 정보를, 기기를 복원하려면 제거 / 초기화를 탭하세요."
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
@@ -1424,6 +1530,10 @@ msgstr "계속하려면 이미지의 “SET”을 탭하세요"
 msgid "Target Branch"
 msgstr "대상 브랜치"
 
+#: openpilot/system/ui/text.py
+msgid "Technical Details"
+msgstr "기술 세부 정보"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Tethering Password"
 msgstr "테더링 비밀번호"
@@ -1459,6 +1569,10 @@ msgstr "이는 설정 속도가 아닌 최고 속도입니다. openpilot은 커�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "This means openpilot is designed to work with you, not without you."
 msgstr "즉, openpilot은 운전자 없이가 아니라 운전자와 함께 작동하도록 설계되었습니다."
+
+#: openpilot/system/ui/text.py
+msgid "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+msgstr "openpilot을 삭제하고 재설치할 수 있도록 공장 초기화 화면으로 재부팅합니다. 저장된 주행 기록과 설정이 삭제될 수 있습니다."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
@@ -1496,6 +1610,15 @@ msgstr "업데이트"
 msgid "UPGRADE"
 msgstr "업그레이드"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USB 내보내기 모드"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USB 내보내기 모드는 차량 시동이 꺼져 있을 때만 사용할 수 있습니다."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1509,10 +1632,27 @@ msgstr "데이터 파티션을 마운트할 수 없습니다. 파티션이 손�
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "페어링 QR 코드를 표시할 수 없습니다. 다시 시도를 탭하여 재시도하세요."
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "사용 불가"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "제거"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset Device?"
+msgstr "기기를 제거하고 초기화하시겠습니까?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset?"
+msgstr "제거 및 초기화?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall / Reset"
+msgstr "제거 / 초기화"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -1601,6 +1741,10 @@ msgstr "차량 인식됨"
 msgid "Vehicle must be off to preview driver camera."
 msgstr "운전자 카메라를 미리 보려면 차량의 시동이 꺼져 있어야 합니다."
 
+#: openpilot/system/ui/text.py
+msgid "Visit {}"
+msgstr "{} 방문"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
 msgstr "경고: 알파 종방향 제어는 자동 긴급 제동(AEB)을 비활성화할 수 있습니다"
@@ -1608,6 +1752,10 @@ msgstr "경고: 알파 종방향 제어는 자동 긴급 제동(AEB)을 비활�
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "GPS 대기 중..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "USB-C 컴퓨터 연결 대기 중..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -2289,6 +2437,26 @@ msgstr "openpilot은 보조 차선 변경을 수행할 수 있습니다."
 msgid "openpilot cannot:"
 msgstr "openpilot이 할 수 없는 일:"
 
+#: openpilot/system/ui/text.py
+msgid "openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "openpilot 빌드를 완료하지 못했습니다. 재부팅을 시도하거나 문제가 계속되면 기기를 제거 및 초기화하세요."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "openpilot에서 시작 오류가 발생했습니다. 재부팅을 시도하거나 문제가 계속되면 기기를 제거 및 초기화하세요."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered an error during startup."
+msgstr "openpilot 시작 중 오류가 발생했습니다."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to build"
+msgstr "openpilot 빌드 실패"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to start"
+msgstr "openpilot 시작 실패"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "openpilot is a driver assistance system."
 msgstr "openpilot은 운전자 보조 시스템입니다."
@@ -2312,6 +2480,10 @@ msgstr "openpilot은 여러분과 같은 사람의 운전을 보고 주행을 �
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "openpilot monitors your awareness through the device's driver-facing camera."
 msgstr "openpilot은 장치의 운전자 방향 카메라로 주의 상태를 모니터링합니다."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot recovery"
+msgstr "openpilot 복구"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
@@ -2734,6 +2906,14 @@ msgid "uploaded segments:"
 msgstr "업로드된 세그먼트:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USB 내보내기\n"
+"모드"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "미터법 사용"
 
@@ -2790,6 +2970,10 @@ msgstr "잘못된 비밀번호"
 msgid "yes"
 msgstr "예"
 
+#: openpilot/system/ui/text.py
+msgid "{} - Technical Details"
+msgstr "{} - 기술 세부 정보"
+
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
 msgid_plural "{} ALERTS"
@@ -2810,6 +2994,10 @@ msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{}분 전"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} 세그먼트 ({} 북마크됨) • {} 동영상 파일 • 읽기 전용"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 구독됨"
@@ -2818,82 +3006,3 @@ msgstr "✓ 구독됨"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr "1. 이 장치와 Windows, macOS 또는 Linux 컴퓨터를 USB-C 케이블로 연결하세요."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr "2. OPENPILOT 드라이브를 열어 Bookmarked/ 또는 Routes/에서 클립을 복사하세요."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr "3. USB 내보내기 모드를 종료하기 전에 컴퓨터에서 드라이브를 안전하게 꺼내세요."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "USB ADB가 일시 중지되었으며 종료 시 복원됩니다."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Windows, macOS 또는 Linux에서 USB-C를 통해 읽기 전용 드라이브로 녹화된 대시캠 영상에 액세스합니다. (차량 시동이 "
-"꺼져 있어야 함)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr "USB-C를 통해 읽기 전용 드라이브로 녹화된 대시캠 영상에 액세스합니다. 차량 시동이 꺼져 있어야 합니다."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "컴퓨터에 연결됨 (읽기 전용)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 Chestnut을 분리하세요."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "USB 내보내기 모드 종료"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "열기"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "USB 내보내기 모드"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "USB 내보내기 모드는 차량 시동이 꺼져 있을 때만 사용할 수 있습니다."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "사용 불가"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "USB-C 컴퓨터 연결 대기 중..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"USB 내보내기\n"
-"모드"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} 세그먼트 ({} 북마크됨) • {} 동영상 파일 • 읽기 전용"
