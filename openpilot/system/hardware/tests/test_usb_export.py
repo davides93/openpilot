@@ -222,6 +222,58 @@ class TestUsbExportScannerAndFat32(unittest.TestCase):
       assert "2026-03-14--09-15-00--4" in all_segs
       assert _read_fat_entry(img, qcam_cluster) == FAT32_EOC
 
+  def test_virtual_fat32_exposes_validated_settings_backup_read_only(self):
+    import json
+
+    with tempfile.TemporaryDirectory() as tmp:
+      backup_path = Path(tmp) / "settings_backup.json"
+      valid_payload = {
+        "schema_version": 1,
+        "created_at": "2026-12-21T14:15:30Z",
+        "openpilot_version": "0.9.9",
+        "device_type": "tizi",
+        "params": {
+          "IsMetric": True,
+          "GsmApn": "internet",
+        },
+      }
+      backup_bytes = (json.dumps(valid_payload, indent=2) + "\n").encode("utf-8")
+      backup_path.write_bytes(backup_bytes)
+
+      tree = build_export_tree([], now=1773480000.0, settings_backup_path=backup_path)
+      img = VirtualFat32Image(tree)
+      boot = img.read(0, SECTOR_SIZE)
+      root_cluster = struct.unpack_from("<I", boot, 44)[0]
+      root_entries = _parse_directory(img, root_cluster)
+
+      assert "Settings" in root_entries
+      settings_attr, settings_cluster, _ = root_entries["Settings"]
+      assert settings_attr & ATTR_DIRECTORY
+      assert settings_attr & ATTR_READ_ONLY
+
+      settings_files = _parse_directory(img, settings_cluster)
+      assert "settings_backup.json" in settings_files
+      file_attr, file_cluster, file_size = settings_files["settings_backup.json"]
+      assert file_attr & ATTR_READ_ONLY
+      assert file_size == len(backup_bytes)
+      assert _read_cluster_chain(img, file_cluster)[:file_size] == backup_bytes
+
+      # README.txt documents Settings/ folder
+      _, readme_cluster, readme_size = root_entries["README.txt"]
+      readme_text = _read_cluster_chain(img, readme_cluster)[:readme_size].decode("utf-8")
+      assert "Settings/" in readme_text
+      assert "settings_backup.json" in readme_text
+
+      # Invalid/sensitive backup must NOT be exposed in USB Export Mode
+      bad_payload = dict(valid_payload)
+      bad_payload["params"] = {"DongleId": "secret-dongle"}
+      backup_path.write_text(json.dumps(bad_payload), encoding="utf-8")
+      tree_bad = build_export_tree([], now=1773480000.0, settings_backup_path=backup_path)
+      img_bad = VirtualFat32Image(tree_bad)
+      boot_bad = img_bad.read(0, SECTOR_SIZE)
+      root_bad = _parse_directory(img_bad, struct.unpack_from("<I", boot_bad, 44)[0])
+      assert "Settings" not in root_bad
+
 
 class TestUsbGadgetAndController(unittest.TestCase):
   def test_gadget_read_only_bind_and_restore_previous_gadget(self):

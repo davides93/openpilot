@@ -15,6 +15,14 @@ from pathlib import Path
 from typing import Protocol
 
 from openpilot.common.hardware.usb import UDC_PATH, chestnut_on_primary_usb, get_udc_name, usb_host_connected
+from openpilot.common.settings_backup import (
+  BACKUP_FILENAME,
+  MAX_BACKUP_BYTES,
+  USB_EXPORT_SETTINGS_DIR,
+  SettingsBackupError,
+  get_backup_path,
+  validate_backup_bytes,
+)
 from openpilot.system.loggerd.xattr_cache import getxattr
 
 logger = logging.getLogger(__name__)
@@ -225,12 +233,32 @@ def summarize_segments(segments: list[DashcamSegment]) -> ExportSummary:
   )
 
 
-def build_export_tree(segments: list[DashcamSegment], now: float | None = None) -> ExportDirNode:
-  """Build a read-only virtual directory tree organized by Bookmarked/ and Routes/<date>/<route>/<segment>/."""
+def _load_validated_settings_backup_for_export(settings_backup_path: Path | str | None) -> tuple[bytes, float] | None:
+  if settings_backup_path is None:
+    return None
+  p = Path(settings_backup_path)
+  try:
+    st = p.stat()
+    if not p.is_file() or st.st_size <= 0 or st.st_size > MAX_BACKUP_BYTES:
+      return None
+    raw = p.read_bytes()
+    validate_backup_bytes(raw, path=p)
+    return raw, st.st_mtime
+  except (OSError, SettingsBackupError):
+    return None
+
+
+def build_export_tree(
+  segments: list[DashcamSegment],
+  now: float | None = None,
+  settings_backup_path: Path | str | None = None,
+) -> ExportDirNode:
+  """Build a read-only virtual directory tree organized by Bookmarked/, Routes/, and Settings/."""
   ts = datetime.datetime.now(datetime.UTC).timestamp() if now is None else now
   root = ExportDirNode(name="", mtime=ts)
 
   summary = summarize_segments(segments)
+  backup_export = _load_validated_settings_backup_for_export(settings_backup_path)
   readme_lines = [
     "openpilot Dashcam USB Export (Read-Only)",
     "========================================",
@@ -242,10 +270,12 @@ def build_export_tree(segments: list[DashcamSegment], now: float | None = None) 
     f"Total segments: {summary.segment_count}",
     f"Bookmarked segments: {summary.bookmarked_count}",
     f"Video files: {summary.file_count}",
+    f"Settings backup: {'Included' if backup_export is not None else 'Not found'}",
     "",
     "Folders:",
     "  Bookmarked/ - Segments saved with a driver bookmark (user.preserve)",
     "  Routes/     - All recorded segments organized by date and route",
+    f"  {USB_EXPORT_SETTINGS_DIR}/   - Local settings backup ({BACKUP_FILENAME}, if created)",
     "",
     "Camera files:",
     "  fcamera.hevc - Narrow road camera",
@@ -259,6 +289,16 @@ def build_export_tree(segments: list[DashcamSegment], now: float | None = None) 
 
   bookmarked_root = root.get_or_create_dir("Bookmarked", mtime=ts)
   routes_root = root.get_or_create_dir("Routes", mtime=ts)
+
+  if backup_export is not None:
+    backup_bytes, backup_mtime = backup_export
+    settings_root = root.get_or_create_dir(USB_EXPORT_SETTINGS_DIR, mtime=backup_mtime)
+    settings_root.files.append(ExportFileNode(
+      name=BACKUP_FILENAME,
+      size=len(backup_bytes),
+      mtime=backup_mtime,
+      data=backup_bytes,
+    ))
 
   for seg in segments:
     seg_mtime = seg.files[0].mtime if seg.files else ts
@@ -927,6 +967,7 @@ class UsbExportController:
     is_chestnut_on_primary_fn=chestnut_on_primary_usb,
     usb_host_connected_fn=usb_host_connected,
     backing_factory=NbdBackingDevice,
+    settings_backup_path: Path | str | None = None,
   ):
     self._params = params
     self._log_root = Path(log_root)
@@ -936,6 +977,7 @@ class UsbExportController:
     self._is_chestnut_on_primary_fn = is_chestnut_on_primary_fn
     self._usb_host_connected_fn = usb_host_connected_fn
     self._backing_factory = backing_factory
+    self._settings_backup_path = Path(settings_backup_path) if settings_backup_path is not None else get_backup_path()
 
     self._active = False
     self._prior_adb_enabled = False
@@ -982,7 +1024,7 @@ class UsbExportController:
     try:
       segments = scan_dashcam_segments(self._log_root)
       self._summary = summarize_segments(segments)
-      tree = build_export_tree(segments)
+      tree = build_export_tree(segments, settings_backup_path=self._settings_backup_path)
       self._image = VirtualFat32Image(tree)
       self._backing = self._backing_factory(self._image, self._nbd_device_path)
       backing_path = self._backing.start()
