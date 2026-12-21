@@ -553,9 +553,21 @@ main.content pre:focus-within .copy-btn,
       var backdrop = document.querySelector('.nav-backdrop');
       if (navToggle && sidebar && backdrop) {
         var mobileQuery = window.matchMedia('(max-width: 48rem)');
+        var backgroundTargets = [];
+        var mainContent = document.getElementById('main-content');
+        var skipLink = document.querySelector('.skip-link');
+        var siteHeader = document.querySelector('header.site');
+        if (mainContent) backgroundTargets.push(mainContent);
+        if (skipLink) backgroundTargets.push(skipLink);
+        if (siteHeader) {
+          Array.prototype.forEach.call(siteHeader.children, function (child) {
+            if (child !== navToggle) backgroundTargets.push(child);
+          });
+        }
 
         function syncSidebarAccessibility() {
-          var hideFromAT = mobileQuery.matches && !document.body.classList.contains('nav-open');
+          var isDrawerOpen = mobileQuery.matches && document.body.classList.contains('nav-open');
+          var hideFromAT = mobileQuery.matches && !isDrawerOpen;
           if (hideFromAT) {
             sidebar.setAttribute('aria-hidden', 'true');
             sidebar.inert = true;
@@ -563,6 +575,15 @@ main.content pre:focus-within .copy-btn,
             sidebar.removeAttribute('aria-hidden');
             sidebar.inert = false;
           }
+          backgroundTargets.forEach(function (el) {
+            if (isDrawerOpen) {
+              el.inert = true;
+              el.setAttribute('aria-hidden', 'true');
+            } else {
+              el.inert = false;
+              el.removeAttribute('aria-hidden');
+            }
+          });
         }
 
         function openDrawer() {
