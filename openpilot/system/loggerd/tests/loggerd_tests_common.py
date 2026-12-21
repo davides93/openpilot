@@ -24,8 +24,7 @@ def create_random_file(file_path: Path, size_mb: float, lock: bool = False, uplo
   data = os.urandom(chunk_bytes)
 
   with open(file_path, "wb") as f:
-    for _ in range(chunks):
-      f.write(data)
+    f.writelines(data for _ in range(chunks))
 
   if upload_xattr is not None:
     setxattr(str(file_path), uploader.UPLOAD_ATTR_NAME, upload_xattr)

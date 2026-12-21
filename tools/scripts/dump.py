@@ -61,7 +61,7 @@ if __name__ == "__main__":
               for key in value:
                 item = getattr(item, key)
               print(f"{'.'.join(value)} = {item}")
-          print("")
+          print()
         else:
           try:
             print(evt)

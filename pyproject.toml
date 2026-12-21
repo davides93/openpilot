@@ -118,6 +118,7 @@ lint.select = [
   "E", "F", "W", "PIE", "C4", "ISC", "A", "B",
   "NPY", # numpy
   "UP",  # pyupgrade
+  "FURB", # refurb
   "ASYNC",
   "B904", "B905",
   "PLC0207",
