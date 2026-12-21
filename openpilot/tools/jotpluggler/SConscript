@@ -1,6 +1,5 @@
 import os
 import subprocess
-import libusb
 from opendbc import get_generated_dbcs
 from openpilot.common.basedir import BASEDIR
 
@@ -8,8 +7,6 @@ Import('env', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpe
 
 jot_env = env.Clone()
 imgui_libs = configure_imgui_env(jot_env)
-jot_env["LIBPATH"] += [libusb.LIB_DIR]
-jot_env["CPPPATH"] += [libusb.INCLUDE_DIR]
 jot_env["CXXFLAGS"] += [
   '-DJOTP_REPO_ROOT=\'"%s"\'' % os.path.realpath(BASEDIR),
 ]
@@ -58,7 +55,7 @@ event_extractors = jot_env.Command("generated_event_extractors.h", [
   generate_event_extractors,
 )
 
-libs = [dbc_lib, replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ["zstd", "m", "pthread", "usb-1.0"]
+libs = [dbc_lib, replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ["zstd", "m", "pthread"]
 
 jot_sources = [f for f in jot_env.Glob("*.cc") if os.path.basename(str(f)) != "main.cc"]
 jot_objs = jot_env.Object(jot_sources)
