@@ -18,6 +18,24 @@ EXCLUDE_DIRS = {"_site", "__pycache__"}
 
 REPO_URL = "https://github.com/commaai/openpilot/"
 
+PAGE_LANGS: dict[str, str] = {
+  "mobile_observer/PIANO.md": "it",
+  "mobile_observer/LOG_FORMAT.md": "it",
+}
+
+_LABELS: dict[str, dict[str, str]] = {
+  "en": {
+    "permalink": "Permanent link",
+    "permalink_to": "Permanent link to {heading}",
+    "scrollable_table": "Scrollable table",
+  },
+  "it": {
+    "permalink": "Link permanente",
+    "permalink_to": "Link permanente a {heading}",
+    "scrollable_table": "Tabella scorrevole",
+  },
+}
+
 # (title, target) pairs. target is a page path or an absolute URL.
 # A None target marks a section header.
 NAV: list[tuple[str, str | None]] = [
@@ -63,6 +81,10 @@ _ATTR_URL = re.compile(r"""(?P<pre>\b(?:href|src)=(?P<q>["']))(?P<url>.*?)(?P=q)
 _VOID = frozenset("br img hr meta link input".split())
 _URL = re.compile(r"https?://[^\s<>\[\]\"']+")
 _ADMONITION = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.I)
+
+
+def page_lang(rel: str) -> str:
+  return PAGE_LANGS.get(rel, "en")
 
 
 def page_route(path: str) -> str:
@@ -161,7 +183,7 @@ def inject_glossary(body: str, page: str) -> str:
         '<span class="glossary-term" data-glossary-term="">'
         + f'<a class="glossary-term__link" href="{base}{slug}" aria-describedby="{tooltip_id}">'
         + f'<span class="glossary-term__label">{matched}</span></a>'
-        + f'<span class="glossary-term__tooltip" id="{tooltip_id}" role="tooltip" data-search-exclude="">{esc(tip)}</span></span>'
+        + f'<span class="glossary-term__tooltip" id="{tooltip_id}" role="tooltip" lang="en" data-search-exclude="">{esc(tip)}</span></span>'
       )
       seen.add(slug)
       cur = end
@@ -282,9 +304,10 @@ def _list_info(line: str) -> tuple[int, str, str] | None:
   return None if not m else (len(m.group(1)) // 4, "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
 
 
-def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str:
+def _render_blocks(text: str, page: str, last_heading: str | None = None, lang: str = "en") -> str:
   lines, out, i, n = text.splitlines(), [], 0, 0
   n = len(lines)
+  labels = _LABELS.get(lang, _LABELS["en"])
   while i < n:
     line, s = lines[i], lines[i].strip()
     if not s:
@@ -292,7 +315,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
       continue
 
     if s.startswith("```"):
-      lang, body = s[3:].strip(), []
+      code_lang, body = s[3:].strip(), []
       i += 1
       while i < n and not lines[i].strip().startswith("```"):
         body.append(lines[i])
@@ -300,7 +323,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
       if i < n:
         i += 1
       code = html.escape("\n".join(body) + ("\n" if body else ""))
-      cls = f' class="language-{html.escape(lang)}"' if lang else ""
+      cls = f' class="language-{html.escape(code_lang)}"' if code_lang else ""
       out.append(f'<pre tabindex="0"><code{cls}>{code}</code></pre>')
       continue
 
@@ -310,8 +333,9 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
       rendered = render_inline(content, page)
       heading_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", rendered))).strip()
       last_heading = heading_text or last_heading
-      aria_label = f"Permanent link to {heading_text}" if heading_text else "Permanent link"
-      link = f'<a class="headerlink" href="#{sid}" title="Permanent link" aria-label="{html.escape(aria_label, quote=True)}">#</a>'
+      permalink_title = labels["permalink"]
+      aria_label = labels["permalink_to"].format(heading=heading_text) if heading_text else permalink_title
+      link = f'<a class="headerlink" href="#{sid}" title="{html.escape(permalink_title, quote=True)}" aria-label="{html.escape(aria_label, quote=True)}">#</a>'
       out.append(f'<h{level} id="{sid}">{rendered}{link}</h{level}>')
       i += 1
       continue
@@ -328,7 +352,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
       while i < n and "|" in lines[i] and lines[i].strip():
         rows.append(_trow(lines[i]))
         i += 1
-      label = html.escape(last_heading or "Scrollable table", quote=True)
+      label = html.escape(last_heading or labels["scrollable_table"], quote=True)
       parts = (
         [f'<div class="table-scroll" role="region" tabindex="0" aria-label="{label}">', "<table>", "<thead>", "<tr>"]
         + [f"<th{aligns[j] if j < len(aligns) else ''}>{render_inline(h, page)}</th>" for j, h in enumerate(headers)]
@@ -398,8 +422,8 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
       if m:
         kind = m.group(1).lower()
         title = m.group(1).capitalize()
-        body = _render_blocks("\n".join(q[1:]), page, last_heading)
-        out.append(f'<div class="admonition {kind}">\n<p class="admonition-title">{title}</p>\n{body}\n</div>')
+        body = _render_blocks("\n".join(q[1:]), page, last_heading, lang)
+        out.append(f'<div class="admonition {kind}">\n<p class="admonition-title" lang="en">{title}</p>\n{body}\n</div>')
       else:
         out.append(f"<blockquote>\n<p>{render_inline(chr(10).join(q), page)}</p>\n</blockquote>")
       continue
@@ -429,8 +453,9 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None) -> str
   return "\n".join(out)
 
 
-def render_markdown(text: str, page: str) -> str:
-  return inject_glossary(_render_blocks(text, page), page)
+def render_markdown(text: str, page: str, lang: str | None = None) -> str:
+  resolved_lang = page_lang(page) if lang is None else lang
+  return inject_glossary(_render_blocks(text, page, lang=resolved_lang), page)
 
 
 def page_title(source: str) -> str:
@@ -461,7 +486,7 @@ def copy_assets() -> None:
     rel = src.relative_to(DOCS_DIR)
     if any(part in EXCLUDE_DIRS for part in rel.parts):
       continue
-    if src.suffix == ".md" or src in (Path(__file__).resolve(), TEMPLATE_FILE):
+    if src.suffix in (".md", ".py") or src == TEMPLATE_FILE:
       continue
     dest = SITE_DIR / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -507,13 +532,15 @@ def build() -> None:
 
   for rel_path, source in pages:
     rel = rel_path.as_posix()
-    body = render_markdown(source, rel)
+    lang = page_lang(rel)
+    body = render_markdown(source, rel, lang)
     title = page_title(source)
     route = page_route(rel)
     root = "../" * (0 if route == "." else len(route.split("/")))
     edit_path = "serve.py" if rel == GLOSSARY_PAGE else rel
     page_html = template
     for name, value in {
+      "LANG": html.escape(lang, quote=True),
       "TITLE": html.escape(title),
       "ROOT": root,
       "HOME_HREF": page_href(rel, "index.md"),
