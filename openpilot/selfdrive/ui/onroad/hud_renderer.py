@@ -44,6 +44,8 @@ class Colors:
   OVERRIDE = rl.Color(145, 155, 149, 255)  # Added
   ENGAGED = rl.Color(128, 216, 166, 255)
   ENGAGED_BORDER = rl.Color(128, 216, 166, 140)
+  LATERAL_ONLY = rl.Color(56, 189, 248, 255)
+  LATERAL_ONLY_BORDER = rl.Color(56, 189, 248, 200)
   GREY = rl.Color(166, 166, 166, 255)
   DARK_GREY = rl.Color(114, 114, 114, 255)
   BLACK_TRANSLUCENT = rl.Color(0, 0, 0, 166)
@@ -117,6 +119,8 @@ class HudRenderer(Widget):
 
     if not self._has_full_screen_alert():
       self._draw_readiness_indicator(rect)
+      if ui_state.status == UIStatus.LATERAL_ONLY:
+        self._draw_lateral_only_pill(rect)
 
     self._draw_current_speed(rect)
 
@@ -127,6 +131,8 @@ class HudRenderer(Widget):
   def _get_readiness_colors(self) -> tuple[rl.Color, rl.Color, rl.Color]:
     if ui_state.status == UIStatus.ENGAGED:
       return COLORS.BLACK_TRANSLUCENT, COLORS.ENGAGED_BORDER, COLORS.ENGAGED
+    if ui_state.status == UIStatus.LATERAL_ONLY:
+      return COLORS.BLACK_TRANSLUCENT, COLORS.LATERAL_ONLY_BORDER, COLORS.LATERAL_ONLY
     if ui_state.status == UIStatus.OVERRIDE:
       return COLORS.BLACK_TRANSLUCENT, COLORS.BORDER_TRANSLUCENT, COLORS.OVERRIDE
     if ui_state.engageable:
@@ -158,6 +164,27 @@ class HudRenderer(Widget):
     icon_pos = rl.Vector2(center_x - self._wheel_icon.width / 2, center_y - self._wheel_icon.height / 2)
     rl.draw_texture_v(self._wheel_icon, icon_pos, icon_color)
 
+  def _draw_lateral_only_pill(self, rect: rl.Rectangle) -> None:
+    """Draw a compact mode pill below the top-left HUD cluster while in lateral-only mode."""
+    label = tr("Steering Only · Manual Speed")
+    font_size = 32
+    text_size = measure_text_cached(self._font_medium, label, font_size)
+    dot_radius = 8
+    pad_x = 24
+    pad_y = 14
+    dot_gap = 14
+    pill_width = pad_x * 2 + dot_radius * 2 + dot_gap + text_size.x
+    pill_height = text_size.y + pad_y * 2
+    x = rect.x + 60
+    y = rect.y + 45 + UI_CONFIG.set_speed_height + 24
+
+    pill_rect = rl.Rectangle(x, y, pill_width, pill_height)
+    rl.draw_rectangle_rounded(pill_rect, 1.0, 12, COLORS.BLACK_TRANSLUCENT)
+    rl.draw_rectangle_rounded_lines_ex(pill_rect, 1.0, 12, 3, COLORS.LATERAL_ONLY_BORDER)
+    rl.draw_circle(int(x + pad_x + dot_radius), int(y + pill_height / 2), dot_radius, COLORS.LATERAL_ONLY)
+    text_pos = rl.Vector2(x + pad_x + dot_radius * 2 + dot_gap, y + (pill_height - text_size.y) / 2)
+    rl.draw_text_ex(self._font_medium, label, text_pos, font_size, 0, COLORS.WHITE_TRANSLUCENT)
+
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""
     set_speed_width = UI_CONFIG.set_speed_width_metric if ui_state.is_metric else UI_CONFIG.set_speed_width_imperial
@@ -168,9 +195,10 @@ class HudRenderer(Widget):
     rl.draw_rectangle_rounded(set_speed_rect, 0.35, 10, COLORS.BLACK_TRANSLUCENT)
     rl.draw_rectangle_rounded_lines_ex(set_speed_rect, 0.35, 10, 6, COLORS.BORDER_TRANSLUCENT)
 
+    cruise_active = self.is_cruise_set and ui_state.status != UIStatus.LATERAL_ONLY
     max_color = COLORS.GREY
     set_speed_color = COLORS.DARK_GREY
-    if self.is_cruise_set:
+    if cruise_active:
       set_speed_color = COLORS.WHITE
       if ui_state.status == UIStatus.ENGAGED:
         max_color = COLORS.ENGAGED
@@ -190,7 +218,7 @@ class HudRenderer(Widget):
       max_color,
     )
 
-    set_speed_text = CRUISE_DISABLED_CHAR if not self.is_cruise_set else str(round(self.set_speed))
+    set_speed_text = CRUISE_DISABLED_CHAR if not cruise_active else str(round(self.set_speed))
     speed_text_width = measure_text_cached(self._font_bold, set_speed_text, FONT_SIZES.set_speed).x
     rl.draw_text_ex(
       self._font_bold,

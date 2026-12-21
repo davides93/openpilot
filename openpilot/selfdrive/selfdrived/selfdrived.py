@@ -105,6 +105,7 @@ class SelfdriveD:
     self.is_metric = self.params.get_bool("IsMetric")
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+    self.always_on_lateral = self.params.get_bool("AlwaysOnLateral")
     self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
     self.chestnut_active = self.params.get("ChestnutActive")
@@ -517,11 +518,12 @@ class SelfdriveD:
     # we want to disengage openpilot. However the status from the panda goes through
     # another socket other than the CAN messages and one can arrive earlier than the other.
     # Therefore we allow a mismatch for two samples, then we trigger the disengagement.
-    if not self.enabled:
+    lateral_or_enabled = self.enabled or self.state_machine.state == State.lateralOnly
+    if not lateral_or_enabled:
       self.mismatch_counter = 0
 
-    # All pandas not in silent mode must have controlsAllowed when openpilot is enabled
-    if self.enabled and any(not ps.controlsAllowed for ps in self.sm['pandaStates']
+    # All pandas not in silent mode must have controlsAllowed when openpilot is enabled or in lateral-only mode
+    if lateral_or_enabled and any(not ps.controlsAllowed for ps in self.sm['pandaStates']
            if ps.safetyModel not in IGNORED_SAFETY_MODES):
       self.mismatch_counter += 1
 
@@ -570,11 +572,26 @@ class SelfdriveD:
       self.pm.send('onroadEvents', ce_send)
     self.events_prev = self.events.names.copy()
 
+  def _allow_lateral_only(self, CS) -> bool:
+    if not self.always_on_lateral or self.CP.notCar or not CS.cruiseState.available:
+      return False
+
+    dm_state = self.sm['driverMonitoringState']
+    if dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names:
+      return False
+
+    active_pandas = [ps for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES]
+    if not active_pandas or not all(ps.controlsAllowed for ps in active_pandas):
+      return False
+
+    return True
+
   def step(self):
     CS = self.data_sample()
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
-      self.enabled, self.active = self.state_machine.update(self.events)
+      allow_lateral_only = self._allow_lateral_only(CS)
+      self.enabled, self.active = self.state_machine.update(self.events, allow_lateral_only=allow_lateral_only)
     self.update_alerts(CS)
 
     self.publish_selfdriveState(CS)
@@ -589,6 +606,7 @@ class SelfdriveD:
       self.is_metric = self.params.get_bool("IsMetric")
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+      self.always_on_lateral = self.params.get_bool("AlwaysOnLateral")
       self.show_debug_info = self.params.get_bool("ShowDebugInfo")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:

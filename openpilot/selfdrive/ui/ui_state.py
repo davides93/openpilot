@@ -51,6 +51,7 @@ class UIStatus(Enum):
   DISENGAGED = "disengaged"
   ENGAGED = "engaged"
   OVERRIDE = "override"
+  LATERAL_ONLY = "lateral_only"
 
 
 class ChestnutState(Enum):
@@ -215,6 +216,10 @@ class UIState:
     return self.started and self.sm["selfdriveState"].enabled
 
   @property
+  def lateral_only(self) -> bool:
+    return self.started and self.sm["selfdriveState"].state == log.SelfdriveState.OpenpilotState.lateralOnly
+
+  @property
   def engageable(self) -> bool:
     return self.started and self._engageable
 
@@ -347,7 +352,9 @@ class UIState:
       ss = self.sm["selfdriveState"]
       state = ss.state
 
-      if state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
+      if state == log.SelfdriveState.OpenpilotState.lateralOnly:
+        self.status = UIStatus.LATERAL_ONLY
+      elif state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
         self.status = UIStatus.OVERRIDE
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
@@ -355,10 +362,11 @@ class UIState:
     self._update_engageable()
 
     # Check for engagement state changes
-    if self.engaged != self._engaged_prev:
+    active_control = self.engaged or self.lateral_only
+    if active_control != self._engaged_prev:
       for callback in self._engaged_transition_callbacks:
         callback()
-      self._engaged_prev = self.engaged
+      self._engaged_prev = active_control
 
     # Handle onroad/offroad transition
     if self.started != self._started_prev or self.sm.frame == 1:

@@ -863,6 +863,7 @@ struct SelfdriveState {
     enabled @2;
     softDisabling @3;
     overriding @4;  # superset of overriding with steering or accelerator
+    lateralOnly @5;
   }
 
   enum AlertStatus @0xa0d0dcd113193c62 {

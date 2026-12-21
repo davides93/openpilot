@@ -9,12 +9,15 @@ from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.ui.mici.onroad.hud_renderer import (
   BLOCKED_WHEEL_ALPHA,
   READY_WHEEL_ALPHA,
+  WHEEL_CYAN,
   WHEEL_GREEN,
   WHEEL_WHITE,
   HudRenderer as MiciHudRenderer,
 )
+from openpilot.selfdrive.ui.mici.onroad.model_renderer import LANE_LINE_COLORS as MICI_LANE_LINE_COLORS
 from openpilot.selfdrive.ui.onroad.alert_renderer import Alert
-from openpilot.selfdrive.ui.onroad.hud_renderer import COLORS as TICI_COLORS, HudRenderer as TiciHudRenderer
+from openpilot.selfdrive.ui.onroad.augmented_road_view import BORDER_COLORS as TICI_BORDER_COLORS
+from openpilot.selfdrive.ui.onroad.hud_renderer import COLORS as TICI_COLORS, CRUISE_DISABLED_CHAR, HudRenderer as TiciHudRenderer
 from openpilot.selfdrive.ui.ui_state import ENGAGEABLE_HYSTERESIS, UIState, UIStatus, ui_state
 
 AlertSize = log.SelfdriveState.AlertSize
@@ -75,7 +78,23 @@ def _make_ui_state(sm: FakeSubMaster) -> UIState:
 
 class TestEngageableReadiness(OpenpilotTestCase):
   def test_ui_status_enum_unchanged(self) -> None:
-    assert [s.name for s in UIStatus] == ["DISENGAGED", "ENGAGED", "OVERRIDE"]
+    assert [s.name for s in UIStatus] == ["DISENGAGED", "ENGAGED", "OVERRIDE", "LATERAL_ONLY"]
+
+  def test_ui_state_maps_lateral_only(self) -> None:
+    sm = FakeSubMaster()
+    state = _make_ui_state(sm)
+
+    sm["selfdriveState"].enabled = False
+    sm["selfdriveState"].state = OpenpilotState.lateralOnly
+    state._update_status()
+    assert state.status == UIStatus.LATERAL_ONLY
+    assert state.lateral_only is True
+    assert state.engaged is False
+
+    sm["selfdriveState"].state = OpenpilotState.disabled
+    state._update_status()
+    assert state.status == UIStatus.DISENGAGED
+    assert state.lateral_only is False
 
   def test_engageable_hysteresis_transitions(self) -> None:
     sm = FakeSubMaster()
@@ -218,6 +237,29 @@ class TestEngageableReadiness(OpenpilotTestCase):
       ui_state.status = UIStatus.ENGAGED
       assert hud._get_readiness_colors()[2] == TICI_COLORS.ENGAGED
 
+      ui_state.status = UIStatus.LATERAL_ONLY
+      assert hud._get_readiness_colors()[1] == TICI_COLORS.LATERAL_ONLY_BORDER
+      assert hud._get_readiness_colors()[2] == TICI_COLORS.LATERAL_ONLY
+      border_c = TICI_BORDER_COLORS[UIStatus.LATERAL_ONLY]
+      assert (border_c.r, border_c.g, border_c.b, border_c.a) == (0x38, 0xBD, 0xF8, 0xFF)
+      lane_c = MICI_LANE_LINE_COLORS[UIStatus.LATERAL_ONLY]
+      assert (lane_c.r, lane_c.g, lane_c.b, lane_c.a) == (56, 189, 248, 255)
+
+      # In LATERAL_ONLY, MAX speed box renders inactive dash even if cruise speed is cached
+      hud.is_cruise_set = True
+      hud.set_speed = 65.0
+      with (
+        mock.patch("openpilot.selfdrive.ui.onroad.hud_renderer.rl.draw_rectangle_rounded"),
+        mock.patch("openpilot.selfdrive.ui.onroad.hud_renderer.rl.draw_rectangle_rounded_lines_ex"),
+        mock.patch("openpilot.selfdrive.ui.onroad.hud_renderer.measure_text_cached", return_value=rl.Vector2(50, 50)),
+        mock.patch("openpilot.selfdrive.ui.onroad.hud_renderer.rl.draw_text_ex") as draw_text,
+      ):
+        hud._draw_set_speed(rl.Rectangle(0, 0, 2100, 1020))
+        drawn_texts = [call.args[1] for call in draw_text.call_args_list]
+        drawn_colors = [call.args[5] for call in draw_text.call_args_list]
+        assert drawn_texts == ["MAX", CRUISE_DISABLED_CHAR]
+        assert drawn_colors == [TICI_COLORS.GREY, TICI_COLORS.DARK_GREY]
+
       ui_state.status = UIStatus.OVERRIDE
       assert hud._get_readiness_colors()[2] == TICI_COLORS.OVERRIDE
 
@@ -306,6 +348,15 @@ class TestEngageableReadiness(OpenpilotTestCase):
       assert abs(wheel_engaged.b - WHEEL_GREEN.b) <= 2
       assert wheel_engaged.a >= 253
       assert highlight_engaged.a >= 250
+
+      # Lateral-only -> transitions to cyan with full alpha and highlight
+      ui_state.status = UIStatus.LATERAL_ONLY
+      wheel_lat, highlight_lat = render_frames(60)
+      assert abs(wheel_lat.r - WHEEL_CYAN.r) <= 2
+      assert abs(wheel_lat.g - WHEEL_CYAN.g) <= 2
+      assert abs(wheel_lat.b - WHEEL_CYAN.b) <= 2
+      assert wheel_lat.a >= 253
+      assert highlight_lat.a >= 250
     finally:
       ui_state.status = orig_status
       ui_state.started = orig_started
