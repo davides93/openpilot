@@ -182,24 +182,24 @@ class TestServeBuildRegression(unittest.TestCase):
       contributing = _inspect_main(contributing_html)
       self.assertGreaterEqual(contributing.list_counts["ul"], 8)
       self.assertEqual(contributing.nested_lists, [("ul", "ul"), ("ul", "ul")])
-      self.assertIn("<li>justification<ul>", contributing_html)
-      self.assertIn("<li>passes the CI tests", contributing_html)
+      assert "<li>justification<ul>" in contributing_html
+      assert "<li>passes the CI tests" in contributing_html
 
       piano_html = (site_dir / "mobile_observer/piano/index.html").read_text()
       piano = _inspect_main(piano_html)
       self.assertEqual(piano.list_counts["ol"], 1)
-      self.assertIn("<ol>\n<li><strong>OBD-II con ELM327 BLE</strong>", piano_html)
+      assert "<ol>\n<li><strong>OBD-II con ELM327 BLE</strong>" in piano_html
 
       for safety_rel in ("concepts/safety/index.html", "safety/index.html"):
         safety_html = (site_dir / safety_rel).read_text()
         safety = _inspect_main(safety_html)
         self.assertEqual(safety.nested_lists, [("ul", "ul")])
-        self.assertIn("<li>If your fork modifies any of the code in <code>opendbc/safety/</code>:<ul>", safety_html)
+        assert "<li>If your fork modifies any of the code in <code>opendbc/safety/</code>:<ul>" in safety_html
 
       connect_html = (site_dir / "how-to/connect-to-comma/index.html").read_text()
       connect = _inspect_main(connect_html)
       self.assertEqual(connect.nested_lists, [("ul", "ul"), ("ul", "ul")])
-      self.assertIn("<ul>\n<li>Username: <code>comma</code></li>\n<li>Password: <code>comma</code></li>\n</ul>", connect_html)
+      assert "<ul>\n<li>Username: <code>comma</code></li>\n<li>Password: <code>comma</code></li>\n</ul>" in connect_html
 
 
 if __name__ == "__main__":
