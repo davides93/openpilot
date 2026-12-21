@@ -1,14 +1,24 @@
+import time
+
 from openpilot.selfdrive.ui.mici.layouts.settings.network import EsimNetworkButton, WifiNetworkButton
 from openpilot.selfdrive.ui.mici.layouts.settings.network.esim_ui import EsimUI
 from openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui import WifiUIMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigMultiToggle, BigParamControl, BigToggle
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigInputDialog
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.cellular_manager import CellularManager
 from openpilot.system.ui.lib.wifi_manager import WifiManager, Network, MeteredType
 from openpilot.system.ui.widgets.scroller import NavScroller
+
+SETTINGS_TIMEOUT = 10.0  # seconds to wait for D-Bus network settings update
+
+SETTINGS_ERROR_MESSAGES = {
+  "tethering_active": tr_noop("Failed to update tethering."),
+  "tethering_password": tr_noop("Failed to update tethering password."),
+  "network_metered": tr_noop("Failed to update network usage."),
+}
 
 
 class NetworkLayoutMici(NavScroller):
@@ -19,11 +29,15 @@ class NetworkLayoutMici(NavScroller):
     self._wifi_manager.set_active(False)
     self._wifi_ui = WifiUIMici(self._wifi_manager)
 
+    self._pending_since: float | None = None
+    self._pending_action: str | None = None
+
     self._wifi_manager.add_callbacks(
       networks_updated=self._on_network_updated,
-      activated=self._sync_controls,
-      disconnected=self._sync_controls,
-      settings_updated=self._sync_controls,
+      activated=self._on_connection_changed,
+      disconnected=self._on_connection_changed,
+      settings_updated=self._on_settings_updated,
+      settings_error=self._on_settings_error,
     )
 
     # ******** Tethering ********
@@ -31,6 +45,9 @@ class NetworkLayoutMici(NavScroller):
       self._tethering_toggle_btn.set_enabled(False)
       self._tethering_password_btn.set_enabled(False)
       self._network_metered_btn.set_enabled(False)
+      self._tethering_toggle_btn.set_value(tr("loading..."))
+      self._pending_since = time.monotonic()
+      self._pending_action = "tethering_active"
       self._wifi_manager.set_tethering_active(checked)
 
     self._tethering_toggle_btn = BigToggle(tr("enable tethering"), "", toggle_callback=tethering_toggle_callback,
@@ -40,6 +57,9 @@ class NetworkLayoutMici(NavScroller):
       if password:
         self._tethering_toggle_btn.set_enabled(False)
         self._tethering_password_btn.set_enabled(False)
+        self._tethering_password_btn.set_value(tr("loading..."))
+        self._pending_since = time.monotonic()
+        self._pending_action = "tethering_password"
         self._wifi_manager.set_tethering_password(password)
 
     def tethering_password_clicked():
@@ -61,10 +81,11 @@ class NetworkLayoutMici(NavScroller):
         tr("metered"): MeteredType.YES,
         tr("unmetered"): MeteredType.NO,
       }.get(value, MeteredType.UNKNOWN)
+      self._network_metered_btn.set_value(tr("loading..."))
+      self._pending_since = time.monotonic()
+      self._pending_action = "network_metered"
       self._wifi_manager.set_current_network_metered(metered)
 
-    # TODO: signal for current network metered type when changing networks, this is wrong until you press it once
-    # TODO: disable when not connected
     self._network_metered_btn = BigMultiToggle(tr("network usage"), [tr("default"), tr("metered"), tr("unmetered")],
                                                select_callback=network_metered_callback,
                                                description=tr("Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."))  # noqa: E501
@@ -121,13 +142,20 @@ class NetworkLayoutMici(NavScroller):
   def _update_state(self):
     super()._update_state()
 
-    tethering_ssid = self._wifi_manager.tethering_ssid if self._wifi_manager.is_tethering_active() else ""
-    if self._tethering_toggle_btn.get_value() != tethering_ssid:
-      self._tethering_toggle_btn.set_value(tethering_ssid)
+    if self._pending_since is not None:
+      if time.monotonic() - self._pending_since > SETTINGS_TIMEOUT:
+        self._pending_since = None
+        self._pending_action = None
+        self._sync_controls()
+        gui_app.push_widget(BigDialog("", tr("Timed out updating network settings.")))
+    else:
+      tethering_ssid = self._wifi_manager.tethering_ssid if self._wifi_manager.is_tethering_active() else ""
+      if self._tethering_toggle_btn.get_value() != tethering_ssid:
+        self._tethering_toggle_btn.set_value(tethering_ssid)
 
-    tethering_password = self._wifi_manager.tethering_password
-    if self._tethering_password_btn.get_value() != tethering_password:
-      self._tethering_password_btn.set_value(tethering_password)
+      tethering_password = self._wifi_manager.tethering_password
+      if self._tethering_password_btn.get_value() != tethering_password:
+        self._tethering_password_btn.set_value(tethering_password)
 
     show_cell_settings = not ui_state.prime_state.is_full_prime()
     self._wifi_manager.set_ipv4_forward(show_cell_settings)
@@ -181,14 +209,32 @@ class NetworkLayoutMici(NavScroller):
     gui_app.push_widget(ssid_dlg)
 
   def _on_network_updated(self, networks: list[Network]):
+    if self._pending_since is None:
+      self._sync_controls()
+
+  def _on_connection_changed(self):
+    if self._pending_since is None:
+      self._sync_controls()
+
+  def _on_settings_updated(self):
+    self._pending_since = None
+    self._pending_action = None
     self._sync_controls()
+
+  def _on_settings_error(self, error: str):
+    self._pending_since = None
+    self._pending_action = None
+    self._sync_controls()
+    msg_key = SETTINGS_ERROR_MESSAGES.get(error)
+    msg = tr(msg_key) if msg_key is not None else error
+    gui_app.push_widget(BigDialog("", msg))
 
   def _sync_controls(self):
     # Update tethering state
     tethering_active = self._wifi_manager.is_tethering_active()
     self._tethering_toggle_btn.set_enabled(True)
     self._tethering_password_btn.set_enabled(True)
-    self._network_metered_btn.set_enabled(lambda: not tethering_active and bool(self._wifi_manager.ipv4_address))
+    self._network_metered_btn.set_enabled(lambda: not self._wifi_manager.is_tethering_active() and bool(self._wifi_manager.ipv4_address))
     self._tethering_toggle_btn.set_checked(tethering_active)
     self._tethering_toggle_btn.set_value(self._wifi_manager.tethering_ssid if tethering_active else "")
     self._tethering_password_btn.set_value(self._wifi_manager.tethering_password)

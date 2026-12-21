@@ -155,14 +155,15 @@ class DeveloperLayoutMici(NavScroller):
         ui_state.params.remove("AlphaLongitudinalEnabled")
       else:
         self._alpha_long_toggle.set_visible(True)
-
-      long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad()
-      self._long_maneuver_toggle.set_enabled(long_man_enabled)
-      self._lat_maneuver_toggle.set_enabled(ui_state.is_offroad())
     else:
-      self._long_maneuver_toggle.set_enabled(False)
-      self._lat_maneuver_toggle.set_enabled(False)
       self._alpha_long_toggle.set_visible(False)
+
+    self._long_maneuver_toggle.set_enabled(
+      lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and ui_state.is_offroad() and not ui_state.engaged
+    )
+    self._lat_maneuver_toggle.set_enabled(
+      lambda: ui_state.CP is not None and ui_state.is_offroad() and not ui_state.engaged
+    )
 
     # Refresh toggles from params to mirror external changes
     for key, item in self._refresh_toggles:

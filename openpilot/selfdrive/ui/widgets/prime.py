@@ -1,6 +1,6 @@
 import raylib_nb as rl
 
-from openpilot.common.time_helpers import system_time_valid
+from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
@@ -39,9 +39,9 @@ class PrimeWidget(Widget):
 
   def _on_click(self):
     if not ui_state.prime_state.is_paired():
-      if not system_time_valid():
-        dlg = alert_dialog(tr("Please connect to Wi-Fi to complete initial pairing"))
-        gui_app.push_widget(dlg)
+      readiness = check_pairing_readiness(ui_state.params)
+      if not readiness.ready:
+        gui_app.push_widget(alert_dialog(readiness.message))
         return
       gui_app.push_widget(PairingDialog())
     else:

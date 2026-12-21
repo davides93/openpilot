@@ -64,17 +64,47 @@ class MiciFccModal(NavRawScrollPanel):
     rl.draw_texture_ex(self._fcc_logo, fcc_pos, 0.0, 1.0, rl.WHITE)
 
 
+class _EngagedConfirmationDialog(BigConfirmationDialog):
+  def __init__(self, title: str, icon: rl.Texture, confirm_callback: Callable[[], None],
+               disengage_text: str, exit_on_confirm: bool = True, red: bool = False):
+    super().__init__(title, icon, confirm_callback, exit_on_confirm=exit_on_confirm, red=red)
+    self._disengage_text = disengage_text
+    self._engaged_dismissed = False
+
+  def dismiss_with_disengage_alert(self):
+    if self._engaged_dismissed:
+      return
+    self._engaged_dismissed = True
+    if self.is_dismissing:
+      gui_app.push_widget(BigDialog("", self._disengage_text))
+    else:
+      self.dismiss(lambda: gui_app.push_widget(BigDialog("", self._disengage_text)))
+
+  def _update_state(self):
+    super()._update_state()
+    if ui_state.engaged and not self._engaged_dismissed and not self.is_dismissing:
+      self.dismiss_with_disengage_alert()
+
+
 def _engaged_confirmation_click(callback: Callable, action_text: str, icon: rl.Texture, exit_on_confirm: bool = True, red: bool = False):
+  disengage_text = tr("Disengage to {}").format(action_text)
   if not ui_state.engaged:
+    dlg: _EngagedConfirmationDialog
+
     def confirm_callback():
       # Check engaged again in case it changed while the dialog was open
-      # TODO: if true, we stay on the dialog if not exit_on_confirm until normal onroad timeout
       if not ui_state.engaged:
         callback()
+      else:
+        dlg.dismiss_with_disengage_alert()
 
-    gui_app.push_widget(BigConfirmationDialog(tr("slide to\n{}").format(action_text.lower()), icon, confirm_callback, exit_on_confirm=exit_on_confirm, red=red))
+    dlg = _EngagedConfirmationDialog(
+      tr("slide to\n{}").format(action_text.lower()), icon, confirm_callback,
+      disengage_text, exit_on_confirm=exit_on_confirm, red=red,
+    )
+    gui_app.push_widget(dlg)
   else:
-    gui_app.push_widget(BigDialog("", tr("Disengage to {}").format(action_text)))
+    gui_app.push_widget(BigDialog("", disengage_text))
 
 
 class EngagedConfirmationCircleButton(BigCircleButton):
@@ -94,8 +124,23 @@ class EngagedConfirmationButton(BigButton):
 
 class DeviceInfoLayoutMici(InfoLayoutMici):
   def __init__(self):
-    params = Params()
-    super().__init__(tr("device ID"), params.get("DongleId") or tr("N/A"), tr("serial"), params.get("HardwareSerial") or tr("N/A"), width=380)
+    self._params = Params()
+    super().__init__(tr("device ID"), "", tr("serial"), "", width=380)
+    self._refresh()
+
+  def show_event(self):
+    super().show_event()
+    self._refresh()
+
+  def _update_state(self):
+    super()._update_state()
+    self._refresh()
+
+  def _refresh(self):
+    self.title1.set_text(tr("device ID"))
+    self.title2.set_text(tr("serial"))
+    self.subtext1.set_text(self._params.get("DongleId") or tr("N/A"))
+    self.subtext2.set_text(self._params.get("HardwareSerial") or tr("N/A"))
 
 
 class PairBigButton(BigButton):
