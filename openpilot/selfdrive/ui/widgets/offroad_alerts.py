@@ -196,13 +196,13 @@ class AbstractAlert(Widget, ABC):
     self.dismiss_btn.render()
 
     if self.has_reboot_btn:
-      reboot_x = rect.x + rect.width - AlertConstants.MARGIN - self.reboot_btn.rect.width
+      reboot_x = rect.x + rect.width - AlertConstants.MARGIN - self.reboot_btn.measure_width()
       self.reboot_btn.set_position(reboot_x, footer_y)
       self.reboot_btn.render()
       return
 
     if self.vehicle_diagnostics_btn.is_visible:
-      btn_x = rect.x + rect.width - AlertConstants.MARGIN - self.vehicle_diagnostics_btn.rect.width
+      btn_x = rect.x + rect.width - AlertConstants.MARGIN - self.vehicle_diagnostics_btn.measure_width()
       self.vehicle_diagnostics_btn.set_position(btn_x, footer_y)
       self.vehicle_diagnostics_btn.render()
 
@@ -268,6 +268,8 @@ class OffroadAlert(AbstractAlert):
     elif action_id == OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION:
       self.params.remove("Offroad_ExcessiveActuation")
       remaining = self.refresh()
+      if self._on_alert_dismissed_callback:
+        self._on_alert_dismissed_callback()
       if remaining == 0 and self.dismiss_callback:
         self.dismiss_callback()
     elif action_id == OffroadAlertActionId.OPEN_PAIRING:
