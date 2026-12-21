@@ -77,3 +77,8 @@ if GetOption('extras'):
   jot_env.Depends(test_plot_cache, generated_dbc_stamp)
   jot_env.Depends(test_plot_cache, car_fingerprint_to_dbc)
   jot_env.Depends(test_plot_cache, event_extractors)
+
+  test_custom_series_async = jot_env.Program("tests/test_custom_series_async", ["tests/test_custom_series_async.cc"] + jot_objs, LIBS=libs)
+  jot_env.Depends(test_custom_series_async, generated_dbc_stamp)
+  jot_env.Depends(test_custom_series_async, car_fingerprint_to_dbc)
+  jot_env.Depends(test_custom_series_async, event_extractors)

@@ -164,6 +164,7 @@ void render_frame(GLFWwindow *window, AppSession *session, UiState *state, const
       }
     }
   }
+  poll_async_custom_curves(session, state);
 
   const bool show_camera = capture_path == nullptr && session->data_mode != SessionDataMode::Stream;
   render_layout(session, state, show_camera);

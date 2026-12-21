@@ -3,24 +3,33 @@
 
 #include "implot.h"
 
+#include <atomic>
+#include <cerrno>
 #include <cfloat>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
+#include <fcntl.h>
+#include <mutex>
+#include <poll.h>
 #include <regex>
 #include <set>
+#include <signal.h>
+#include <spawn.h>
 #include <stdexcept>
+#include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "json11/json11.hpp"
+
+extern char **environ;
 
 namespace fs = std::filesystem;
 
 namespace {
-
-struct PythonEvalResult {
-  std::vector<double> xs;
-  std::vector<double> ys;
-};
 
 struct CustomSeriesTemplate {
   const char *name;
@@ -31,31 +40,128 @@ struct CustomSeriesTemplate {
   const char *requirement_text;
 };
 
-void write_binary_vector(const fs::path &path, const std::vector<double> &values) {
-  write_file_or_throw(path, values.data(), values.size() * sizeof(double));
+enum class IoStatus {
+  Ok,
+  Timeout,
+  BrokenPipe,
+  Canceled,
+};
+
+constexpr size_t kFrameHeaderBytes = 12;
+
+void encode_le32(uint8_t *dst, uint32_t v) {
+  dst[0] = static_cast<uint8_t>(v & 0xFFu);
+  dst[1] = static_cast<uint8_t>((v >> 8) & 0xFFu);
+  dst[2] = static_cast<uint8_t>((v >> 16) & 0xFFu);
+  dst[3] = static_cast<uint8_t>((v >> 24) & 0xFFu);
 }
 
-std::vector<double> read_binary_vector(const fs::path &path) {
-  const std::string raw = read_file_or_throw(path);
-  if (raw.size() % sizeof(double) != 0) {
-    throw std::runtime_error("Invalid binary series file: " + path.string());
+void encode_le64(uint8_t *dst, uint64_t v) {
+  for (int i = 0; i < 8; ++i) {
+    dst[i] = static_cast<uint8_t>((v >> (i * 8)) & 0xFFu);
   }
-  std::vector<double> values(raw.size() / sizeof(double));
-  if (!values.empty()) {
-    std::memcpy(values.data(), raw.data(), raw.size());
+}
+
+uint32_t decode_le32(const uint8_t *src) {
+  return static_cast<uint32_t>(src[0])
+       | (static_cast<uint32_t>(src[1]) << 8)
+       | (static_cast<uint32_t>(src[2]) << 16)
+       | (static_cast<uint32_t>(src[3]) << 24);
+}
+
+uint64_t decode_le64(const uint8_t *src) {
+  uint64_t v = 0;
+  for (int i = 0; i < 8; ++i) {
+    v |= static_cast<uint64_t>(src[i]) << (i * 8);
   }
-  return values;
+  return v;
 }
 
-void write_text_file(const fs::path &path, std::string_view text) {
-  write_file_or_throw(path, text);
+void set_fd_nonblock_and_cloexec(int fd) {
+  const int flags = ::fcntl(fd, F_GETFL, 0);
+  if (flags >= 0) {
+    ::fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+  }
+  const int fd_flags = ::fcntl(fd, F_GETFD, 0);
+  if (fd_flags >= 0) {
+    ::fcntl(fd, F_SETFD, fd_flags | FD_CLOEXEC);
+  }
 }
 
-fs::path create_custom_series_temp_dir() {
-  const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-  const fs::path dir = fs::temp_directory_path() / ("jotpluggler_math_" + std::to_string(::getpid()) + "_" + std::to_string(stamp));
-  fs::create_directories(dir);
-  return dir;
+IoStatus write_all_with_timeout(int fd,
+                                const uint8_t *data,
+                                size_t size,
+                                std::chrono::steady_clock::time_point deadline,
+                                const std::atomic<bool> &stop_flag) {
+  size_t written = 0;
+  while (written < size) {
+    if (stop_flag.load()) return IoStatus::Canceled;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= deadline) return IoStatus::Timeout;
+    const auto rem_ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
+    const int timeout_ms = static_cast<int>(std::min<int64_t>(std::max<int64_t>(rem_ms, 1), 50));
+
+    struct pollfd pfd {};
+    pfd.fd = fd;
+    pfd.events = POLLOUT;
+    const int rc = ::poll(&pfd, 1, timeout_ms);
+    if (rc < 0) {
+      if (errno == EINTR) continue;
+      return IoStatus::BrokenPipe;
+    }
+    if (rc == 0) continue;
+    if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+      return IoStatus::BrokenPipe;
+    }
+    const ssize_t n = ::write(fd, data + written, size - written);
+    if (n > 0) {
+      written += static_cast<size_t>(n);
+    } else if (n < 0) {
+      if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+      return IoStatus::BrokenPipe;
+    } else {
+      return IoStatus::BrokenPipe;
+    }
+  }
+  return IoStatus::Ok;
+}
+
+IoStatus read_exact_with_timeout(int fd,
+                                 uint8_t *data,
+                                 size_t size,
+                                 std::chrono::steady_clock::time_point deadline,
+                                 const std::atomic<bool> &stop_flag) {
+  size_t received = 0;
+  while (received < size) {
+    if (stop_flag.load()) return IoStatus::Canceled;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= deadline) return IoStatus::Timeout;
+    const auto rem_ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
+    const int timeout_ms = static_cast<int>(std::min<int64_t>(std::max<int64_t>(rem_ms, 1), 50));
+
+    struct pollfd pfd {};
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    const int rc = ::poll(&pfd, 1, timeout_ms);
+    if (rc < 0) {
+      if (errno == EINTR) continue;
+      return IoStatus::BrokenPipe;
+    }
+    if (rc == 0) continue;
+    if (pfd.revents & (POLLERR | POLLNVAL)) {
+      return IoStatus::BrokenPipe;
+    }
+    const ssize_t n = ::read(fd, data + received, size - received);
+    if (n > 0) {
+      received += static_cast<size_t>(n);
+    } else if (n == 0) {
+      return IoStatus::BrokenPipe;
+    } else {
+      if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+      return IoStatus::BrokenPipe;
+    }
+  }
+  return IoStatus::Ok;
 }
 
 void reset_custom_series_editor(CustomSeriesEditorState *editor) {
@@ -93,15 +199,16 @@ std::string next_custom_curve_name(const Pane &pane) {
 Curve make_custom_curve(const Pane &pane,
                         const std::string &name,
                         const CustomPythonSeries &spec,
-                        PythonEvalResult result) {
+                        std::vector<double> xs,
+                        std::vector<double> ys) {
   Curve curve;
   curve.name = name;
   curve.label = name;
   curve.color = app_next_curve_color(pane);
   curve.runtime_only = true;
   curve.custom_python = spec;
-  curve.xs = std::move(result.xs);
-  curve.ys = std::move(result.ys);
+  curve.xs = std::move(xs);
+  curve.ys = std::move(ys);
   return curve;
 }
 
@@ -117,6 +224,7 @@ bool upsert_custom_curve_in_pane(WorkspaceTab *tab, int pane_index, Curve curve)
       existing.custom_python = curve.custom_python;
       existing.xs = std::move(curve.xs);
       existing.ys = std::move(curve.ys);
+      existing.runtime_error_message.clear();
       return false;
     }
   }
@@ -145,114 +253,41 @@ std::set<std::string> collect_custom_series_paths(const CustomPythonSeries &spec
   return paths;
 }
 
-PythonEvalResult evaluate_custom_python_series(const AppSession &session,
-                                               const CustomPythonSeries &spec) {
-  const std::set<std::string> referenced_paths =
-    collect_custom_series_paths(spec, spec.globals_code, spec.function_code);
-  if (referenced_paths.empty()) throw std::runtime_error("No input series referenced. Set an input timeseries or reference route paths in code.");
-
-  const fs::path temp_dir = create_custom_series_temp_dir();
-  try {
-    const fs::path globals_path = temp_dir / "globals.py";
-    const fs::path code_path = temp_dir / "code.py";
-    const fs::path manifest_path = temp_dir / "manifest.json";
-    const fs::path out_t_path = temp_dir / "result.t.bin";
-    const fs::path out_v_path = temp_dir / "result.v.bin";
-
-    write_text_file(globals_path, spec.globals_code);
-    write_text_file(code_path, spec.function_code);
-
-    json11::Json::array paths_json(session.route_data.paths.begin(), session.route_data.paths.end());
-    json11::Json::array additional_json(spec.additional_sources.begin(), spec.additional_sources.end());
-    json11::Json::array series_json;
-    size_t series_index = 0;
-    for (const std::string &path : referenced_paths) {
-      const RouteSeries *series = app_find_route_series(session, path);
-      if (series == nullptr || series->times.size() < 2 || series->times.size() != series->values.size()) {
-        throw std::runtime_error("Missing route series " + path);
-      }
-      const std::string prefix = "series_" + std::to_string(series_index++);
-      const fs::path time_path = temp_dir / (prefix + ".t.bin");
-      const fs::path value_path = temp_dir / (prefix + ".v.bin");
-      write_binary_vector(time_path, series->times);
-      write_binary_vector(value_path, series->values);
-      series_json.push_back(json11::Json::object{
-        {"path", path}, {"t", time_path.string()}, {"v", value_path.string()}});
-    }
-    const json11::Json manifest_json = json11::Json::object{
-      {"paths", std::move(paths_json)},
-      {"linked_source", spec.linked_source},
-      {"additional_sources", std::move(additional_json)},
-      {"series", std::move(series_json)},
-    };
-    write_text_file(manifest_path, manifest_json.dump());
-
-    const CommandResult process = run_process_capture_output({
-      "python3",
-      (repo_root() / "openpilot" / "tools" / "jotpluggler" / "math_eval.py").string(),
-      manifest_path.string(),
-      globals_path.string(),
-      code_path.string(),
-      out_t_path.string(),
-      out_v_path.string(),
-    });
-    if (process.exit_code != 0) {
-      const std::string error_text = util::strip(process.output);
-      throw std::runtime_error(error_text.empty() ? "Python evaluation failed" : error_text);
-    }
-
-    PythonEvalResult result;
-    result.xs = read_binary_vector(out_t_path);
-    result.ys = read_binary_vector(out_v_path);
-    if (result.xs.size() < 2 || result.xs.size() != result.ys.size()) {
-      throw std::runtime_error("Custom series returned invalid output");
-    }
-    fs::remove_all(temp_dir);
-    return result;
-  } catch (...) {
-    std::error_code ignore_error;
-    fs::remove_all(temp_dir, ignore_error);
-    throw;
-  }
-}
-
-void refresh_custom_curve_samples(AppSession *session, UiState *state, Curve *curve) {
-  if (!curve->custom_python.has_value()) {
+void apply_curve_error(AppSession *session, UiState *state, Curve *curve, const std::string &err_text) {
+  curve->xs.clear();
+  curve->ys.clear();
+  if (session->data_mode == SessionDataMode::Stream && util::starts_with(err_text, "Missing route series ")) {
+    curve->runtime_error_message = err_text;
     return;
   }
-  if (!session->layout_custom_python_trusted && !curve->runtime_only) {
-    curve->xs.clear();
-    curve->ys.clear();
-    curve->runtime_error_message = "Custom Python execution disabled until external layout is trusted.";
-    return;
-  }
-  if (!session->route_data.has_time_range || session->route_data.series.empty()) {
-    curve->runtime_error_message.clear();
-    curve->xs.clear();
-    curve->ys.clear();
-    return;
-  }
-  try {
-    PythonEvalResult result = evaluate_custom_python_series(*session, *curve->custom_python);
-    curve->runtime_error_message.clear();
-    curve->xs = std::move(result.xs);
-    curve->ys = std::move(result.ys);
-  } catch (const std::exception &err) {
-    curve->xs.clear();
-    curve->ys.clear();
-    const std::string err_text = err.what();
-    if (session->data_mode == SessionDataMode::Stream && util::starts_with(err_text, "Missing route series ")) {
-      curve->runtime_error_message = err_text;
-      return;
-    }
-    const std::string error_message = std::string("Failed to evaluate custom series \"")
-      + app_curve_display_name(*curve) + "\":\n\n" + err_text;
-    if (curve->runtime_error_message != error_message) {
-      curve->runtime_error_message = error_message;
+  const std::string error_message = std::string("Failed to evaluate custom series \"")
+    + app_curve_display_name(*curve) + "\":\n\n" + err_text;
+  if (curve->runtime_error_message != error_message) {
+    curve->runtime_error_message = error_message;
+    if (state != nullptr) {
       state->error_text = error_message;
       state->open_error_popup = true;
     }
   }
+}
+
+AsyncCustomSeriesEvaluator &ensure_evaluator(AppSession *session) {
+  if (!session->custom_series_evaluator) {
+    session->custom_series_evaluator = std::make_unique<AsyncCustomSeriesEvaluator>();
+  }
+  return *session->custom_series_evaluator;
+}
+
+std::optional<std::vector<std::string>> snapshot_paths_if_changed(AppSession *session) {
+  const bool changed = session->custom_series_paths_sent_generation == 0
+    || session->custom_series_paths_sent_generation != session->route_paths_generation
+    || session->custom_series_paths_sent_count != session->route_data.paths.size();
+  if (!changed) {
+    return std::nullopt;
+  }
+  session->custom_series_paths_sent_generation = session->route_paths_generation == 0 ? 1 : session->route_paths_generation;
+  session->custom_series_paths_sent_count = session->route_data.paths.size();
+  return session->route_data.paths;
 }
 
 const std::array<CustomSeriesTemplate, 4> &custom_series_templates() {
@@ -438,6 +473,45 @@ bool prepare_custom_series_spec(CustomSeriesEditorState *editor,
   return true;
 }
 
+bool build_editor_eval_request(AppSession *session,
+                               const CustomPythonSeries &spec,
+                               bool apply_to_pane,
+                               int tab_index,
+                               int pane_index,
+                               const std::string &curve_name,
+                               const std::string &preview_label,
+                               CustomSeriesEditorRequest *out_req,
+                               std::string *error_out) {
+  const std::set<std::string> referenced_paths =
+    collect_custom_series_paths(spec, spec.globals_code, spec.function_code);
+  if (referenced_paths.empty()) {
+    *error_out = "No input series referenced. Set an input timeseries or reference route paths in code.";
+    return false;
+  }
+  out_req->apply_to_pane = apply_to_pane;
+  out_req->tab_index = tab_index;
+  out_req->pane_index = pane_index;
+  out_req->curve_name = curve_name;
+  out_req->preview_label = preview_label;
+  out_req->spec = spec;
+  out_req->paths = snapshot_paths_if_changed(session);
+  out_req->series.clear();
+  out_req->series.reserve(referenced_paths.size());
+  for (const std::string &path : referenced_paths) {
+    const RouteSeries *series = app_find_route_series(*session, path);
+    if (series == nullptr || series->times.size() < 2 || series->times.size() != series->values.size()) {
+      *error_out = "Missing route series " + path;
+      return false;
+    }
+    out_req->series.push_back(CustomSeriesSnapshotSeries{
+      .path = path,
+      .times = series->times,
+      .values = series->values,
+    });
+  }
+  return true;
+}
+
 bool preview_custom_series_editor(AppSession *session, UiState *state) {
   CustomSeriesEditorState &editor = state->custom_series;
   const CustomSeriesTemplate &templ = selected_custom_series_template(editor);
@@ -456,20 +530,20 @@ bool preview_custom_series_editor(AppSession *session, UiState *state) {
   CustomPythonSeries spec;
   if (!prepare_custom_series_spec(&editor, state, false, &spec)) return false;
 
-  try {
-    PythonEvalResult result = evaluate_custom_python_series(*session, spec);
-    editor.preview_label = editor.name.empty() ? "Result preview" : editor.name;
-    editor.preview_xs = std::move(result.xs);
-    editor.preview_ys = std::move(result.ys);
-    editor.preview_is_result = true;
-    state->status_text = "Previewed custom series";
-    return true;
-  } catch (const std::exception &err) {
-    state->error_text = err.what();
+  CustomSeriesEditorRequest req;
+  std::string err;
+  const std::string label = editor.name.empty() ? "Result preview" : editor.name;
+  if (!build_editor_eval_request(session, spec, false, -1, -1, editor.name, label, &req, &err)) {
+    state->error_text = err;
     state->open_error_popup = true;
     state->status_text = "Custom series preview failed";
     return false;
   }
+
+  editor.pending_request_id = ensure_evaluator(session).enqueueEditorEval(std::move(req));
+  editor.evaluating = true;
+  state->status_text = "Previewing custom series...";
+  return true;
 }
 
 bool apply_custom_series_editor(AppSession *session, UiState *state) {
@@ -488,31 +562,672 @@ bool apply_custom_series_editor(AppSession *session, UiState *state) {
   CustomPythonSeries spec;
   if (!prepare_custom_series_spec(&editor, state, true, &spec)) return false;
 
-  try {
-    PythonEvalResult result = evaluate_custom_python_series(*session, spec);
-    const SketchLayout before_layout = session->layout;
-    Pane &pane = tab->panes[static_cast<size_t>(tab_state->active_pane_index)];
-    editor.preview_label = editor.name;
-    editor.preview_xs = result.xs;
-    editor.preview_ys = result.ys;
-    editor.preview_is_result = true;
-    const bool inserted = upsert_custom_curve_in_pane(tab,
-                                                      tab_state->active_pane_index,
-                                                      make_custom_curve(pane, editor.name, spec, std::move(result)));
-    ++session->data_generation;
-    state->undo.push(before_layout);
-    state->status_text = inserted ? "Created custom series " + editor.name
-                                  : "Updated custom series " + editor.name;
-    return true;
-  } catch (const std::exception &err) {
-    state->error_text = err.what();
+  CustomSeriesEditorRequest req;
+  std::string err;
+  if (!build_editor_eval_request(session, spec, true, state->active_tab_index, tab_state->active_pane_index,
+                                 editor.name, editor.name, &req, &err)) {
+    state->error_text = err;
     state->open_error_popup = true;
     state->status_text = "Custom series failed";
     return false;
   }
+
+  editor.pending_request_id = ensure_evaluator(session).enqueueEditorEval(std::move(req));
+  editor.evaluating = true;
+  state->status_text = "Applying custom series...";
+  return true;
 }
 
 }  // namespace
+
+struct AsyncCustomSeriesEvaluator::Impl {
+  explicit Impl(int request_timeout_ms)
+      : request_timeout_ms_(std::max(50, request_timeout_ms)),
+        script_path_((repo_root() / "openpilot" / "tools" / "jotpluggler" / "math_eval.py").string()) {
+    worker_thread_ = std::thread([this]() { worker_loop(); });
+  }
+
+  ~Impl() {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      stop_requested_ = true;
+      stop_flag_.store(true);
+    }
+    cv_.notify_all();
+    if (worker_thread_.joinable()) {
+      worker_thread_.join();
+    }
+    shutdown_worker(false);
+  }
+
+  uint64_t enqueueRefresh(CustomSeriesRefreshRequest request) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (pending_refresh_.has_value()) {
+      coalesced_refresh_count_.fetch_add(1);
+    }
+    const uint64_t gen = ++current_refresh_generation_;
+    request.generation = gen;
+    pending_refresh_ = std::move(request);
+    completed_refreshes_.clear();
+    cv_.notify_all();
+    return gen;
+  }
+
+  uint64_t enqueueEditorEval(CustomSeriesEditorRequest request) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const uint64_t id = ++current_editor_request_id_;
+    request.request_id = id;
+    pending_editor_ = std::move(request);
+    completed_editor_.reset();
+    cv_.notify_all();
+    return id;
+  }
+
+  void invalidateRefresh() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++current_refresh_generation_;
+    pending_refresh_.reset();
+    completed_refreshes_.clear();
+  }
+
+  void invalidateEditor() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++current_editor_request_id_;
+    pending_editor_.reset();
+    completed_editor_.reset();
+  }
+
+  uint64_t currentRefreshGeneration() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return current_refresh_generation_;
+  }
+
+  bool consumeRefreshResults(std::vector<CustomSeriesRefreshBatchResult> *out) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (completed_refreshes_.empty()) return false;
+    *out = std::move(completed_refreshes_);
+    completed_refreshes_.clear();
+    return true;
+  }
+
+  bool consumeEditorResult(CustomSeriesEditorResult *out) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!completed_editor_.has_value()) return false;
+    *out = std::move(*completed_editor_);
+    completed_editor_.reset();
+    return true;
+  }
+
+  bool hasPendingWork() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return busy_ || pending_refresh_.has_value() || pending_editor_.has_value();
+  }
+
+  void waitForIdle() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    idle_cv_.wait(lock, [this]() {
+      return !busy_ && !pending_refresh_.has_value() && !pending_editor_.has_value();
+    });
+  }
+
+  void setRequestTimeoutMs(int timeout_ms) {
+    request_timeout_ms_.store(std::max(50, timeout_ms));
+  }
+
+  int workerPid() const { return worker_pid_.load(); }
+  uint64_t workerSpawnCount() const { return worker_spawn_count_.load(); }
+  uint64_t completedRefreshBatches() const { return completed_refresh_batches_.load(); }
+  uint64_t coalescedRefreshCount() const { return coalesced_refresh_count_.load(); }
+
+private:
+  bool ensure_worker() {
+    if (pid_ > 0 && stdin_fd_ >= 0 && stdout_fd_ >= 0) {
+      int status = 0;
+      const pid_t res = ::waitpid(pid_, &status, WNOHANG);
+      if (res == 0) {
+        return true;
+      }
+      // Worker exited unexpectedly; clean up fds and respawn.
+      close_pipes();
+      pid_ = -1;
+      worker_pid_.store(-1);
+      worker_synced_paths_version_ = 0;
+    }
+
+    int stdin_pipe[2] = {-1, -1};
+    int stdout_pipe[2] = {-1, -1};
+    if (::pipe(stdin_pipe) != 0) return false;
+    if (::pipe(stdout_pipe) != 0) {
+      ::close(stdin_pipe[0]);
+      ::close(stdin_pipe[1]);
+      return false;
+    }
+
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, stdin_pipe[0], STDIN_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, stdout_pipe[1], STDOUT_FILENO);
+    posix_spawn_file_actions_addclose(&actions, stdin_pipe[0]);
+    posix_spawn_file_actions_addclose(&actions, stdin_pipe[1]);
+    posix_spawn_file_actions_addclose(&actions, stdout_pipe[0]);
+    posix_spawn_file_actions_addclose(&actions, stdout_pipe[1]);
+
+    std::string py_bin = "python3";
+    std::string script = script_path_;
+    std::string worker_flag = "--worker";
+    char *argv[] = {py_bin.data(), script.data(), worker_flag.data(), nullptr};
+
+    pid_t child_pid = -1;
+    const int spawn_rc = ::posix_spawnp(&child_pid, "python3", &actions, nullptr, argv, environ);
+    posix_spawn_file_actions_destroy(&actions);
+
+    ::close(stdin_pipe[0]);
+    ::close(stdout_pipe[1]);
+
+    if (spawn_rc != 0 || child_pid <= 0) {
+      ::close(stdin_pipe[1]);
+      ::close(stdout_pipe[0]);
+      return false;
+    }
+
+    set_fd_nonblock_and_cloexec(stdin_pipe[1]);
+    set_fd_nonblock_and_cloexec(stdout_pipe[0]);
+
+    pid_ = child_pid;
+    stdin_fd_ = stdin_pipe[1];
+    stdout_fd_ = stdout_pipe[0];
+    worker_synced_paths_version_ = 0;
+    worker_pid_.store(static_cast<int>(pid_));
+    worker_spawn_count_.fetch_add(1);
+    return true;
+  }
+
+  void close_pipes() {
+    if (stdin_fd_ >= 0) {
+      ::close(stdin_fd_);
+      stdin_fd_ = -1;
+    }
+    if (stdout_fd_ >= 0) {
+      ::close(stdout_fd_);
+      stdout_fd_ = -1;
+    }
+  }
+
+  void shutdown_worker(bool forceful) {
+    close_pipes();
+    if (pid_ <= 0) {
+      worker_pid_.store(-1);
+      worker_synced_paths_version_ = 0;
+      return;
+    }
+    int status = 0;
+    bool reaped = false;
+    if (!forceful) {
+      const auto grace_end = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+      while (std::chrono::steady_clock::now() < grace_end) {
+        const pid_t r = ::waitpid(pid_, &status, WNOHANG);
+        if (r == pid_ || (r < 0 && errno == ECHILD)) {
+          reaped = true;
+          break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      }
+      if (!reaped) {
+        ::kill(pid_, SIGTERM);
+        const auto term_end = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+        while (std::chrono::steady_clock::now() < term_end) {
+          const pid_t r = ::waitpid(pid_, &status, WNOHANG);
+          if (r == pid_ || (r < 0 && errno == ECHILD)) {
+            reaped = true;
+            break;
+          }
+          std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+      }
+    }
+    if (!reaped) {
+      ::kill(pid_, SIGKILL);
+      while (::waitpid(pid_, &status, 0) < 0 && errno == EINTR) {}
+    }
+    pid_ = -1;
+    worker_pid_.store(-1);
+    worker_synced_paths_version_ = 0;
+  }
+
+  IoStatus send_and_recv(const json11::Json &req_json,
+                         const std::vector<uint8_t> &req_bin,
+                         json11::Json *resp_json,
+                         std::vector<uint8_t> *resp_bin) {
+    const auto deadline = std::chrono::steady_clock::now()
+                        + std::chrono::milliseconds(request_timeout_ms_.load());
+    const std::string json_str = req_json.dump();
+    uint8_t header[kFrameHeaderBytes];
+    encode_le32(header, static_cast<uint32_t>(json_str.size()));
+    encode_le64(header + 4, static_cast<uint64_t>(req_bin.size()));
+
+    IoStatus st = write_all_with_timeout(stdin_fd_, header, kFrameHeaderBytes, deadline, stop_flag_);
+    if (st != IoStatus::Ok) return st;
+    if (!json_str.empty()) {
+      st = write_all_with_timeout(stdin_fd_, reinterpret_cast<const uint8_t *>(json_str.data()),
+                                  json_str.size(), deadline, stop_flag_);
+      if (st != IoStatus::Ok) return st;
+    }
+    if (!req_bin.empty()) {
+      st = write_all_with_timeout(stdin_fd_, req_bin.data(), req_bin.size(), deadline, stop_flag_);
+      if (st != IoStatus::Ok) return st;
+    }
+
+    uint8_t resp_header[kFrameHeaderBytes];
+    st = read_exact_with_timeout(stdout_fd_, resp_header, kFrameHeaderBytes, deadline, stop_flag_);
+    if (st != IoStatus::Ok) return st;
+    const uint32_t resp_json_len = decode_le32(resp_header);
+    const uint64_t resp_bin_len = decode_le64(resp_header + 4);
+
+    std::string resp_json_str(resp_json_len, '\0');
+    if (resp_json_len > 0) {
+      st = read_exact_with_timeout(stdout_fd_, reinterpret_cast<uint8_t *>(resp_json_str.data()),
+                                   resp_json_len, deadline, stop_flag_);
+      if (st != IoStatus::Ok) return st;
+    }
+    resp_bin->resize(static_cast<size_t>(resp_bin_len));
+    if (resp_bin_len > 0) {
+      st = read_exact_with_timeout(stdout_fd_, resp_bin->data(), resp_bin->size(), deadline, stop_flag_);
+      if (st != IoStatus::Ok) return st;
+    }
+
+    std::string parse_err;
+    *resp_json = json11::Json::parse(resp_json_str, parse_err);
+    if (!parse_err.empty() || !resp_json->is_object()) {
+      return IoStatus::BrokenPipe;
+    }
+    return IoStatus::Ok;
+  }
+
+  std::vector<CustomSeriesCurveOutcome> make_error_outcomes(const std::vector<CustomSeriesEvalTarget> &curves,
+                                                            const std::string &error_msg) {
+    std::vector<CustomSeriesCurveOutcome> outcomes;
+    outcomes.reserve(curves.size());
+    for (const CustomSeriesEvalTarget &target : curves) {
+      outcomes.push_back(CustomSeriesCurveOutcome{
+        .target = target,
+        .ok = false,
+        .error = error_msg,
+      });
+    }
+    return outcomes;
+  }
+
+  std::vector<CustomSeriesCurveOutcome> eval_batch_with_recovery(
+      const std::vector<CustomSeriesSnapshotSeries> &all_series,
+      const std::vector<CustomSeriesEvalTarget> &curves) {
+    if (curves.empty()) return {};
+
+    // Deduplicate only the series needed by this sub-batch.
+    std::unordered_set<std::string> needed_paths;
+    for (const CustomSeriesEvalTarget &c : curves) {
+      const std::set<std::string> refs = collect_custom_series_paths(c.spec, c.spec.globals_code, c.spec.function_code);
+      needed_paths.insert(refs.begin(), refs.end());
+    }
+
+    json11::Json::array series_json;
+    std::vector<uint8_t> bin_payload;
+    size_t total_bytes = 0;
+    for (const CustomSeriesSnapshotSeries &s : all_series) {
+      if (needed_paths.find(s.path) == needed_paths.end()) continue;
+      total_bytes += (s.times.size() + s.values.size()) * sizeof(double);
+    }
+    bin_payload.reserve(total_bytes);
+
+    for (const CustomSeriesSnapshotSeries &s : all_series) {
+      if (needed_paths.find(s.path) == needed_paths.end()) continue;
+      const size_t t_off = bin_payload.size();
+      const size_t t_bytes = s.times.size() * sizeof(double);
+      bin_payload.resize(t_off + t_bytes);
+      if (t_bytes > 0) std::memcpy(bin_payload.data() + t_off, s.times.data(), t_bytes);
+
+      const size_t v_off = bin_payload.size();
+      const size_t v_bytes = s.values.size() * sizeof(double);
+      bin_payload.resize(v_off + v_bytes);
+      if (v_bytes > 0) std::memcpy(bin_payload.data() + v_off, s.values.data(), v_bytes);
+
+      series_json.push_back(json11::Json::object{
+        {"path", s.path},
+        {"t_offset", static_cast<double>(t_off)},
+        {"t_count", static_cast<int>(s.times.size())},
+        {"v_offset", static_cast<double>(v_off)},
+        {"v_count", static_cast<int>(s.values.size())},
+      });
+    }
+
+    json11::Json::array curves_json;
+    for (size_t i = 0; i < curves.size(); ++i) {
+      const CustomPythonSeries &spec = curves[i].spec;
+      json11::Json::array add_json(spec.additional_sources.begin(), spec.additional_sources.end());
+      curves_json.push_back(json11::Json::object{
+        {"id", static_cast<int>(i)},
+        {"linked_source", spec.linked_source},
+        {"additional_sources", std::move(add_json)},
+        {"globals_code", spec.globals_code},
+        {"function_code", spec.function_code},
+      });
+    }
+
+    const json11::Json batch_req = json11::Json::object{
+      {"op", "eval_batch"},
+      {"series", std::move(series_json)},
+      {"curves", std::move(curves_json)},
+    };
+
+    constexpr int kMaxAttempts = 2;
+    for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+      if (stop_flag_.load()) return {};
+      if (!ensure_worker()) {
+        return make_error_outcomes(curves, "Failed to start Python worker process");
+      }
+
+      if (worker_synced_paths_version_ != cached_paths_version_) {
+        json11::Json::array paths_json(cached_paths_.begin(), cached_paths_.end());
+        const json11::Json paths_req = json11::Json::object{
+          {"op", "set_paths"},
+          {"paths", std::move(paths_json)},
+        };
+        json11::Json paths_resp;
+        std::vector<uint8_t> empty_in;
+        std::vector<uint8_t> empty_out;
+        const IoStatus pst = send_and_recv(paths_req, empty_in, &paths_resp, &empty_out);
+        if (pst == IoStatus::Canceled) return {};
+        if (pst == IoStatus::Timeout) {
+          shutdown_worker(true);
+          return make_error_outcomes(curves, "Custom series evaluation timed out");
+        }
+        if (pst != IoStatus::Ok || !paths_resp["ok"].bool_value()) {
+          shutdown_worker(true);
+          continue;
+        }
+        worker_synced_paths_version_ = cached_paths_version_;
+      }
+
+      json11::Json resp_json;
+      std::vector<uint8_t> resp_bin;
+      const IoStatus st = send_and_recv(batch_req, bin_payload, &resp_json, &resp_bin);
+      if (st == IoStatus::Canceled) return {};
+      if (st == IoStatus::Timeout) {
+        shutdown_worker(true);
+        return make_error_outcomes(curves, "Custom series evaluation timed out");
+      }
+      if (st != IoStatus::Ok || !resp_json["ok"].bool_value()) {
+        shutdown_worker(true);
+        continue;
+      }
+
+      std::vector<CustomSeriesCurveOutcome> outcomes;
+      outcomes.reserve(curves.size());
+      const auto &res_arr = resp_json["results"].array_items();
+      std::unordered_map<int, const json11::Json *> by_id;
+      for (const json11::Json &item : res_arr) {
+        by_id[item["id"].int_value()] = &item;
+      }
+
+      for (size_t i = 0; i < curves.size(); ++i) {
+        CustomSeriesCurveOutcome out;
+        out.target = curves[i];
+        auto it = by_id.find(static_cast<int>(i));
+        if (it == by_id.end()) {
+          out.ok = false;
+          out.error = "Missing worker response for custom series";
+          outcomes.push_back(std::move(out));
+          continue;
+        }
+        const json11::Json &item = *it->second;
+        if (!item["ok"].bool_value()) {
+          out.ok = false;
+          const std::string err_text = util::strip(item["error"].string_value());
+          out.error = err_text.empty() ? "Python evaluation failed" : err_text;
+          outcomes.push_back(std::move(out));
+          continue;
+        }
+
+        const size_t t_off = static_cast<size_t>(item["t_offset"].number_value());
+        const size_t t_cnt = static_cast<size_t>(item["t_count"].int_value());
+        const size_t v_off = static_cast<size_t>(item["v_offset"].number_value());
+        const size_t v_cnt = static_cast<size_t>(item["v_count"].int_value());
+        const size_t t_bytes = t_cnt * sizeof(double);
+        const size_t v_bytes = v_cnt * sizeof(double);
+        if (t_cnt < 2 || t_cnt != v_cnt
+            || t_off + t_bytes > resp_bin.size()
+            || v_off + v_bytes > resp_bin.size()) {
+          out.ok = false;
+          out.error = "Custom series returned invalid output";
+          outcomes.push_back(std::move(out));
+          continue;
+        }
+
+        out.xs.resize(t_cnt);
+        out.ys.resize(v_cnt);
+        std::memcpy(out.xs.data(), resp_bin.data() + t_off, t_bytes);
+        std::memcpy(out.ys.data(), resp_bin.data() + v_off, v_bytes);
+        out.ok = true;
+        outcomes.push_back(std::move(out));
+      }
+      return outcomes;
+    }
+
+    return make_error_outcomes(curves, "Python worker process exited unexpectedly");
+  }
+
+  void worker_loop() {
+    sigset_t sigpipe_set;
+    sigemptyset(&sigpipe_set);
+    sigaddset(&sigpipe_set, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &sigpipe_set, nullptr);
+
+    while (true) {
+      std::optional<CustomSeriesEditorRequest> editor_req;
+      std::optional<CustomSeriesRefreshRequest> refresh_req;
+      {
+        std::unique_lock<std::mutex> lock(mutex_);
+        cv_.wait(lock, [this]() {
+          return stop_requested_ || pending_editor_.has_value() || pending_refresh_.has_value();
+        });
+        if (stop_requested_) {
+          break;
+        }
+        if (pending_editor_.has_value()) {
+          editor_req = std::move(pending_editor_);
+          pending_editor_.reset();
+        } else if (pending_refresh_.has_value()) {
+          refresh_req = std::move(pending_refresh_);
+          pending_refresh_.reset();
+        }
+        busy_ = true;
+      }
+
+      if (editor_req.has_value()) {
+        if (editor_req->paths.has_value()) {
+          cached_paths_ = std::move(*editor_req->paths);
+          ++cached_paths_version_;
+        }
+        CustomSeriesEvalTarget target;
+        target.curve_name = editor_req->curve_name;
+        target.runtime_only = true;
+        target.spec = editor_req->spec;
+        std::vector<CustomSeriesCurveOutcome> outcomes =
+          eval_batch_with_recovery(editor_req->series, {target});
+
+        CustomSeriesEditorResult res;
+        res.request_id = editor_req->request_id;
+        res.apply_to_pane = editor_req->apply_to_pane;
+        res.tab_index = editor_req->tab_index;
+        res.pane_index = editor_req->pane_index;
+        res.curve_name = std::move(editor_req->curve_name);
+        res.preview_label = std::move(editor_req->preview_label);
+        res.spec = std::move(editor_req->spec);
+        if (!outcomes.empty() && outcomes[0].ok) {
+          res.ok = true;
+          res.xs = std::move(outcomes[0].xs);
+          res.ys = std::move(outcomes[0].ys);
+        } else {
+          res.ok = false;
+          res.error = outcomes.empty() ? "Python evaluation failed" : std::move(outcomes[0].error);
+        }
+
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (res.request_id == current_editor_request_id_) {
+          completed_editor_ = std::move(res);
+        }
+        busy_ = false;
+        idle_cv_.notify_all();
+        continue;
+      }
+
+      if (refresh_req.has_value()) {
+        if (refresh_req->paths.has_value()) {
+          cached_paths_ = std::move(*refresh_req->paths);
+          ++cached_paths_version_;
+        }
+
+        if (!refresh_req->priority_curves.empty()) {
+          std::vector<CustomSeriesCurveOutcome> priority_outcomes =
+            eval_batch_with_recovery(refresh_req->series, refresh_req->priority_curves);
+          if (!priority_outcomes.empty()) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (refresh_req->generation == current_refresh_generation_) {
+              completed_refreshes_.push_back(CustomSeriesRefreshBatchResult{
+                .generation = refresh_req->generation,
+                .is_priority = true,
+                .outcomes = std::move(priority_outcomes),
+              });
+              completed_refresh_batches_.fetch_add(1);
+            }
+          }
+        }
+
+        bool run_background = !refresh_req->background_curves.empty();
+        if (run_background) {
+          std::lock_guard<std::mutex> lock(mutex_);
+          if (stop_requested_ || pending_refresh_.has_value()
+              || refresh_req->generation != current_refresh_generation_) {
+            run_background = false;
+          }
+        }
+
+        if (run_background) {
+          std::vector<CustomSeriesCurveOutcome> bg_outcomes =
+            eval_batch_with_recovery(refresh_req->series, refresh_req->background_curves);
+          if (!bg_outcomes.empty()) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (refresh_req->generation == current_refresh_generation_) {
+              completed_refreshes_.push_back(CustomSeriesRefreshBatchResult{
+                .generation = refresh_req->generation,
+                .is_priority = false,
+                .outcomes = std::move(bg_outcomes),
+              });
+              completed_refresh_batches_.fetch_add(1);
+            }
+          }
+        }
+
+        std::lock_guard<std::mutex> lock(mutex_);
+        busy_ = false;
+        idle_cv_.notify_all();
+      }
+    }
+
+    shutdown_worker(false);
+  }
+
+  std::atomic<int> request_timeout_ms_{10000};
+  std::string script_path_;
+
+  mutable std::mutex mutex_;
+  std::condition_variable cv_;
+  std::condition_variable idle_cv_;
+  std::thread worker_thread_;
+  bool stop_requested_ = false;
+  std::atomic<bool> stop_flag_{false};
+  bool busy_ = false;
+  uint64_t current_refresh_generation_ = 0;
+  uint64_t current_editor_request_id_ = 0;
+  std::optional<CustomSeriesRefreshRequest> pending_refresh_;
+  std::optional<CustomSeriesEditorRequest> pending_editor_;
+  std::vector<CustomSeriesRefreshBatchResult> completed_refreshes_;
+  std::optional<CustomSeriesEditorResult> completed_editor_;
+
+  // Worker-thread-only state
+  pid_t pid_ = -1;
+  int stdin_fd_ = -1;
+  int stdout_fd_ = -1;
+  std::vector<std::string> cached_paths_;
+  uint64_t cached_paths_version_ = 1;
+  uint64_t worker_synced_paths_version_ = 0;
+
+  // Diagnostics
+  std::atomic<int> worker_pid_{-1};
+  std::atomic<uint64_t> worker_spawn_count_{0};
+  std::atomic<uint64_t> completed_refresh_batches_{0};
+  std::atomic<uint64_t> coalesced_refresh_count_{0};
+};
+
+AsyncCustomSeriesEvaluator::AsyncCustomSeriesEvaluator(int request_timeout_ms)
+    : impl_(std::make_unique<Impl>(request_timeout_ms)) {}
+
+AsyncCustomSeriesEvaluator::~AsyncCustomSeriesEvaluator() = default;
+
+uint64_t AsyncCustomSeriesEvaluator::enqueueRefresh(CustomSeriesRefreshRequest request) {
+  return impl_->enqueueRefresh(std::move(request));
+}
+
+uint64_t AsyncCustomSeriesEvaluator::enqueueEditorEval(CustomSeriesEditorRequest request) {
+  return impl_->enqueueEditorEval(std::move(request));
+}
+
+void AsyncCustomSeriesEvaluator::invalidateRefresh() {
+  impl_->invalidateRefresh();
+}
+
+void AsyncCustomSeriesEvaluator::invalidateEditor() {
+  impl_->invalidateEditor();
+}
+
+uint64_t AsyncCustomSeriesEvaluator::currentRefreshGeneration() const {
+  return impl_->currentRefreshGeneration();
+}
+
+bool AsyncCustomSeriesEvaluator::consumeRefreshResults(std::vector<CustomSeriesRefreshBatchResult> *out) {
+  return impl_->consumeRefreshResults(out);
+}
+
+bool AsyncCustomSeriesEvaluator::consumeEditorResult(CustomSeriesEditorResult *out) {
+  return impl_->consumeEditorResult(out);
+}
+
+bool AsyncCustomSeriesEvaluator::hasPendingWork() const {
+  return impl_->hasPendingWork();
+}
+
+void AsyncCustomSeriesEvaluator::waitForIdle() {
+  impl_->waitForIdle();
+}
+
+void AsyncCustomSeriesEvaluator::setRequestTimeoutMs(int timeout_ms) {
+  impl_->setRequestTimeoutMs(timeout_ms);
+}
+
+int AsyncCustomSeriesEvaluator::workerPid() const {
+  return impl_->workerPid();
+}
+
+uint64_t AsyncCustomSeriesEvaluator::workerSpawnCount() const {
+  return impl_->workerSpawnCount();
+}
+
+uint64_t AsyncCustomSeriesEvaluator::completedRefreshBatches() const {
+  return impl_->completedRefreshBatches();
+}
+
+uint64_t AsyncCustomSeriesEvaluator::coalescedRefreshCount() const {
+  return impl_->coalescedRefreshCount();
+}
 
 void open_custom_series_editor(UiState *state, const std::string &preferred_source) {
   CustomSeriesEditorState &editor = state->custom_series;
@@ -539,14 +1254,195 @@ std::string preferred_custom_series_source(const Pane &pane) {
 }
 
 void refresh_all_custom_curves(AppSession *session, UiState *state) {
-  for (WorkspaceTab &tab : session->layout.tabs) {
-    for (Pane &pane : tab.panes) {
-      for (Curve &curve : pane.curves) {
-        refresh_custom_curve_samples(session, state, &curve);
+  const bool has_route_data = session->route_data.has_time_range && !session->route_data.series.empty();
+  const int active_tab = (state != nullptr && !session->layout.tabs.empty())
+    ? std::clamp(state->active_tab_index, 0, static_cast<int>(session->layout.tabs.size()) - 1)
+    : 0;
+
+  CustomSeriesRefreshRequest request;
+  std::unordered_set<std::string> snapshotted_paths;
+
+  for (size_t ti = 0; ti < session->layout.tabs.size(); ++ti) {
+    WorkspaceTab &tab = session->layout.tabs[ti];
+    const bool is_active_tab = static_cast<int>(ti) == active_tab;
+    for (size_t pi = 0; pi < tab.panes.size(); ++pi) {
+      Pane &pane = tab.panes[pi];
+      for (size_t ci = 0; ci < pane.curves.size(); ++ci) {
+        Curve &curve = pane.curves[ci];
+        if (!curve.custom_python.has_value()) {
+          continue;
+        }
+        if (!session->layout_custom_python_trusted && !curve.runtime_only) {
+          curve.xs.clear();
+          curve.ys.clear();
+          curve.runtime_error_message = "Custom Python execution disabled until external layout is trusted.";
+          continue;
+        }
+        if (!has_route_data) {
+          curve.runtime_error_message.clear();
+          curve.xs.clear();
+          curve.ys.clear();
+          continue;
+        }
+
+        const CustomPythonSeries &spec = *curve.custom_python;
+        const std::set<std::string> referenced_paths =
+          collect_custom_series_paths(spec, spec.globals_code, spec.function_code);
+        if (referenced_paths.empty()) {
+          apply_curve_error(session, state, &curve,
+                            "No input series referenced. Set an input timeseries or reference route paths in code.");
+          continue;
+        }
+
+        std::string missing_path;
+        for (const std::string &path : referenced_paths) {
+          const RouteSeries *series = app_find_route_series(*session, path);
+          if (series == nullptr || series->times.size() < 2 || series->times.size() != series->values.size()) {
+            missing_path = path;
+            break;
+          }
+        }
+        if (!missing_path.empty()) {
+          apply_curve_error(session, state, &curve, "Missing route series " + missing_path);
+          continue;
+        }
+
+        for (const std::string &path : referenced_paths) {
+          if (snapshotted_paths.insert(path).second) {
+            const RouteSeries *series = app_find_route_series(*session, path);
+            request.series.push_back(CustomSeriesSnapshotSeries{
+              .path = path,
+              .times = series->times,
+              .values = series->values,
+            });
+          }
+        }
+
+        CustomSeriesEvalTarget target;
+        target.tab_index = ti;
+        target.pane_index = pi;
+        target.curve_index = ci;
+        target.curve_name = curve.name;
+        target.runtime_only = curve.runtime_only;
+        target.spec = spec;
+        if (is_active_tab) {
+          request.priority_curves.push_back(std::move(target));
+        } else {
+          request.background_curves.push_back(std::move(target));
+        }
       }
     }
   }
+
+  if (request.priority_curves.empty() && request.background_curves.empty()) {
+    if (session->custom_series_evaluator) {
+      session->custom_series_evaluator->invalidateRefresh();
+    }
+  } else {
+    request.paths = snapshot_paths_if_changed(session);
+    ensure_evaluator(session).enqueueRefresh(std::move(request));
+  }
   ++session->data_generation;
+}
+
+void poll_async_custom_curves(AppSession *session, UiState *state) {
+  if (!session->custom_series_evaluator) {
+    return;
+  }
+
+  std::vector<CustomSeriesRefreshBatchResult> batches;
+  if (session->custom_series_evaluator->consumeRefreshResults(&batches)) {
+    const uint64_t expected_gen = session->custom_series_evaluator->currentRefreshGeneration();
+    const bool has_route_data = session->route_data.has_time_range && !session->route_data.series.empty();
+    bool any_updated = false;
+
+    for (CustomSeriesRefreshBatchResult &batch : batches) {
+      if (batch.generation != expected_gen || !has_route_data) {
+        continue;
+      }
+      for (CustomSeriesCurveOutcome &outcome : batch.outcomes) {
+        const CustomSeriesEvalTarget &t = outcome.target;
+        if (t.tab_index >= session->layout.tabs.size()) continue;
+        WorkspaceTab &tab = session->layout.tabs[t.tab_index];
+        if (t.pane_index >= tab.panes.size()) continue;
+        Pane &pane = tab.panes[t.pane_index];
+        if (t.curve_index >= pane.curves.size()) continue;
+        Curve &curve = pane.curves[t.curve_index];
+
+        if (!curve.custom_python.has_value()) continue;
+        if (curve.name != t.curve_name || curve.runtime_only != t.runtime_only) continue;
+        if (!(*curve.custom_python == t.spec)) continue;
+        if (!session->layout_custom_python_trusted && !curve.runtime_only) continue;
+
+        if (outcome.ok) {
+          curve.runtime_error_message.clear();
+          curve.xs = std::move(outcome.xs);
+          curve.ys = std::move(outcome.ys);
+        } else {
+          apply_curve_error(session, state, &curve, outcome.error);
+        }
+        any_updated = true;
+      }
+    }
+
+    if (any_updated) {
+      ++session->data_generation;
+    }
+  }
+
+  CustomSeriesEditorResult editor_res;
+  if (state != nullptr && session->custom_series_evaluator->consumeEditorResult(&editor_res)) {
+    CustomSeriesEditorState &editor = state->custom_series;
+    if (editor.evaluating && editor_res.request_id == editor.pending_request_id) {
+      editor.evaluating = false;
+      if (!editor_res.ok) {
+        state->error_text = editor_res.error;
+        state->open_error_popup = true;
+        state->status_text = editor_res.apply_to_pane ? "Custom series failed" : "Custom series preview failed";
+      } else if (!editor_res.apply_to_pane) {
+        editor.preview_label = editor_res.preview_label;
+        editor.preview_xs = std::move(editor_res.xs);
+        editor.preview_ys = std::move(editor_res.ys);
+        editor.preview_is_result = true;
+        state->status_text = "Previewed custom series";
+      } else {
+        if (editor_res.tab_index >= 0
+            && editor_res.tab_index < static_cast<int>(session->layout.tabs.size())) {
+          WorkspaceTab &tab = session->layout.tabs[static_cast<size_t>(editor_res.tab_index)];
+          if (editor_res.pane_index >= 0
+              && editor_res.pane_index < static_cast<int>(tab.panes.size())) {
+            const SketchLayout before_layout = session->layout;
+            Pane &pane = tab.panes[static_cast<size_t>(editor_res.pane_index)];
+            editor.preview_label = editor_res.curve_name;
+            editor.preview_xs = editor_res.xs;
+            editor.preview_ys = editor_res.ys;
+            editor.preview_is_result = true;
+            const bool inserted = upsert_custom_curve_in_pane(
+              &tab,
+              editor_res.pane_index,
+              make_custom_curve(pane, editor_res.curve_name, editor_res.spec,
+                                std::move(editor_res.xs), std::move(editor_res.ys)));
+            ++session->data_generation;
+            state->undo.push(before_layout);
+            state->status_text = inserted ? "Created custom series " + editor_res.curve_name
+                                          : "Updated custom series " + editor_res.curve_name;
+          } else {
+            state->status_text = "No active pane";
+          }
+        } else {
+          state->status_text = "No active pane";
+        }
+      }
+    }
+  }
+}
+
+void flush_async_custom_curves(AppSession *session, UiState *state) {
+  if (!session->custom_series_evaluator) {
+    return;
+  }
+  session->custom_series_evaluator->waitForIdle();
+  poll_async_custom_curves(session, state);
 }
 
 void draw_editor_source_panel(UiState *state, CustomSeriesEditorState &editor) {
@@ -733,24 +1629,37 @@ void draw_custom_series_editor(AppSession *session, UiState *state) {
 
       ImGui::Spacing();
       if (ImGui::Button("New", ImVec2(120.0f, 0.0f))) {
+        if (session->custom_series_evaluator) {
+          session->custom_series_evaluator->invalidateEditor();
+        }
         reset_custom_series_editor(&editor);
         if (!state->selected_browser_path.empty()) editor.linked_source = state->selected_browser_path;
         editor.open = true;
         editor.focus_name = true;
       }
       ImGui::SameLine();
-      ImGui::BeginDisabled(!custom_series_template_ready(editor));
-      if (ImGui::Button("Preview Result", ImVec2(120.0f, 0.0f)))
+      ImGui::BeginDisabled(editor.evaluating || !custom_series_template_ready(editor));
+      if (ImGui::Button(editor.evaluating ? "Evaluating..." : "Preview Result", ImVec2(120.0f, 0.0f)))
         preview_custom_series_editor(session, state);
       ImGui::EndDisabled();
-      if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && !custom_series_template_ready(editor)) {
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && !editor.evaluating && !custom_series_template_ready(editor)) {
         if (editor.linked_source.empty()) ImGui::SetTooltip("Choose an input timeseries first.");
         else ImGui::SetTooltip("%s", selected_custom_series_template(editor).requirement_text);
       }
       ImGui::SameLine();
+      ImGui::BeginDisabled(editor.evaluating);
       if (ImGui::Button("Apply", ImVec2(120.0f, 0.0f))) apply_custom_series_editor(session, state);
+      ImGui::EndDisabled();
       ImGui::SameLine();
-      if (ImGui::Button("Close", ImVec2(120.0f, 0.0f))) { editor.open = false; editor.request_select = false; }
+      if (ImGui::Button("Close", ImVec2(120.0f, 0.0f))) {
+        if (session->custom_series_evaluator) {
+          session->custom_series_evaluator->invalidateEditor();
+        }
+        editor.evaluating = false;
+        editor.pending_request_id = 0;
+        editor.open = false;
+        editor.request_select = false;
+      }
       ImGui::EndTabItem();
     }
     ImGui::EndTabBar();
