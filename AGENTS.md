@@ -10,7 +10,7 @@ Run the managed setup script from the repository root:
 tools/op.sh setup
 ```
 
-This initializes git submodules, installs Python dependencies into `.venv` via `uv`, pulls LFS files, and (when `CI` is unset) installs the native Git `pre-commit` hook at `.git/hooks/pre-commit`.
+This initializes git submodules, installs Python dependencies into `.venv` via `uv`, pulls LFS files, and (when `CI` is unset) installs the native Git `pre-commit` hook into the Git common hooks directory (`$(git rev-parse --git-common-dir)/hooks/pre-commit`, typically `.git/hooks/pre-commit`).
 
 To activate the virtual environment in your shell:
 
@@ -18,21 +18,21 @@ To activate the virtual environment in your shell:
 source .venv/bin/activate
 ```
 
-When `CI` is set (for example `CI=1` in GitHub Actions), `tools/op.sh setup` skips installing `.git/hooks/pre-commit`.
+When `CI` is set (for example `CI=1` in GitHub Actions), `tools/op.sh setup` skips installing the `pre-commit` hook.
 
 ## Pre-commit Hook
 
 The `scripts/pre-commit` hook runs automatically before `git commit` records a commit and exits non-zero if any check fails.
 
 - **Automatic installation**: Installed by `tools/op.sh setup` on local machines (when `CI` is unset).
-- **Manual installation**: Run `tools/op.sh pre-commit` to install or refresh `.git/hooks/pre-commit`.
-- **Custom hook preservation**: If a non-openpilot `.git/hooks/pre-commit` script already exists, `tools/op.sh pre-commit` moves it to `.git/hooks/pre-commit.d/pre-commit` and invokes it before running openpilot's checks. `.git/hooks/pre-push` (managed by `lfs.py`) is never modified.
+- **Manual installation**: Run `tools/op.sh pre-commit` to install or refresh the `pre-commit` hook in the Git common hooks directory (`$(git rev-parse --git-common-dir)/hooks/pre-commit`, working in both standard clones and git worktrees).
+- **Custom hook preservation**: If a non-openpilot `pre-commit` script already exists in the Git common hooks directory, `tools/op.sh pre-commit` moves it to `pre-commit.d/pre-commit` in that hooks directory and invokes it before running openpilot's checks. `pre-push` (managed by `lfs.py`) is never modified.
 - **What it checks**: Invokes `scripts/lint/lint.sh --staged`, which runs `ruff`, `ty`, `codespell`, `check_shell`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, and `check_nomerge_comments` on staged files, plus `check_dependencies` whenever `pyproject.toml` or `uv.lock` is staged.
 - **Legacy `post-commit` hook**: `tools/op.sh post-commit` (`scripts/post-commit`) remains available for backward compatibility but is deprecated in favor of `tools/op.sh pre-commit`, because `post-commit` runs after commit creation and uses `--fast` (which skips `ty` and `codespell`).
 
 ## Local Checks (CI Parity)
 
-Run these commands locally before opening or updating a pull request to match the checks in `.github/workflows/tests.yaml`:
+Run these commands locally before opening or updating a pull request to match the active CI checks in `.github/workflows/tests.yaml`, `.github/workflows/docs.yaml`, and `.github/workflows/mobile-observer.yml`:
 
 ### Static Analysis (`static_analysis` job)
 
@@ -68,7 +68,57 @@ You can pass `scons` flags through, e.g. `tools/op.sh build -j$(nproc)`.
 RAYLIB_BACKEND=headless tools/op.sh test
 ```
 
-You can also pass specific test paths or pytest arguments to `tools/op.sh test`.
+`tools/op.sh test` runs `tools/test_runner.py` (a `unittest`-based runner, not `pytest`, so arbitrary pytest flags such as `-x`, `-q`, or `--tb=short` are not accepted).
+
+- **Positional targets**: pass files, directories, dotted test IDs, or `path.py::Class::test` (e.g. `tools/op.sh test openpilot/common/tests/test_params.py`).
+- **Supported flags**:
+  - `-j N`, `--jobs N` — number of worker processes (default: available CPUs)
+  - `-k TEXT` — only run test IDs containing `TEXT`
+  - `-s`, `--no-capture` — show test output live
+  - `-v`, `--verbose` — show every test
+  - `--durations N` — show `N` slowest tests (`0` shows all; default `10`)
+  - `-W {error,default,always,ignore}`, `--warnings {error,default,always,ignore}` — warning filter (default: `error`)
+- **Native test parity (`CI=1`)**: `openpilot/test_native.py` skips missing native test binaries when `CI` is unset, whereas CI sets `CI=1` and fails if any expected binary is unbuilt. For full CI parity, build first with `tools/op.sh build` and run:
+  ```bash
+  CI=1 RAYLIB_BACKEND=headless tools/op.sh test
+  ```
+
+### Docs Build (`docs` job in `.github/workflows/docs.yaml`)
+
+```bash
+./tools/op.sh docs --build
+```
+
+### Process Replay (`process_replay` job in `.github/workflows/tests.yaml`)
+
+Build openpilot first (`tools/op.sh build` or `scons`), then run:
+
+```bash
+openpilot/selfdrive/test/process_replay/test_processes.py -j$(nproc)
+```
+
+### UI Diffs (`create_ui_report` job in `.github/workflows/tests.yaml`)
+
+Build openpilot first (`tools/op.sh build` or `scons`), then run:
+
+```bash
+RAYLIB_BACKEND=headless python3 openpilot/selfdrive/ui/tests/diff/replay.py
+RAYLIB_BACKEND=headless python3 openpilot/selfdrive/ui/tests/diff/replay.py --big
+```
+
+### Mobile Observer (`.github/workflows/mobile-observer.yml`)
+
+Triggered on changes under `mobile_observer/**` or `.github/workflows/mobile-observer*.yml`.
+
+- **Model tests** (`model` job; requires LFS weights and `onnxruntime`, `numpy`, `pytest`, `zstandard`, `setproctitle`):
+  ```bash
+  python3 -m pytest -q -s mobile_observer/tests
+  ```
+- **Android unit tests and debug APK build** (`android` job; requires Java 17, Gradle 8.7, and `driving_supercombo.onnx` in `mobile_observer/android/app/src/main/assets`):
+  ```bash
+  cd mobile_observer/android
+  gradle --no-daemon testDebugUnitTest assembleDebug
+  ```
 
 ## Dependency Cap Rules
 

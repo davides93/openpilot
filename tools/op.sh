@@ -73,16 +73,39 @@ function op_get_openpilot_dir() {
 
 function op_install_pre_commit() {
   op_get_openpilot_dir
-  local hooks_dir="$OPENPILOT_ROOT/.git/hooks"
-  mkdir -p "$hooks_dir"
-  if [[ -e "$hooks_dir/pre-commit" && ! -L "$hooks_dir/pre-commit" ]]; then
-    mkdir -p "$hooks_dir/pre-commit.d"
-    mv "$hooks_dir/pre-commit" "$hooks_dir/pre-commit.d/pre-commit"
-  elif [[ -L "$hooks_dir/pre-commit" && "$(readlink "$hooks_dir/pre-commit")" != "../../scripts/pre-commit" ]]; then
-    mkdir -p "$hooks_dir/pre-commit.d"
-    mv "$hooks_dir/pre-commit" "$hooks_dir/pre-commit.d/pre-commit"
+  local git_common_dir
+  git_common_dir="$(git -C "$OPENPILOT_ROOT" rev-parse --git-common-dir)"
+  if [[ "$git_common_dir" != /* ]]; then
+    git_common_dir="$OPENPILOT_ROOT/$git_common_dir"
   fi
-  (cd "$hooks_dir" && ln -sf ../../scripts/pre-commit pre-commit)
+  git_common_dir="$(cd "$git_common_dir" && pwd)"
+
+  local hooks_dir="$git_common_dir/hooks"
+  local hook_path="$hooks_dir/pre-commit"
+  local hook_script="$OPENPILOT_ROOT/scripts/pre-commit"
+  local hook_target="../../scripts/pre-commit"
+  if [[ "$git_common_dir" != "$(cd "$OPENPILOT_ROOT" && pwd)/.git" ]]; then
+    hook_target="$hook_script"
+  fi
+
+  mkdir -p "$hooks_dir"
+  if [[ -e "$hook_path" && ! -L "$hook_path" ]]; then
+    mkdir -p "$hooks_dir/pre-commit.d"
+    mv "$hook_path" "$hooks_dir/pre-commit.d/pre-commit"
+  elif [[ -L "$hook_path" ]]; then
+    local existing_target resolved_existing resolved_script
+    existing_target="$(readlink "$hook_path")"
+    resolved_existing="$(readlink -f "$hook_path" 2>/dev/null || true)"
+    resolved_script="$(readlink -f "$hook_script")"
+    if [[ "$existing_target" != "../../scripts/pre-commit" && \
+          "$existing_target" != "$hook_script" && \
+          "$resolved_existing" != "$resolved_script" && \
+          "$existing_target" != */scripts/pre-commit ]]; then
+      mkdir -p "$hooks_dir/pre-commit.d"
+      mv "$hook_path" "$hooks_dir/pre-commit.d/pre-commit"
+    fi
+  fi
+  (cd "$hooks_dir" && ln -sf "$hook_target" pre-commit)
 }
 
 function op_install_post_commit() {
