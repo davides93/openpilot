@@ -10,15 +10,19 @@ from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPD
 from openpilot.selfdrive.ui.mici.layouts.settings.software import (
   CheckUpdateButton,
   InstallUpdateButton,
+  MiciReleaseNotesModal,
+  ReleaseNotesButton,
   SoftwareInfoLayoutMici,
   SoftwareLayoutMici,
   TargetBranchButton,
   UPDATER_TIMEOUT,
   UpdaterState,
 )
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
 from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot, ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets import DialogResult
+from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 
 SOFTWARE_PARAM_KEYS = {
   "UpdaterCurrentDescription",
@@ -338,6 +342,65 @@ class TestBigUISoftwareLayout(unittest.TestCase):
     self.assertTrue(ui_state._params_wakeup_event.is_set())
     mock_run.assert_called_once()
 
+  def test_install_update_requires_confirmation_dialog(self):
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_state="idle",
+      update_available=True,
+      updater_new_description="0.9.10 / release3 / def5678 / Dec 18",
+      updater_new_release_notes="<h1>0.9.10</h1>",
+    )
+    self.layout._update_state()
+    self.assertTrue(self.layout._install_btn.is_visible)
+
+    pushed: list[Any] = []
+    with (
+      patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append),
+      patch.object(type(ui_state), "engaged", new_callable=lambda: property(lambda _self: False)),
+    ):
+      self.layout._on_install_update()
+      self.assertEqual(len(pushed), 1)
+      dialog = pushed[0]
+      self.assertIsInstance(dialog, ConfirmDialog)
+      assert "0.9.10 / release3 / def5678 / Dec 18" in dialog._label._text
+      assert "reboot" in dialog._label._text.lower()
+      self.assertEqual(dialog._confirm_button._label._text, "Install")
+      self.assertEqual(dialog._cancel_button._label._text, "Cancel")
+
+      # Cancel must not set DoReboot
+      dialog._callback(DialogResult.CANCEL)
+      assert ("DoReboot", True, True) not in self.fake_params.put_calls
+
+      # Confirm sets DoReboot and disables button
+      dialog._callback(DialogResult.CONFIRM)
+      assert ("DoReboot", True, True) in self.fake_params.put_calls
+      self.assertFalse(self.layout._install_btn.action_item.enabled)
+
+    # Blocked while onroad or engaged
+    self.fake_params.reset_counts()
+    pushed.clear()
+    ui_state.started = True
+    with patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append):
+      self.layout._on_install_update()
+    self.assertEqual(pushed, [])
+    self.assertEqual(self.fake_params.put_calls, [])
+
+  def test_live_download_percentage_and_return_to_idle(self):
+    ui_state.software_params = SoftwareParamsSnapshot(updater_state="downloading... 64%")
+    self.layout._update_state()
+    self.assertEqual(self.layout._download_btn.action_item.value, "downloading... 64%")
+    self.assertFalse(self.layout._download_btn.action_item.enabled)
+
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_state="idle",
+      update_available=True,
+      updater_new_description="0.9.10 / release3 / def5678 / Dec 18",
+      last_update_time=datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=5),
+    )
+    self.layout._update_state()
+    self.assertTrue(self.layout._download_btn.action_item.enabled)
+    assert "up to date, last checked" in self.layout._download_btn.action_item.value
+    self.assertTrue(self.layout._install_btn.is_visible)
+
 
 class TestMiciUISoftwareLayout(unittest.TestCase):
   def setUp(self):
@@ -365,6 +428,8 @@ class TestMiciUISoftwareLayout(unittest.TestCase):
     self.check_btn = self.layout._scroller._items[1]
     self.install_btn = self.layout._scroller._items[2]
     self.branch_btn = self.layout._scroller._items[3]
+    self.new_notes_btn = self.layout._scroller._items[4]
+    self.current_notes_btn = self.layout._scroller._items[5]
     self.fake_params.reset_counts()
 
   def tearDown(self):
@@ -457,6 +522,122 @@ class TestMiciUISoftwareLayout(unittest.TestCase):
     self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
     self.assertTrue(ui_state._params_wakeup_event.is_set())
     mock_check.assert_called_once()
+
+  def test_mici_check_button_shows_relative_last_checked_time(self):
+    assert isinstance(self.check_btn, CheckUpdateButton)
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_state="idle",
+      last_update_time=datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=12),
+    )
+    with patch("openpilot.selfdrive.ui.layouts.settings.common.system_time_valid", return_value=True):
+      self.check_btn._update_state()
+    self.assertEqual(self.check_btn.text, "check for update")
+    self.assertEqual(self.check_btn.get_value(), "last checked 12 minutes ago")
+
+    # Never checked fallback
+    ui_state.software_params = SoftwareParamsSnapshot(updater_state="idle", last_update_time=None)
+    self.check_btn._update_state()
+    self.assertEqual(self.check_btn.get_value(), "last checked never")
+
+  def test_mici_live_download_percentage_and_clean_finish(self):
+    assert isinstance(self.check_btn, CheckUpdateButton)
+    ui_state.software_params = SoftwareParamsSnapshot(updater_state="downloading... 64%")
+    self.check_btn._update_state()
+    self.assertEqual(self.check_btn._state, UpdaterState.UPDATER_RESPONDING)
+    self.assertEqual(self.check_btn.get_value(), "downloading... 64%")
+    self.assertFalse(self.check_btn.enabled)
+
+    ui_state.software_params = SoftwareParamsSnapshot(updater_state="downloading... 99%")
+    self.check_btn._update_state()
+    self.assertEqual(self.check_btn.get_value(), "downloading... 99%")
+
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_state="idle",
+      update_available=True,
+      last_update_time=datetime.datetime.now(datetime.UTC),
+    )
+    with patch("openpilot.selfdrive.ui.layouts.settings.common.system_time_valid", return_value=True):
+      self.check_btn._update_state()
+      self.check_btn._update_state()
+    self.assertEqual(self.check_btn._state, UpdaterState.IDLE)
+    self.assertTrue(self.check_btn.enabled)
+    self.assertEqual(self.check_btn.get_value(), "last checked now")
+
+  def test_mici_install_update_requires_slide_confirmation_and_blocks_engaged(self):
+    assert isinstance(self.install_btn, InstallUpdateButton)
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_state="idle",
+      update_available=True,
+      updater_new_description="0.9.10 / nightly / def5678 / Dec 18",
+    )
+    self.install_btn._update_state()
+
+    pushed: list[Any] = []
+    # 1. Disengaged: opens BigConfirmationDialog and only sets DoReboot on confirm
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append),
+      patch.object(type(ui_state), "engaged", new_callable=lambda: property(lambda _self: False)),
+    ):
+      self.install_btn._on_click()
+      self.assertEqual(len(pushed), 1)
+      dialog = pushed[0]
+      self.assertIsInstance(dialog, BigConfirmationDialog)
+      assert ("DoReboot", True, True) not in self.fake_params.put_calls
+
+      dialog._confirm_callback()
+      assert ("DoReboot", True, True) in self.fake_params.put_calls
+      self.assertFalse(self.install_btn.enabled)
+
+    # 2. Engaged: blocks confirmation with BigDialog and never sets DoReboot
+    self.fake_params.reset_counts()
+    pushed.clear()
+    self.install_btn.set_enabled(True)
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append),
+      patch.object(type(ui_state), "engaged", new_callable=lambda: property(lambda _self: True)),
+    ):
+      self.install_btn._on_click()
+      self.assertEqual(len(pushed), 1)
+      self.assertIsInstance(pushed[0], BigDialog)
+      self.assertEqual(self.fake_params.put_calls, [])
+
+  def test_mici_release_notes_buttons_and_modals(self):
+    assert isinstance(self.new_notes_btn, ReleaseNotesButton)
+    assert isinstance(self.current_notes_btn, ReleaseNotesButton)
+
+    # Hidden when release notes are empty
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_release_notes="",
+      updater_new_release_notes="",
+    )
+    self.assertFalse(self.current_notes_btn.is_visible)
+    self.assertFalse(self.new_notes_btn.is_visible)
+
+    # Visible when populated and push MiciReleaseNotesModal on click
+    ui_state.software_params = SoftwareParamsSnapshot(
+      updater_current_description="0.9.9 / master / abc1234 / Dec 17",
+      updater_current_release_notes="<h1>Version 0.9.9</h1><ul><li>Current fix</li></ul>",
+      updater_new_description="0.9.10 / nightly / def5678 / Dec 18",
+      updater_new_release_notes="<h1>Version 0.9.10</h1><ul><li>New feature</li></ul>",
+    )
+    self.current_notes_btn._update_state()
+    self.new_notes_btn._update_state()
+    self.assertTrue(self.current_notes_btn.is_visible)
+    self.assertTrue(self.new_notes_btn.is_visible)
+    self.assertEqual(self.current_notes_btn.get_value(), "0.9.9")
+    self.assertEqual(self.new_notes_btn.get_value(), "0.9.10")
+
+    pushed: list[Any] = []
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append):
+      self.current_notes_btn._on_click()
+      self.new_notes_btn._on_click()
+    self.assertEqual(len(pushed), 2)
+    self.assertIsInstance(pushed[0], MiciReleaseNotesModal)
+    self.assertIsInstance(pushed[1], MiciReleaseNotesModal)
+
+    # Zero per-frame Params reads
+    self.assertEqual(self.fake_params.get_calls, [])
+    self.assertEqual(self.fake_params.get_bool_calls, [])
 
 
 if __name__ == "__main__":
