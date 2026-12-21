@@ -105,6 +105,7 @@ class SelfdriveD:
     self.is_metric = self.params.get_bool("IsMetric")
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+    self.auto_lane_change_enabled = self.params.get_bool("AutoLaneChangeEnabled")
     self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
     self.chestnut_active = self.params.get("ChestnutActive")
@@ -537,7 +538,7 @@ class SelfdriveD:
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
                                                                                 self.state_machine.soft_disable_timer, pers,
-                                                                                self.show_debug_info])
+                                                                                self.show_debug_info, self.auto_lane_change_enabled])
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
@@ -589,6 +590,7 @@ class SelfdriveD:
       self.is_metric = self.params.get_bool("IsMetric")
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+      self.auto_lane_change_enabled = self.params.get_bool("AutoLaneChangeEnabled")
       self.show_debug_info = self.params.get_bool("ShowDebugInfo")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:

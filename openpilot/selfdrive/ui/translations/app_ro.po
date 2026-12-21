@@ -2917,3 +2917,31 @@ msgstr ""
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} segmente ({} marcate) • {} fișiere video • Doar citire"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Schimbare automată a benzii"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Inițiază automat schimbarea benzii la 1 secundă după activarea semnalizatorului peste 20 mph, când unghiul mort este liber și ești atent."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Indisponibil: vehiculul tău nu raportează suport pentru monitorizarea unghiului mort."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "schimbare automată a benzii"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Inițiază automat schimbarea benzii la 1 secundă după activarea semnalizatorului peste 20 mph."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Necesită monitorizarea unghiului mort și monitorizarea atentă a șoferului."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "necesită monitorizare unghi mort"

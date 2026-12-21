@@ -427,3 +427,64 @@ class TestAlerts(OpenpilotTestCase):
       active, extra_msg = captured["Offroad_ChestnutPcieUnavailable"]
       assert active
       assert extra_msg and "chestnut" not in extra_msg.lower()
+
+  def test_pre_lane_change_hands_free_and_manual_fallback_alerts(self):
+    from openpilot.selfdrive.selfdrived.events import pre_lane_change_alert
+
+    cp_bsm = car.CarParams.new_message()
+    cp_bsm.deprecated.enableBsm = True
+    cp_no_bsm = car.CarParams.new_message()
+    cp_no_bsm.deprecated.enableBsm = False
+
+    def _make_dm_sm(active_policy=log.DriverMonitoringState.MonitoringPolicy.vision,
+                    alert_level=log.DriverMonitoringState.AlertLevel.none,
+                    lockout=False):
+      sm = SubMaster(['driverMonitoringState'])
+      dm = log.DriverMonitoringState.new_message()
+      dm.activePolicy = active_policy
+      dm.alertLevel = alert_level
+      dm.lockout = lockout
+      sm.data['driverMonitoringState'] = dm
+      return sm
+
+    sm_attentive = _make_dm_sm()
+    sm_distracted = _make_dm_sm(alert_level=log.DriverMonitoringState.AlertLevel.one)
+    sm_wheeltouch = _make_dm_sm(active_policy=log.DriverMonitoringState.MonitoringPolicy.wheeltouch)
+    sm_lockout = _make_dm_sm(lockout=True)
+
+    for direction, event_name in (("Left", EventName.preLaneChangeLeft), ("Right", EventName.preLaneChangeRight)):
+      cb = EVENTS[event_name][ET.WARNING]
+      assert not isinstance(cb, Alert)
+
+      # Hands-free active when toggle + BSM + attentive vision DM all hold
+      auto_alert = cb(cp_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(auto_alert)
+      assert auto_alert.alert_text_1 == f"Auto Lane Change {direction}"
+      assert "Hands-Free" in auto_alert.alert_text_2
+      assert auto_alert.alert_size == AlertSize.mid
+
+      # Fallback to manual steer-to-confirm copy when any precondition fails
+      for cp, sm, auto_enabled in (
+        (cp_bsm, sm_attentive, False),
+        (cp_no_bsm, sm_attentive, True),
+        (cp_bsm, sm_distracted, True),
+        (cp_bsm, sm_wheeltouch, True),
+        (cp_bsm, sm_lockout, True),
+      ):
+        manual_alert = cb(cp, self.CS, sm, False, 100, log.LongitudinalPersonality.standard, False, auto_enabled)
+        self._assert_alert_text_valid(manual_alert)
+        assert manual_alert.alert_text_1 == f"Steer {direction} to Start Lane Change Once Safe"
+        assert manual_alert.alert_text_2 == ""
+        assert manual_alert.alert_size == AlertSize.small
+
+      # Mici variant also switches cleanly between hands-free and manual copy
+      mici_cb = pre_lane_change_alert(direction, mici=True)
+      mici_auto = mici_cb(cp_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(mici_auto)
+      assert mici_auto.alert_text_1 == "Auto Lane Change"
+      assert mici_auto.alert_text_2 == f"Starting {direction}"
+
+      mici_manual = mici_cb(cp_no_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(mici_manual)
+      assert mici_manual.alert_text_1 == f"Steer {direction}"
+      assert mici_manual.alert_text_2 == "Confirm Lane Change"

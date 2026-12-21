@@ -2897,3 +2897,31 @@ msgstr ""
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} 세그먼트 ({} 북마크됨) • {} 동영상 파일 • 읽기 전용"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "핸즈프리 차선 변경"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "20 mph 이상에서 방향지시등을 켠 후 1초 뒤에 사각지대가 비어 있고 운전자가 주시하고 있으면 자동으로 차선 변경을 시작합니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "사용 불가: 차량이 사각지대 모니터링을 지원하지 않습니다."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "핸즈프리 차선 변경"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "20 mph 이상에서 방향지시등을 켠 후 1초 뒤에 자동으로 차선 변경을 시작합니다."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "사각지대 모니터링 및 운전자 주시 모니터링이 필요합니다."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "사각지대 모니터링 필요"

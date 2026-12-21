@@ -2903,3 +2903,31 @@ msgstr ""
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} ช่วง ({} บุ๊กมาร์ก) • {} ไฟล์วิดีโอ • อ่านอย่างเดียว"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph เมื่อจุดอับสายตาว่างและคุณกำลังตั้งใจขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "ไม่พร้อมใช้งาน: รถของคุณไม่รองรับการตรวจจับจุดอับสายตา"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตาและการตรวจจับความตั้งใจของผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตา"

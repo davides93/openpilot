@@ -2916,3 +2916,31 @@ msgstr ""
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} segments ({} favoris) • {} fichiers vidéo • Lecture seule"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Changement de voie mains libres"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Démarre automatiquement un changement de voie 1 seconde après avoir activé le clignotant au-dessus de 20 mph lorsque l'angle mort est libre et que vous êtes attentif."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Indisponible : votre véhicule ne signale pas la prise en charge de la surveillance des angles morts."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "changement de voie mains libres"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Démarre automatiquement un changement de voie 1 seconde après avoir activé le clignotant au-dessus de 20 mph."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Nécessite la surveillance des angles morts et une surveillance attentive du conducteur."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "surveillance d'angle mort requise"
