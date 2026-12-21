@@ -424,6 +424,22 @@ class TrainingGuideMaxSpeed(_StepProgressScrollerMixin, NavScroller):
     ])
 
 
+class TrainingGuideBookmark(_StepProgressScrollerMixin, NavScroller):
+  def __init__(self, continue_callback: Callable[[], None]):
+    super().__init__()
+
+    continue_button = BigPillButton(tr("next"))
+    continue_button.set_click_callback(continue_callback)
+
+    self._scroller.add_widgets([
+      GreyBigButton(tr("bookmarking\nmoments"), tr("scroll to continue"),
+                    gui_app.texture("icons_mici/onroad/bookmark.png", 64, 64)),
+      GreyBigButton("", tr("Swipe left from the right edge while driving to save a clip.")),
+      GreyBigButton("", tr("Bookmarked clips are preserved on your device.")),
+      continue_button,
+    ])
+
+
 class TrainingGuide(NavWidget):
   def __init__(self, completed_callback: Callable[[], None], skip_dm: bool = False):
     super().__init__()
@@ -431,7 +447,13 @@ class TrainingGuide(NavWidget):
     def next_step(i: int) -> Callable[[], None]:
       return lambda: gui_app.push_widget(self._steps[i]) if i < len(self._steps) else completed_callback()
 
-    steps: list[Callable[..., Widget]] = [TrainingGuideAttentionNotice, TrainingGuideEngage, TrainingGuideMaxSpeed, TrainingGuideLaneChange]
+    steps: list[Callable[..., Widget]] = [
+      TrainingGuideAttentionNotice,
+      TrainingGuideEngage,
+      TrainingGuideMaxSpeed,
+      TrainingGuideLaneChange,
+      TrainingGuideBookmark,
+    ]
     if not skip_dm:
       steps += [TrainingGuidePreDMTutorial, TrainingGuideDMTutorial, TrainingGuideRecordFront]
     total_steps = len(steps)

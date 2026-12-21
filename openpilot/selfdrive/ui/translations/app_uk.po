@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 рік зберігання поїздок"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. Підключіть кабель USB-C між цим пристроєм і вашим комп’ютером Windows, macOS або Linux."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. Відкрийте диск OPENPILOT, щоб скопіювати кліпи з Bookmarked/ або Routes/."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "Підключення LTE 24/7"
@@ -31,6 +39,10 @@ msgstr "Підключення LTE 24/7"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. Безпечно витягніть диск на комп’ютері перед виходом із режиму USB-експорту."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +72,10 @@ msgstr "Коли openpilot активовано, навколо екрана з'
 msgid "ACTIVE"
 msgstr "АКТИВНО"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "ADB через USB тимчасово призупинено й буде відновлено після виходу."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "ДОДАТИ"
@@ -71,6 +87,14 @@ msgstr "Налаштування APN"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "На швидкості понад 20 mph (32 км/год) увімкніть поворотник і злегка підштовхніть кермо."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Отримуйте доступ до записів відеореєстратора через USB-C як до диска лише для читання у Windows, macOS або Linux. (авто має бути вимкнене)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "Отримуйте доступ до записів відеореєстратора через USB-C як до диска лише для читання. Авто має бути вимкнене."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -188,6 +212,10 @@ msgstr "Почати навчання"
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "Додайте connect.comma.ai до головного екрану, щоб використовувати його як додаток."
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "Збережені кліпи залишаються на вашому пристрої."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "openpilot керуватиме кермом і дистанцією до авто попереду, доки ви не натиснете педаль гальма або кнопку скасування."
@@ -285,6 +313,10 @@ msgstr "Підключіть пристрій до якісного адапте
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "Підключіться до авто та увімкніть запалювання для перевірки ECU."
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "Підключено до комп’ютера (Лише читання)"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
 msgstr "Не вдалося підключитися"
@@ -360,6 +392,10 @@ msgstr "Тьмяний"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Вимкніть, щоб використовувати штатну систему допомоги водієві."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "Від’єднайте Chestnut від основного порту USB-C перед використанням режиму USB-експорту."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -534,6 +570,10 @@ msgstr "Введіть ваш логін GitHub"
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr "Помилка"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "Вийти з режиму USB-експорту"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -950,6 +990,10 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "ОНЛАЙН"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "ВІДКРИТИ"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
 msgstr "Вимкнено"
@@ -1339,6 +1383,10 @@ msgstr "Залишатися активним, коли водій відвол�
 msgid "Subscription"
 msgstr "Підписка"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "Проведіть вліво від правого краю під час руху, щоб зберегти кліп."
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1496,6 +1544,15 @@ msgstr "ОНОВИТИ"
 msgid "UPGRADE"
 msgstr "ОНОВИТИ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "Режим USB-експорту"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "Режим USB-експорту доступний лише коли авто вимкнене."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1508,6 +1565,10 @@ msgstr "Не вдалося змонтувати розділ даних. Мож
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "Не вдалося відобразити QR-код підключення. Натисніть Повторити, щоб спробувати ще раз."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "Недоступно"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1608,6 +1669,10 @@ msgstr "УВАГА: альфа-версія поздовжнього керув�
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "Очікування GPS..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "Очікування підключення USB-C до комп’ютера..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -1767,6 +1832,14 @@ msgstr "авто"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "назад"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"збереження\n"
+"моментів"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
@@ -2734,6 +2807,14 @@ msgid "uploaded segments:"
 msgstr "завантажено сегментів:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"режим\n"
+"USB-експорту"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "метрична система"
 
@@ -2818,6 +2899,10 @@ msgstr[0] "{} хвилину тому"
 msgstr[1] "{} хвилини тому"
 msgstr[2] "{} хвилин тому"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} сегментів ({} у закладках) • {} відеофайлів • Лише читання"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ПІДПИСАНО"
@@ -2826,91 +2911,3 @@ msgstr "✓ ПІДПИСАНО"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr ""
-"1. Підключіть кабель USB-C між цим пристроєм і вашим комп’ютером Windows, "
-"macOS або Linux."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr ""
-"2. Відкрийте диск OPENPILOT, щоб скопіювати кліпи з Bookmarked/ або Routes/."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr ""
-"3. Безпечно витягніть диск на комп’ютері перед виходом із режиму USB-"
-"експорту."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "ADB через USB тимчасово призупинено й буде відновлено після виходу."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Отримуйте доступ до записів відеореєстратора через USB-C як до диска лише "
-"для читання у Windows, macOS або Linux. (авто має бути вимкнене)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr ""
-"Отримуйте доступ до записів відеореєстратора через USB-C як до диска лише "
-"для читання. Авто має бути вимкнене."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "Підключено до комп’ютера (Лише читання)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr ""
-"Від’єднайте Chestnut від основного порту USB-C перед використанням режиму "
-"USB-експорту."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "Вийти з режиму USB-експорту"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "ВІДКРИТИ"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "Режим USB-експорту"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "Режим USB-експорту доступний лише коли авто вимкнене."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "Недоступно"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "Очікування підключення USB-C до комп’ютера..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"режим\n"
-"USB-експорту"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} сегментів ({} у закладках) • {} відеофайлів • Лише читання"

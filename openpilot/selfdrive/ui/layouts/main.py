@@ -36,7 +36,7 @@ class MainLayout(Widget):
     self._layouts: dict[MainState, Widget] = {
       MainState.HOME: self._home_layout,
       MainState.SETTINGS: self._settings_layout,
-      MainState.ONROAD: AugmentedRoadView(),
+      MainState.ONROAD: AugmentedRoadView(bookmark_callback=self._on_bookmark_clicked),
     }
 
     self._sidebar_rect = rl.Rectangle(0, 0, 0, 0)

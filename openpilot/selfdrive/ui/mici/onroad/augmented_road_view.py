@@ -59,6 +59,10 @@ class BookmarkIcon(Widget):
     self._triggered_time: float = 0.0
     self._triggered_duration = 1.5
     self._swipe_expired = False
+    self._show_edge_cue = True
+
+  def set_show_edge_cue(self, show: bool) -> None:
+    self._show_edge_cue = show
 
   def is_swiping_left(self) -> bool:
     """Check if currently swiping left (for scroller to disable)."""
@@ -147,6 +151,16 @@ class BookmarkIcon(Widget):
       icon_y = self.rect.y + (self.rect.height - self._icon.height) / 2  # Vertically centered
       for icon, alpha in ((self._icon, 1.0 - self._active_alpha.x), (self._filled_icon, self._active_alpha.x)):
         rl.draw_texture_ex(icon, rl.Vector2(icon_x, icon_y), 0.0, 1.0, rl.Color(255, 255, 255, round(255 * alpha)))
+    elif ui_state.started and self._show_edge_cue:
+      cue_w = 6.0
+      cue_h = 44.0
+      cue_rect = rl.Rectangle(
+        self.rect.x + self.rect.width - cue_w - 6.0,
+        self.rect.y + (self.rect.height - cue_h) / 2,
+        cue_w,
+        cue_h,
+      )
+      rl.draw_rectangle_rounded(cue_rect, 1.0, 6, rl.Color(255, 255, 255, 96))
 
 
 class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
@@ -279,6 +293,8 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
     if show_navigation:
       self._navigation.render(rl.Rectangle(self._content_rect.x + self._content_rect.width, self.rect.y, PANEL_WIDTH, self.rect.height))
 
+    is_critical_alert = alert_to_render is not None and alert_to_render.status == log.SelfdriveState.AlertStatus.critical
+    self._bookmark_icon.set_show_edge_cue(not show_navigation and not is_critical_alert)
     self._bookmark_icon.render(self.rect)
 
   def _render_offroad_text(self, rect: rl.Rectangle):
