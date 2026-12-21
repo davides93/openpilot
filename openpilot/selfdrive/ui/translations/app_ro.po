@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 an de stocare a înregistrărilor"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. Conectează un cablu USB-C între acest dispozitiv și computerul tău Windows, macOS sau Linux."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. Deschide unitatea OPENPILOT pentru a copia clipuri din Bookmarked/ sau Routes/."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "Conectivitate LTE non-stop"
@@ -31,6 +39,10 @@ msgstr "Conectivitate LTE non-stop"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. Scoate unitatea în siguranță de pe computer înainte de a ieși din Modul Export USB."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +72,10 @@ msgstr "Un chenar verde va apărea în jurul ecranului ori de câte ori openpilo
 msgid "ACTIVE"
 msgstr "ACTIV"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "ADB prin USB este întrerupt temporar și va fi restabilit la ieșire."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "ADAUGĂ"
@@ -68,9 +84,21 @@ msgstr "ADAUGĂ"
 msgid "APN Setting"
 msgstr "Setare APN"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ASIST"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "Peste 20 mph (32 km/h), semnalizați și împingeți ușor volanul pentru a iniția."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Accesează înregistrările dashcam prin USB-C ca unitate doar-citire pe Windows, macOS sau Linux. (vehiculul trebuie să fie oprit)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "Accesează înregistrările dashcam prin USB-C ca unitate doar-citire. Vehiculul trebuie să fie oprit."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -257,6 +285,11 @@ msgstr "Schimbarea acestei setări va reporni openpilot dacă mașina este porni
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Verificați dacă banda este liberă. Odată pornită, openpilot nu se va opri pentru alte mașini."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "Alegeți dacă Asistentul de Limită de Viteză aplică un decalaj fix sau procentual."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "Revendică perioada de probă gratuită de 30 de zile pentru comma prime pe connect.comma.ai"
@@ -284,6 +317,10 @@ msgstr "Conectați-l la un adaptor USB-C bun și la Wi-Fi."
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "Conectați la un vehicul și porniți contactul pentru a inspecta ECU-urile."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "Conectat la computer (Doar citire)"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
@@ -360,6 +397,10 @@ msgstr "Scăzut"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Dezactivați pentru a utiliza asistența standard a mașinii."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "Deconectează Chestnut de la portul USB-C principal înainte de a folosi Modul Export USB."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -535,6 +576,10 @@ msgstr "Introdu numele de utilizator GitHub"
 msgid "Error"
 msgstr "Eroare"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "Ieși din Modul Export USB"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "SE UITĂ..."
@@ -588,6 +633,10 @@ msgstr "Modul Firehose poate funcționa și în timpul condusului dacă sunteți
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "Modul Firehose maximizează încărcarea datelor de antrenare pentru a îmbunătăți openpilot."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "Fix"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -767,6 +816,7 @@ msgid "Joystick Debug Mode"
 msgstr "Mod depanare joystick"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -777,6 +827,11 @@ msgstr "Rețineți că nu poate verifica dacă schimbarea benzii este sigură. A
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "Rețineți că openpilot nu va recunoaște anumite scenarii precum zonele de șantier, tăierile bruște de cale sau pietonii."
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "LIMITĂ"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -833,6 +888,7 @@ msgid "MAX"
 msgstr "MAX"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -855,6 +911,11 @@ msgstr "Gestionează abonamentul, facturarea și commacare"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "Cadre hartă"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "Adaptați viteza maximă de croazieră la limitele de viteză afișate."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -950,9 +1011,22 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "CONECTAT"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "DESCHIDE"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
 msgstr "Oprit"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "Mod decalaj"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "Decalaj adăugat la limita de viteză atunci când asistentul este activ."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
@@ -1018,6 +1092,10 @@ msgstr "Panda"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Pay Attention"
 msgstr "Fiți atent"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "Procentual"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1238,6 +1316,10 @@ msgstr "Rulați manevre longitudinale pentru testarea controlului accelerației 
 msgid "SELECT"
 msgstr "SELECTEAZĂ"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "VITEZĂ"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "Chei SSH"
@@ -1318,6 +1400,14 @@ msgstr "Afișați punctele de atingere și rata de cadre a interfeței."
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Software"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "Asistent Limită de Viteză"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "Decalaj viteză"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
@@ -1496,6 +1586,15 @@ msgstr "ACTUALIZEAZĂ"
 msgid "UPGRADE"
 msgstr "UPGRADE"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "Mod Export USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "Modul Export USB este disponibil doar când vehiculul este oprit."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1508,6 +1607,10 @@ msgstr "Nu se poate monta partiția de date. Partiția poate fi coruptă. Apăsa
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "Nu s-a putut afișa codul QR de asociere. Atingeți Reîncearcă pentru a încerca din nou."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "Indisponibil"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1608,6 +1711,10 @@ msgstr "ATENȚIE: controlul longitudinal alpha poate dezactiva frânarea automat
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "Se așteaptă GPS..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "Se așteaptă conexiunea USB-C cu computerul..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -2061,6 +2168,10 @@ msgstr "firehose"
 msgid "firehose mode"
 msgstr "modul firehose"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "fix"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "pentru „{}”"
@@ -2114,6 +2225,7 @@ msgstr ""
 "joystick"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2178,6 +2290,7 @@ msgid "model"
 msgstr "model"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -2265,6 +2378,10 @@ msgstr "acum"
 msgid "obtaining IP..."
 msgstr "se obține IP..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "mod decalaj"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
 msgstr "Control longitudinal openpilot (alfa)"
@@ -2348,6 +2465,10 @@ msgstr "asociat"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "panda"
 msgstr "panda"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "procentual"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
@@ -2571,6 +2692,14 @@ msgstr "glisați pentru uitare"
 msgid "software"
 msgstr "software"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "asistent limită viteză"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "decalaj viteză"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"
 msgstr "chei SSH"
@@ -2736,6 +2865,14 @@ msgid "uploaded segments:"
 msgstr "segmente încărcate:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"mod export\n"
+"USB"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "folosește unități metrice"
 
@@ -2820,6 +2957,10 @@ msgstr[0] "acum {} minut"
 msgstr[1] "acum {} minute"
 msgstr[2] "acum {} de minute"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} segmente ({} marcate) • {} fișiere video • Doar citire"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ABONAT"
@@ -2828,92 +2969,3 @@ msgstr "✓ ABONAT"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr ""
-"1. Conectează un cablu USB-C între acest dispozitiv și computerul tău "
-"Windows, macOS sau Linux."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr ""
-"2. Deschide unitatea OPENPILOT pentru a copia clipuri din Bookmarked/ sau "
-"Routes/."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr ""
-"3. Scoate unitatea în siguranță de pe computer înainte de a ieși din Modul "
-"Export USB."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "ADB prin USB este întrerupt temporar și va fi restabilit la ieșire."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Accesează înregistrările dashcam prin USB-C ca unitate doar-citire pe "
-"Windows, macOS sau Linux. (vehiculul trebuie să fie oprit)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr ""
-"Accesează înregistrările dashcam prin USB-C ca unitate doar-citire. "
-"Vehiculul trebuie să fie oprit."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "Conectat la computer (Doar citire)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr ""
-"Deconectează Chestnut de la portul USB-C principal înainte de a folosi Modul"
-" Export USB."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "Ieși din Modul Export USB"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "DESCHIDE"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "Mod Export USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "Modul Export USB este disponibil doar când vehiculul este oprit."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "Indisponibil"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "Se așteaptă conexiunea USB-C cu computerul..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"mod export\n"
-"USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} segmente ({} marcate) • {} fișiere video • Doar citire"

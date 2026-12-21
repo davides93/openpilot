@@ -141,6 +141,9 @@ class UIState:
     # Core state variables
     self.is_metric: bool = self.params.get_bool("IsMetric")
     self.initial_cruise_speed: int = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.speed_limit_assist_enabled: bool = self.params.get_bool("SpeedLimitAssistEnabled")
+    self.speed_limit_offset_type: int = self.params.get("SpeedLimitOffsetType", return_default=True)
+    self.speed_limit_offset: int = self.params.get("SpeedLimitOffset", return_default=True)
     self.is_release = self.params.get_bool("IsReleaseBranch")
     self.always_on_dm: bool = self.params.get_bool("AlwaysOnDM")
     self.navigation_enabled: bool = self.params.get_bool("NavigationEnabled")
@@ -485,6 +488,9 @@ class UIState:
     self.recording_audio = self._record_audio_param and self.started
     self.is_metric = self.params.get_bool("IsMetric")
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.speed_limit_assist_enabled = self.params.get_bool("SpeedLimitAssistEnabled")
+    self.speed_limit_offset_type = self.params.get("SpeedLimitOffsetType", return_default=True)
+    self.speed_limit_offset = self.params.get("SpeedLimitOffset", return_default=True)
     self.display_brightness_mode = parse_display_brightness_mode(
       self.params.get("DisplayBrightnessMode", return_default=True)
     )
