@@ -6,7 +6,7 @@ from openpilot.cereal import messaging, log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.ui_state import parse_display_brightness_mode, ui_state
@@ -145,10 +145,10 @@ class DeviceLayout(Widget):
     return tr("UPGRADE")
 
   def _get_vehicle_diagnostics_summary(self) -> str:
-    snap = collect_vehicle_diagnostics(ui_state, self._params)
-    if snap.status == RecognitionStatus.RECOGNIZED:
-      return snap.car_fingerprint or snap.brand or tr("Recognized")
-    if snap.status == RecognitionStatus.UNRECOGNIZED:
+    summary = get_vehicle_recognition_summary(ui_state)
+    if summary.status == RecognitionStatus.RECOGNIZED:
+      return summary.car_fingerprint or summary.brand or tr("Recognized")
+    if summary.status == RecognitionStatus.UNRECOGNIZED:
       return tr("Unrecognized")
     return tr("Waiting for vehicle")
 

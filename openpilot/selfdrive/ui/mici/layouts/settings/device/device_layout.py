@@ -5,7 +5,7 @@ from collections.abc import Callable
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
-from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
@@ -152,15 +152,15 @@ class VehicleDiagnosticsBigButton(BigButton):
       gui_app.texture("icons_mici/settings/device/info.png", 64, 64),
       description=tr("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
     )
-    self._params = Params()
     self.set_click_callback(lambda: gui_app.push_widget(VehicleDiagnosticsMici()))
+    self.set_enabled(lambda: ui_state.is_offroad())
 
   def _update_state(self):
     super()._update_state()
-    snap = collect_vehicle_diagnostics(ui_state, self._params)
-    if snap.status == RecognitionStatus.RECOGNIZED:
-      self.set_value(snap.car_fingerprint or snap.brand or tr("recognized"))
-    elif snap.status == RecognitionStatus.UNRECOGNIZED:
+    summary = get_vehicle_recognition_summary(ui_state)
+    if summary.status == RecognitionStatus.RECOGNIZED:
+      self.set_value(summary.car_fingerprint or summary.brand or tr("recognized"))
+    elif summary.status == RecognitionStatus.UNRECOGNIZED:
       self.set_value(tr("unrecognized"))
     else:
       self.set_value(tr("waiting for vehicle"))
