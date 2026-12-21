@@ -6,6 +6,7 @@ import json
 import posixpath
 import re
 import shutil
+import sys
 import threading
 import time
 import urllib.parse
@@ -221,6 +222,8 @@ def render_inline(text: str, page: str) -> str:
       continue
     if text[i] == "!" and i + 1 < n and text[i + 1] == "[" and (p := _parse_link(text, i + 1)):
       label, url, end = p
+      if not label.strip():
+        raise ValueError(f"docs/{page}: Markdown image missing alt text: {url}")
       src = rewrite_relative_url(url, page) or url
       out.append(f'<img alt="{esc(label, True)}" src="{esc(src, True)}">')
       i = end
@@ -572,6 +575,10 @@ if __name__ == "__main__":
   parser.add_argument("--build", action="store_true", help="Build the site and exit.")
   args = parser.parse_args()
   if args.build:
-    build()
+    try:
+      build()
+    except ValueError as e:
+      print(f"docs: build failed: {e}", file=sys.stderr)
+      sys.exit(1)
   else:
     serve()
