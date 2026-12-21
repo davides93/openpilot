@@ -241,6 +241,91 @@ class TestFileDownloader(unittest.TestCase):
       self.assertEqual(f.read(), raw)
     os.unlink(out)
 
+  def test_worker_id_multiplexing_progress_and_cancel(self):
+    chunk_count = 20
+    slow_chunk = b"S" * 65536
+
+    class _StreamHandler(http.server.BaseHTTPRequestHandler):
+      protocol_version = "HTTP/1.1"
+
+      def log_message(self, format, *args):  # noqa: A002
+        pass
+
+      def do_GET(self):
+        if self.path == "/slow":
+          self.send_response(200)
+          self.send_header("Content-Length", str(len(slow_chunk) * chunk_count))
+          self.send_header("Connection", "keep-alive")
+          self.end_headers()
+          try:
+            for _ in range(chunk_count):
+              self.wfile.write(slow_chunk)
+              self.wfile.flush()
+              time.sleep(0.05)
+          except (BrokenPipeError, ConnectionResetError):
+            pass
+          return
+        payload = f"fast-payload-{self.path}".encode() * 100
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+        try:
+          self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError):
+          pass
+
+    server = _ThreadingHTTPServer(("127.0.0.1", 0), _StreamHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    self.addCleanup(server.server_close)
+    self.addCleanup(server.shutdown)
+
+    env = os.environ.copy()
+    env["COMMA_CACHE"] = self.cache_dir
+    proc = subprocess.Popen(
+      [sys.executable, "-m", "openpilot.tools.lib.file_downloader", "worker", "--workers", "4"],
+      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
+    )
+    assert proc.stdin is not None and proc.stdout is not None
+
+    # Submit one slow uncached request (id=1) and four fast cached requests (id=2..5)
+    proc.stdin.write(json.dumps({"id": 1, "op": "download", "path": f"http://127.0.0.1:{port}/slow", "cache": False, "progress": True}) + "\n")
+    for req_id in range(2, 6):
+      proc.stdin.write(json.dumps({"id": req_id, "op": "download", "path": f"http://127.0.0.1:{port}/fast/{req_id}", "cache": True, "progress": True}) + "\n")
+    proc.stdin.flush()
+
+    # Cancel request 1 after a short delay
+    time.sleep(0.08)
+    proc.stdin.write(json.dumps({"op": "cancel", "id": 1}) + "\n")
+    proc.stdin.flush()
+    proc.stdin.close()
+
+    progress_ids: set[int] = set()
+    final_by_id: dict[int, dict] = {}
+    for line in proc.stdout:
+      msg = json.loads(line)
+      if msg.get("type") == "progress":
+        progress_ids.add(msg["id"])
+        self.assertGreater(msg["total"], 0)
+        self.assertGreater(msg["cur"], 0)
+      else:
+        final_by_id[msg["id"]] = msg
+
+    proc.wait(timeout=10)
+    proc.stdout.close()
+    if proc.stderr is not None:
+      proc.stderr.close()
+
+    self.assertEqual(set(final_by_id.keys()), {1, 2, 3, 4, 5})
+    self.assertEqual(final_by_id[1].get("error"), "aborted")
+    for req_id in range(2, 6):
+      self.assertNotIn("error", final_by_id[req_id])
+      assert req_id in progress_ids
+      with open(final_by_id[req_id]["path"], "rb") as f:
+        self.assertEqual(f.read(), f"fast-payload-/fast/{req_id}".encode() * 100)
+
 
 if __name__ == "__main__":
   unittest.main()

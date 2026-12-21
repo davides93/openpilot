@@ -15,6 +15,7 @@ NATIVE_TESTS = (
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
   "openpilot/tools/replay/tests/test_route",
+  "openpilot/tools/replay/tests/test_py_tools",
 )
 
 NON_DARWIN_TESTS = {
@@ -26,6 +27,7 @@ DESKTOP_ONLY_TESTS = {
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
   "openpilot/tools/replay/tests/test_route",
+  "openpilot/tools/replay/tests/test_py_tools",
 }
 
 

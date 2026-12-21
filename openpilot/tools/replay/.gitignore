@@ -2,3 +2,4 @@ replay
 tests/test_replay
 tests/test_route
 tests/test_timeline
+tests/test_py_tools

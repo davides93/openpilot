@@ -87,13 +87,24 @@ def make_decompressor(compression):
   raise ValueError(f"Unsupported compression type: {compression}")
 
 
-def decompress_file(source, destination, compression=None):
+class _RequestCanceled(Exception):
+  pass
+
+
+def _check_canceled(cancel_event):
+  if cancel_event is not None and cancel_event.is_set():
+    raise _RequestCanceled("aborted")
+
+
+def decompress_file(source, destination, compression=None, cancel_event=None):
+  _check_canceled(cancel_event)
   with open(source, 'rb') as src, open(destination, 'wb') as dst:
     header = src.read(4)
     compression = compression or compression_type(header)
     decompressor = make_decompressor(compression)
     dst.write(decompressor.decompress(header))
     while data := src.read(1024 * 1024):
+      _check_canceled(cancel_event)
       dst.write(decompressor.decompress(data))
   if not decompressor.eof:
     raise EOFError(f"Compressed {compression} file ended before the end-of-stream marker")
@@ -261,7 +272,8 @@ def cmd_resolve_route_files(args):
   sys.stdout.flush()
 
 
-def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
+def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None, cancel_event=None):
+  _check_canceled(cancel_event)
   if use_cache:
     for compression in ('bz2', 'zst'):
       decompressed_path = cache_file_path(url, compression)
@@ -280,7 +292,9 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
   # a separate Range request per chunk (which was very slow).
   pool = get_pool_manager()
   r = pool.request("GET", url, preload_content=False)
+  stream_complete = False
   try:
+    _check_canceled(cancel_event)
     if r.status not in (200, 206):
       raise RuntimeError(f"HTTP {r.status}")
 
@@ -301,6 +315,7 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
       decompressor = None
       with os.fdopen(tmp_fd, 'wb') as f:
         for data in r.stream(chunk_size):
+          _check_canceled(cancel_event)
           if not data:
             continue
           if downloaded == 0:
@@ -312,6 +327,7 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
           if progress_cb is not None:
             progress_cb(downloaded, total)
 
+      stream_complete = True
       if downloaded == 0:
         raise RuntimeError("File not found or empty")
 
@@ -335,10 +351,16 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
         temp_tracker.discard(tmp_path)
       raise
   finally:
+    if not stream_complete:
+      try:
+        r.close()
+      except Exception:
+        pass
     r.release_conn()
 
 
-def decompress_to_temp(path, temp_tracker=None):
+def decompress_to_temp(path, temp_tracker=None, cancel_event=None):
+  _check_canceled(cancel_event)
   cache_dir = download_cache_root()
   os.makedirs(cache_dir, exist_ok=True)
   output_fd, output_path = tempfile.mkstemp(dir=cache_dir)
@@ -346,7 +368,7 @@ def decompress_to_temp(path, temp_tracker=None):
   if temp_tracker is not None:
     temp_tracker.add(output_path)
   try:
-    decompress_file(path, output_path)
+    decompress_file(path, output_path, cancel_event=cancel_event)
   except Exception:
     try:
       os.unlink(output_path)
@@ -388,6 +410,8 @@ def cmd_decompress(args):
 def cmd_worker(args):
   temp_files: set[str] = set()
   stdout_lock = threading.Lock()
+  cancel_lock = threading.Lock()
+  cancel_events: dict[object, threading.Event] = {}
 
   def cleanup_temp_files():
     for _ in range(3):
@@ -404,6 +428,16 @@ def cmd_worker(args):
       except OSError:
         pass
 
+  def prune_temp_files():
+    if len(temp_files) <= 256:
+      return
+    try:
+      stale = [p for p in list(temp_files) if not os.path.exists(p)]
+    except RuntimeError:
+      return
+    for p in stale:
+      temp_files.discard(p)
+
   def handle_signal(signum, _frame):
     cleanup_temp_files()
     os._exit(128 + signum)
@@ -417,27 +451,81 @@ def cmd_worker(args):
       sys.stdout.write(line)
       sys.stdout.flush()
 
-  def process_request(req):
+  def process_request(req, cancel_event):
+    has_id = "id" in req
+    req_id = req.get("id")
+    has_seg = "seg" in req
     seg = req.get("seg")
     op = req.get("op")
     path = req.get("path")
     use_cache = bool(req.get("cache", True))
+    want_progress = bool(req.get("progress", False))
+
+    def base_payload():
+      payload = {}
+      if has_id:
+        payload["id"] = req_id
+      if has_seg or not has_id:
+        payload["seg"] = seg
+      return payload
+
+    def report_progress(downloaded, total):
+      if cancel_event is not None and cancel_event.is_set():
+        return
+      payload = base_payload()
+      payload["type"] = "progress"
+      payload["cur"] = downloaded
+      payload["total"] = total
+      emit(payload)
+
     try:
+      _check_canceled(cancel_event)
       if not path or not isinstance(path, str):
         raise ValueError("Missing or invalid path")
       if op == "download":
-        local_path, is_temp = download_to_path(path, use_cache=use_cache, temp_tracker=temp_files)
+        progress_cb = report_progress if want_progress else None
+        local_path, is_temp = download_to_path(
+          path,
+          use_cache=use_cache,
+          progress_cb=progress_cb,
+          temp_tracker=temp_files,
+          cancel_event=cancel_event,
+        )
       elif op == "decompress":
-        local_path, is_temp = decompress_to_temp(path, temp_tracker=temp_files)
+        local_path, is_temp = decompress_to_temp(
+          path,
+          temp_tracker=temp_files,
+          cancel_event=cancel_event,
+        )
       else:
         raise ValueError(f"Unsupported op: {op}")
-      emit({"seg": seg, "path": local_path, "temp": is_temp})
+
+      if cancel_event is not None and cancel_event.is_set():
+        if is_temp and local_path:
+          try:
+            os.unlink(local_path)
+          except OSError:
+            pass
+          temp_files.discard(local_path)
+        raise _RequestCanceled("aborted")
+
+      payload = base_payload()
+      payload["path"] = local_path
+      payload["temp"] = is_temp
+      emit(payload)
     except Exception as e:
-      emit({"seg": seg, "error": str(e)})
+      payload = base_payload()
+      payload["error"] = str(e)
+      emit(payload)
+    finally:
+      if has_id:
+        with cancel_lock:
+          cancel_events.pop(req_id, None)
+      prune_temp_files()
 
   max_workers = max(1, args.workers)
   with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-    for raw_line in sys.stdin:
+    while raw_line := sys.stdin.readline():
       line = raw_line.strip()
       if not line:
         continue
@@ -448,7 +536,22 @@ def cmd_worker(args):
       except Exception as e:
         emit({"seg": None, "error": f"Invalid request: {e}"})
         continue
-      executor.submit(process_request, req)
+
+      if req.get("op") == "cancel":
+        req_id = req.get("id")
+        if req_id is not None:
+          with cancel_lock:
+            ev = cancel_events.get(req_id)
+          if ev is not None:
+            ev.set()
+        continue
+
+      cancel_event = None
+      if "id" in req:
+        cancel_event = threading.Event()
+        with cancel_lock:
+          cancel_events[req["id"]] = cancel_event
+      executor.submit(process_request, req, cancel_event)
 
 
 def cmd_devices(args):

@@ -4,6 +4,7 @@ jot_*.o
 jotpluggler
 tests/test_logs_cache
 tests/test_plot_cache
+tests/test_route_load
 tests/*.o
 car_fingerprint_to_dbc.h
 generated_event_extractors.h

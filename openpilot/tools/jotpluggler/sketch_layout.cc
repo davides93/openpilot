@@ -718,20 +718,46 @@ RouteMetadata extract_segment_metadata(const std::vector<Event> &events) {
   return metadata;
 }
 
-RouteMetadata detect_route_metadata(const std::map<int, SegmentLogs> &segments, LogSelector selector) {
-  for (const auto &[_, segment] : segments) {
+struct PreloadedSegment {
+  int segment_number = -1;
+  std::string log_path;
+  std::unique_ptr<LogReader> reader;
+};
+
+struct DetectedRouteMetadata {
+  RouteMetadata metadata;
+  PreloadedSegment preloaded;
+};
+
+DetectedRouteMetadata detect_route_metadata(const std::map<int, SegmentLogs> &segments, LogSelector selector) {
+  DetectedRouteMetadata result;
+  for (const auto &[segment_number, segment] : segments) {
     const std::string &log_path = selector == LogSelector::Auto
       ? (!segment.qlog.empty() ? segment.qlog : segment.rlog)
       : selected_log_path(segment, selector);
     if (log_path.empty()) {
       continue;
     }
-    LogReader reader;
-    if (!reader.load(log_path, nullptr, true)) continue;
-    RouteMetadata metadata = extract_segment_metadata(reader.events);
-    if (!metadata.car_fingerprint.empty()) return metadata;
+    auto reader = std::make_unique<LogReader>();
+    if (!reader->load(log_path, nullptr, true)) continue;
+    RouteMetadata metadata = extract_segment_metadata(reader->events);
+    const bool matches_selected = (log_path == selected_log_path(segment, selector));
+    if (!metadata.car_fingerprint.empty()) {
+      result.metadata = std::move(metadata);
+      if (matches_selected) {
+        result.preloaded.segment_number = segment_number;
+        result.preloaded.log_path = log_path;
+        result.preloaded.reader = std::move(reader);
+      }
+      return result;
+    }
+    if (matches_selected && !result.preloaded.reader) {
+      result.preloaded.segment_number = segment_number;
+      result.preloaded.log_path = log_path;
+      result.preloaded.reader = std::move(reader);
+    }
   }
-  return {};
+  return result;
 }
 
 std::vector<double> normalize_sizes(const json11::Json &sizes_json, size_t child_count) {
@@ -1556,7 +1582,8 @@ LoadedRouteArtifacts load_route_series_parallel(
     LogSelector selector,
     bool skip_raw_can,
     bool migrate,
-    LoadStats *stats) {
+    LoadStats *stats,
+    PreloadedSegment *preloaded = nullptr) {
   struct SegmentResult {
     SeriesAccumulator series;
     std::optional<InitDataSnapshot> init_data;
@@ -1605,10 +1632,18 @@ LoadedRouteArtifacts load_route_series_parallel(
         migrated_data = PyTools::migrateLog(log_path);
       }
 
-      LogReader reader;
-      const bool loaded = !migrated_data.empty()
-        ? reader.load(migrated_data.data(), migrated_data.size())
-        : reader.load(log_path, nullptr, true);
+      std::unique_ptr<LogReader> reader;
+      bool loaded = false;
+      if (migrated_data.empty() && preloaded != nullptr && preloaded->reader != nullptr
+          && preloaded->segment_number == segment_number && preloaded->log_path == log_path) {
+        reader = std::move(preloaded->reader);
+        loaded = true;
+      } else {
+        reader = std::make_unique<LogReader>();
+        loaded = !migrated_data.empty()
+          ? reader->load(migrated_data.data(), migrated_data.size())
+          : reader->load(log_path, nullptr, true);
+      }
       if (!loaded) {
         segment_stats.failed = true;
         std::lock_guard<std::mutex> lock(error_mutex);
@@ -1620,29 +1655,29 @@ LoadedRouteArtifacts load_route_series_parallel(
         continue;
       }
 
-      segment_stats.download_seconds = reader.download_seconds();
-      segment_stats.decompress_seconds = reader.decompress_seconds();
-      segment_stats.parse_seconds = reader.parse_seconds();
-      segment_stats.compressed_bytes = reader.compressed_size();
-      segment_stats.decompressed_bytes = reader.decompressed_size();
-      stats->bytes_downloaded.fetch_add(reader.compressed_size());
+      segment_stats.download_seconds = reader->download_seconds();
+      segment_stats.decompress_seconds = reader->decompress_seconds();
+      segment_stats.parse_seconds = reader->parse_seconds();
+      segment_stats.compressed_bytes = reader->compressed_size();
+      segment_stats.decompressed_bytes = reader->decompressed_size();
+      stats->bytes_downloaded.fetch_add(reader->compressed_size());
       stats->segments_downloaded.fetch_add(1);
       stats->publish(RouteLoadStage::DownloadingSegment, index, std::to_string(segment_number));
 
       const auto extract_start = LoadStats::Clock::now();
-      results[index].series = extract_segment_series(reader.events, schema, can_dbc, skip_raw_can, worker_budget, segment_workers);
-      results[index].logs = extract_segment_logs(reader.events);
-      for (const Event &record : reader.events) {
+      results[index].series = extract_segment_series(reader->events, schema, can_dbc, skip_raw_can, worker_budget, segment_workers);
+      results[index].logs = extract_segment_logs(reader->events);
+      for (const Event &record : reader->events) {
         if (record.which != cereal::Event::Which::INIT_DATA) continue;
         with_parseable_event(record.data, [&](const cereal::Event::Reader &event) {
           results[index].init_data = extract_init_data(event.getInitData());
         });
         if (results[index].init_data) break;
       }
-      results[index].timeline = extract_segment_timeline(reader.events);
-      results[index].thumbnails = extract_segment_thumbnails(reader.events, segment_number);
+      results[index].timeline = extract_segment_timeline(reader->events);
+      results[index].thumbnails = extract_segment_thumbnails(reader->events, segment_number);
       segment_stats.extract_seconds = std::chrono::duration<double>(LoadStats::Clock::now() - extract_start).count();
-      segment_stats.event_count = reader.events.size();
+      segment_stats.event_count = reader->events.size();
       segment_stats.series_count = populated_series_count(results[index].series);
       stats->segments_parsed.fetch_add(1);
       stats->publish(RouteLoadStage::ParsingSegment, index, std::to_string(segment_number));
@@ -1865,13 +1900,15 @@ RouteData load_route_data(const std::string &route_name,
   stats.segments.resize(segments.size());
   stats.publish(RouteLoadStage::Resolving, 0, {});
 
-  const RouteMetadata metadata = detect_route_metadata(segments, route.selector);
+  DetectedRouteMetadata detected = detect_route_metadata(segments, route.selector);
+  const RouteMetadata &metadata = detected.metadata;
   const std::string resolved_dbc = !dbc_name.empty() ? dbc_name : detect_dbc_for_fingerprint(metadata.car_fingerprint);
   const std::optional<tools::dbc::Database> can_dbc = load_dbc_by_name(resolved_dbc);
 
   const SchemaIndex &schema = SchemaIndex::instance();
   LoadedRouteArtifacts artifacts = load_route_series_parallel(segments, schema, can_dbc ? &*can_dbc : nullptr,
-                                                             route.selector, can_dbc.has_value(), migrate, &stats);
+                                                             route.selector, can_dbc.has_value(), migrate, &stats,
+                                                             &detected.preloaded);
   RouteData route_data = build_route_data(std::move(artifacts.series),
                                           std::move(artifacts.can_messages),
                                           std::move(artifacts.logs),
