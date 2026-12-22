@@ -17,6 +17,7 @@ DESCRIPTIONS = {
   ),
   "DisengageOnAccelerator": tr_noop("When enabled, pressing the accelerator pedal will disengage openpilot."),
   "QuietMode": tr_noop("Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."),
+  "LeadDepartureChime": tr_noop("Play a subtle chime and alert when a stopped lead vehicle moves away."),
   "LongitudinalPersonality": tr_noop(
     "Standard is recommended. Aggressive follows closer, with firmer gas and braking. " +
     "Relaxed follows at the same distance as Standard, with gentler acceleration. " +
@@ -56,6 +57,12 @@ class TogglesLayout(Widget):
         lambda: tr("Quiet Mode"),
         DESCRIPTIONS["QuietMode"],
         "microphone.png",
+        False,
+      ),
+      "LeadDepartureChime": (
+        lambda: tr("Lead Departure Chime"),
+        DESCRIPTIONS["LeadDepartureChime"],
+        "road.png",
         False,
       ),
       "IsLdwEnabled": (

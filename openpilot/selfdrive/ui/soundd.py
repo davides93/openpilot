@@ -50,6 +50,7 @@ sound_list: dict[int, tuple[str, int | None, float]] = {
   AudibleAlert.promptDistracted: ("dm_warning.wav", None, MAX_VOLUME),
 
   AudibleAlert.preAlert: ("pre_alert.wav", 1, MAX_VOLUME),
+  AudibleAlert.leadDeparture: ("pre_alert.wav", 1, MAX_VOLUME),
 
   AudibleAlert.warningSoft: ("critical.wav", None, MAX_VOLUME),
   AudibleAlert.warningImmediateSystem: ("critical.wav", None, MAX_VOLUME),
@@ -64,6 +65,7 @@ quiet_mode_sounds = {
   AudibleAlert.disengage,
   AudibleAlert.refuse,
   AudibleAlert.preAlert,
+  AudibleAlert.leadDeparture,
   AudibleAlert.prompt,
   AudibleAlert.promptRepeat,
 }

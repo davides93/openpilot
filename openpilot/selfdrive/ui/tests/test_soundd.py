@@ -63,6 +63,7 @@ class TestSoundd(OpenpilotTestCase):
       AudibleAlert.disengage,
       AudibleAlert.refuse,
       AudibleAlert.preAlert,
+      AudibleAlert.leadDeparture,
       AudibleAlert.prompt,
       AudibleAlert.promptRepeat,
     }
@@ -153,5 +154,31 @@ class TestSoundd(OpenpilotTestCase):
     params.put_bool("QuietMode", False, block=True)
     soundd.update_alert(AudibleAlert.engage)
     assert np.allclose(soundd.get_sound_data(256), 0.8)
+
+  def test_lead_departure_plays_once_and_respects_quiet_mode(self, mocker):
+    assert AudibleAlert.leadDeparture in sound_list
+    assert sound_list[AudibleAlert.leadDeparture][1] == 1
+    assert AudibleAlert.leadDeparture in quiet_mode_sounds
+
+    params = Params()
+    params.put_bool("QuietMode", False, block=True)
+
+    soundd = _make_test_soundd(mocker)
+    soundd.current_volume = 0.8
+    soundd.update_alert(AudibleAlert.leadDeparture)
+
+    # Plays full 1024-sample clip once, then outputs silence
+    first_chunk = soundd.get_sound_data(1024)
+    assert np.allclose(first_chunk, 0.8)
+    trailing_chunk = soundd.get_sound_data(256)
+    assert np.allclose(trailing_chunk, 0.0)
+
+    # With QuietMode enabled, chime is attenuated by QUIET_MODE_VOLUME_MULTIPLIER
+    params.put_bool("QuietMode", True, block=True)
+    soundd.current_alert = AudibleAlert.none
+    soundd.update_alert(AudibleAlert.leadDeparture)
+    quiet_chunk = soundd.get_sound_data(1024)
+    assert np.allclose(quiet_chunk, 0.8 * QUIET_MODE_VOLUME_MULTIPLIER)
+    assert np.allclose(soundd.get_sound_data(256), 0.0)
 
   # TODO: add test with micd for checking that soundd actually outputs sounds

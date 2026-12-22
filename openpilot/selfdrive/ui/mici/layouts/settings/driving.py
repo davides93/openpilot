@@ -40,6 +40,10 @@ class DrivingLayoutMici(NavScroller):
       tr("quiet mode"), "QuietMode",
       description=tr("Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."),
     )
+    lead_departure_chime_toggle = BigParamControl(
+      tr("lead departure chime"), "LeadDepartureChime",
+      description=tr("Play a subtle chime and alert when a stopped lead vehicle moves away."),
+    )
     enable_openpilot = BigParamControl(
       tr("enable openpilot"), "OpenpilotEnabledToggle", toggle_callback=restart_needed_callback,
       description="\n".join([
@@ -52,6 +56,7 @@ class DrivingLayoutMici(NavScroller):
       self._personality_toggle,
       self._initial_cruise_speed,
       quiet_mode_toggle,
+      lead_departure_chime_toggle,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -60,6 +65,7 @@ class DrivingLayoutMici(NavScroller):
     # Toggle lists
     self._refresh_toggles = (
       ("QuietMode", quiet_mode_toggle),
+      ("LeadDepartureChime", lead_departure_chime_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),

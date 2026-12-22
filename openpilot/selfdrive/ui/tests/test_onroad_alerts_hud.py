@@ -351,5 +351,83 @@ class TestMiciHudToastAlpha(unittest.TestCase):
     self.assertFalse(hud.drawing_top_icons())
 
 
+class TestLeadDepartureAlertRendering(unittest.TestCase):
+  def test_tici_renders_lead_departure_banner_engaged_and_disengaged(self):
+    fake_font = MagicMock()
+    with patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font):
+      renderer = tici_alert_mod.AlertRenderer()
+
+    rect = rl.Rectangle(0, 0, 2160, 1080)
+    for enabled in (False, True):
+      ss = types.SimpleNamespace(
+        enabled=enabled,
+        alertSize=types.SimpleNamespace(raw=int(AlertSize.small)),
+        alertStatus=types.SimpleNamespace(raw=int(AlertStatus.normal)),
+        alertText1="Lead Vehicle Departed",
+        alertText2="",
+        alertHudVisual=0,
+        alertType="leadDeparture/permanent",
+        personality="standard",
+      )
+      sm = cast(Any, _FakeSM(selfdrive_state=ss, updated_ss=True))
+      drawn: list[str] = []
+
+      with (
+        patch.object(tici_alert_mod.ui_state, 'sm', sm),
+        patch.object(tici_alert_mod.ui_state, 'received_since_started', return_value=True),
+        patch('openpilot.system.ui.widgets.label.replace_emoji', side_effect=lambda text, _chars: (text, {})),
+        patch('openpilot.system.ui.lib.text_measure.rl.measure_text_ex', side_effect=_fake_measure_text),
+        patch.object(rl, 'draw_rectangle_rounded'),
+        patch('openpilot.system.ui.widgets.label.rl.draw_text_ex',
+              side_effect=lambda _font, text, *_args, out=drawn: out.append(text)),
+      ):
+        renderer.render(rect)
+
+      assert "Lead Vehicle Departed" in drawn
+
+  def test_mici_renders_lead_departure_banner_engaged_and_disengaged(self):
+    def _fake_texture(path, w, h, **_kwargs):
+      return types.SimpleNamespace(path=path, width=w, height=h)
+
+    fake_font = MagicMock()
+    for enabled in (False, True):
+      ss = types.SimpleNamespace(
+        enabled=enabled,
+        alertSize=types.SimpleNamespace(raw=int(AlertSize.small)),
+        alertStatus=types.SimpleNamespace(raw=int(AlertStatus.normal)),
+        alertText1="Lead Departed",
+        alertText2="",
+        alertHudVisual=0,
+        alertType="leadDeparture/permanent",
+        personality="standard",
+      )
+      sm = cast(Any, _FakeSM(selfdrive_state=ss, updated_ss=True))
+      with (
+        patch.object(mici_alert_mod.gui_app, 'texture', side_effect=_fake_texture),
+        patch.object(mici_alert_mod.gui_app, 'font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font),
+      ):
+        renderer = mici_alert_mod.AlertRenderer(alert_source=lambda sm=sm: tici_alert_mod.get_alert(sm))
+
+      rect = rl.Rectangle(100, 0, 436, 240)
+      drawn: list[str] = []
+      with (
+        patch.object(tici_alert_mod.ui_state, 'received_since_started', return_value=True),
+        patch.object(mici_alert_mod.ui_state, 'sm', sm),
+        patch.object(mici_alert_mod.gui_app, 'font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.replace_emoji', side_effect=lambda text, _chars: (text, {})),
+        patch('openpilot.system.ui.lib.text_measure.rl.measure_text_ex', side_effect=_fake_measure_text),
+        patch.object(rl, 'draw_rectangle'),
+        patch.object(rl, 'draw_rectangle_gradient_v'),
+        patch('openpilot.system.ui.widgets.label.rl.draw_text_ex',
+              side_effect=lambda _font, text, *_args, out=drawn: out.append(text)),
+      ):
+        rendered = renderer.render(rect)
+
+      self.assertTrue(rendered)
+      assert "lead departed" in " ".join(drawn)
+
+
 if __name__ == '__main__':
   unittest.main()
