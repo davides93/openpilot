@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "走行データを1年間保存"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. このデバイスとWindows、macOS、またはLinuxパソコンをUSB-Cケーブルで接続します。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. OPENPILOTドライブを開き、Bookmarked/ または Routes/ からクリップをコピーします。"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "24時間365日のLTE接続"
@@ -31,6 +39,10 @@ msgstr "24時間365日のLTE接続"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. USBエクスポートモードを終了する前に、パソコンからドライブを安全に取り外してください。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +72,10 @@ msgstr "openpilotが作動しているときは、画面の周囲に緑色の枠
 msgid "ACTIVE"
 msgstr "有効"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB経由のADBは一時停止されており、終了時に復元されます。"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "追加"
@@ -71,6 +87,14 @@ msgstr "APN設定"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "時速20マイル（32 km/h）以上で、ウインカーを出しハンドルを軽く動かすと開始します。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Windows、macOS、またはLinuxで、USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。（車両の電源がオフである必要があります）"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。車両の電源がオフである必要があります。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -269,6 +293,10 @@ msgstr "\"add new device\"を押して右側のQRコードをスキャン"
 msgid "Close"
 msgstr "閉じる"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "走行を完了すると概要が表示されます"
+
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
 msgstr "確認"
@@ -284,6 +312,10 @@ msgstr "信頼できるUSB-CアダプターとWi-Fiに接続してください�
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "車両に接続してイグニッションをオンにし、ECUを確認してください。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "パソコンに接続済み（読み取り専用）"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
@@ -361,6 +393,10 @@ msgstr "暗め"
 msgid "Disable to use your car's stock driver assistance."
 msgstr "無効にすると車両標準の運転支援を使用します。"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "USBエクスポートモードを使用する前に、プライマリUSB-CポートからChestnutを取り外してください。"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
 msgstr "ブレーキまたは車両のキャンセルボタンを押すことでいつでも解除できます。"
@@ -409,6 +445,10 @@ msgstr "画面の明るさ"
 msgid "Display speed in km/h instead of mph."
 msgstr "速度をmphではなくkm/hで表示します。"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "距離"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
 msgstr "わき見運転"
@@ -442,6 +482,10 @@ msgstr "ドライバー監視"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "走行性格"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "時間"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -507,6 +551,10 @@ msgstr "openpilotの作動"
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "クルーズコントロールボタンでopenpilotを作動させます。"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "作動率"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
 msgstr "インターネットに接続していることを確認して再試行してください。"
@@ -534,6 +582,10 @@ msgstr "GitHubユーザー名を入力"
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr "エラー"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USBエクスポートモードを終了"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -786,9 +838,17 @@ msgstr "読み込み中"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "前回の走行"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "前回のルート"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "前回: {} · {} · {}"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -801,6 +861,10 @@ msgstr "開始前にopenpilotの機能と制限事項を確認しましょう。
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "確認しましょう。openpilotができること："
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "累計"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -921,6 +985,10 @@ msgstr "Wi-Fi ネットワークが見つかりません"
 msgid "No active route"
 msgstr "有効なルートがありません"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "走行記録がありません"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "リリースノートはありません。"
@@ -949,6 +1017,10 @@ msgstr "OK"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "オンライン"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "開く"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
@@ -1315,6 +1387,10 @@ msgstr "データをcommaと共有すると、すべての人のopenpilot改善�
 msgid "Show touch locations and the UI frame rate."
 msgstr "タッチ位置とUIフレームレートを表示します。"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "{}以降"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "ソフトウェア"
@@ -1464,6 +1540,10 @@ msgstr "つまりopenpilotはあなたの代わりにではなく、あなたと
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "openpilotの詳細はgithub.com/commaai/openpilotをご覧いただき、discord.comma.aiのコミュニティにご参加ください。"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "今日 {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "トグル"
@@ -1496,6 +1576,15 @@ msgstr "更新"
 msgid "UPGRADE"
 msgstr "アップグレード"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USBエクスポートモード"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USBエクスポートモードは車両の電源がオフのときのみ利用できます。"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1508,6 +1597,10 @@ msgstr "データパーティションをマウントできません。パーテ
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "ペアリング用QRコードを表示できません。「再試行」をタップしてやり直してください。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "利用不可"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1609,6 +1702,10 @@ msgstr "警告：アルファ版縦方向制御により自動緊急ブレーキ
 msgid "Waiting for GPS..."
 msgstr "GPS待機中..."
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "USB-Cパソコン接続を待機中..."
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
 msgstr "車両待機中"
@@ -1686,6 +1783,10 @@ msgstr "パスワードが違います"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "はい"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "昨日 {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -2081,6 +2182,10 @@ msgstr "ハーネス"
 msgid "hold QR code to camera"
 msgstr "QRコードをカメラにかざす"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "時間"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
 msgstr "イグニッションオフ"
@@ -2113,6 +2218,10 @@ msgstr ""
 "ジョイスティック\n"
 "デバッグ"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "km"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2125,6 +2234,10 @@ msgstr "km/h"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "lane departure warnings"
 msgstr "車線逸脱警告"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "前回の走行"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
@@ -2141,6 +2254,10 @@ msgstr "自動設定の場合は空欄のままにしてください"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "左"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "累計"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2172,6 +2289,14 @@ msgstr "prime管理"
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "従量"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "mi"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "分"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2223,6 +2348,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "アラートなし"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "走行記録なし"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2527,6 +2656,10 @@ msgstr "スクロールして続行"
 msgid "searching for networks"
 msgstr "ネットワークを検索中"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "秒"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "シリアル"
@@ -2734,6 +2867,14 @@ msgid "uploaded segments:"
 msgstr "アップロード済みセグメント:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USBエクスポート\n"
+"モード"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "メートル法を使用"
 
@@ -2800,6 +2941,16 @@ msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{}日前"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "解除 {}回"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "{}回の走行"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
@@ -2810,6 +2961,10 @@ msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{}分前"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} セグメント（{} ブックマーク）• {} 動画ファイル • 読み取り専用"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 登録済み"
@@ -2818,82 +2973,3 @@ msgstr "✓ 登録済み"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr "1. このデバイスとWindows、macOS、またはLinuxパソコンをUSB-Cケーブルで接続します。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr "2. OPENPILOTドライブを開き、Bookmarked/ または Routes/ からクリップをコピーします。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr "3. USBエクスポートモードを終了する前に、パソコンからドライブを安全に取り外してください。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "USB経由のADBは一時停止されており、終了時に復元されます。"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Windows、macOS、またはLinuxで、USB-"
-"C経由の読み取り専用ドライブとして録画映像にアクセスします。（車両の電源がオフである必要があります）"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr "USB-C経由の読み取り専用ドライブとして録画映像にアクセスします。車両の電源がオフである必要があります。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "パソコンに接続済み（読み取り専用）"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr "USBエクスポートモードを使用する前に、プライマリUSB-CポートからChestnutを取り外してください。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "USBエクスポートモードを終了"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "開く"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "USBエクスポートモード"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "USBエクスポートモードは車両の電源がオフのときのみ利用できます。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "利用不可"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "USB-Cパソコン接続を待機中..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"USBエクスポート\n"
-"モード"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} セグメント（{} ブックマーク）• {} 動画ファイル • 読み取り専用"

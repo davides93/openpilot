@@ -11,6 +11,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbEx
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
+from openpilot.selfdrive.ui.mici.widgets.trip_summary import TripSummaryCardMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigMultiParamToggle, BigToggle, BigParamControl
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
@@ -247,6 +248,7 @@ class DeviceLayoutMici(NavScroller):
 
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
+      TripSummaryCardMici(),
       self._pairing_button,
       self._brightness_toggle,
       self._vehicle_diagnostics_btn,

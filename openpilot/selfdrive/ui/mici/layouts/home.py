@@ -11,6 +11,7 @@ from openpilot.system.ui.widgets.layouts import HBoxLayout
 from openpilot.system.ui.widgets.icon_widget import IconWidget
 from openpilot.system.ui.widgets.label import UnifiedLabel, gui_label
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment, TextAlignmentVertical
+from openpilot.selfdrive.ui.lib.trip_stats import format_mici_home_summary
 from openpilot.selfdrive.ui.ui_state import ui_state, ChestnutState
 from openpilot.common.version import RELEASE_BRANCHES
 
@@ -21,6 +22,7 @@ ALERTS_ZONE_WIDTH = 180
 # wake animation: (start, duration, slide distance) in seconds and px
 WAKE_TITLE = (0.0, 0.8, 44)
 WAKE_VERSION = (0.2, 0.8, 22)
+WAKE_TRIP_SUMMARY = (0.4, 0.7, 16)
 WAKE_ICONS_START = 0.7
 WAKE_ICON_STAGGER = 0.1
 WAKE_ICON_DURATION = 0.5
@@ -161,6 +163,8 @@ class MiciHomeLayout(Widget):
     self._date_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, max_width=480, wrap_text=False)
     self._branch_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, scroll=True)
     self._version_commit_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, max_width=480, wrap_text=False)
+    self._trip_summary_label = UnifiedLabel("", font_size=26, text_color=rl.Color(210, 210, 215, 255),
+                                            font_weight=FontWeight.ROMAN, max_width=520, wrap_text=False, scroll=True)
 
     self._wake_pending = True  # greet on boot
     self._wake_start: float | None = None
@@ -226,6 +230,8 @@ class MiciHomeLayout(Widget):
     self._openpilot_label.render()
     self._fade_in(rl.Rectangle(self.rect.x, title_y, self.rect.width, self._openpilot_label.font_size + 16), title_progress)
 
+    trip_summary = format_mici_home_summary(ui_state.trip_stats.snapshot().last_trip, ui_state.is_metric)
+
     if self._version_text is not None:
       # release branch
       release_branch = self._version_text[1] in RELEASE_BRANCHES
@@ -247,12 +253,25 @@ class MiciHomeLayout(Widget):
 
       if not release_branch:
         # 2nd line
+        commit_font_size = 26 if trip_summary else 36
+        commit_y_offset = 32 if trip_summary else (self._date_label.font_size + 7)
+        self._version_commit_label.set_font_size(commit_font_size)
         self._version_commit_label.set_text(self._version_text[2])
-        self._version_commit_label.set_position(version_pos.x, version_pos.y + self._date_label.font_size + 7)
+        self._version_commit_label.set_position(version_pos.x, version_pos.y + commit_y_offset)
         self._version_commit_label.render()
 
-      version_h = self._date_label.font_size * (1 if release_branch else 2) + 7
+      version_h = self._date_label.font_size + (commit_font_size + 4 if not release_branch else 7)
       self._fade_in(rl.Rectangle(self.rect.x, version_y, self.rect.width, version_h), version_progress)
+
+    if trip_summary:
+      trip_progress = self._wake_progress(*WAKE_TRIP_SUMMARY[:2])
+      trip_base_y = self.rect.y + self.rect.height - 48 - 30
+      trip_y = trip_base_y + WAKE_TRIP_SUMMARY[2] * (1.0 - trip_progress) ** 3
+      self._trip_summary_label.set_max_width(int(max(120, self.rect.width - 2 * HOME_PADDING)))
+      self._trip_summary_label.set_text(trip_summary)
+      self._trip_summary_label.set_position(text_pos.x, trip_y)
+      self._trip_summary_label.render()
+      self._fade_in(rl.Rectangle(self.rect.x, trip_y, self.rect.width, self._trip_summary_label.font_size + 4), trip_progress)
 
     # ***** Center-aligned bottom section icons *****
     usb_connected = ui_state.usb_connected
