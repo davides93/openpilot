@@ -1,3 +1,4 @@
+from dataclasses import replace
 import math
 import numpy as np
 import raylib_nb as rl
@@ -14,7 +15,7 @@ from openpilot.selfdrive.ui.mici.onroad.driver_state import DriverStateRenderer,
 from openpilot.selfdrive.ui.onroad.alert_renderer import Alert
 from openpilot.selfdrive.ui.ui_state import ui_state, device
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.nav_widget import NavWidget
 from openpilot.system.ui.widgets.label import gui_label, UnifiedLabel
@@ -27,17 +28,17 @@ VisualAlert = car.CarControl.HUDControl.VisualAlert
 
 # mirrors the driverDistracted/driverUnresponsive events, keyed by (vision policy active, alert level)
 DM_ALERTS = {
-  (True, AlertLevel.one): Alert("Pay Attention", "", AlertSize.small, AlertStatus.normal,
+  (True, AlertLevel.one): Alert(tr_noop("Pay Attention"), "", AlertSize.small, AlertStatus.normal,
                                 VisualAlert.none, "driverDistracted1/permanent"),
-  (True, AlertLevel.two): Alert("Pay Attention", "Driver Distracted", AlertSize.mid, AlertStatus.userPrompt,
+  (True, AlertLevel.two): Alert(tr_noop("Pay Attention"), tr_noop("Driver Distracted"), AlertSize.mid, AlertStatus.userPrompt,
                                 VisualAlert.steerRequired, "driverDistracted2/permanent"),
-  (True, AlertLevel.three): Alert("DISENGAGE IMMEDIATELY", "Driver Distracted", AlertSize.full, AlertStatus.critical,
+  (True, AlertLevel.three): Alert(tr_noop("DISENGAGE IMMEDIATELY"), tr_noop("Driver Distracted"), AlertSize.full, AlertStatus.critical,
                                   VisualAlert.steerRequired, "driverDistracted3/permanent"),
-  (False, AlertLevel.one): Alert("Touch Steering Wheel: No Face Detected", "", AlertSize.small, AlertStatus.normal,
+  (False, AlertLevel.one): Alert(tr_noop("Touch Steering Wheel: No Face Detected"), "", AlertSize.small, AlertStatus.normal,
                                  VisualAlert.steerRequired, "driverUnresponsive1/permanent"),
-  (False, AlertLevel.two): Alert("Touch Steering Wheel", "Driver Unresponsive", AlertSize.mid, AlertStatus.userPrompt,
+  (False, AlertLevel.two): Alert(tr_noop("Touch Steering Wheel"), tr_noop("Driver Unresponsive"), AlertSize.mid, AlertStatus.userPrompt,
                                  VisualAlert.steerRequired, "driverUnresponsive2/permanent"),
-  (False, AlertLevel.three): Alert("DISENGAGE IMMEDIATELY", "Driver Unresponsive", AlertSize.full, AlertStatus.critical,
+  (False, AlertLevel.three): Alert(tr_noop("DISENGAGE IMMEDIATELY"), tr_noop("Driver Unresponsive"), AlertSize.full, AlertStatus.critical,
                                    VisualAlert.steerRequired, "driverUnresponsive3/permanent"),
 }
 
@@ -71,7 +72,10 @@ FACE_FRAME_LEG = 18  # straight part of each corner bracket, the middle of each 
 
 def dm_alert() -> Alert | None:
   dm_state = ui_state.sm["driverMonitoringState"]
-  return DM_ALERTS.get((dm_state.activePolicy == log.DriverMonitoringState.MonitoringPolicy.vision, dm_state.alertLevel.raw))
+  alert = DM_ALERTS.get((dm_state.activePolicy == log.DriverMonitoringState.MonitoringPolicy.vision, dm_state.alertLevel.raw))
+  if alert is None:
+    return None
+  return replace(alert, text1=tr(alert.text1), text2=tr(alert.text2))
 
 
 def ring_color(fraction: float, low: tuple[int, int, int], high: tuple[int, int, int]) -> rl.Color:
@@ -163,13 +167,16 @@ class BaseCabinCameraDialog(Widget):
   def show_event(self):
     super().show_event()
     ui_state.params.put_bool("IsDriverViewEnabled", True)
+    if self._pm is None:
+      self._pm = messaging.PubMaster(['selfdriveState'])
     self._publish_alert_sound(None)
     device.set_override_interactive_timeout(300)
     ui_state.params.remove("DriverTooDistracted")
-    self._pm = messaging.PubMaster(['selfdriveState'])
 
   def hide_event(self):
     super().hide_event()
+    self._publish_alert_sound(None)
+    self._pm = None
     ui_state.params.put_bool("IsDriverViewEnabled", False)
     device.set_override_interactive_timeout(None)
 
@@ -180,6 +187,10 @@ class BaseCabinCameraDialog(Widget):
     self.close()
 
   def close(self):
+    self._publish_alert_sound(None)
+    self._pm = None
+    ui_state.params.put_bool("IsDriverViewEnabled", False)
+    device.set_override_interactive_timeout(None)
     if self._camera_view:
       self._camera_view.close()
 
@@ -317,6 +328,12 @@ class CabinCameraDialog(NavWidget, BaseCabinCameraDialog):
   def _on_interactive_timeout(self):
     if gui_app.get_active_widget() is self:
       gui_app.pop_widget()
+
+  def _update_state(self):
+    if ui_state.ignition and gui_app.get_active_widget() is self:
+      gui_app.pop_widget()
+      return
+    super()._update_state()
 
   def show_event(self):
     super().show_event()
