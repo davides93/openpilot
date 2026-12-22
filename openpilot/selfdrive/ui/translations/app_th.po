@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "พื้นที่เก็บข้อมูลไดรฟ์ 1 ปี"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. เชื่อมต่อสาย USB-C ระหว่างอุปกรณ์นี้กับคอมพิวเตอร์ Windows, macOS หรือ Linux ของคุณ"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. เปิดไดรฟ์ OPENPILOT เพื่อคัดลอกคลิปจาก Bookmarked/ หรือ Routes/"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "การเชื่อมต่อ LTE ตลอด 24 ชั่วโมงทุกวัน"
@@ -31,6 +39,10 @@ msgstr "การเชื่อมต่อ LTE ตลอด 24 ชั่วโ
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2จี"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. นำไดรฟ์ออกอย่างปลอดภัยบนคอมพิวเตอร์ก่อนออกจากโหมดส่งออก USB"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -56,9 +68,17 @@ msgstr "ระบบช่วยขับขี่ไม่ใช่รถยน
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr "ขอบสีเขียวจะปรากฏรอบหน้าจอทุกครั้งที่เปิดใช้งาน openpilot"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr "มีโปรไฟล์ชื่อ '{}' อยู่แล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr "ทำงานอยู่"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "ADB ผ่าน USB ถูกหยุดชั่วคราวและจะกลับมาทำงานเมื่อคุณออก"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
@@ -72,6 +92,14 @@ msgstr "การตั้งค่า APN"
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "ที่ความเร็วเกิน 20 mph (32 กม./ชม.) เปิดไฟเลี้ยวแล้วขยับพวงมาลัยเบาๆ เพื่อเริ่ม"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "เข้าถึงวิดีโอกล้องหน้ารถที่บันทึกไว้ผ่าน USB-C แบบอ่านอย่างเดียวบน Windows, macOS หรือ Linux (รถต้องดับเครื่องอยู่)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "เข้าถึงวิดีโอกล้องหน้ารถที่บันทึกไว้ผ่าน USB-C แบบอ่านอย่างเดียว รถต้องดับเครื่องอยู่"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
 msgstr "เข้าถึงอุปกรณ์จากระยะไกลด้วยคีย์ SSH ของคุณ"
@@ -81,6 +109,7 @@ msgid "Account"
 msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "ใช้งานอยู่"
 
@@ -97,6 +126,7 @@ msgid "Advanced"
 msgstr "ขั้นสูง"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "ก้าวร้าว"
 
@@ -157,6 +187,10 @@ msgstr "เสียงจะรวมอยู่ในวิดีโอกล
 msgid "Auto"
 msgstr "อัตโนมัติ"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr "ความสว่างอัตโนมัติ"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
@@ -197,6 +231,7 @@ msgid "Branch"
 msgstr "สาขา"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "สว่าง"
 
@@ -232,6 +267,10 @@ msgstr "กำลังเปิดกล้อง..."
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "ยกเลิก"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
+msgstr "ไม่สามารถลบโปรไฟล์สุดท้ายที่เหลืออยู่ได้"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Car Not Recognized (Dashcam Mode)"
@@ -285,6 +324,10 @@ msgstr "เชื่อมต่อกับอะแดปเตอร์ USB-C
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "เชื่อมต่อกับรถยนต์และเปิดสวิตช์กุญแจเพื่อตรวจสอบ ECU"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "เชื่อมต่อกับคอมพิวเตอร์แล้ว (อ่านอย่างเดียว)"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
 msgstr "การเชื่อมต่อล้มเหลว"
@@ -325,6 +368,14 @@ msgstr "ปฏิเสธ"
 msgid "Decline, uninstall openpilot"
 msgstr "ปฏิเสธ ถอนการติดตั้ง openpilot"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr "ลบ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr "ลบโปรไฟล์ '{}' หรือไม่?"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Detected ECUs ({})"
 msgstr "ECU ที่ตรวจพบ ({})"
@@ -357,9 +408,17 @@ msgstr "ไม่พบคีย์ลงนามของอุปกรณ์
 msgid "Dim"
 msgstr "มืด"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
+msgstr "ความสว่างแบบหรี่"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "ปิดเพื่อใช้ระบบช่วยขับขี่เดิมของรถ"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "ถอด Chestnut ออกจากพอร์ต USB-C หลักก่อนใช้งานโหมดส่งออก USB"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -438,6 +497,10 @@ msgstr "ผู้ขับขี่เสียสมาธิ"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "การตรวจจับผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr "โปรไฟล์ผู้ขับขี่"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -519,6 +582,14 @@ msgstr "ป้อน APN"
 msgid "Enter SSID"
 msgstr "ป้อน SSID"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr "ป้อนชื่อโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
+msgstr "ป้อนชื่อใหม่สำหรับ '{}'"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
 msgstr "ป้อนรหัสผ่านการปล่อยสัญญาณใหม่"
@@ -534,6 +605,10 @@ msgstr "ป้อนชื่อผู้ใช้ GitHub ของคุณ"
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr "ข้อผิดพลาด"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "ออกจากโหมดส่งออก USB"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -864,6 +939,10 @@ msgstr "ความเร็วสูงสุดเมื่อเปิดใ
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "เพิ่มการอัปโหลดข้อมูลการฝึกของคุณให้สูงสุดเพื่อปรับปรุงโมเดลการขับขี่ของ Openpilot"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr "ถึงจำนวนโปรไฟล์ผู้ขับขี่สูงสุด {} รายการแล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "โหมดจำกัดข้อมูลจะป้องกันการอัปโหลดขนาดใหญ่บน Wi-Fi นี้ ค่าเริ่มต้นจะใช้การตั้งค่าที่ตรวจพบ"
@@ -896,6 +975,10 @@ msgstr "เครือข่าย"
 #: openpilot/system/ui/widgets/network.py
 msgid "Network not found"
 msgstr "ไม่พบเครือข่าย"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
+msgstr "โปรไฟล์ใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
@@ -949,6 +1032,10 @@ msgstr "ตกลง"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "ออนไลน์"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "เปิด"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
@@ -1070,6 +1157,28 @@ msgstr "ดูตัวอย่างกล้องในห้องโดย
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "ดูตัวอย่างกล้องในห้องโดยสารเพื่อให้แน่ใจว่ามุมมองตรวจจับผู้ขับขี่ชัดเจน (รถต้องดับเครื่อง)"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr "ไม่พบโปรไฟล์ '{}'"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr "ไม่สามารถเปลี่ยนโปรไฟล์ขณะขับขี่ได้"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr "ชื่อโปรไฟล์ต้องไม่เว้นว่าง"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr "ชื่อโปรไฟล์ต้องไม่เกิน {} ตัวอักษร"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1085,6 +1194,14 @@ msgstr "ไม่พร้อมแสดงคิวอาร์โค้ด �
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
 msgstr "โหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr "ปิดโหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
+msgstr "เปิดโหมดเงียบ"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1150,6 +1267,7 @@ msgid "Regulatory"
 msgstr "กฎระเบียบ"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "ผ่อนคลาย"
 
@@ -1173,11 +1291,20 @@ msgstr "ติดตั้งใหม่หากใบหน้าถูกบ
 msgid "Remove openpilot from this device."
 msgstr "ลบ openpilot ออกจากอุปกรณ์นี้"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr "เปลี่ยนชื่อ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr "เปลี่ยนชื่อโปรไฟล์"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "คำขอหมดเวลา"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "รีเซ็ต"
 
@@ -1188,6 +1315,10 @@ msgstr "รีเซ็ตการปรับเทียบ"
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
 msgstr "การรีเซ็ตล้มเหลว รีบูตเพื่อลองอีกครั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
+msgstr "รีเซ็ตโปรไฟล์ '{}' เป็นค่าเริ่มต้นหรือไม่?"
 
 #: openpilot/system/ui/tici_reset.py
 msgid ""
@@ -1320,6 +1451,7 @@ msgid "Software"
 msgstr "ซอฟต์แวร์"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "มาตรฐาน"
 
@@ -1338,6 +1470,18 @@ msgstr "ทำงานต่อขณะผู้ขับขี่เสีย
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
 msgstr "การสมัครสมาชิก"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr "สลับโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
+msgstr "สลับโปรไฟล์ขณะจอดรถ การเปลี่ยนแปลงจะถูกบันทึกไปยังโปรไฟล์ที่ใช้งานอยู่โดยอัตโนมัติ"
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -1496,6 +1640,15 @@ msgstr "อัปเดต"
 msgid "UPGRADE"
 msgstr "อัปเกรด"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "โหมดส่งออก USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "โหมดส่งออก USB ใช้งานได้เฉพาะเมื่อรถดับเครื่องอยู่เท่านั้น"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1508,6 +1661,10 @@ msgstr "ไม่สามารถเมานต์พาร์ติชัน
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "ไม่สามารถแสดงคิวอาร์โค้ดสำหรับจับคู่ได้ แตะลองใหม่เพื่อลองอีกครั้ง"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "ไม่พร้อมใช้งาน"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1608,6 +1765,10 @@ msgstr "คำเตือน: การควบคุมความเร็�
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "รอสัญญาณ GPS..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "กำลังรอการเชื่อมต่อ USB-C กับคอมพิวเตอร์..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -1733,6 +1894,7 @@ msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "ทำงาน"
 
@@ -1882,6 +2044,14 @@ msgstr ""
 msgid "default"
 msgstr "ค่าเริ่มต้น"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+"ลบ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr "ECU ที่พบ (0)"
@@ -2025,6 +2195,10 @@ msgstr "กรอกชื่อเล่น..."
 msgid "enter password..."
 msgstr "กรอกรหัสผ่าน..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr "ป้อนชื่อโปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2114,6 +2288,7 @@ msgstr ""
 "จอยสติ๊ก"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "กม./ชม"
@@ -2179,6 +2354,7 @@ msgstr "รุ่น"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2199,6 +2375,10 @@ msgstr "การใช้เครือข่าย"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "ไม่เคย"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
+msgstr "โปรไฟล์ใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "next"
@@ -2377,6 +2557,10 @@ msgstr "prime ให้คุณดูวิดีโอสดและตำแ
 msgid "prime lite"
 msgstr "prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr "โหมดเงียบ"
@@ -2422,9 +2606,25 @@ msgstr "ข้อมูลข้อกำหนด"
 msgid "relaxed"
 msgstr "ผ่อนคลาย"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+"เปลี่ยนชื่อ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
 msgstr "รีเซ็ต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
+msgstr ""
+"รีเซ็ต\n"
+"โปรไฟล์"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -2461,6 +2661,10 @@ msgid ""
 msgstr ""
 "การรีเซ็ตจะลบเนื้อหา\n"
 "และข้อมูลผู้ใช้ทั้งหมด"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
+msgstr "คืนค่าเริ่มต้น"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -2535,6 +2739,14 @@ msgstr "ซีเรียล"
 msgid "sim"
 msgstr "ซิม"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ลบ"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
@@ -2542,6 +2754,14 @@ msgid ""
 msgstr ""
 "เลื่อนเพื่อ\n"
 "รีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"รีเซ็ต"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2598,6 +2818,10 @@ msgstr "ปัดเพื่อดูคิวอาร์โค้ด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
+msgstr "แตะเพื่อสลับ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "target branch"
@@ -2736,6 +2960,14 @@ msgid "uploaded segments:"
 msgstr "เซกเมนต์ที่อัปโหลด:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"โหมดส่งออก\n"
+"USB"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "ใช้หน่วยเมตริก"
 
@@ -2812,6 +3044,10 @@ msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} นาทีที่แล้ว"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} ช่วง ({} บุ๊กมาร์ก) • {} ไฟล์วิดีโอ • อ่านอย่างเดียว"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ สมัครแล้ว"
@@ -2820,86 +3056,3 @@ msgstr "✓ สมัครแล้ว"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr ""
-"1. เชื่อมต่อสาย USB-C ระหว่างอุปกรณ์นี้กับคอมพิวเตอร์ Windows, macOS หรือ "
-"Linux ของคุณ"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr "2. เปิดไดรฟ์ OPENPILOT เพื่อคัดลอกคลิปจาก Bookmarked/ หรือ Routes/"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr "3. นำไดรฟ์ออกอย่างปลอดภัยบนคอมพิวเตอร์ก่อนออกจากโหมดส่งออก USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "ADB ผ่าน USB ถูกหยุดชั่วคราวและจะกลับมาทำงานเมื่อคุณออก"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"เข้าถึงวิดีโอกล้องหน้ารถที่บันทึกไว้ผ่าน USB-C แบบอ่านอย่างเดียวบน Windows, "
-"macOS หรือ Linux (รถต้องดับเครื่องอยู่)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr ""
-"เข้าถึงวิดีโอกล้องหน้ารถที่บันทึกไว้ผ่าน USB-C แบบอ่านอย่างเดียว "
-"รถต้องดับเครื่องอยู่"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "เชื่อมต่อกับคอมพิวเตอร์แล้ว (อ่านอย่างเดียว)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr "ถอด Chestnut ออกจากพอร์ต USB-C หลักก่อนใช้งานโหมดส่งออก USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "ออกจากโหมดส่งออก USB"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "เปิด"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "โหมดส่งออก USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "โหมดส่งออก USB ใช้งานได้เฉพาะเมื่อรถดับเครื่องอยู่เท่านั้น"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "ไม่พร้อมใช้งาน"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "กำลังรอการเชื่อมต่อ USB-C กับคอมพิวเตอร์..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"โหมดส่งออก\n"
-"USB"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} ช่วง ({} บุ๊กมาร์ก) • {} ไฟล์วิดีโอ • อ่านอย่างเดียว"

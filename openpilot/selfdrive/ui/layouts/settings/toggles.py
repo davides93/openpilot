@@ -167,6 +167,9 @@ class TogglesLayout(Widget):
 
     # TODO: make a param control list item so we don't need to manage internal state as much here
     # refresh toggles from params to mirror external changes
+    self._long_personality_setting.action_item.set_selected_button(
+      self._params.get("LongitudinalPersonality", return_default=True)
+    )
     for param in self._toggle_defs:
       self._toggles[param].action_item.set_state(self._params.get_bool(param))
 
