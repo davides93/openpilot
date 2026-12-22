@@ -364,13 +364,15 @@ class UIState:
 
     # Handle onroad/offroad transition
     now = time.monotonic()
+    trip_stats = getattr(self, "trip_stats", None)
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
       self._reset_engageable()
-      if self.started and not self._started_prev:
-        self.trip_stats.on_drive_start(now)
-      elif not self.started and self._started_prev:
-        self.trip_stats.on_drive_end(now)
+      if trip_stats is not None:
+        if self.started and not self._started_prev:
+          trip_stats.on_drive_start(now)
+        elif not self.started and self._started_prev:
+          trip_stats.on_drive_end(now)
 
       if self.started:
         self._started_frame = self.sm.frame
@@ -382,9 +384,9 @@ class UIState:
 
       self._started_prev = self.started
 
-    if self.started:
+    if self.started and trip_stats is not None:
       v_ego = self.sm["carState"].vEgo if self.received_since_started("carState") else 0.0
-      self.trip_stats.update(now, v_ego, self.engaged)
+      trip_stats.update(now, v_ego, self.engaged)
 
   def _reset_engageable(self) -> None:
     self._engageable = False

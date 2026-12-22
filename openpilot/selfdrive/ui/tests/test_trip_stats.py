@@ -302,12 +302,12 @@ class TestTripSummaryWidgets(unittest.TestCase):
     mock_ui_state.trip_stats.snapshot.return_value = snap
     mock_ui_state.is_metric = False
 
-    title, dist, dur, eng, footer = widget._get_display_content(snap, is_metric=False)
+    title, dist, duration, eng, footer = widget._get_display_content(snap, is_metric=False)
     self.assertEqual(title, "Last Drive")
     self.assertEqual(dist, "10.0 mi")
-    self.assertEqual(dur, "26 min")
+    self.assertEqual(duration, "26 min")
     self.assertEqual(eng, "84%")
-    self.assertIn("2 disengagements", footer)
+    assert "2 disengagements" in footer
 
     # Switch to metric immediately
     _, dist_km, _, _, _ = widget._get_display_content(snap, is_metric=True)
@@ -324,7 +324,7 @@ class TestTripSummaryWidgets(unittest.TestCase):
       self.assertEqual(dist_life, "1,000 mi")
       self.assertEqual(dur_life, "100 hr")
       self.assertEqual(eng_life, "80%")
-      self.assertIn("120 drives", footer_life)
+      assert "120 drives" in footer_life
 
       # Tap Last Drive pill explicitly
       widget._handle_mouse_release(MousePos(420, 45))
@@ -384,17 +384,17 @@ class TestTripSummaryWidgets(unittest.TestCase):
       patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, _chars: (text, {})),
     ):
       card = TripSummaryCardMici()
-      self.assertIn("10.0 mi", card._last_value.text)
-      self.assertIn("84%", card._last_value.text)
-      self.assertIn("2 disengagements", card._last_value.text)
-      self.assertIn("1,000 mi", card._lifetime_value.text)
-      self.assertIn("120 drives", card._lifetime_value.text)
+      assert "10.0 mi" in card._last_value.text
+      assert "84%" in card._last_value.text
+      assert "2 disengagements" in card._last_value.text
+      assert "1,000 mi" in card._lifetime_value.text
+      assert "120 drives" in card._lifetime_value.text
 
       # Switching IsMetric updates immediately
       mock_ui_state.is_metric = True
       card._update_state()
-      self.assertIn("16.1 km", card._last_value.text)
-      self.assertIn("1,609 km", card._lifetime_value.text)
+      assert "16.1 km" in card._last_value.text
+      assert "1,609 km" in card._lifetime_value.text
 
       # Empty state renders cleanly
       mock_ui_state.trip_stats.snapshot.return_value = TripStatsSnapshot()
