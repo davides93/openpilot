@@ -3,6 +3,8 @@ import glob
 import os
 import subprocess
 import sys
+from pathlib import Path
+from SCons.Errors import UserError
 from SCons.Script import Action, Value
 from openpilot.common.transformations.camera import _ar_ox_fisheye, _os_fisheye
 from openpilot.common.transformations.model import MEDMODEL_INPUT_SIZE, DM_INPUT_SIZE
@@ -52,16 +54,18 @@ release(device, objc.sel_registerName(b'release'))
   return result.returncode == 0
 
 
-# TODO: add GCC support to tinygrad?
-# tinygrad's CPU:LLVM backend requires libLLVM, skip the build on PC if it's not available;
-# on Darwin, virtualized runners may expose a Metal device whose buffer allocation aborts
-if arch == 'Darwin':
-  if not _has_usable_darwin_metal():
-    print("\033[93mmodeld: usable Metal GPU not found, skipping tinygrad model compilation.\033[0m")
-    Return()
-elif arch != 'comma_arm64' and ctypes.util.find_library('LLVM') is None:
-  print("\033[93mmodeld: LLVM not found, skipping tinygrad model compilation. Install LLVM to compile models.\033[0m")
+if GetOption('skip_model_build'):
+  if 'verify-model-artifacts' in COMMAND_LINE_TARGETS:
+    raise UserError("modeld: --skip-model-build cannot be used with verify-model-artifacts")
+  print("modeld: --skip-model-build set, skipping tinygrad model compilation.")
   Return()
+
+# The compiler backends are only needed when building, so cleaning works without them.
+if not GetOption('clean'):
+  if arch == 'Darwin' and not _has_usable_darwin_metal():
+    raise UserError("modeld: usable Metal GPU not found. Use --skip-model-build for a build without models.")
+  if arch not in ('Darwin', 'comma_arm64') and ctypes.util.find_library('LLVM') is None:
+    raise UserError("modeld: LLVM not found. Install LLVM or use --skip-model-build for a build without models.")
 
 lenv = env.Clone()
 lenv.PrependENVPath('PYTHONPATH', Dir('#tinygrad_repo').abspath)
@@ -118,3 +122,30 @@ for cam_w, cam_h in camera_configs:
          f'--frame {cam_w},{cam_h},{stride},{y_height},{uv_height},{frame_size} --warp-to {dm_w}x{dm_h} '
          f'--layout luma --border-fill 16 --transform-device NPY --output {dm_pkl_path}')
   lenv.Command(dm_pkl_path, tinygrad_files + warp_deps + [Value(cmd)], cmd)
+
+
+def verify_model_artifacts(target, source, env):
+  invalid = []
+  for node in source:
+    path = Path(node.abspath)
+    try:
+      with path.open('rb') as artifact:
+        header = artifact.read(64)
+    except OSError:
+      header = b''
+    if not header or header.startswith(b'version https://git-lfs.github.com/spec/v1'):
+      invalid.append(path.name)
+
+  if invalid:
+    print(f"modeld: missing or invalid model artifacts: {', '.join(invalid)}", file=sys.stderr)
+    return 1
+  print(f"modeld: verified {len(source)} model artifacts")
+  return 0
+
+
+model_artifacts = ['models/dmonitoring_model_tinygrad.pkl', 'models/driving_tinygrad.pkl']
+model_artifacts += [
+  f'models/{prefix}_warp_{cam_w}x{cam_h}_tinygrad.pkl'
+  for prefix in ('driving', 'dm') for cam_w, cam_h in camera_configs
+]
+AlwaysBuild(Alias('verify-model-artifacts', model_artifacts, verify_model_artifacts))
