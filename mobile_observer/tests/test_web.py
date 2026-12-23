@@ -218,6 +218,16 @@ def test_mobile_capture_stop_error_downloads_and_url_revocation():
 
 
 
+def _log_and_video(pair):
+  # The browser may report the two downloads in either order: tell them apart by extension
+  by_ext = {Path(d.suggested_filename).suffix: d for d in pair}
+  log = by_ext.pop(".jsonl")
+  (ext, video), = by_ext.items()
+  assert ext in (".webm", ".mp4")
+  assert Path(log.suggested_filename).stem == Path(video.suggested_filename).stem
+  return log, video
+
+
 def test_mobile_capture_stop_saves_both_files_without_extra_taps():
   with pw.sync_playwright() as p:
     b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
@@ -236,12 +246,76 @@ def test_mobile_capture_stop_saves_both_files_without_extra_taps():
       page.wait_for_function("!document.getElementById('start').disabled")
       page.wait_for_timeout(500)
       assert len(downloads) == expected
-      log, video = downloads[-2:]
-      assert log.suggested_filename.endswith(".jsonl")
-      assert video.suggested_filename.endswith((".webm", ".mp4"))
+      log, video = _log_and_video(downloads[-2:])
       assert Path(log.path()).read_text() == page.evaluate("window.__lastLog")
       assert Path(video.path()).stat().st_size > 0
       # The links stay as a fallback if the browser blocks the automatic download
       assert page.locator("#downloads a").count() == 2
 
+    b.close()
+
+
+@pytest.mark.parametrize("ending", [
+  "rec.stop()",  # the recorder stops by itself
+  "stream.getTracks().forEach(t => t.stop())",  # the camera track ends
+  "rec.stop = () => { throw new Error('boom') }",
+  "rec.onstop = null; rec.stop()",  # already stopped, and no stop event left to come
+])
+def test_mobile_capture_is_saved_once_however_the_recorder_ends(ending):
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
+    page = ctx.new_page()
+    downloads, errors = [], []
+    page.on("download", downloads.append)
+    page.on("pageerror", errors.append)
+    page.goto(INDEX.as_uri())
+    page.click("#start")
+    page.wait_for_function("!document.getElementById('stop').disabled")
+    page.wait_for_timeout(1500)
+
+    page.evaluate("() => { " + ending + " }")
+    page.wait_for_timeout(500)
+    # "Stop e salva" afterwards: a no-op if the page has already saved by itself
+    page.evaluate("document.getElementById('stop').click()")
+    page.wait_for_function("!document.getElementById('start').disabled", timeout=5000)
+    page.wait_for_timeout(500)
+    assert len(downloads) == 2
+    log, video = _log_and_video(downloads)
+    assert Path(log.path()).read_text() == page.evaluate("window.__lastLog")
+    assert Path(video.path()).stat().st_size > 0
+    assert page.locator("#stop").is_disabled()
+    assert page.locator("#st").inner_text().startswith("Salvato")
+    assert page.evaluate("document.getElementById('v').srcObject === null && !window.__rec")
+
+    # The page is ready for the next recording
+    page.click("#start")
+    page.wait_for_function("!document.getElementById('stop').disabled")
+    page.wait_for_timeout(600)
+    page.click("#stop")
+    page.wait_for_function("!document.getElementById('start').disabled", timeout=5000)
+    page.wait_for_timeout(500)
+    assert len(downloads) == 4
+    _log_and_video(downloads[2:])
+    assert not errors
+    b.close()
+
+
+def test_mobile_capture_stop_right_as_the_recorder_stops_saves_once():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
+    page = ctx.new_page()
+    downloads = []
+    page.on("download", downloads.append)
+    page.goto(INDEX.as_uri())
+    page.click("#start")
+    page.wait_for_function("!document.getElementById('stop').disabled")
+    page.wait_for_timeout(600)
+    page.evaluate("() => { rec.stop(); document.getElementById('stop').click() }")
+    page.wait_for_function("!document.getElementById('start').disabled", timeout=5000)
+    page.wait_for_timeout(800)
+    assert len(downloads) == 2
+    _, video = _log_and_video(downloads)
+    assert Path(video.path()).stat().st_size > 0
     b.close()

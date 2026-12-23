@@ -97,7 +97,7 @@ window.setCommand=c=>{
   if(c.accel>=0){b.style.bottom='50%';b.style.background='#4c4'}else{b.style.bottom=(50-h)+'%';b.style.background='#e44'}
   if(window.__rec)log('cmd',c);
 };
-let lines=[],t0=0,rec,chunks=[],stream,watch,onMotion,downloadUrls=[];
+let lines=[],t0=0,rec,save,stream,watch,onMotion,downloadUrls=[];
 const now=()=>(performance.now()-t0)/1000;
 const log=(type,d)=>lines.push(JSON.stringify({t:now(),type,d}));
 const clearDownloads=()=>{
@@ -123,19 +123,50 @@ const cleanupStream=()=>{
 };
 addEventListener('pagehide',clearDownloads);
 addEventListener('unload',clearDownloads);
+const stopSensors=()=>{
+  navigator.geolocation?.clearWatch(watch);removeEventListener('devicemotion',onMotion);
+  window.__rec=false;
+};
+// One per recording: saves once, whether the button or the recorder itself ends it.
+const saveOnce=(recorder,chunks)=>{
+  let saved=false;
+  return ()=>{
+    if(saved)return;
+    saved=true;
+    stopSensors();
+    clearDownloads();
+    const id=new Date().toISOString().replace(/[:.]/g,'-');
+    window.__lastLog=lines.join('\n')+'\n';
+    addDownload(new Blob([window.__lastLog],{type:'application/jsonl'}),`obs-${id}.jsonl`,`Scarica log JSONL (obs-${id}.jsonl)`);
+    const mime=recorder.mimeType || chunks[0]?.type || 'video/webm';
+    const ext=mime.includes('mp4')?'mp4':'webm';
+    addDownload(new Blob(chunks,{type:mime}),`obs-${id}.${ext}`,`Scarica video (obs-${id}.${ext})`);
+    cleanupStream();
+    $('replay').disabled=false;
+    window.restoreReplayHud?.();
+    $('st').textContent=`Salvato: ${lines.length} eventi`;
+    $('start').disabled=false;
+    $('stop').disabled=true;
+  };
+};
 $('start').onclick=async()=>{
   $('start').disabled=true;
   try {
     if(typeof window.DeviceMotionEvent?.requestPermission==='function'){
       try { await DeviceMotionEvent.requestPermission(); } catch { /* Optional motion data */ }
     }
-    t0=performance.now();lines=[];chunks=[];
+    t0=performance.now();lines=[];
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:20}},audio:false});
     $('v').srcObject=stream;
     const s=stream.getVideoTracks()[0].getSettings();
     log('meta',{format:1,ua:navigator.userAgent,width:s.width,height:s.height,fps:s.frameRate,
       note:'intrinseche non note: calibrare (vedi doc)'});
-    rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.start(1000);window.__rec=true;
+    const chunks=[];
+    rec=new MediaRecorder(stream);
+    save=saveOnce(rec,chunks);
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=save;
+    rec.start(1000);window.__rec=true;
     watch=navigator.geolocation?.watchPosition(p=>log('gps',{lat:p.coords.latitude,lon:p.coords.longitude,
       speed:p.coords.speed,heading:p.coords.heading,acc:p.coords.accuracy,ts:p.timestamp}),
       e=>log('gps',{error:e.message}),{enableHighAccuracy:true});
@@ -156,23 +187,13 @@ $('start').onclick=async()=>{
 $('stop').onclick=()=>{
   if($('stop').disabled)return;
   $('stop').disabled=true;
-  navigator.geolocation?.clearWatch(watch);removeEventListener('devicemotion',onMotion);
-  window.__rec=false;
-  rec.onstop=()=>{
-    clearDownloads();
-    const id=new Date().toISOString().replace(/[:.]/g,'-');
-    window.__lastLog=lines.join('\n')+'\n';
-    addDownload(new Blob([window.__lastLog],{type:'application/jsonl'}),`obs-${id}.jsonl`,`Scarica log JSONL (obs-${id}.jsonl)`);
-    const mime=rec.mimeType || chunks[0]?.type || 'video/webm';
-    const ext=mime.includes('mp4')?'mp4':'webm';
-    addDownload(new Blob(chunks,{type:mime}),`obs-${id}.${ext}`,`Scarica video (obs-${id}.${ext})`);
-    cleanupStream();
-    $('replay').disabled=false;
-    window.restoreReplayHud?.();
-    $('st').textContent=`Salvato: ${lines.length} eventi`;
-    $('start').disabled=false;
-    $('stop').disabled=true;
-  };
-  if(rec&&rec.state!=='inactive')rec.stop();
+  stopSensors();
+  try {
+    // Already stopped: its stop event saves. Should none be left to come, save shortly after.
+    if(rec.state==='inactive')setTimeout(save,250);
+    else rec.stop();
+  } catch {
+    save();
+  }
 };
 </script><script src="replay.js"></script></body></html>
