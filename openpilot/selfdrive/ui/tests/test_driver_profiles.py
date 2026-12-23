@@ -281,6 +281,74 @@ class TestDriverProfileManager(unittest.TestCase):
     assert active == DEFAULT_PROFILE_NAME
     assert len(profiles) == 1
 
+  def test_unreadable_store_is_never_overwritten(self):
+    self._manager.create_profile("Alex", activate=True)
+    path = Path(self._params.get_param_path(PROFILES_PARAM_KEY))
+    self._params.put_bool("QuietMode", True, block=True)
+
+    for broken in (b"{not valid json!!!", b'{"unexpected": "shape"}', b""):
+      path.write_bytes(broken)
+
+      profiles, active = self._manager.ensure_initialized()
+      assert [p.name for p in profiles] == [DEFAULT_PROFILE_NAME]
+      assert active == DEFAULT_PROFILE_NAME
+      self._manager.sync_active_profile()
+
+      for mutate in (
+        lambda: self._manager.create_profile("Sam"),
+        lambda: self._manager.switch_profile(DEFAULT_PROFILE_NAME),
+        lambda: self._manager.rename_profile(DEFAULT_PROFILE_NAME, "Sam"),
+        lambda: self._manager.reset_profile(DEFAULT_PROFILE_NAME),
+        lambda: self._manager.delete_profile(DEFAULT_PROFILE_NAME),
+      ):
+        with self.assertRaises(RuntimeError):
+          mutate()
+
+      assert path.read_bytes() == broken
+      assert self._params.get(ACTIVE_PROFILE_PARAM_KEY) == "Alex"
+      assert self._params.get_bool("QuietMode") is True
+
+  def test_transient_read_failure_keeps_the_stored_profiles(self):
+    self._manager.create_profile("Alex", activate=True)
+    path = Path(self._params.get_param_path(PROFILES_PARAM_KEY))
+    stored = path.read_bytes()
+    real_get = self._params.get
+
+    def empty_read(key):
+      return None  # what Params.get returns when the file cannot be read
+
+    def raising_read(key):
+      raise OSError("read failed")
+
+    for failure in (empty_read, raising_read):
+      def get(key, *args, failure=failure, **kwargs):
+        return failure(key) if key == PROFILES_PARAM_KEY else real_get(key, *args, **kwargs)
+
+      with patch.object(self._params, "get", side_effect=get):
+        self._manager.ensure_initialized()
+        self._manager.sync_active_profile()
+      assert path.read_bytes() == stored
+
+    assert [p.name for p in self._manager.list_profiles()] == [DEFAULT_PROFILE_NAME, "Alex"]
+    assert self._manager.active_profile_name() == "Alex"
+
+  def test_new_profile_copies_only_language_and_units(self):
+    self._params.put_bool("IsMetric", True, block=True)
+    self._params.put("LanguageSetting", "es", block=True)
+    self._params.put_bool("QuietMode", True, block=True)
+    self._params.put("InitialCruiseSpeedKph", 75, block=True)
+
+    for name, activate in (("Sam", False), ("Alex", True)):
+      settings = self._manager.create_profile(name, activate=activate).settings
+      assert settings["IsMetric"] is True
+      assert settings["LanguageSetting"] == "es"
+      assert settings["QuietMode"] is False
+      assert settings["InitialCruiseSpeedKph"] == 40
+
+    assert self._params.get_bool("IsMetric") is True
+    assert self._params.get("LanguageSetting") == "es"
+    assert self._params.get_bool("QuietMode") is False
+
   def test_profile_limit_name_validation_rename_reset_and_delete(self):
     # Trimmed name validation
     with self.assertRaises(ValueError):
@@ -454,7 +522,7 @@ class TestDriverProfilesUIIntegration(unittest.TestCase):
       driving._update_toggles()
       device_mici._update_toggles()
       assert device_mici._brightness_toggle.value == "auto"
-      assert self._params.get_bool("IsMetric") is False
+      assert self._params.get_bool("IsMetric") is True  # a new profile keeps the current units
       assert driving._personality_toggle.value == "standard"
 
       # Switch back to Default -> edits restored
@@ -515,6 +583,38 @@ class TestDriverProfilesUIIntegration(unittest.TestCase):
       home._on_profile_pill_clicked()
       assert not pushed_widgets
       assert not opened_panels
+
+  def test_tici_home_switch_with_unreadable_store_does_not_crash(self):
+    pushed_widgets: list[object] = []
+    mock_texture = MagicMock(width=64, height=64)
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.measure_text_cached", return_value=rl.Vector2(120, 36)),
+      patch("openpilot.selfdrive.ui.layouts.home.gui_app.push_widget", side_effect=pushed_widgets.append),
+      patch("openpilot.system.ui.widgets.button.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.setup.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.setup.gui_app.texture", return_value=mock_texture),
+      patch("openpilot.selfdrive.ui.widgets.prime.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.prime.gui_app.texture", return_value=mock_texture),
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.widgets.notification.gui_app.font", return_value=MagicMock()),
+    ):
+      home = HomeLayout()
+      home._profile_manager.create_profile("Jordan", activate=False)
+      home._on_profile_pill_clicked()
+      dialog = pushed_widgets[0]
+      assert isinstance(dialog, MultiOptionDialog)
+      dialog._on_option_clicked("Jordan")
+
+      # The store becomes unreadable while the dialog is open
+      path = Path(self._params.get_param_path(PROFILES_PARAM_KEY))
+      path.write_bytes(b"{not valid json!!!")
+      assert dialog._callback is not None
+      dialog._callback(DialogResult.CONFIRM)
+
+      assert path.read_bytes() == b"{not valid json!!!"
+      assert home._active_profile_name == DEFAULT_PROFILE_NAME
 
   def test_mici_home_profile_pill_and_profiles_panel(self):
     mock_font = MagicMock()

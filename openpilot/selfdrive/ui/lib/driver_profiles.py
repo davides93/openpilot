@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Any
 
@@ -194,7 +195,16 @@ class DriverProfileManager:
         break
     return profiles
 
-  def _load_store(self) -> tuple[list[DriverProfile], str]:
+  def _store_exists(self) -> bool:
+    try:
+      os.stat(self._params.get_param_path(PROFILES_PARAM_KEY))
+    except FileNotFoundError:
+      return False
+    except OSError:
+      pass
+    return True
+
+  def _load_store(self, *, for_write: bool = False) -> tuple[list[DriverProfile], str]:
     needs_save = False
     try:
       raw_data = self._params.get(PROFILES_PARAM_KEY)
@@ -204,14 +214,19 @@ class DriverProfileManager:
 
     profiles = self._parse_store(raw_data)
     if not profiles:
-      if raw_data is not None:
-        cloudlog.warning("Corrupted or empty DriverProfiles data; bootstrapping Default profile from global Params")
       profiles = [
         DriverProfile(
           name=DEFAULT_PROFILE_NAME,
           settings=read_current_profile_settings(self._params, multilang_obj=self._multilang),
         )
       ]
+      # A failed or corrupt read looks like no data. Only write on first run, when there is no store to lose.
+      if self._store_exists():
+        cloudlog.warning("Unreadable DriverProfiles data; keeping it and using global Params")
+        if for_write:
+          # not wrapped in tr(): a new string would mean regenerating every translation file
+          raise RuntimeError("Driver profiles could not be read. Nothing was changed.")
+        return profiles, DEFAULT_PROFILE_NAME
       needs_save = True
 
     raw_active = self._params.get(ACTIVE_PROFILE_PARAM_KEY)
@@ -271,7 +286,11 @@ class DriverProfileManager:
     return cleaned
 
   def sync_active_profile(self) -> DriverProfile:
-    profiles, active_name = self._load_store()
+    try:
+      profiles, active_name = self._load_store(for_write=True)
+    except RuntimeError:
+      # called when the panel opens: skip the save instead of failing
+      return self.get_active_profile()
     current_settings = read_current_profile_settings(self._params, multilang_obj=self._multilang)
     active_profile = profiles[0]
     for profile in profiles:
@@ -284,7 +303,7 @@ class DriverProfileManager:
 
   def create_profile(self, name: str, *, activate: bool = True, copy_current: bool = False) -> DriverProfile:
     self._require_offroad()
-    profiles, active_name = self._load_store()
+    profiles, active_name = self._load_store(for_write=True)
     if len(profiles) >= MAX_PROFILES:
       raise ValueError(tr("Maximum of {} driver profiles reached.").format(MAX_PROFILES))
 
@@ -297,7 +316,10 @@ class DriverProfileManager:
         profile.settings = current_settings
         break
 
-    new_settings = dict(current_settings) if copy_current else default_profile_settings()
+    new_settings = dict(current_settings)
+    if not copy_current:
+      # language and units belong to the person at the screen: a new profile keeps the current ones
+      new_settings = default_profile_settings() | {key: current_settings[key] for key in ("LanguageSetting", "IsMetric")}
     new_profile = DriverProfile(name=cleaned, settings=new_settings)
     profiles.append(new_profile)
 
@@ -314,7 +336,7 @@ class DriverProfileManager:
 
   def switch_profile(self, name: str) -> DriverProfile:
     self._require_offroad()
-    profiles, active_name = self._load_store()
+    profiles, active_name = self._load_store(for_write=True)
 
     # Auto-save current active profile's allowlisted params before switching
     current_settings = read_current_profile_settings(self._params, multilang_obj=self._multilang)
@@ -336,7 +358,7 @@ class DriverProfileManager:
 
   def rename_profile(self, old_name: str, new_name: str) -> DriverProfile:
     self._require_offroad()
-    profiles, active_name = self._load_store()
+    profiles, active_name = self._load_store(for_write=True)
 
     target_profile: DriverProfile | None = None
     for profile in profiles:
@@ -357,7 +379,7 @@ class DriverProfileManager:
 
   def reset_profile(self, name: str) -> DriverProfile:
     self._require_offroad()
-    profiles, active_name = self._load_store()
+    profiles, active_name = self._load_store(for_write=True)
 
     target_profile: DriverProfile | None = None
     for profile in profiles:
@@ -380,7 +402,7 @@ class DriverProfileManager:
 
   def delete_profile(self, name: str) -> str:
     self._require_offroad()
-    profiles, active_name = self._load_store()
+    profiles, active_name = self._load_store(for_write=True)
 
     if len(profiles) <= 1:
       raise ValueError(tr("Cannot delete the last remaining profile."))

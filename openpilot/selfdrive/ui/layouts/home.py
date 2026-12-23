@@ -6,6 +6,7 @@ from collections.abc import Callable
 from enum import IntEnum
 from typing import TYPE_CHECKING
 from openpilot.common.params import Params
+from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.driver_profiles import DriverProfileManager
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.notification import NotificationWidget
@@ -176,7 +177,10 @@ class HomeLayout(Widget):
         dialog = self._profile_switcher_dialog
         self._profile_switcher_dialog = None
         if result == DialogResult.CONFIRM and dialog is not None and ui_state.is_offroad():
-          self._profile_manager.switch_profile(dialog.selection)
+          try:
+            self._profile_manager.switch_profile(dialog.selection)
+          except (ValueError, RuntimeError):
+            cloudlog.exception("Failed to switch driver profile")
           self._active_profile_name = self._profile_manager.active_profile_name()
 
       self._profile_switcher_dialog = MultiOptionDialog(
