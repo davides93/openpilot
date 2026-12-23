@@ -506,10 +506,10 @@ class SelfdriveD:
         # the brake or cancel of the driver removed them: the usual disengage sound
         self.events.add(EventName.pcmDisable)
 
-    # driver monitoring lockout soft disables, and stays until steering only is over
+    # driver monitoring lockout soft disables, and stays until steering only is over or the panda ends it at once
     dm_state = self.sm['driverMonitoringState']
     dm_locked = dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names
-    self.lateral_lockout = steering_only and (self.lateral_lockout or (dm_locked and panda_allows and CS.cruiseState.available))
+    self.lateral_lockout = steering_only and panda_allows and (self.lateral_lockout or (dm_locked and CS.cruiseState.available))
     if self.lateral_lockout:
       self.events.add(EventName.steeringOnlyDriverLockout)
 

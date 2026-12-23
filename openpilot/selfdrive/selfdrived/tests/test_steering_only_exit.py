@@ -315,6 +315,21 @@ class TestSteeringOnlyExit(OpenpilotTestCase):
     drive.step(50)
     self.assert_immediate_panda_warning(drive)
 
+  def test_panda_removes_controls_during_ramp_with_brake(self):
+    # a brake held since before the lockout, or tapped right before it, must not delay the exit
+    for held in (True, False):
+      with self.subTest(held=held):
+        drive = self.drive()
+        drive.enter_steering_only()
+        drive.press_brake(50 if held else 1)
+        drive.brake = held
+        drive.set_dm(lockout=True)
+        drive.step(10)
+        assert drive.state == State.softDisabling
+        drive.panda.controlsAllowed = False
+        assert drive.step().state == State.disabled
+        assert drive.step(100).state == State.disabled
+
   def test_panda_removes_controls_after_brake_in_steering_only(self):
     # pandaStates is slower than carState: the panda answers the brake a few steps later
     drive = self.drive()
@@ -328,7 +343,7 @@ class TestSteeringOnlyExit(OpenpilotTestCase):
     assert AudibleAlert.disengage in [s.sound for s in drive.history[start:]]
     assert TAKE_CONTROL not in [s.text for s in drive.history[start:]]
 
-  # *** unchanged behaviour ***
+  # *** unchanged behavior ***
 
   def assert_plain_disengage(self, drive: Drive, start: int):
     assert drive.state == State.disabled
