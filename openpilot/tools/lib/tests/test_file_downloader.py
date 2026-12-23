@@ -395,6 +395,33 @@ class TestFileDownloader(unittest.TestCase):
         self.assertEqual(f.read(), raw)
       os.unlink(out_path)
 
+  def test_decompress_truncated_streaming_zst_raise_eof(self):
+    # loggerd writes logs as a stream, so the frame header does not declare the content size
+    def stream_frame(data: bytes) -> bytes:
+      cobj = zstd.ZstdCompressor(level=3).compressobj()
+      return cobj.compress(data) + cobj.flush()
+
+    raw = os.urandom(64 * 1024)
+    whole = stream_frame(raw)
+    self.assertEqual(zstd.get_frame_parameters(whole).content_size, zstd.CONTENTSIZE_UNKNOWN)
+    self.assertEqual(file_downloader.decompress_bytes(whole + whole, "zst"), raw + raw)
+
+    declared = zstd.ZstdCompressor(level=3).compress(raw)
+    cases = {
+      "streamed frame cut short": whole[:-10],
+      "second streamed frame cut short": whole + whole[:-10],
+      "streamed frame after a complete declared one, cut short": declared + whole[:-10],
+      "partial magic after a complete frame": whole + whole[:3],
+    }
+    for name, data in cases.items():
+      with self.subTest(name):
+        path = os.path.join(self.tmpdir.name, "trunc.rlog.zst")
+        with open(path, "wb") as f:
+          f.write(data)
+        with self.assertRaises(EOFError):
+          file_downloader.decompress_to_temp(path)
+        self.assertEqual(os.listdir(self.cache_dir), [])
+
   def test_decompress_truncated_streams_raise_eof(self):
     raw = os.urandom(64 * 1024)
     zst_trunc = os.path.join(self.tmpdir.name, "trunc.rlog.zst")

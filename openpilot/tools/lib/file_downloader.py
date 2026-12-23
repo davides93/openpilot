@@ -16,7 +16,6 @@ import argparse
 import bz2
 import concurrent.futures
 import hashlib
-import io
 import json
 import os
 import signal
@@ -26,7 +25,6 @@ import threading
 import traceback
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import IO, cast
 from urllib.parse import urlparse
 
 DEFAULT_DOWNLOAD_CACHE_ROOT = "/tmp/comma_download_cache"
@@ -34,6 +32,8 @@ DEFAULT_MAX_DECOMPRESSED_BYTES = 1024 * 1024 * 1024  # 1 GiB
 DEFAULT_MAX_DECOMPRESSION_RATIO = 100.0
 DEFAULT_DECOMPRESSION_RATIO_GRACE_BYTES = 1024 * 1024  # 1 MiB
 DECOMPRESS_OUTPUT_CHUNK_SIZE = 64 * 1024  # 64 KiB
+# zstd has no per-call output cap, so small input slices bound how much one call can expand to
+ZSTD_INPUT_SLICE_SIZE = 512
 _pool_lock = threading.Lock()
 
 
@@ -154,22 +154,6 @@ def check_decompression_limits(
     )
 
 
-class _BoundedWriter(io.RawIOBase):
-  def __init__(self, write_cb: Callable[[bytes], object], on_output: Callable[[int], None]):
-    self._write_cb = write_cb
-    self._on_output = on_output
-
-  def writable(self) -> bool:
-    return True
-
-  def write(self, b) -> int:
-    data = bytes(b)
-    if data:
-      self._on_output(len(data))
-      self._write_cb(data)
-    return len(data)
-
-
 class BoundedDecompressor:
   def __init__(
     self,
@@ -192,17 +176,14 @@ class BoundedDecompressor:
     self.compressed_bytes = 0
     self.decompressed_bytes = 0
     self._bz2: bz2.BZ2Decompressor | None = None
-    self._zstd = None
-    self._zst_writer = None
-    self._zst_header = bytearray()
+    self._zstd_dctx = None
+    self._zstd_frame = None  # decompressobj of the frame being read, None between frames
 
     if compression == 'bz2':
       self._bz2 = bz2.BZ2Decompressor()
     else:
       import zstandard as zstd
-      self._zstd = zstd
-      sink = _BoundedWriter(write_cb, self._record_output)
-      self._zst_writer = zstd.ZstdDecompressor().stream_writer(cast(IO[bytes], sink), write_size=self._output_chunk_size, closefd=False)
+      self._zstd_dctx = zstd.ZstdDecompressor()
 
   def __enter__(self):
     return self
@@ -212,11 +193,7 @@ class BoundedDecompressor:
     return False
 
   def close(self) -> None:
-    if self._zst_writer is not None and not self._zst_writer.closed:
-      try:
-        self._zst_writer.close()
-      except Exception:
-        pass
+    self._zstd_frame = None
 
   def _record_output(self, n: int) -> None:
     self.decompressed_bytes += n
@@ -262,32 +239,32 @@ class BoundedDecompressor:
         if self._bz2.needs_input:
           break
     else:
-      assert self._zst_writer is not None
-      if len(self._zst_header) < 18:
-        need = 18 - len(self._zst_header)
-        self._zst_header.extend(data[:need])
-      self._zst_writer.write(data)
+      self._feed_zstd(memoryview(data))
+
+  def _feed_zstd(self, data: memoryview) -> None:
+    assert self._zstd_dctx is not None
+    for offset in range(0, len(data), ZSTD_INPUT_SLICE_SIZE):
+      chunk: bytes | memoryview = data[offset:offset + ZSTD_INPUT_SLICE_SIZE]
+      while chunk:
+        if self._zstd_frame is None:
+          self._zstd_frame = self._zstd_dctx.decompressobj()
+        out = self._zstd_frame.decompress(chunk)
+        if out:
+          self._record_output(len(out))
+          self._write_cb(out)
+        if not self._zstd_frame.eof:
+          break
+        chunk = self._zstd_frame.unused_data
+        self._zstd_frame = None
 
   def finish(self) -> None:
     if self.compression == 'bz2':
       assert self._bz2 is not None
       if not self._bz2.eof:
         raise EOFError("Compressed bz2 file ended before the end-of-stream marker")
-    else:
-      assert self._zst_writer is not None and self._zstd is not None
-      self._zst_writer.flush()
-      self._zst_writer.close()
-      if self.compressed_bytes == 0:
-        raise EOFError("Compressed zst file ended before the end-of-stream marker")
-      try:
-        params = self._zstd.get_frame_parameters(bytes(self._zst_header))
-      except self._zstd.ZstdError as e:
-        raise EOFError("Compressed zst file ended before the end-of-stream marker") from e
-      if (
-        params.content_size not in (self._zstd.CONTENTSIZE_UNKNOWN, self._zstd.CONTENTSIZE_ERROR)
-        and self.decompressed_bytes < params.content_size
-      ):
-        raise EOFError("Compressed zst file ended before the end-of-stream marker")
+    elif self.compressed_bytes == 0 or self._zstd_frame is not None:
+      # every frame must be complete, whether or not its header declares the content size
+      raise EOFError("Compressed zst file ended before the end-of-stream marker")
 
 
 def decompress_bytes(
