@@ -223,6 +223,13 @@ msgstr "Faça backup ou restaure preferências no armazenamento persistente. (ve
 msgid "Backup saved ({} settings)."
 msgstr "Backup salvo ({} configurações)."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup unreadable"
+msgstr "Backup ilegível"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
 #: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."

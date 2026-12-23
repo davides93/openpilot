@@ -223,6 +223,13 @@ msgstr "สำรองหรือกู้คืนการตั้งค่
 msgid "Backup saved ({} settings)."
 msgstr "บันทึกการสำรองข้อมูลแล้ว ({} การตั้งค่า)"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup unreadable"
+msgstr "อ่านข้อมูลสำรองไม่ได้"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
 #: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."

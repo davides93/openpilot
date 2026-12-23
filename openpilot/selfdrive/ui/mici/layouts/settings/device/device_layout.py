@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
-from openpilot.common.settings_backup import format_backup_timestamp, read_backup_metadata
+from openpilot.common.settings_backup import format_backup_timestamp, is_backup_unreadable, read_backup_metadata
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
@@ -183,7 +183,7 @@ class SettingsBackupBigButton(BigButton):
   def refresh_summary(self):
     metadata = read_backup_metadata()
     if metadata is None:
-      self.set_value(tr("No backup"))
+      self.set_value(tr("Backup unreadable") if is_backup_unreadable() else tr("No backup"))
     else:
       self.set_value(format_backup_timestamp(metadata.created_at))
 

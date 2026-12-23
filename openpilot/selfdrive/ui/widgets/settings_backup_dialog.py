@@ -6,6 +6,7 @@ from openpilot.common.settings_backup import (
   SettingsBackupError,
   create_settings_backup,
   format_backup_timestamp,
+  is_backup_unreadable,
   read_backup_metadata,
   restore_settings_backup,
 )
@@ -37,6 +38,7 @@ class SettingsBackupDialog(Widget):
     super().__init__()
     self._on_change = on_change
     self._metadata: BackupMetadata | None = None
+    self._unreadable = False
     self._status_message: str | None = None
     self._status_is_error = False
 
@@ -56,6 +58,7 @@ class SettingsBackupDialog(Widget):
 
   def refresh_metadata(self) -> None:
     self._metadata = read_backup_metadata()
+    self._unreadable = self._metadata is None and is_backup_unreadable()
     self._update_button_states()
 
   def _update_button_states(self) -> None:
@@ -136,9 +139,12 @@ class SettingsBackupDialog(Widget):
     )
     gui_app.push_widget(dialog)
 
+  def _missing_backup_text(self) -> str:
+    return tr("Backup unreadable") if self._unreadable else tr("No backup")
+
   def _backup_summary_text(self) -> str:
     if self._metadata is None:
-      return tr("No backup")
+      return self._missing_backup_text()
     ts = format_backup_timestamp(self._metadata.created_at)
     return tr("{} ({} settings)").format(ts, self._metadata.param_count)
 
@@ -169,8 +175,8 @@ class SettingsBackupDialog(Widget):
     y += 78
 
     subtitle = tr(
-      "Back up your driving preferences, units, language, cellular APN, and SSH keys to persistent storage. " +
-      "Device IDs, calibration, and security keys are never exported."
+      "Back up your driving preferences, units, language, and cellular APN to persistent storage. " +
+      "Device IDs, calibration, security keys, SSH and ADB access, and alpha longitudinal control are never saved."
     )
     for line in wrap_text(normal_font, subtitle, 34, content_w):
       rl.draw_text_ex(normal_font, line, rl.Vector2(x, y), 34, 0.0, TEXT_SECONDARY)
@@ -197,7 +203,7 @@ class SettingsBackupDialog(Widget):
 
     # Row 2: USB Export Mode
     row2_label = tr("USB Export Mode")
-    row2_value = tr("Included as Settings/settings_backup.json") if self._metadata is not None else tr("No backup")
+    row2_value = tr("Included as Settings/settings_backup.json") if self._metadata is not None else self._missing_backup_text()
     rl.draw_text_ex(medium_font, row2_label, rl.Vector2(card_rect.x + row_pad, card_rect.y + row_h + 26), 36, 0.0, TEXT_PRIMARY)
     val2_w = measure_text_cached(normal_font, row2_value, 34).x
     rl.draw_text_ex(
