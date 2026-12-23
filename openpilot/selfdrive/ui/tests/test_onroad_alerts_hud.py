@@ -79,7 +79,7 @@ class TestFallbackAlertTranslations(unittest.TestCase):
       self.assertEqual(de_startup.text2, "Warten auf Start")
 
     # 2. ALERT_CRITICAL_TIMEOUT
-    ss_enabled = types.SimpleNamespace(enabled=True, alertSize=0)
+    ss_enabled = types.SimpleNamespace(enabled=True, active=True, state=0, alertSize=0)
     sm_timeout = cast(Any, _FakeSM(selfdrive_state=ss_enabled, updated_ss=False, recv_time_ss=10.0))
     with (
       patch.object(tici_alert_mod, 'COMMA_HARDWARE', True),
@@ -99,7 +99,7 @@ class TestFallbackAlertTranslations(unittest.TestCase):
       self.assertEqual(en_timeout.text2, "System Unresponsive")
 
     # 3. ALERT_CRITICAL_REBOOT
-    ss_disabled = types.SimpleNamespace(enabled=False, alertSize=0)
+    ss_disabled = types.SimpleNamespace(enabled=False, active=False, state=0, alertSize=0)
     sm_reboot = cast(Any, _FakeSM(selfdrive_state=ss_disabled, updated_ss=False, recv_time_ss=10.0))
     with (
       patch.object(tici_alert_mod, 'COMMA_HARDWARE', True),

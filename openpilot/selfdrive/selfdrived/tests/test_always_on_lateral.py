@@ -4,14 +4,16 @@ from typing import Any, cast
 from unittest import mock
 
 from opendbc.car.structs import car
-from openpilot.cereal import log
+from openpilot.cereal import log, messaging
 from openpilot.common.params import Params
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.monitoring.policy import DriverMonitoring
-from openpilot.selfdrive.selfdrived.events import Events, EventName
+from openpilot.selfdrive.selfdrived.events import ET, Events, EventName
 from openpilot.selfdrive.selfdrived.selfdrived import SelfdriveD
-from openpilot.selfdrive.selfdrived.state import StateMachine
+from openpilot.selfdrive.selfdrived.state import SOFT_DISABLE_TIME, StateMachine
+from openpilot.selfdrive.ui.soundd import SELFDRIVE_STATE_TIMEOUT, check_selfdrive_timeout_alert
+from openpilot.common.realtime import DT_CTRL
 
 State = log.SelfdriveState.OpenpilotState
 SafetyModel = car.CarParams.SafetyModel
@@ -213,7 +215,7 @@ class TestAlwaysOnLateral(OpenpilotTestCase):
         gasPressed=False,
         steeringAngleDeg=0.0,
       ),
-      'selfdriveState': SimpleNamespace(enabled=False, state=State.lateralOnly),
+      'selfdriveState': SimpleNamespace(enabled=False, active=False, state=State.lateralOnly),
       'modelV2': SimpleNamespace(meta=SimpleNamespace(disengagePredictions=SimpleNamespace(brakeDisengageProbs=[0.0]))),
       'extrinsicsCalibration': SimpleNamespace(rpyCalib=[0.0, 0.0, 0.0]),
       'driverStateV2': SimpleNamespace(),
@@ -222,3 +224,152 @@ class TestAlwaysOnLateral(OpenpilotTestCase):
     policy.run_step(sm)
     assert policy._update_states.call_args.kwargs['op_engaged'] is True
     assert policy._update_events.call_args.kwargs['op_engaged'] is True
+
+
+def _step_soft_disable(sm: StateMachine, *events) -> tuple[bool, bool]:
+  ev = Events()
+  for e in events:
+    ev.add(e)
+  return sm.update(ev, allow_lateral_only=True)
+
+
+def _policy_engaged(*, enabled: bool, active: bool, state) -> bool:
+  policy = object.__new__(DriverMonitoring)
+  policy.settings = SimpleNamespace(_ALERT_MIN_SPEED=10.0)
+  policy._set_pose_strictness = mock.MagicMock()
+  policy._update_states = mock.MagicMock()
+  policy._update_events = mock.MagicMock()
+  policy.run_step({
+    'carState': SimpleNamespace(vEgo=20.0, gearShifter=car.CarState.GearShifter.drive, steeringPressed=False,
+                                gasPressed=False, steeringAngleDeg=0.0),
+    'selfdriveState': SimpleNamespace(enabled=enabled, active=active, state=state),
+    'modelV2': SimpleNamespace(meta=SimpleNamespace(disengagePredictions=SimpleNamespace(brakeDisengageProbs=[0.0]))),
+    'extrinsicsCalibration': SimpleNamespace(rpyCalib=[0.0, 0.0, 0.0]),
+    'driverStateV2': SimpleNamespace(),
+  })
+  return policy._update_events.call_args.kwargs['op_engaged']
+
+
+class _FakeSoundSM(dict):
+  def __init__(self, selfdrive_state, recv_time: dict):
+    super().__init__(selfdriveState=selfdrive_state)
+    self.recv_time = recv_time
+
+
+class _FakeSelfdrivedSM:
+  def __init__(self, data):
+    self.data = data
+
+  def __getitem__(self, key: str):
+    return self.data[key]
+
+  def update(self, _timeout=0):
+    pass
+
+
+class TestSoftDisableFromLateralOnly(OpenpilotTestCase):
+  """lateralOnly -> softDisabling -> disabled: enabled is false, but openpilot still steers (active is true)."""
+
+  def _soft_disabling(self) -> tuple[StateMachine, bool, bool]:
+    sm = StateMachine()
+    sm.state = State.lateralOnly
+    enabled, active = _step_soft_disable(sm, EventName.overheat)
+    assert sm.state == State.softDisabling
+    assert (enabled, active) == (False, True)
+    return sm, enabled, active
+
+  def test_controlsd_pauses_until_disabled(self):
+    ctrl = _make_controls_stub()
+    pauses = (
+      {'steering_pressed': True},
+      {'left_blinker': True},
+      {'right_blinker': True},
+      {'lane_change_state': LaneChangeState.laneChangeStarting},
+    )
+    soft = {'state': State.softDisabling, 'enabled': False, 'active': True}
+
+    ctrl.sm = _make_controls_sm(**soft)
+    CC, _ = ctrl.state_control()
+    assert CC.latActive is True
+    assert CC.longActive is False
+
+    for pause in pauses:
+      with self.subTest(pause=pause):
+        ctrl.sm = _make_controls_sm(**soft, **pause)
+        CC, _ = ctrl.state_control()
+        assert CC.latActive is False
+
+  def test_controlsd_normal_soft_disable_unchanged(self):
+    ctrl = _make_controls_stub()
+    for pause in ({'steering_pressed': True}, {'left_blinker': True}, {'lane_change_state': LaneChangeState.laneChangeStarting}):
+      with self.subTest(pause=pause):
+        ctrl.sm = _make_controls_sm(state=State.softDisabling, enabled=True, active=True, **pause)
+        CC, _ = ctrl.state_control()
+        assert CC.enabled is True
+        assert CC.latActive is True
+
+  def test_monitoring_engaged_until_disabled(self):
+    assert _policy_engaged(enabled=False, active=True, state=State.softDisabling) is True
+    assert _policy_engaged(enabled=False, active=False, state=State.disabled) is False
+
+  def test_panda_mismatch_counted_until_disabled(self):
+    sd = _make_selfdrived_stub(controls_allowed=False)
+    sd.initialized = True
+    sd.car_state_sock = cast(Any, None)
+    sd.CS_prev = car.CarState.new_message()
+    sd.sm = cast(Any, _FakeSelfdrivedSM(sd.sm))
+    sd.state_machine, sd.enabled, sd.active = self._soft_disabling()
+
+    with mock.patch.object(messaging, "recv_one", return_value=None):
+      sd.data_sample()
+      sd.data_sample()
+      assert sd.mismatch_counter == 2
+
+      sd.state_machine.state, sd.enabled, sd.active = State.disabled, False, False
+      sd.data_sample()
+      assert sd.mismatch_counter == 0
+
+  def test_big_model_failure_soft_disable_holds(self):
+    sd = SelfdriveD(car.CarParams.new_message())
+    sd.initialized = True
+    sd.chestnut_loading = False
+    sd.chestnut_active = True
+    device_state = messaging.new_message('deviceState').deviceState
+    device_state.chestnutPresent = True
+    sd.sm.data['deviceState'] = device_state
+    sd.state_machine.state = State.lateralOnly
+    cs = car.CarState.new_message()
+    sd.update_events(cs)
+    assert EventName.bigModelFailed not in sd.events.names
+
+    sd.chestnut_active = False
+    for frame in range(3):
+      sd.update_events(cs)
+      assert EventName.bigModelFailed in sd.events.names, frame
+      sd.enabled, sd.active = _step_soft_disable(sd.state_machine, EventName.bigModelFailed)
+      assert (sd.enabled, sd.active) == (False, True)
+
+  def test_soundd_alerts_if_selfdrived_stops(self):
+    ss = SimpleNamespace(enabled=False, active=True, state=State.softDisabling)
+    sm = _FakeSoundSM(ss, {'selfdriveState': 0.0})
+    with mock.patch("openpilot.selfdrive.ui.soundd.time.monotonic", return_value=SELFDRIVE_STATE_TIMEOUT + 0.1):
+      assert check_selfdrive_timeout_alert(sm)
+      ss.active, ss.state = False, State.disabled
+      assert not check_selfdrive_timeout_alert(sm)
+
+  def test_transitions_to_disabled(self):
+    # the timer runs out
+    sm, _, _ = self._soft_disabling()
+    for _ in range(int(SOFT_DISABLE_TIME / DT_CTRL) - 1):
+      _step_soft_disable(sm, EventName.overheat)
+      assert sm.state == State.softDisabling
+    assert _step_soft_disable(sm, EventName.overheat) == (False, False)
+    assert sm.state == State.disabled
+
+    # brake or cancel while the soft disable condition is still there
+    for user_disable in (EventName.pedalPressed, EventName.buttonCancel):
+      with self.subTest(user_disable=user_disable):
+        sm, _, _ = self._soft_disabling()
+        assert _step_soft_disable(sm, EventName.overheat, user_disable) == (False, False)
+        assert sm.state == State.disabled
+        assert ET.USER_DISABLE in sm.current_alert_types

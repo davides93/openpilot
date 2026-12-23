@@ -15,7 +15,7 @@ from openpilot.selfdrive.ui.mici.onroad.hud_renderer import (
   HudRenderer as MiciHudRenderer,
 )
 from openpilot.selfdrive.ui.mici.onroad.model_renderer import LANE_LINE_COLORS as MICI_LANE_LINE_COLORS
-from openpilot.selfdrive.ui.onroad.alert_renderer import Alert
+from openpilot.selfdrive.ui.onroad.alert_renderer import Alert, get_alert
 from openpilot.selfdrive.ui.onroad.augmented_road_view import BORDER_COLORS as TICI_BORDER_COLORS
 from openpilot.selfdrive.ui.onroad.hud_renderer import COLORS as TICI_COLORS, CRUISE_DISABLED_CHAR, HudRenderer as TiciHudRenderer
 from openpilot.selfdrive.ui.ui_state import ENGAGEABLE_HYSTERESIS, UIState, UIStatus, ui_state
@@ -33,6 +33,7 @@ class FakeSubMaster:
     self.data: dict[str, Any] = {
       "selfdriveState": SimpleNamespace(
         enabled=False,
+        active=False,
         engageable=False,
         state=OpenpilotState.disabled,
         alertSize=SimpleNamespace(raw=int(AlertSize.none)),
@@ -89,12 +90,48 @@ class TestEngageableReadiness(OpenpilotTestCase):
     state._update_status()
     assert state.status == UIStatus.LATERAL_ONLY
     assert state.lateral_only is True
-    assert state.engaged is False
+    # openpilot is steering, so the settings that need it off stay locked
+    assert state.engaged is True
 
     sm["selfdriveState"].state = OpenpilotState.disabled
     state._update_status()
     assert state.status == UIStatus.DISENGAGED
     assert state.lateral_only is False
+
+  def test_ui_state_soft_disable_from_lateral_only_still_steering(self) -> None:
+    sm = FakeSubMaster()
+    state = _make_ui_state(sm)
+
+    sm["selfdriveState"].state = OpenpilotState.softDisabling
+    sm["selfdriveState"].active = True
+    state._update_status()
+    assert state.status == UIStatus.LATERAL_ONLY
+    assert state.lateral_only is True
+    assert state.engaged is True
+
+    # a normal soft disable keeps showing as engaged
+    sm["selfdriveState"].enabled = True
+    state._update_status()
+    assert state.status == UIStatus.ENGAGED
+    assert state.lateral_only is False
+
+  def test_alert_if_selfdrived_stops_while_only_steering(self) -> None:
+    sm = FakeSubMaster()
+    sm.updated["selfdriveState"] = False
+    ss = sm["selfdriveState"]
+
+    def timeout_alert(state, active: bool):
+      ss.state, ss.active = state, active
+      with (mock.patch("openpilot.selfdrive.ui.onroad.alert_renderer.COMMA_HARDWARE", True),
+            mock.patch("openpilot.selfdrive.ui.onroad.alert_renderer.ui_state.received_since_started", return_value=True),
+            mock.patch("openpilot.selfdrive.ui.onroad.alert_renderer.time.monotonic", return_value=sm.recv_time["selfdriveState"] + 6)):
+        alert = get_alert(cast(Any, sm))
+      assert alert is not None
+      return alert.text2
+
+    assert timeout_alert(OpenpilotState.lateralOnly, False) == "System Unresponsive"
+    assert timeout_alert(OpenpilotState.softDisabling, True) == "System Unresponsive"
+    assert timeout_alert(OpenpilotState.disabled, False) == "Reboot Device"
 
   def test_engageable_hysteresis_transitions(self) -> None:
     sm = FakeSubMaster()

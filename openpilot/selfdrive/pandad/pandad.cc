@@ -363,8 +363,9 @@ void pandad_run(Panda *panda) {
     if (rk.frame() % 10 == 0) {
       sm.update(0);
       auto ss = sm["selfdriveState"].getSelfdriveState();
+      // mirrors is_steering_engaged() in selfdrived/engagement.py
       engaged = sm.allAliveAndValid({"selfdriveState"}) &&
-                (ss.getEnabled() || ss.getState() == cereal::SelfdriveState::OpenpilotState::LATERAL_ONLY);
+                (ss.getEnabled() || ss.getActive() || ss.getState() == cereal::SelfdriveState::OpenpilotState::LATERAL_ONLY);
       if (sm.updated("deviceState")) {
         is_onroad = sm["deviceState"].getDeviceState().getStarted();
       }

@@ -21,6 +21,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.modeld.modeld import LAT_SMOOTH_SECONDS
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
+from openpilot.selfdrive.selfdrived.engagement import is_lateral_only
 
 State = log.SelfdriveState.OpenpilotState
 LaneChangeState = log.LaneChangeState
@@ -93,7 +94,7 @@ class Controls:
     model_v2 = self.sm['modelV2']
 
     ss = self.sm['selfdriveState']
-    lateral_only = ss.state == State.lateralOnly
+    lateral_only = is_lateral_only(ss.enabled, ss.active, ss.state)
 
     CC = car.CarControl.new_message()
     CC.enabled = ss.enabled

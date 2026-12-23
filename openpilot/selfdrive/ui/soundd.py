@@ -11,6 +11,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
 
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
@@ -80,7 +81,7 @@ def check_selfdrive_timeout_alert(sm):
 
   if ss_missing > SELFDRIVE_STATE_TIMEOUT:
     ss = sm['selfdriveState']
-    if (ss.enabled or ss.state == log.SelfdriveState.OpenpilotState.lateralOnly) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
+    if is_steering_engaged(ss.enabled, ss.active, ss.state) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
       return True
 
   return False

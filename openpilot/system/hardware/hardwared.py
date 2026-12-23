@@ -17,6 +17,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_HW
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
 from openpilot.common.hardware import HARDWARE, COMMA_HARDWARE, PC
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.git import get_short_branch
@@ -391,7 +392,8 @@ def hardware_thread(end_event, hw_queue) -> None:
       engaged_prev = False
 
     if sm.updated['selfdriveState']:
-      engaged = sm['selfdriveState'].enabled
+      ss = sm['selfdriveState']
+      engaged = is_steering_engaged(ss.enabled, ss.active, ss.state)
       if engaged != engaged_prev:
         params.put_bool("IsEngaged", engaged, block=True)
         engaged_prev = engaged
