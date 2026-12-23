@@ -17,6 +17,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.gps import get_gps_location_service
 
 from openpilot.selfdrive.car.car_events import CarEvents
+from openpilot.selfdrive.controls.lib.desire_helper import AutoLaneChangeLatch
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from openpilot.selfdrive.selfdrived.events import Events, ET
 from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType
@@ -106,6 +107,7 @@ class SelfdriveD:
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
     self.auto_lane_change_enabled = self.params.get_bool("AutoLaneChangeEnabled")
+    self.auto_lane_change_latch = AutoLaneChangeLatch()
     self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
     self.chestnut_active = self.params.get("ChestnutActive")
@@ -328,6 +330,9 @@ class SelfdriveD:
     # ******************************************************************************************
 
     # Handle lane change
+    # modeld allows one automatic change per blinker activation, the prompt has to follow the same rule
+    self.auto_lane_change_latch.observe_blinker(CS)
+    self.auto_lane_change_latch.observe_state(self.sm['modelV2'].meta.laneChangeState)
     if self.sm['modelV2'].meta.laneChangeState == LaneChangeState.preLaneChange:
       direction = self.sm['modelV2'].meta.laneChangeDirection
       if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
@@ -536,9 +541,11 @@ class SelfdriveD:
       clear_event_types.add(ET.NO_ENTRY)
 
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
+    auto_lane_change = (self.auto_lane_change_enabled and not self.auto_lane_change_latch.used and
+                        self.sm.alive['driverMonitoringState'] and self.sm.valid['driverMonitoringState'])
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
                                                                                 self.state_machine.soft_disable_timer, pers,
-                                                                                self.show_debug_info, self.auto_lane_change_enabled])
+                                                                                self.show_debug_info, auto_lane_change])
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 

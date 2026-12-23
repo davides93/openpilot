@@ -194,6 +194,57 @@ class TestDesireHelper(unittest.TestCase):
               auto_lane_change_enabled=True, enable_bsm=True, dm_state=dm)
     self.assertEqual(dh.lane_change_state, LaneChangeState.laneChangeStarting)
 
+  def _drive(self, dh, frames, *, lateral_active=True, **carstate) -> int:
+    """Run frames with auto lane change fully authorized and count the lane changes that start."""
+    starts = 0
+    for _ in range(frames):
+      was_starting = dh.lane_change_state == LaneChangeState.laneChangeStarting
+      dh.update(_make_carstate(**carstate), lateral_active, 0.0, auto_lane_change_enabled=True, enable_bsm=True, dm_state=_make_dm_state())
+      starts += dh.lane_change_state == LaneChangeState.laneChangeStarting and not was_starting
+    return starts
+
+  def test_held_blinker_allows_only_one_auto_change(self):
+    dh = DesireHelper()
+    self.assertEqual(self._drive(dh, round(30.0 / DT_MDL), left_blinker=True), 1)
+    # the driver can still confirm another one with the wheel
+    self.assertEqual(dh.lane_change_state, LaneChangeState.preLaneChange)
+    self.assertEqual(self._drive(dh, 1, left_blinker=True, steering_pressed=True, steering_torque=1.0), 1)
+
+  def test_manual_change_uses_up_the_auto_change(self):
+    dh = DesireHelper()
+    self._drive(dh, 1, left_blinker=True)
+    self.assertEqual(self._drive(dh, 1, left_blinker=True, steering_pressed=True, steering_torque=1.0), 1)
+    self.assertEqual(self._drive(dh, round(5.0 / DT_MDL), left_blinker=True), 0)
+
+  def test_reengaging_with_held_blinker_does_not_restart_auto_change(self):
+    dh = DesireHelper()
+    self.assertEqual(self._drive(dh, round(3.0 / DT_MDL), left_blinker=True), 1)
+    self._drive(dh, 5, left_blinker=True, lateral_active=False)
+    self.assertEqual(self._drive(dh, round(5.0 / DT_MDL), left_blinker=True), 0)
+
+  def test_new_blinker_activation_allows_another_auto_change(self):
+    for off in ({}, {"left_blinker": True, "right_blinker": True}):
+      with self.subTest(off=off):
+        dh = DesireHelper()
+        self.assertEqual(self._drive(dh, round(3.0 / DT_MDL), left_blinker=True), 1)
+        self._drive(dh, 2, **off)
+        self.assertEqual(self._drive(dh, round(3.0 / DT_MDL), left_blinker=True), 1)
+
+  def test_blinker_side_switch_is_a_new_activation_with_full_delay(self):
+    dh = DesireHelper()
+    self.assertEqual(self._drive(dh, round(3.0 / DT_MDL), left_blinker=True), 1)
+    self.assertEqual(self._drive(dh, self._steps_for_delay() - 1, right_blinker=True), 0)
+    self.assertEqual(self._drive(dh, 2, right_blinker=True), 1)
+    self.assertEqual(dh.lane_change_direction, LaneChangeDirection.right)
+    self.assertEqual(self._drive(dh, round(5.0 / DT_MDL), right_blinker=True), 0)
+
+  def test_blinker_side_switch_during_a_change(self):
+    dh = DesireHelper()
+    self.assertEqual(self._drive(dh, self._steps_for_delay() + 1, left_blinker=True), 1)
+    self.assertEqual(dh.lane_change_state, LaneChangeState.laneChangeStarting)
+    self.assertEqual(self._drive(dh, round(5.0 / DT_MDL), right_blinker=True), 1)
+    self.assertEqual(dh.lane_change_direction, LaneChangeDirection.right)
+
 
 if __name__ == '__main__':
   unittest.main()

@@ -13,9 +13,11 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER, PITCH_LIMITS, YAW_LIMITS, YAW_ENTRY_LIMITS, HYSTERESIS_MARGIN
 from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET, EventName, Priority
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.selfdrive.selfdrived.selfdrived import SelfdriveD
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 
 AlertSize = log.SelfdriveState.AlertSize
+LaneChangeState = log.LaneChangeState
 
 OFFROAD_ALERTS_PATH = os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")
 
@@ -488,3 +490,35 @@ class TestAlerts(OpenpilotTestCase):
       self._assert_alert_text_valid(mici_manual)
       assert mici_manual.alert_text_1 == f"Steer {direction}"
       assert mici_manual.alert_text_2 == "Confirm Lane Change"
+
+  def test_pre_lane_change_prompt_asks_for_the_wheel_when_auto_change_will_not_happen(self):
+    cp = car.CarParams.new_message()
+    cp.deprecated.enableBsm = True
+    sd = SelfdriveD(cp)
+    sd.initialized = True
+    sd.auto_lane_change_enabled = True
+    sd.state_machine.current_alert_types = [ET.WARNING]
+    cs = car.CarState.new_message(leftBlinker=True)
+
+    def prompt(lane_change_state, monitoring_ok=True):
+      model = log.ModelDataV2.new_message()
+      model.meta.laneChangeState = lane_change_state
+      model.meta.laneChangeDirection = log.LaneChangeDirection.left
+      dm = log.DriverMonitoringState.new_message(activePolicy=log.DriverMonitoringState.MonitoringPolicy.vision)
+      sd.sm.data['modelV2'] = model
+      sd.sm.data['driverMonitoringState'] = dm
+      sd.sm.alive['driverMonitoringState'] = sd.sm.valid['driverMonitoringState'] = monitoring_ok
+      sd.update_events(cs)
+      sd.update_alerts(cs)
+      entry = sd.AM.alerts.get("preLaneChangeLeft/warning")
+      return entry.alert.alert_text_1 if entry is not None and entry.alert is not None else None
+
+    assert prompt(LaneChangeState.preLaneChange) == "Auto Lane Change Left"
+    assert prompt(LaneChangeState.preLaneChange, monitoring_ok=False) == "Steer Left to Start Lane Change Once Safe"
+    prompt(LaneChangeState.laneChangeStarting)
+    assert prompt(LaneChangeState.preLaneChange) == "Steer Left to Start Lane Change Once Safe"
+
+    cs = car.CarState.new_message()
+    prompt(LaneChangeState.off)
+    cs = car.CarState.new_message(leftBlinker=True)
+    assert prompt(LaneChangeState.preLaneChange) == "Auto Lane Change Left"

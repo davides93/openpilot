@@ -37,8 +37,34 @@ def is_auto_lane_change_available(auto_lane_change_enabled: bool, enable_bsm: bo
   )
 
 
+class AutoLaneChangeLatch:
+  """One automatic lane change per blinker activation.
+
+  Any lane change that starts, automatic or confirmed on the wheel, uses it up. Only a new blinker state (off, left, right)
+  gives it back, so neither a blinker left on nor a disengage and re-engage can start another one by itself.
+  """
+  def __init__(self):
+    self.used = False
+    self.blinker = (False, False)
+    self.prev_state = LaneChangeState.off
+
+  def observe_blinker(self, carstate):
+    # both on is the same as both off: no side is requested
+    one_blinker = carstate.leftBlinker != carstate.rightBlinker
+    blinker = (one_blinker and carstate.leftBlinker, one_blinker and carstate.rightBlinker)
+    if blinker != self.blinker:
+      self.blinker = blinker
+      self.used = False
+
+  def observe_state(self, lane_change_state):
+    if lane_change_state == LaneChangeState.laneChangeStarting and self.prev_state != LaneChangeState.laneChangeStarting:
+      self.used = True
+    self.prev_state = lane_change_state
+
+
 class DesireHelper:
   def __init__(self):
+    self.auto_latch = AutoLaneChangeLatch()
     self.lane_change_state = LaneChangeState.off
     self.lane_change_direction = LaneChangeDirection.none
     self.lane_change_timer = 0.0
@@ -57,6 +83,7 @@ class DesireHelper:
     v_ego = carstate.vEgo
     one_blinker = carstate.leftBlinker != carstate.rightBlinker
     below_lane_change_speed = v_ego < LANE_CHANGE_SPEED_MIN
+    self.auto_latch.observe_blinker(carstate)
 
     # only count steering presses that start after engaging
     self.steering_pressed = lateral_active and carstate.steeringPressed and (self.steering_pressed or not self.prev_steering_pressed)
@@ -93,7 +120,8 @@ class DesireHelper:
         blindspot_detected = ((carstate.leftBlindspot and self.lane_change_direction == LaneChangeDirection.left) or
                               (carstate.rightBlindspot and self.lane_change_direction == LaneChangeDirection.right))
 
-        auto_lane_change_ready = is_auto_lane_change_available(auto_lane_change_enabled, enable_bsm, dm_state)
+        auto_lane_change_ready = not self.auto_latch.used and \
+                                 is_auto_lane_change_available(auto_lane_change_enabled, enable_bsm, dm_state)
 
         if not one_blinker or below_lane_change_speed or opposite_torque_applied:
           self.lane_change_state = LaneChangeState.off
@@ -127,6 +155,7 @@ class DesireHelper:
             self.lane_change_direction = LaneChangeDirection.none
 
     self.prev_one_blinker = one_blinker and lateral_active
+    self.auto_latch.observe_state(self.lane_change_state)
 
     self.desire = log.Desire.none
     if self.lane_change_state == LaneChangeState.laneChangeStarting:
