@@ -95,6 +95,24 @@ class TestSignedUrl(unittest.TestCase):
             conn._new_conn()
       mock_socket.assert_not_called()
 
+  def test_nat64_address_is_judged_by_the_embedded_ipv4(self):
+    # DNS64 networks answer with a synthetic 64:ff9b::/96 AAAA record next to the real IPv4 one
+    self.assertFalse(signed_url.is_disallowed_ip(ipaddress.ip_address("64:ff9b::20.150.26.4")))
+    for ip_str in ("64:ff9b::127.0.0.1", "64:ff9b::10.0.0.1", "64:ff9b::172.16.0.1", "64:ff9b::192.168.1.1",
+                   "64:ff9b::169.254.169.254", "64:ff9b::100.64.0.1", "64:ff9b::224.0.0.1", "64:ff9b::0.0.0.0",
+                   "64:ff9b::255.255.255.255",
+                   # outside the well-known /96 nothing changes
+                   "64:ff9b:1::20.150.26.4", "64:ff9b::1:1496:1a04", "::20.150.26.4"):
+      self.assertTrue(signed_url.is_disallowed_ip(ipaddress.ip_address(ip_str)), f"expected disallowed ip: {ip_str}")
+
+    addrs = [
+      (socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("64:ff9b::1496:1a04", 443, 0, 0)),
+      (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("20.150.26.4", 443)),
+    ]
+    with mock.patch("openpilot.common.signed_url.socket.getaddrinfo", return_value=addrs):
+      validated = signed_url.resolve_and_validate_addrs("commadata2.blob.core.windows.net", 443)
+    self.assertEqual([a[3] for a in validated], [a[4] for a in addrs])
+
   def test_create_signed_url_session_removes_http_and_configures_socket_options(self):
     default_sess = signed_url.create_signed_url_session()
     with self.assertRaises(requests.exceptions.InvalidSchema):

@@ -39,14 +39,19 @@ DISALLOWED_HEADERS = frozenset({
   "upgrade",
   "content-length",
 })
+# RFC 6052 well-known prefix: DNS64/NAT64 networks embed the real IPv4 address in the last 32 bits
+NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
 _URL_ASCII_RE = re.compile(r'[\x21-\x7e]+', re.ASCII)
 _HEADER_NAME_RE = re.compile(r'[\w\-]+', re.ASCII)
 _HEADER_VALUE_RE = re.compile(r'[\x20-\x7e]*', re.ASCII)
 
 
 def is_disallowed_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-  if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-    ip = ip.ipv4_mapped
+  if isinstance(ip, ipaddress.IPv6Address):
+    if ip.ipv4_mapped is not None:
+      ip = ip.ipv4_mapped
+    elif ip in NAT64_PREFIX:
+      ip = ipaddress.IPv4Address(ip.packed[-4:])
   return (
     ip.is_private
     or ip.is_loopback
