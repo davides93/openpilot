@@ -138,6 +138,8 @@ class SelfdriveD:
     self.startup_cruise_checked = False
     self.dm_lockout_set = False
     self.dm_uncertain_alerted = False
+    self.lateral_lockout = False
+    self.driver_disable_timer = 0
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
@@ -482,6 +484,35 @@ class SelfdriveD:
         self.params.put('LongitudinalPersonality', self.personality)
         self.events.add(EventName.personalityChanged)
 
+    # last, it reads the events added above
+    self._update_steering_only_exits(CS)
+
+  def _update_steering_only_exits(self, CS):
+    """Steering only has no enabled state to disengage from, so warn when it is about to end or ends."""
+    # the panda removes controls on these, pandaStates shows it shortly after
+    driver_disabled = EventName.pedalPressed in self.events.names or EventName.buttonCancel in self.events.names or \
+                      (self.CS_prev.cruiseState.enabled and not CS.cruiseState.enabled)
+    self.driver_disable_timer = int(1. / DT_CTRL) if driver_disabled else max(0, self.driver_disable_timer - 1)
+
+    steering_only = self.state_machine.lateral_only_steering
+    panda_allows = self._panda_allows_controls()
+
+    # controls are already gone, warn at once
+    if steering_only and CS.cruiseState.available and not panda_allows:
+      if not self.driver_disable_timer:
+        if EventName.controlsMismatch not in self.events.names:
+          self.events.add(EventName.controlsMismatch)
+      elif not self.events.contains(ET.USER_DISABLE):
+        # the brake or cancel of the driver removed them: the usual disengage sound
+        self.events.add(EventName.pcmDisable)
+
+    # driver monitoring lockout soft disables, and stays until steering only is over
+    dm_state = self.sm['driverMonitoringState']
+    dm_locked = dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names
+    self.lateral_lockout = steering_only and (self.lateral_lockout or (dm_locked and panda_allows and CS.cruiseState.available))
+    if self.lateral_lockout:
+      self.events.add(EventName.steeringOnlyDriverLockout)
+
   def data_sample(self):
     _car_state = messaging.recv_one(self.car_state_sock)
     CS = _car_state.carState if _car_state else self.CS_prev
@@ -581,11 +612,11 @@ class SelfdriveD:
     if dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names:
       return False
 
-    active_pandas = [ps for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES]
-    if not active_pandas or not all(ps.controlsAllowed for ps in active_pandas):
-      return False
+    return self._panda_allows_controls()
 
-    return True
+  def _panda_allows_controls(self) -> bool:
+    active_pandas = [ps for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES]
+    return bool(active_pandas) and all(ps.controlsAllowed for ps in active_pandas)
 
   def step(self):
     CS = self.data_sample()

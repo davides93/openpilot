@@ -244,6 +244,16 @@ def soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
   return func
 
 
+def steering_only_lockout_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+                                show_debug_info: bool = False) -> Alert:
+  alert = soft_disable_alert("Too Distracted")(CP, CS, sm, metric, soft_disable_time, personality)
+  # always-on monitoring locks out with its orange alert up, added on the same step with the same priority
+  if alert.priority == Priority.MID and sm['driverMonitoringState'].alertLevel == log.DriverMonitoringState.AlertLevel.two:
+    alert.priority = Priority.HIGH
+    alert.duration = int(0.1 / DT_CTRL)  # short, not to hide the disengage sound if the driver brakes
+  return alert
+
+
 def debug_soft_disable_alert(default_text: str, debug_text: str) -> AlertCallbackType:
   def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
            show_debug_info: bool = False) -> Alert:
@@ -613,6 +623,11 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       "Sleep Detected",
       AlertStatus.userPrompt, AlertSize.full,
       Priority.HIGH, VisualAlert.steerRequired, AudibleAlert.prompt, 3.),
+  },
+
+  # steering only has no other way to end with a warning, tooDistracted only blocks entry
+  EventName.steeringOnlyDriverLockout: {
+    ET.SOFT_DISABLE: steering_only_lockout_alert,
   },
 
   EventName.ldw: {

@@ -25,6 +25,21 @@ class StateMachine:
     self.state = State.disabled
     self.soft_disable_timer = 0
     self._soft_disable_from_lateral_only = False
+    self._user_disables: set[int] = set()
+
+  @property
+  def lateral_only_steering(self) -> bool:
+    """Steering only, or the warning that ends it."""
+    return self.state == State.lateralOnly or (self.state == State.softDisabling and self._soft_disable_from_lateral_only)
+
+  def _continues_lateral_soft_disable(self, events: Events, allow_lateral_only: bool, new_user_disables: set[int]) -> bool:
+    """Only a new action of the driver cuts the warning that ends steering only. A cruise that is
+    already off (pcmDisable in every step with stock cruise) or a brake still held is not one."""
+    starting = self.state == State.lateralOnly and events.contains(ET.SOFT_DISABLE)
+    ongoing = self.state == State.softDisabling and self._soft_disable_from_lateral_only
+    allowed = allow_lateral_only or EventName.steeringOnlyDriverLockout in events.names
+    return (starting or ongoing) and allowed and not new_user_disables and \
+      _only_lateral_user_disable(events) and not events.contains(ET.ENABLE)
 
   def update(self, events: Events, allow_lateral_only: bool = False):
     # decrement the soft disable timer at every step, as it's reset on
@@ -32,6 +47,10 @@ class StateMachine:
     self.soft_disable_timer = max(0, self.soft_disable_timer - 1)
 
     self.current_alert_types = [ET.PERMANENT]
+
+    user_disables = {e for e in events.names if ET.USER_DISABLE in EVENTS.get(e, {})}
+    new_user_disables = user_disables - self._user_disables
+    self._user_disables = user_disables
 
     # ENABLED, SOFT DISABLING, PRE ENABLING, OVERRIDING, LATERAL ONLY
     if self.state != State.disabled:
@@ -41,7 +60,8 @@ class StateMachine:
         self._soft_disable_from_lateral_only = False
         self.current_alert_types.append(ET.IMMEDIATE_DISABLE)
 
-      elif events.contains(ET.USER_DISABLE):
+      elif events.contains(ET.USER_DISABLE) and \
+           not self._continues_lateral_soft_disable(events, allow_lateral_only, new_user_disables):
         if allow_lateral_only and _only_lateral_user_disable(events) and not events.contains(ET.SOFT_DISABLE):
           was_lateral_only = self.state == State.lateralOnly
           self.state = State.lateralOnly
@@ -104,7 +124,8 @@ class StateMachine:
 
         # LATERAL ONLY
         elif self.state == State.lateralOnly:
-          if not allow_lateral_only:
+          # a driver monitoring lockout ends steering only through the soft disable below
+          if not allow_lateral_only and EventName.steeringOnlyDriverLockout not in events.names:
             self.state = State.disabled
           elif events.contains(ET.SOFT_DISABLE):
             self.state = State.softDisabling
