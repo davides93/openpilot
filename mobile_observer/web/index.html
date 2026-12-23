@@ -114,6 +114,7 @@ const addDownload=(blob,name,label)=>{
   a.className='download-link';
   a.textContent=label;
   $('downloads').appendChild(a);
+  a.click(); // "Stop e salva" saves at once; the link stays as a fallback
 };
 const cleanupStream=()=>{
   stream?.getTracks().forEach(t=>t.stop());

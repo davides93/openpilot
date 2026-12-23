@@ -216,3 +216,32 @@ def test_mobile_capture_stop_error_downloads_and_url_revocation():
 
     b.close()
 
+
+
+def test_mobile_capture_stop_saves_both_files_without_extra_taps():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
+    page = ctx.new_page()
+    downloads = []
+    page.on("download", downloads.append)
+    page.goto(INDEX.as_uri())
+
+    # Two recordings in a row: each one is saved by "Stop e salva" alone, so the second cannot lose the first
+    for expected in (2, 4):
+      page.click("#start")
+      page.wait_for_function("!document.getElementById('stop').disabled")
+      page.wait_for_timeout(1200)
+      page.click("#stop")
+      page.wait_for_function("!document.getElementById('start').disabled")
+      page.wait_for_timeout(500)
+      assert len(downloads) == expected
+      log, video = downloads[-2:]
+      assert log.suggested_filename.endswith(".jsonl")
+      assert video.suggested_filename.endswith((".webm", ".mp4"))
+      assert Path(log.path()).read_text() == page.evaluate("window.__lastLog")
+      assert Path(video.path()).stat().st_size > 0
+      # The links stay as a fallback if the browser blocks the automatic download
+      assert page.locator("#downloads a").count() == 2
+
+    b.close()
