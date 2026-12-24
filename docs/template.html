@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -342,8 +342,8 @@ main.content pre:focus-within .copy-btn,
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site">
+  <a class="skip-link" href="#main-content" lang="en">Skip to main content</a>
+  <header class="site" lang="en">
     <button type="button" class="nav-toggle" aria-label="Navigation menu" aria-controls="site-nav" aria-expanded="false">
       <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true">
         <line x1="4" y1="6" x2="20" y2="6" />
@@ -386,19 +386,19 @@ main.content pre:focus-within .copy-btn,
   <div class="nav-backdrop" aria-hidden="true"></div>
 
   <div class="layout">
-    <nav id="site-nav" class="sidebar" aria-label="Documentation">
+    <nav id="site-nav" class="sidebar" aria-label="Documentation" lang="en">
       {{NAV}}
     </nav>
 
     <main id="main-content" class="content" tabindex="-1">
       {{BODY}}
-      <div class="edit-link">
+      <div class="edit-link" lang="en">
         <a href="{{EDIT_URL}}">Edit this page on GitHub</a>
       </div>
     </main>
   </div>
 
-  <div id="copy-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="copy-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true" lang="en"></div>
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -452,6 +452,7 @@ main.content pre:focus-within .copy-btn,
         var resetTimer = null;
         btn.type = 'button';
         btn.className = 'copy-btn';
+        btn.lang = 'en';
         btn.textContent = 'copy';
         btn.setAttribute('aria-label', buildCopyLabel(el, code));
         btn.addEventListener('click', function () {
