@@ -108,7 +108,7 @@ class TestExpectedKeyEnforcement(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
           pr_comment.main(["--repo", "commaai/openpilot", "--pr", "123", "--expected-key", "process_replay", path])
       self.assertEqual(cm.exception.code, 2)
-      self.assertIn("does not match expected key", stderr.getvalue())
+      assert "does not match expected key" in stderr.getvalue()
       pr_comment_cls.assert_not_called()
 
   def test_main_rejects_expected_key_without_section_file(self):
@@ -117,7 +117,7 @@ class TestExpectedKeyEnforcement(unittest.TestCase):
       with self.assertRaises(SystemExit) as cm:
         pr_comment.main(["--repo", "commaai/openpilot", "--pr", "123", "--expected-key", "process_replay"])
     self.assertEqual(cm.exception.code, 2)
-    self.assertIn("--expected-key requires a section JSON file", stderr.getvalue())
+    assert "--expected-key requires a section JSON file" in stderr.getvalue()
     pr_comment_cls.assert_not_called()
 
   def test_main_accepts_matching_expected_key(self):
@@ -172,8 +172,8 @@ class TestDiffReportWorkflowSanitization(unittest.TestCase):
   def test_workflows_pass_expected_key(self):
     diff_script = _extract_comment_step_script(DIFF_REPORT_WORKFLOW)
     ui_script = _extract_comment_step_script(UI_PREVIEW_WORKFLOW)
-    self.assertIn("--expected-key process_replay", diff_script)
-    self.assertIn("--expected-key ui_preview", ui_script)
+    assert "--expected-key process_replay" in diff_script
+    assert "--expected-key ui_preview" in ui_script
 
   def test_spoofed_key_title_and_extra_fields_are_overwritten(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -303,10 +303,10 @@ class TestDiffReportWorkflowSanitization(unittest.TestCase):
         pr_comment.main(["--repo", "commaai/openpilot", "--pr", "123", "--expected-key", "process_replay", section_path])
 
       sections = pr_comment.parse(comment_store["body"])
-      self.assertIn("ui_preview", sections)
+      assert "ui_preview" in sections
       self.assertEqual(sections["ui_preview"].status, "diff")
       self.assertEqual(sections["ui_preview"].summary, "REAL_UI_DIFF")
-      self.assertIn("process_replay", sections)
+      assert "process_replay" in sections
       self.assertEqual(sections["process_replay"].title, "Process replay")
       self.assertEqual(sections["process_replay"].sha, self.SHA)
 
