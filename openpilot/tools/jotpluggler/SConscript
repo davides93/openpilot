@@ -1,6 +1,5 @@
 import os
 import subprocess
-import libusb
 from opendbc import get_generated_dbcs
 from openpilot.common.basedir import BASEDIR
 
@@ -8,8 +7,6 @@ Import('env', 'common', 'messaging', 'visionipc', 'cereal', 'replay_lib', 'ffmpe
 
 jot_env = env.Clone()
 imgui_libs = configure_imgui_env(jot_env)
-jot_env["LIBPATH"] += [libusb.LIB_DIR]
-jot_env["CPPPATH"] += [libusb.INCLUDE_DIR]
 jot_env["CXXFLAGS"] += [
   '-DJOTP_REPO_ROOT=\'"%s"\'' % os.path.realpath(BASEDIR),
 ]
@@ -58,7 +55,7 @@ event_extractors = jot_env.Command("generated_event_extractors.h", [
   generate_event_extractors,
 )
 
-libs = [dbc_lib, replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ["zstd", "m", "pthread", "usb-1.0"]
+libs = [dbc_lib, replay_lib, common, messaging, visionipc, cereal] + imgui_libs + ffmpeg_libs + ["zstd", "m", "pthread"]
 
 jot_sources = [f for f in jot_env.Glob("*.cc") if os.path.basename(str(f)) != "main.cc"]
 jot_objs = jot_env.Object(jot_sources)
@@ -82,3 +79,8 @@ if GetOption('extras'):
   jot_env.Depends(test_route_load, generated_dbc_stamp)
   jot_env.Depends(test_route_load, car_fingerprint_to_dbc)
   jot_env.Depends(test_route_load, event_extractors)
+
+  test_browser_filter_cache = jot_env.Program("tests/test_browser_filter_cache", ["tests/test_browser_filter_cache.cc"] + jot_objs, LIBS=libs)
+  jot_env.Depends(test_browser_filter_cache, generated_dbc_stamp)
+  jot_env.Depends(test_browser_filter_cache, car_fingerprint_to_dbc)
+  jot_env.Depends(test_browser_filter_cache, event_extractors)

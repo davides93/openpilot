@@ -107,6 +107,10 @@ class TestJotpluggler(OpenpilotTestCase):
     result = subprocess.run(["./tests/test_route_load"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
     assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
 
+  def test_browser_filter_cache_unit_tests(self):
+    result = subprocess.run(["./tests/test_browser_filter_cache"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+
   def test_headless_refuses_untrusted_external_layout(self):
     with tempfile.TemporaryDirectory() as tmp:
       tmp_dir = Path(tmp)

@@ -1,103 +1,12 @@
 #include "tools/jotpluggler/thumbnail.h"
 
+#include "tools/imgui_common/jpeg.h"
 #include "tools/imgui_common/texture.h"
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
-
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavutil/pixfmt.h>
-}
 
 namespace {
-
-bool decode_jpeg(const std::vector<uint8_t> &jpeg, int *width, int *height, std::vector<uint8_t> *rgba) {
-  if (jpeg.empty()) return false;
-
-  const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_MJPEG);
-  AVCodecContext *context = codec != nullptr ? avcodec_alloc_context3(codec) : nullptr;
-  AVFrame *frame = av_frame_alloc();
-  AVPacket *packet = av_packet_alloc();
-  if (context == nullptr || frame == nullptr || packet == nullptr) {
-    av_packet_free(&packet);
-    av_frame_free(&frame);
-    avcodec_free_context(&context);
-    return false;
-  }
-
-  const bool packet_ready = jpeg.size() <= static_cast<size_t>(std::numeric_limits<int>::max())
-                         && av_new_packet(packet, static_cast<int>(jpeg.size())) >= 0;
-  if (packet_ready) {
-    std::copy(jpeg.begin(), jpeg.end(), packet->data);
-  }
-  const bool decoded = packet_ready
-                    && avcodec_open2(context, codec, nullptr) >= 0
-                    && avcodec_send_packet(context, packet) >= 0
-                    && avcodec_receive_frame(context, frame) >= 0;
-  if (!decoded || frame->width <= 0 || frame->height <= 0) {
-    av_packet_free(&packet);
-    av_frame_free(&frame);
-    avcodec_free_context(&context);
-    return false;
-  }
-
-  int chroma_x_shift = 0;
-  int chroma_y_shift = 0;
-  switch (static_cast<AVPixelFormat>(frame->format)) {
-    case AV_PIX_FMT_YUV420P:
-    case AV_PIX_FMT_YUVJ420P:
-      chroma_x_shift = 1;
-      chroma_y_shift = 1;
-      break;
-    case AV_PIX_FMT_YUV422P:
-    case AV_PIX_FMT_YUVJ422P:
-      chroma_x_shift = 1;
-      break;
-    case AV_PIX_FMT_YUV444P:
-    case AV_PIX_FMT_YUVJ444P:
-      break;
-    default:
-      av_packet_free(&packet);
-      av_frame_free(&frame);
-      avcodec_free_context(&context);
-      return false;
-  }
-
-  *width = frame->width;
-  *height = frame->height;
-  rgba->resize(static_cast<size_t>(*width) * static_cast<size_t>(*height) * 4U);
-  const bool full_range = frame->color_range == AVCOL_RANGE_JPEG
-                       || frame->format == AV_PIX_FMT_YUVJ420P
-                       || frame->format == AV_PIX_FMT_YUVJ422P
-                       || frame->format == AV_PIX_FMT_YUVJ444P;
-  for (int y = 0; y < *height; ++y) {
-    const uint8_t *y_row = frame->data[0] + y * frame->linesize[0];
-    const uint8_t *u_row = frame->data[1] + (y >> chroma_y_shift) * frame->linesize[1];
-    const uint8_t *v_row = frame->data[2] + (y >> chroma_y_shift) * frame->linesize[2];
-    uint8_t *out = rgba->data() + static_cast<size_t>(y) * static_cast<size_t>(*width) * 4U;
-    for (int x = 0; x < *width; ++x) {
-      const double luma = full_range ? static_cast<double>(y_row[x])
-                                     : 1.164383 * (static_cast<double>(y_row[x]) - 16.0);
-      const double u = static_cast<double>(u_row[x >> chroma_x_shift]) - 128.0;
-      const double v = static_cast<double>(v_row[x >> chroma_x_shift]) - 128.0;
-      const double red = luma + (full_range ? 1.402 : 1.596027) * v;
-      const double green = luma - (full_range ? 0.344136 : 0.391762) * u
-                                - (full_range ? 0.714136 : 0.812968) * v;
-      const double blue = luma + (full_range ? 1.772 : 2.017232) * u;
-      out[x * 4 + 0] = static_cast<uint8_t>(std::clamp(std::lround(red), 0L, 255L));
-      out[x * 4 + 1] = static_cast<uint8_t>(std::clamp(std::lround(green), 0L, 255L));
-      out[x * 4 + 2] = static_cast<uint8_t>(std::clamp(std::lround(blue), 0L, 255L));
-      out[x * 4 + 3] = 255;
-    }
-  }
-
-  av_packet_free(&packet);
-  av_frame_free(&frame);
-  avcodec_free_context(&context);
-  return true;
-}
 
 std::string format_thumbnail_time(double seconds) {
   const int rounded = std::max(0, static_cast<int>(std::lround(seconds)));
@@ -144,7 +53,7 @@ struct ThumbnailView::Impl {
     int width = 0;
     int height = 0;
     std::vector<uint8_t> rgba;
-    if (!decode_jpeg(it->jpeg, &width, &height, &rgba)) {
+    if (!imgui_common::decodeJpegToRgba(it->jpeg.data(), it->jpeg.size(), &width, &height, &rgba)) {
       failed_index = index;
       return;
     }

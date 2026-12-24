@@ -222,6 +222,31 @@ void test_parse_errors_report_filename_and_line() {
   expectParseError("BO_ 100 M1: 8 ECU\nCM_ SG_ 100 S1 unterminated\n", "bad_cm_sg.dbc", 2, "Invalid signal comment format");
 }
 
+void test_message_size_bounds() {
+  // Boundary sizes 0 (e.g. VECTOR__INDEPENDENT_SIG_MSG) and MAX_MESSAGE_SIZE (64) must parse cleanly.
+  const std::string valid = R"(
+BO_ 3221225472 VECTOR__INDEPENDENT_SIG_MSG: 0 Vector__XXX
+BO_ 100 CANFD_MAX: 64 ECU
+ SG_ PAYLOAD : 0|8@1+ (1,0) [0|255] "" XXX
+)";
+  const dbc::Database db = dbc::Database::fromContent(valid, "bounds.dbc");
+  const dbc::Message *zero_msg = db.message(3221225472U);
+  REQUIRE(zero_msg != nullptr);
+  REQUIRE(zero_msg->size == 0);
+  const dbc::Message *max_msg = db.message(100);
+  REQUIRE(max_msg != nullptr);
+  REQUIRE(max_msg->size == dbc::MAX_MESSAGE_SIZE);
+
+  // Sizes exceeding MAX_MESSAGE_SIZE must fail with a parse error.
+  expectParseError("BO_ 1 OVERSIZED_65: 65 XXX\n", "size_65.dbc", 1, "BO_ message size exceeds maximum");
+  expectParseError("BO_ 1 TEST_MSG: 10000000 XXX\n", "size_10m.dbc", 1, "BO_ message size exceeds maximum");
+  expectParseError("BO_ 1 MAX_U32: 4294967295 XXX\n", "size_u32max.dbc", 1, "BO_ message size exceeds maximum");
+
+  // Values above UINT32_MAX must fail instead of wrapping to 0 on 64-bit platforms.
+  expectParseError("BO_ 1 WRAP_U32: 4294967296 XXX\n", "size_wrap.dbc", 1, "Invalid BO_ message size");
+  expectParseError("BO_ 4294967296 WRAP_ADDR: 8 XXX\n", "addr_wrap.dbc", 1, "Invalid BO_ message address");
+}
+
 void test_parse_all_opendbc_files() {
   std::vector<std::string> errors;
   int count = 0;
@@ -248,6 +273,7 @@ void test_dbc_suite() {
   test_multiplexing_and_case_insensitive_indicators();
   test_comments_val_and_base10();
   test_parse_errors_report_filename_and_line();
+  test_message_size_bounds();
   test_parse_all_opendbc_files();
 }
 
