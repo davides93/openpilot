@@ -35,6 +35,29 @@ class MultiOptionDialog(Widget):
 
     self.cancel_button = Button(lambda: tr("Cancel"), click_callback=lambda: self._set_result(DialogResult.CANCEL))
     self.select_button = Button(lambda: tr("Select"), click_callback=lambda: self._set_result(DialogResult.CONFIRM), button_style=ButtonStyle.PRIMARY)
+    self._scroll_to_current = True
+
+  def show_event(self):
+    super().show_event()
+    self.scroller.show_event()
+    self._scroll_to_current = True
+
+  def _scroll_to_option(self, option: str, viewport_height: float) -> None:
+    if not self.options or viewport_height <= 0:
+      return
+
+    selected_idx = next((i for i, opt in enumerate(self.options) if opt == option), None)
+    if selected_idx is None:
+      self.scroller.scroll_panel.set_offset(0)
+      return
+
+    row_pitch = ITEM_HEIGHT + LIST_ITEM_SPACING
+    content_height = len(self.options) * row_pitch
+    max_scroll = max(0.0, content_height - viewport_height)
+    item_center = selected_idx * row_pitch + ITEM_HEIGHT / 2
+    target_offset = viewport_height / 2 - item_center
+    clamped_offset = max(-max_scroll, min(0.0, target_offset))
+    self.scroller.scroll_panel.set_offset(clamped_offset)
 
   def _set_result(self, result: DialogResult):
     gui_app.pop_widget()
@@ -64,6 +87,10 @@ class MultiOptionDialog(Widget):
       button = self.option_buttons[i]
       button.set_button_style(ButtonStyle.PRIMARY if selected else ButtonStyle.NORMAL)
       button.set_rect(rl.Rectangle(0, 0, options_rect.width, ITEM_HEIGHT))
+
+    if self._scroll_to_current:
+      self._scroll_to_current = False
+      self._scroll_to_option(self.current, options_rect.height)
 
     self.scroller.render(options_rect)
 
