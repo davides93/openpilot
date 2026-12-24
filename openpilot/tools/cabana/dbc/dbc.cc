@@ -88,6 +88,7 @@ void cabana::Msg::update() {
   if (transmitter.empty()) {
     transmitter = DEFAULT_NODE_NAME;
   }
+  size = std::min<uint32_t>(size, CAN_MAX_DATA_BYTES);
   mask.assign(size, 0x00);
   multiplexor = nullptr;
 
