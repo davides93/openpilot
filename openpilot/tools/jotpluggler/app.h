@@ -489,7 +489,17 @@ struct StreamSourceConfig {
 struct BrowserNode {
   std::string label;
   std::string full_path;
+  std::string lower_full_path;
+  bool matches_filter = true;
   std::vector<BrowserNode> children;
+};
+
+struct BrowserFilterCache {
+  bool valid = false;
+  std::string cached_raw_filter;
+  std::string cached_lower_filter;
+  uint64_t cached_tree_generation = 0;
+  std::vector<std::string> cached_visible_paths;
 };
 
 struct AppSession {
@@ -519,6 +529,8 @@ struct AppSession {
   std::optional<double> stream_time_offset;
   uint64_t logs_generation = 0;
   uint64_t data_generation = 0;
+  uint64_t browser_tree_generation = 0;
+  BrowserFilterCache browser_filter_cache;
 };
 
 struct PreparedCurve {
@@ -864,13 +876,13 @@ std::string format_display_value(double display_value,
                                  const SeriesFormat &format,
                                  const EnumInfo *enum_info);
 std::vector<std::string> decode_browser_drag_payload(std::string_view payload);
-void collect_visible_leaf_paths(const BrowserNode &node,
-                                const std::string &filter,
-                                std::vector<std::string> *out);
+const std::vector<std::string> &update_browser_filter_cache(AppSession *session, const UiState *state);
+void select_browser_range(UiState *state,
+                          const std::vector<std::string> &visible_paths,
+                          const std::string &clicked_path);
 void draw_browser_node(AppSession *session,
                        const BrowserNode &node,
                        UiState *state,
-                       const std::string &filter,
                        const std::vector<std::string> &visible_paths);
 
 // *****

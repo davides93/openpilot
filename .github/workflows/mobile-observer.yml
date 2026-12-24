@@ -8,12 +8,17 @@ on:
     paths: ['mobile_observer/**', '.github/workflows/mobile-observer*.yml']
   workflow_dispatch:
 
+concurrency:
+  group: mobile-observer-ci-run-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref }}-${{ github.workflow }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
   model:
     name: model tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -21,6 +26,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: mobile_observer/requirements-ci.txt
       - name: Scarica i pesi (LFS su bucket Hugging Face)
         run: |
           ok=0
@@ -29,7 +36,7 @@ jobs:
             echo "lfs pull fallito (tentativo $i), riprovo"; sleep $((i * 45))
           done
           [ "$ok" = 1 ]
-      - run: pip install onnxruntime numpy pytest zstandard setproctitle
+      - run: pip install -r mobile_observer/requirements-ci.txt
       - name: Test (con modello vero)
         run: python3 -m pytest -q -s mobile_observer/tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -41,7 +48,8 @@ jobs:
   android:
     name: android apk
     needs: model
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:

@@ -2,7 +2,9 @@ import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
 from dataclasses import dataclass
+from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
+from openpilot.selfdrive.ui.onroad.alert_renderer import ALERT_HEIGHTS, ALERT_MARGIN
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets import Widget
@@ -28,12 +30,19 @@ IMG_SIZE = 144
 ARC_LENGTH = 133
 ARC_THICKNESS_DEFAULT = 6.7
 ARC_THICKNESS_EXTEND = 12.0
+AWARENESS_UNFULL_PERCENT = 95
+ARC_ALPHA_DEFAULT = 0.4
+ARC_ALPHA_WARNING = 0.8
 
 SCALES_POS = np.array([0.9, 0.4, 0.4], dtype=np.float32)
 SCALES_NEG = np.array([0.7, 0.4, 0.4], dtype=np.float32)
 
 ARC_POINT_COUNT = 37  # Number of points in the arc
 ARC_ANGLES = np.linspace(0.0, np.pi, ARC_POINT_COUNT, dtype=np.float32)
+
+
+def _lerp_color(a: rl.Color, b: rl.Color, t: float) -> rl.Color:
+  return rl.Color(*(round(x + (y - x) * t) for x, y in zip((a.r, a.g, a.b, a.a), (b.r, b.g, b.b, b.a), strict=True)))
 
 
 @dataclass
@@ -53,7 +62,10 @@ class DriverStateRenderer(Widget):
     self.face_kpts_draw = DEFAULT_FACE_KPTS_3D.copy()
     self.is_active = False
     self.is_rhd = False
+    self.face_detected = False
+    self.awareness_unfull = False
     self.dm_fade_state = 0.0
+    self._color_fade_filter = FirstOrderFilter(1.0, 0.1, 1 / gui_app.target_fps)  # 1.0 = green, 0.0 = amber-orange
     self.driver_pose_vals = np.zeros(3, dtype=np.float32)
     self.driver_pose_diff = np.zeros(3, dtype=np.float32)
     self.driver_pose_sins = np.zeros(3, dtype=np.float32)
@@ -76,14 +88,16 @@ class DriverStateRenderer(Widget):
     self.white_color = rl.Color(255, 255, 255, 255)
     self.arc_color = rl.Color(26, 242, 66, 255)
     self.engaged_color = rl.Color(26, 242, 66, 255)
+    self.warning_color = rl.Color(255, 115, 0, 255)
     self.disengaged_color = rl.Color(139, 139, 139, 255)
 
-    self.set_visible(lambda: (ui_state.sm["selfdriveState"].alertSize == AlertSize.none and
+    self.set_visible(lambda: (ui_state.sm["selfdriveState"].alertSize != AlertSize.full and
                               ui_state.received_since_started("driverStateV2")))
 
   def _render(self, rect):
-    # Set opacity based on active state
-    opacity = 0.65 if self.is_active else 0.2
+    # Set opacity based on active monitoring and face tracking state
+    is_tracked = self.is_active and self.face_detected
+    opacity = 0.65 if is_tracked else 0.2
 
     # Draw background circle
     rl.draw_circle(int(self.position_x), int(self.position_y), BTN_SIZE // 2, rl.Color(0, 0, 0, 70))
@@ -96,9 +110,22 @@ class DriverStateRenderer(Widget):
     self.white_color.a = int(255 * opacity)
     rl.draw_spline_linear(self.face_lines, len(self.face_lines), 5.2, self.white_color)
 
-    # Set arc color based on engaged state
-    self.arc_color = self.engaged_color if ui_state.engaged else self.disengaged_color
-    self.arc_color.a = int(0.4 * 255 * (1.0 - self.dm_fade_state))  # Fade out when inactive
+    # Set arc color based on engaged state and awareness blend
+    if ui_state.engaged and self.is_active:
+      green_amount = float(np.clip(self._color_fade_filter.x, 0.0, 1.0))
+      warning_amount = 1.0 - green_amount
+      base_color = _lerp_color(self.warning_color, self.engaged_color, green_amount)
+      arc_alpha = ARC_ALPHA_DEFAULT + (ARC_ALPHA_WARNING - ARC_ALPHA_DEFAULT) * warning_amount
+    else:
+      base_color = self.engaged_color if ui_state.engaged else self.disengaged_color
+      arc_alpha = ARC_ALPHA_DEFAULT
+
+    self.arc_color = rl.Color(
+      base_color.r,
+      base_color.g,
+      base_color.b,
+      int(arc_alpha * 255 * (1.0 - self.dm_fade_state)),  # Fade out when inactive or face lost
+    )
 
     # Draw arcs
     if self.h_arc_data:
@@ -113,13 +140,17 @@ class DriverStateRenderer(Widget):
       return
 
     # Get monitoring state
+    dm_valid = bool(sm.valid["driverMonitoringState"])
     dm_state = sm["driverMonitoringState"]
-    self.is_active = dm_state.activePolicy == log.DriverMonitoringState.MonitoringPolicy.vision
+    self.is_active = dm_valid and dm_state.activePolicy == log.DriverMonitoringState.MonitoringPolicy.vision
     self.is_rhd = dm_state.isRHD
+    self.face_detected = self.is_active and bool(dm_state.visionPolicyState.faceDetected)
+    self.awareness_unfull = self.is_active and dm_state.visionPolicyState.awarenessPercent < AWARENESS_UNFULL_PERCENT
+    self._color_fade_filter.update(0.0 if self.awareness_unfull else 1.0)
 
-    # Update fade state (smoother transition between active/inactive)
-    fade_target = 0.0 if self.is_active else 0.5
-    self.dm_fade_state = np.clip(self.dm_fade_state + 0.2 * (fade_target - self.dm_fade_state), 0.0, 1.0)
+    # Update fade state (smoother transition between active/tracked and dimmed)
+    fade_target = 0.0 if (self.is_active and self.face_detected) else 1.0
+    self.dm_fade_state = float(np.clip(self.dm_fade_state + 0.2 * (fade_target - self.dm_fade_state), 0.0, 1.0))
 
     # Get driver orientation data from appropriate camera
     driverstate = sm["driverStateV2"]
@@ -162,11 +193,25 @@ class DriverStateRenderer(Widget):
 
   def _pre_calculate_drawing_elements(self):
     """Pre-calculate all drawing elements based on the current rectangle"""
-    # Calculate icon position (bottom-left or bottom-right)
+    # Calculate icon position (bottom-left or bottom-right), lifted above small/mid alert banners
     width, height = self._rect.width, self._rect.height
     offset = UI_BORDER_SIZE + BTN_SIZE // 2
     self.position_x = self._rect.x + (width - offset if self.is_rhd else offset)
-    self.position_y = self._rect.y + height - offset
+
+    alert_size = ui_state.sm["selfdriveState"].alertSize
+    alert_height = ALERT_HEIGHTS.get(getattr(alert_size, "raw", alert_size))
+    if alert_height is not None:
+      alert_top = self._rect.y + height - alert_height + ALERT_MARGIN
+      target_y = alert_top - UI_BORDER_SIZE - BTN_SIZE // 2
+    else:
+      target_y = self._rect.y + height - offset
+
+    min_y = self._rect.y + BTN_SIZE // 2
+    max_y = self._rect.y + height - BTN_SIZE // 2
+    if min_y <= max_y:
+      self.position_y = float(np.clip(target_y, min_y, max_y))
+    else:
+      self.position_y = self._rect.y + height / 2.0
 
     # Pre-calculate the face lines positions
     positioned_keypoints = self.face_keypoints_transformed + np.array([self.position_x, self.position_y])

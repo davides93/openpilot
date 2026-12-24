@@ -10,7 +10,7 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.button import ButtonStyle, Button
 from openpilot.system.ui.widgets.inputbox import InputBox
-from openpilot.system.ui.widgets.label import Label
+from openpilot.system.ui.widgets.label import Label, gui_label
 
 KEY_FONT_SIZE = 96
 DOUBLE_CLICK_THRESHOLD = 0.5  # seconds
@@ -68,9 +68,13 @@ class Keyboard(Widget):
     self._title = Label("", 90, FontWeight.BOLD, TextAlignment.LEFT, text_padding=20, elide_right=True)
     self._sub_title = Label("", 55, FontWeight.NORMAL, TextAlignment.LEFT, text_padding=20, elide_right=True)
 
+    self._default_max_text_size = max_text_size
+    self._default_password_mode = password_mode
+    self._default_show_password_toggle = show_password_toggle
+
     self._max_text_size = max_text_size
     self._min_text_size = min_text_size
-    self._input_box = InputBox(max_text_size)
+    self._input_box = InputBox(max_text_size, password_mode=password_mode)
     self._password_mode = password_mode
     self._show_password_toggle = show_password_toggle
     self._callback = callback
@@ -115,9 +119,15 @@ class Keyboard(Widget):
   def text(self):
     return self._input_box.text
 
-  def clear(self):
+  def clear(self, password_mode: bool | None = None, show_password_toggle: bool | None = None,
+            max_text_size: int | None = None):
     self._layout_name = "lowercase"
     self._caps_lock = False
+    self._max_text_size = self._default_max_text_size if max_text_size is None else max_text_size
+    self._password_mode = self._default_password_mode if password_mode is None else password_mode
+    self._show_password_toggle = self._default_show_password_toggle if show_password_toggle is None else show_password_toggle
+    self._input_box.set_max_text_size(self._max_text_size)
+    self._input_box.set_password_mode(self._password_mode)
     self._input_box.clear()
     self._backspace_pressed = False
     self._backspace_repeated = False
@@ -131,6 +141,7 @@ class Keyboard(Widget):
 
   def _eye_button_callback(self):
     self._password_mode = not self._password_mode
+    self._input_box.set_password_mode(self._password_mode)
 
   def _cancel_button_callback(self):
     self.clear()
@@ -214,8 +225,8 @@ class Keyboard(Widget):
           self._all_keys[key].render(key_rect)
 
   def _render_input_area(self, input_rect: rl.Rectangle):
+    self._input_box.set_password_mode(self._password_mode)
     if self._show_password_toggle:
-      self._input_box.set_password_mode(self._password_mode)
       self._input_box.render(rl.Rectangle(input_rect.x, input_rect.y, input_rect.width - 100, input_rect.height))
 
       # render eye icon
@@ -237,6 +248,11 @@ class Keyboard(Widget):
       3.0,  # 3 pixel thickness
       rl.Color(189, 189, 189, 255),
     )
+
+    if len(self._input_box.text) < self._min_text_size:
+      hint_text = tr("Minimum 1 character") if self._min_text_size == 1 else tr("Minimum {} characters").format(self._min_text_size)
+      hint_rect = rl.Rectangle(input_rect.x, input_rect.y + input_rect.height + 4, input_rect.width, 34)
+      gui_label(hint_rect, hint_text, font_size=32, color=rl.Color(189, 189, 189, 255), alignment=TextAlignment.LEFT)
 
   def handle_key_press(self, key):
     if key in (CAPS_LOCK_KEY, ABC_KEY):
@@ -263,7 +279,8 @@ class Keyboard(Widget):
       if not self._caps_lock and self._layout_name == "uppercase":
         self._layout_name = "lowercase"
 
-  def reset(self, min_text_size: int | None = None):
+  def reset(self, min_text_size: int | None = None, password_mode: bool | None = None,
+            show_password_toggle: bool | None = None, max_text_size: int | None = None):
     if min_text_size is not None:
       self._min_text_size = min_text_size
     self._last_shift_press_time = 0
@@ -271,7 +288,7 @@ class Keyboard(Widget):
     self._backspace_repeated = False
     self._backspace_press_time = 0.0
     self._backspace_last_repeat = 0.0
-    self.clear()
+    self.clear(password_mode=password_mode, show_password_toggle=show_password_toggle, max_text_size=max_text_size)
 
 
 if __name__ == "__main__":

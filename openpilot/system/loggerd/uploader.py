@@ -2,16 +2,22 @@
 import json
 import os
 import random
-import requests
 import threading
 import time
 import traceback
 import datetime
 from collections.abc import Iterator
+from typing import Any
 
 from openpilot.cereal import log
 import openpilot.cereal.messaging as messaging
-from openpilot.common.api import Api
+from openpilot.common.api import API_HOST, Api
+from openpilot.common.signed_url import (
+  create_signed_url_session,
+  is_redirect_status,
+  is_valid_headers,
+  is_valid_signed_url,
+)
 from openpilot.common.utils import get_upload_stream
 from openpilot.common.params import Params
 from openpilot.common.realtime import set_core_affinity
@@ -72,10 +78,15 @@ def clear_locks(root: str) -> None:
       cloudlog.exception("clear_locks failed")
 
 
+def is_valid_upload_url(url: Any) -> bool:
+  return is_valid_signed_url(url, extra_urls=(API_HOST,))
+
+
 class Uploader:
   def __init__(self, dongle_id: str, root: str):
     self.dongle_id = dongle_id
     self.api = Api(dongle_id)
+    self.session = create_signed_url_session()
     self.root = root
 
     self.params = Params()
@@ -188,6 +199,11 @@ class Uploader:
     headers = url_resp_json['headers']
     cloudlog.debug("upload_url v1.4 %s %s", url, str(headers))
 
+    if not is_valid_upload_url(url):
+      raise ValueError(f"disallowed upload url: {url}")
+    if not is_valid_headers(headers):
+      raise ValueError("disallowed upload headers")
+
     if fake_upload:
       return FakeResponse()
 
@@ -195,7 +211,11 @@ class Uploader:
     try:
       compress = key.endswith('.zst') and not fn.endswith('.zst')
       stream, _ = get_upload_stream(fn, compress)
-      response = requests.put(url, data=stream, headers=headers, timeout=10)
+      response = self.session.put(url, data=stream, headers=headers, timeout=10, allow_redirects=False)
+      if is_redirect_status(response.status_code):
+        status_code = response.status_code
+        response.close()
+        raise ValueError(f"upload redirect disallowed: {status_code}")
       return response
     finally:
       if stream:
