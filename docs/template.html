@@ -24,7 +24,7 @@ html {
   scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--header-height) + 1rem);
 }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--fg);
@@ -229,6 +229,7 @@ main.content pre:focus-within .copy-btn,
   left: 50%;
   width: max-content;
   max-width: min(30rem, calc(100vw - 1.5rem));
+  overflow-wrap: break-word;
   padding: 0.65rem 0.8rem;
   border-radius: 0.6rem;
   background: rgb(26 26 26 / 96%);
@@ -333,19 +334,6 @@ main.content pre:focus-within .copy-btn,
     padding: 0.45rem 0.8rem;
   }
   main.content { padding: 2rem 1.25rem 4rem; }
-  .glossary-term:not([data-dismissed]):hover .glossary-term__tooltip,
-  .glossary-term:not([data-dismissed]):focus-within .glossary-term__tooltip,
-  .glossary-term__tooltip {
-    position: fixed;
-    top: auto;
-    bottom: 1rem;
-    left: 1rem;
-    right: 1rem;
-    width: auto;
-    max-width: none;
-    transform: none;
-  }
-  .glossary-term__tooltip::before { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -501,19 +489,40 @@ main.content pre:focus-within .copy-btn,
       function positionTooltip(term) {
         var tip = term.querySelector('.glossary-term__tooltip');
         if (!tip) return;
+        var docWidth = document.documentElement.clientWidth || window.innerWidth;
+        var bodyWidth = document.body ? document.body.clientWidth : docWidth;
+        var viewportWidth = bodyWidth > 0 ? Math.min(docWidth, bodyWidth) : docWidth;
+        var margin = 12;
+        var maxWidth = Math.max(0, viewportWidth - margin * 2);
+        var rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        tip.style.transition = 'none';
+        if (maxWidth < 30 * rootFontSize) {
+          tip.style.maxWidth = maxWidth + 'px';
+        } else {
+          tip.style.removeProperty('max-width');
+        }
         tip.style.setProperty('--tooltip-shift', '0px');
         var rect = tip.getBoundingClientRect();
-        var margin = 12;
         var shift = 0;
         if (rect.left < margin) {
           shift = margin - rect.left;
-        } else if (rect.right > window.innerWidth - margin) {
-          shift = (window.innerWidth - margin) - rect.right;
+        } else if (rect.right > viewportWidth - margin) {
+          shift = (viewportWidth - margin) - rect.right;
         }
         if (shift !== 0) {
           tip.style.setProperty('--tooltip-shift', shift + 'px');
         }
+        void tip.offsetHeight;
+        tip.style.removeProperty('transition');
       }
+
+      window.addEventListener('resize', function () {
+        glossaryTerms.forEach(function (term) {
+          if (term.matches(':hover') || term.matches(':focus-within')) {
+            positionTooltip(term);
+          }
+        });
+      });
 
       glossaryTerms.forEach(function (term) {
         term.addEventListener('mouseenter', function () {
