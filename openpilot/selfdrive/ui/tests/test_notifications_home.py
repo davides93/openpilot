@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import raylib_nb as rl
 
-from openpilot.selfdrive.ui.layouts.home import HomeLayout
+from openpilot.selfdrive.ui.layouts.home import HomeLayout, HomeLayoutState, _HomeParamsSnapshot
 from openpilot.selfdrive.ui.lib.notifications import Notifications
 from openpilot.selfdrive.ui.widgets.notification import NotificationDialog, NotificationWidget
 
@@ -128,6 +128,141 @@ class TestHomeLayoutNotifications(unittest.TestCase):
       assert layout._notification_widget.notification is None
       layout._render_left_column()
       mock_prime.render.assert_called_once_with(layout.left_column_rect)
+
+  def test_render_refresh_tick_is_non_blocking_and_applies_pending_snapshot(self):
+    store = _make_notifications_store([])
+    params = MagicMock()
+    params.get.return_value = None
+    params.get_bool.return_value = False
+    mock_ui_state = MagicMock()
+    mock_ui_state.notifications = store
+    mock_update_alert = MagicMock()
+    mock_offroad_alert = MagicMock()
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.layouts.home.UpdateAlert", return_value=mock_update_alert),
+      patch("openpilot.selfdrive.ui.layouts.home.OffroadAlert", return_value=mock_offroad_alert),
+      patch("openpilot.selfdrive.ui.layouts.home.PrimeWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.SetupWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.threading.Thread") as mock_thread_cls,
+    ):
+      layout = HomeLayout()
+
+    mock_thread_cls.assert_called_once_with(target=layout._params_worker, daemon=True)
+    mock_thread_cls.return_value.start.assert_called_once()
+
+    rect = rl.Rectangle(0, 0, 2160, 1080)
+    layout._refresh_event.clear()
+    layout.last_refresh = 0
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.ui_state", mock_ui_state),
+      patch.object(layout, "_render_header"),
+      patch.object(layout, "_render_home_content"),
+      patch.object(layout, "_render_update_view"),
+      patch.object(layout, "_render_alerts_view"),
+    ):
+      layout._render(rect)
+      # Refresh tick wakes worker without blocking on Params
+      assert layout._refresh_event.is_set()
+      params.get.assert_not_called()
+      params.get_bool.assert_not_called()
+
+      # Pending snapshot with update transitions HOME -> UPDATE
+      mock_update_alert.refresh.return_value = True
+      mock_offroad_alert.refresh.return_value = 0
+      layout._pending_snapshot = _HomeParamsSnapshot(
+        version_description="0.10.0",
+        update_available=True,
+        release_notes=b"<h1>v0.10</h1>",
+        offroad_alerts={},
+      )
+      layout._render(rect)
+      assert layout._version_text == "openpilot 0.10.0"
+      assert layout.current_state == HomeLayoutState.UPDATE
+      mock_update_alert.refresh.assert_called_once_with(update_available=True, release_notes=b"<h1>v0.10</h1>")
+      mock_offroad_alert.refresh.assert_called_once_with({})
+
+      # Snapshot with alerts transitions UPDATE -> ALERTS
+      mock_update_alert.refresh.return_value = False
+      mock_offroad_alert.refresh.return_value = 1
+      layout._pending_snapshot = _HomeParamsSnapshot(
+        version_description=None,
+        update_available=False,
+        release_notes=None,
+        offroad_alerts={"Offroad_CarUnrecognized": {"text": "Car unrecognized"}},
+      )
+      layout._render(rect)
+      assert layout._version_text == "openpilot"
+      assert layout.current_state == HomeLayoutState.ALERTS
+
+      # Clearing all alerts transitions ALERTS -> HOME
+      mock_update_alert.refresh.return_value = False
+      mock_offroad_alert.refresh.return_value = 0
+      layout._pending_snapshot = _HomeParamsSnapshot(
+        version_description=None,
+        update_available=False,
+        release_notes=None,
+        offroad_alerts={},
+      )
+      layout._render(rect)
+      assert layout.current_state == HomeLayoutState.HOME
+      params.get.assert_not_called()
+      params.get_bool.assert_not_called()
+
+  def test_show_event_requests_background_refresh_without_blocking_params(self):
+    params = MagicMock()
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.layouts.home.UpdateAlert", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.OffroadAlert", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.PrimeWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.SetupWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.threading.Thread"),
+    ):
+      layout = HomeLayout()
+
+    layout._refresh_event.clear()
+    layout.show_event()
+    assert layout._refresh_event.is_set()
+    params.get.assert_not_called()
+    params.get_bool.assert_not_called()
+
+  def test_params_worker_drops_realtime_and_survives_transient_errors(self):
+    params = MagicMock()
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.layouts.home.UpdateAlert", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.OffroadAlert", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.PrimeWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.SetupWidget", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.threading.Thread"),
+    ):
+      layout = HomeLayout()
+
+    expected_snapshot = _HomeParamsSnapshot(
+      version_description="0.10.0",
+      update_available=False,
+      release_notes=None,
+      offroad_alerts={},
+    )
+
+    class _StopWorker(BaseException):
+      pass
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.home.drop_realtime") as mock_drop_rt,
+      patch("openpilot.selfdrive.ui.layouts.home.cloudlog.exception") as mock_log_exc,
+      patch.object(layout, "_fetch_params_snapshot", side_effect=[RuntimeError("transient"), expected_snapshot]),
+      patch.object(layout._refresh_event, "wait", side_effect=[True, _StopWorker()]),
+    ):
+      with self.assertRaises(_StopWorker):
+        layout._params_worker()
+
+    mock_drop_rt.assert_called_once()
+    mock_log_exc.assert_called_once()
+    assert layout._pending_snapshot == expected_snapshot
 
 
 class TestNotificationDialog(unittest.TestCase):
