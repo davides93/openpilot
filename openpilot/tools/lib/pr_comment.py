@@ -3,7 +3,10 @@
 One CI report comment per PR, which every CI job updates with its own section.
 
 Jobs run on different systems as different GitHub users, at the same time, so:
-- the comment is found by its marker, not its author
+- the comment is found by its marker and filtered to an allowlist of trusted CI
+  authors (DEFAULT_TRUSTED_AUTHORS: github-actions[bot], commaci-public), which
+  can be configured via --trusted-authors or PR_COMMENT_TRUSTED_AUTHORS
+  (comma-separated GitHub logins)
 - each update re-reads the comment right before writing it, then checks after
   VERIFY_DELAY that no concurrent writer dropped its section, and redoes it if so
 
@@ -11,6 +14,7 @@ Stdlib only, so the GitHub Actions workflows can run it without setting up openp
   pr_comment.py --repo commaai/openpilot --pr 123 section.json
 """
 import argparse
+from collections.abc import Iterable
 import json
 import os
 import random
@@ -19,9 +23,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 
 MARKER = "<!-- openpilot-ci-report -->"
+DEFAULT_TRUSTED_AUTHORS = ("github-actions[bot]", "commaci-public")
 MAX_BODY = 65536
 VERIFY_DELAY = 5.  # seconds, longer than any writer's read-to-write gap
 ATTEMPTS = 10
@@ -49,6 +54,17 @@ class Section:
     assert "<!-- begin" not in self.body and "<!-- end -->" not in self.body, "body can't contain the section delimiters"
 
 
+SECTION_META_FIELDS = frozenset(f.name for f in fields(Section) if f.name != "body")
+
+
+def _parse_trusted_authors(raw: str | None) -> frozenset[str]:
+  if raw is not None:
+    authors = frozenset(a.strip().lower() for a in raw.split(",") if a.strip())
+    if authors:
+      return authors
+  return frozenset(a.lower() for a in DEFAULT_TRUSTED_AUTHORS)
+
+
 def _meta(s: Section) -> dict:
   return {k: v for k, v in asdict(s).items() if k != "body"}
 
@@ -56,7 +72,20 @@ def _meta(s: Section) -> dict:
 def parse(comment: str) -> dict[str, Section]:
   sections = {}
   for meta, body in SECTION_RE.findall(comment):
-    s = Section(**json.loads(meta), body=body)
+    try:
+      data = json.loads(meta)
+      if not isinstance(data, dict):
+        raise TypeError(f"expected object, got {type(data).__name__}")
+      unexpected = data.keys() - SECTION_META_FIELDS
+      if unexpected:
+        raise TypeError(f"unexpected section fields: {sorted(unexpected)}")
+      non_str = [k for k, v in data.items() if not isinstance(v, str)]
+      if non_str:
+        raise TypeError(f"non-string section fields: {sorted(non_str)}")
+      s = Section(**data, body=body)
+    except (json.JSONDecodeError, TypeError, KeyError, AssertionError) as e:
+      print(f"warning: skipping malformed section metadata ({e})", file=sys.stderr)
+      continue
     sections[s.key] = s
   return sections
 
@@ -110,8 +139,12 @@ def render(sections: dict[str, Section], head_sha: str) -> str:
 
 
 class PRComment:
-  def __init__(self, repo: str, pr: int, token: str):
+  def __init__(self, repo: str, pr: int, token: str, trusted_authors: Iterable[str] | None = None):
     self.repo, self.pr, self.token = repo, pr, token
+    if trusted_authors is None:
+      self.trusted_authors = _parse_trusted_authors(os.getenv("PR_COMMENT_TRUSTED_AUTHORS"))
+    else:
+      self.trusted_authors = frozenset(a.strip().lower() for a in trusted_authors if a.strip())
 
   def _request(self, method: str, url: str, data: dict | None = None, missing_ok: bool = False):
     if not url.startswith("http"):
@@ -141,12 +174,18 @@ class PRComment:
       print(f"{method} {url} failed, retrying in {delay:.0f}s", file=sys.stderr)
       time.sleep(delay)
 
+  def _is_trusted_comment(self, comment: dict) -> bool:
+    user = comment.get("user")
+    login = user.get("login") if isinstance(user, dict) else None
+    body = comment.get("body")
+    return isinstance(login, str) and login.lower() in self.trusted_authors and isinstance(body, str) and body.startswith(MARKER)
+
   def _comments(self) -> list[dict]:
     # oldest first, so the oldest report wins when two jobs create one at once
     comments, url = [], f"issues/{self.pr}/comments?per_page=100"
     while url:
       page, headers = self._request("GET", url)
-      comments += [c for c in page if c["body"].startswith(MARKER)]
+      comments += [c for c in page if self._is_trusted_comment(c)]
       m = re.search(r'<([^>]+)>;\s*rel="next"', headers.get("Link", ""))
       url = m.group(1) if m else None
     return comments
@@ -223,6 +262,11 @@ def main(argv: list[str] | None = None):
   parser.add_argument("--repo", default=os.getenv("GITHUB_REPOSITORY", "commaai/openpilot"))
   parser.add_argument("--pr", type=int, required=True)
   parser.add_argument("--expected-key", help="Reject the section JSON unless its key matches this value")
+  parser.add_argument(
+    "--trusted-authors",
+    default=os.getenv("PR_COMMENT_TRUSTED_AUTHORS"),
+    help=f"Comma-separated GitHub logins allowed to own CI report comments (default: {','.join(DEFAULT_TRUSTED_AUTHORS)})",
+  )
   parser.add_argument("section", nargs="?", help="JSON file with the Section's fields, or none to mark the checks as running on a new commit")
   args = parser.parse_args(argv)
 
@@ -236,7 +280,8 @@ def main(argv: list[str] | None = None):
     except ValueError as e:
       parser.error(str(e))
   token = os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
-  cid = PRComment(args.repo, args.pr, token).update(section)
+  trusted_authors = _parse_trusted_authors(args.trusted_authors)
+  cid = PRComment(args.repo, args.pr, token, trusted_authors=trusted_authors).update(section)
   if cid is not None:
     print(f"updated https://github.com/{args.repo}/pull/{args.pr}#issuecomment-{cid}")
 

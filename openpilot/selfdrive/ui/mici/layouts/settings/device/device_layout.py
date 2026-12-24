@@ -5,7 +5,7 @@ from collections.abc import Callable
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
-from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, collect_vehicle_diagnostics
+from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
@@ -19,7 +19,7 @@ from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callba
 from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.ui_state import DisplayBrightnessMode, device, ui_state
-from openpilot.system.ui.widgets.html_render import HtmlRenderer
+from openpilot.system.ui.widgets.html_render import ElementType, HtmlRenderer
 
 
 class ReviewTermsPage(TermsPage, NavScroller):
@@ -46,7 +46,7 @@ class ReviewTrainingGuide(TrainingGuide):
 class MiciFccModal(NavRawScrollPanel):
   def __init__(self, file_path: str | None = None, text: str | None = None):
     super().__init__()
-    self._content = HtmlRenderer(file_path=file_path, text=text)
+    self._content = HtmlRenderer(file_path=file_path, text=text, text_size={ElementType.P: 24})
     self._fcc_logo = gui_app.texture("icons_mici/settings/device/fcc_logo.png", 76, 64)
 
   def _render(self, rect: rl.Rectangle):
@@ -59,9 +59,12 @@ class MiciFccModal(NavRawScrollPanel):
     fcc_pos = rl.Vector2(rect.x + 20, rect.y + 20 + scroll_offset)
 
     scroll_content_rect.y += scroll_offset + self._fcc_logo.height + 20
-    self._content.render(scroll_content_rect)
-
-    rl.draw_texture_ex(self._fcc_logo, fcc_pos, 0.0, 1.0, rl.WHITE)
+    rl.begin_scissor_mode(int(rect.x), int(rect.y), int(rect.width), int(rect.height))
+    try:
+      self._content.render(scroll_content_rect)
+      rl.draw_texture_ex(self._fcc_logo, fcc_pos, 0.0, 1.0, rl.WHITE)
+    finally:
+      rl.end_scissor_mode()
 
 
 def _engaged_confirmation_click(callback: Callable, action_text: str, icon: rl.Texture, exit_on_confirm: bool = True, red: bool = False):
@@ -152,15 +155,14 @@ class VehicleDiagnosticsBigButton(BigButton):
       gui_app.texture("icons_mici/settings/device/info.png", 64, 64),
       description=tr("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
     )
-    self._params = Params()
     self.set_click_callback(lambda: gui_app.push_widget(VehicleDiagnosticsMici()))
 
   def _update_state(self):
     super()._update_state()
-    snap = collect_vehicle_diagnostics(ui_state, self._params)
-    if snap.status == RecognitionStatus.RECOGNIZED:
-      self.set_value(snap.car_fingerprint or snap.brand or tr("recognized"))
-    elif snap.status == RecognitionStatus.UNRECOGNIZED:
+    summary = get_vehicle_recognition_summary(ui_state)
+    if summary.status == RecognitionStatus.RECOGNIZED:
+      self.set_value(summary.car_fingerprint or summary.brand or tr("recognized"))
+    elif summary.status == RecognitionStatus.UNRECOGNIZED:
       self.set_value(tr("unrecognized"))
     else:
       self.set_value(tr("waiting for vehicle"))

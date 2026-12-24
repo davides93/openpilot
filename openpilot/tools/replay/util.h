@@ -36,7 +36,6 @@ public:
   MonotonicBuffer(size_t initial_size) : next_buffer_size(initial_size) {}
   ~MonotonicBuffer();
   void *allocate(size_t bytes, size_t alignment = 16ul);
-  void deallocate(void *p) {}
 
 private:
   void *current_buf = nullptr;
@@ -47,7 +46,6 @@ private:
 };
 
 void precise_nano_sleep(int64_t nanoseconds, std::atomic<bool> &interrupt_requested);
-std::string getUrlWithoutQuery(const std::string &url);
 std::string formattedDataSize(size_t size);
 std::string extractFileName(const std::string& file);
 std::vector<std::string> split(std::string_view source, char delimiter);
