@@ -68,7 +68,7 @@ You can pass `scons` flags through, e.g. `tools/op.sh build -j$(nproc)`.
 RAYLIB_BACKEND=headless tools/op.sh test
 ```
 
-You can also pass specific test paths or pytest arguments to `tools/op.sh test`.
+You can also pass specific test paths or pytest arguments to `tools/op.sh test`. To run native C++ tests after `tools/op.sh build`, run `tools/op.sh test openpilot/test_native.py`.
 
 ## Dependency Cap Rules
 
