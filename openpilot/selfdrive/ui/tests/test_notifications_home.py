@@ -158,6 +158,8 @@ class TestHomeLayoutNotifications(unittest.TestCase):
 
     with (
       patch("openpilot.selfdrive.ui.layouts.home.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.layouts.home.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.layouts.home.measure_text_cached", return_value=rl.Vector2(120, 48)),
       patch.object(layout, "_render_header"),
       patch.object(layout, "_render_home_content"),
       patch.object(layout, "_render_update_view"),

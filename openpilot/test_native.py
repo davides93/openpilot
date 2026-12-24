@@ -23,6 +23,7 @@ NATIVE_TESTS = (
 
 EXTERNAL_NATIVE_TESTS = {
   # Executed by openpilot/tools/jotpluggler/test_jotpluggler.py
+  "openpilot/tools/jotpluggler/tests/test_browser_filter_cache",
   "openpilot/tools/jotpluggler/tests/test_plot_cache",
 }
 
