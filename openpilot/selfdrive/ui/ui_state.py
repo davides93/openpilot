@@ -27,6 +27,10 @@ BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6
 MAX_SOFTWARE_DIM = 0.65
 PARAM_UPDATE_TIME = 1 / 5.0
 ENGAGEABLE_HYSTERESIS = 0.25  # seconds to debounce readiness transitions
+PERSONALITY_TAP_DEBOUNCE_SEC = 0.25  # seconds to debounce rapid HUD personality taps
+PERSONALITY_PENDING_TIMEOUT_SEC = 0.5  # seconds to hold tapped personality while selfdrived syncs
+PERSONALITY_COUNT = 3
+PERSONALITY_TO_INT: dict[str, int] = dict(log.LongitudinalPersonality.schema.enumerants)
 CHESTNUT_ALERT_KEYS: tuple[str, ...] = tuple(
   k for k, a in OFFROAD_ALERTS.items() if k.startswith("Offroad_Chestnut") and a["severity"] >= 0
 )
@@ -85,8 +89,23 @@ class SoftwareParamsSnapshot:
   last_update_exception: str = ""
 
 
+def parse_longitudinal_personality(value: object) -> int:
+  raw = getattr(value, "raw", value)
+  if isinstance(raw, int) and not isinstance(raw, bool):
+    if 0 <= raw < PERSONALITY_COUNT:
+      return raw
+  elif isinstance(raw, str) and raw in PERSONALITY_TO_INT:
+    return PERSONALITY_TO_INT[raw]
+  return int(log.LongitudinalPersonality.standard)
+
+
 class UIState:
   _instance: 'UIState | None' = None
+  has_longitudinal_control: bool = False
+  personality_param: int = int(log.LongitudinalPersonality.standard)
+  _last_personality_tap_time: float = -1.0
+  _pending_personality: int | None = None
+  _pending_personality_until: float = 0.0
 
   def __new__(cls):
     if cls._instance is None:
@@ -167,7 +186,10 @@ class UIState:
     self.panda_type: log.PandaState.PandaType = log.PandaState.PandaType.unknown
     self.personality: log.LongitudinalPersonality = log.LongitudinalPersonality.standard
     self.has_longitudinal_control: bool = False
-    self.personality_param: int = log.LongitudinalPersonality.standard
+    self.personality_param: int = int(log.LongitudinalPersonality.standard)
+    self._last_personality_tap_time: float = -1.0
+    self._pending_personality: int | None = None
+    self._pending_personality_until: float = 0.0
     self.is_body: bool | None = False
     self.CP: car.CarParams | None = None
     self.light_sensor: float = -1.0
@@ -229,6 +251,35 @@ class UIState:
 
   def received_since_started(self, service: str) -> bool:
     return self.sm.recv_frame[service] > self._started_frame
+
+  def active_personality(self, now: float | None = None) -> int:
+    live = self.received_since_started("selfdriveState")
+    current = (
+      parse_longitudinal_personality(self.sm["selfdriveState"].personality)
+      if live else parse_longitudinal_personality(self.personality_param)
+    )
+    if self._pending_personality is not None:
+      ts = time.monotonic() if now is None else now
+      if current == self._pending_personality or ts >= self._pending_personality_until:
+        self._pending_personality = None
+      else:
+        return self._pending_personality
+    return current
+
+  def cycle_personality(self, now: float | None = None) -> int | None:
+    if not self.has_longitudinal_control:
+      return None
+    ts = time.monotonic() if now is None else now
+    if self._last_personality_tap_time >= 0.0 and ts - self._last_personality_tap_time < PERSONALITY_TAP_DEBOUNCE_SEC:
+      return None
+
+    new_personality = (self.active_personality(ts) - 1) % PERSONALITY_COUNT
+    self._last_personality_tap_time = ts
+    self._pending_personality = new_personality
+    self._pending_personality_until = ts + PERSONALITY_PENDING_TIMEOUT_SEC
+    self.personality_param = new_personality
+    self.params.put("LongitudinalPersonality", new_personality)
+    return new_personality
 
   def update(self) -> None:
     self.prime_state.start()  # start thread after manager forks ui
@@ -367,6 +418,7 @@ class UIState:
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
       self._reset_engageable()
+      self._pending_personality = None
       if self.started:
         self._started_frame = self.sm.frame
         self.started_time = time.monotonic()

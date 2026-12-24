@@ -258,10 +258,7 @@ def get_hevc_slice_type(dat: bytes, nal_unit_start: int, nal_unit_type: HevcNalU
     raise VideoFileInvalid("slice_type must be 0, 1, or 2")
   return slice_type, is_first_slice
 
-def hevc_index(hevc_file_name: str, allow_corrupt: bool=False) -> tuple[list, int, bytes]:
-  with FileReader(hevc_file_name) as f:
-    dat = f.read()
-
+def hevc_index_bytes(dat: bytes, allow_corrupt: bool=False) -> tuple[list, int, bytes]:
   if len(dat) < NAL_UNIT_START_CODE_SIZE + 1:
     raise VideoFileInvalid("data is too short")
 
@@ -290,6 +287,11 @@ def hevc_index(hevc_file_name: str, allow_corrupt: bool=False) -> tuple[list, in
     print(f"ERROR: NAL unit skipped @ {i}\n", str(e))
 
   return frame_types, len(dat), prefix_dat
+
+def hevc_index(hevc_file_name: str, allow_corrupt: bool=False) -> tuple[list, int, bytes]:
+  with FileReader(hevc_file_name) as f:
+    dat = f.read()
+  return hevc_index_bytes(dat, allow_corrupt=allow_corrupt)
 
 def main() -> None:
   parser = argparse.ArgumentParser()

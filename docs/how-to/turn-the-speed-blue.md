@@ -74,7 +74,7 @@ After making changes, re-run the UI to see your new UI:
 ```bash
 ./openpilot/selfdrive/ui/ui.py
 ```
-![](https://blog.comma.ai/img/blue_speed_ui.png)
+![openpilot UI displaying a blue speed readout during demo replay](https://blog.comma.ai/img/blue_speed_ui.png)
 
 You should now see the speed displayed in a nice blue shade during the demo replay.
 
@@ -108,4 +108,4 @@ installer.comma.ai/<your-github-username>/master
 
 You’ve now successfully modified Openpilot’s UI and deployed it to your own car!
 
-![](https://blog.comma.ai/img/c3_blue_ui.jpg)
+![Modified blue speed UI running on a comma device inside a car](https://blog.comma.ai/img/c3_blue_ui.jpg)

@@ -6,7 +6,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_planner import compute_speed_
 from openpilot.selfdrive.ui.layouts.settings.speed_limit_assist import format_speed_limit_assist_badge
 from openpilot.selfdrive.ui.onroad.alert_renderer import get_alert
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
-from openpilot.system.ui.lib.application import gui_app, FontWeight
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
@@ -18,6 +18,8 @@ SpeedLimitSign = log.NavInstruction.SpeedLimitSign
 SET_SPEED_NA = 255
 KM_TO_MILE = 0.621371
 CRUISE_DISABLED_CHAR = '–'
+PERSONALITY_CONFIRM_DURATION = 2.5  # seconds
+PERSONALITY_LABELS = ("Aggressive", "Standard", "Relaxed")
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,13 @@ class UIConfig:
   speed_limit_border_width: int = 6
   speed_limit_pill_height: int = 48
   speed_limit_pill_gap: int = 14
+  personality_min_width: int = 320
+  personality_height: int = 160
+  personality_padding_x: int = 52
+  personality_border_width: int = 4
+  personality_bar_width: int = 44
+  personality_bar_height: int = 10
+  personality_bar_gap: int = 14
 
 
 @dataclass(frozen=True)
@@ -47,6 +56,8 @@ class FontSizes:
   speed_limit_label: int = 28
   speed_limit_value: int = 78
   speed_limit_badge: int = 24
+  personality_name: int = 44
+  personality_subtitle: int = 28
 
 
 @dataclass(frozen=True)
@@ -67,6 +78,10 @@ class Colors:
   BLACK_TRANSLUCENT = rl.Color(0, 0, 0, 166)
   WHITE_TRANSLUCENT = rl.Color(255, 255, 255, 200)
   BORDER_TRANSLUCENT = rl.Color(255, 255, 255, 75)
+  PERSONALITY_BAR_INACTIVE = rl.Color(255, 255, 255, 64)
+  PERSONALITY_SUBTITLE = rl.Color(187, 202, 191, 220)
+  PERSONALITY_CONFIRM_BG = rl.Color(16, 92, 62, 205)
+  PERSONALITY_CONFIRM_BORDER = rl.Color(78, 222, 163, 255)
   BLOCKED_BG = rl.Color(0, 0, 0, 80)
   BLOCKED_BORDER = rl.Color(255, 255, 255, 30)
   BLOCKED_ICON = rl.Color(166, 166, 166, 85)
@@ -77,6 +92,16 @@ class Colors:
 UI_CONFIG = UIConfig()
 FONT_SIZES = FontSizes()
 COLORS = Colors()
+
+
+def _lerp_color(a: rl.Color, b: rl.Color, t: float) -> rl.Color:
+  t = max(0.0, min(1.0, t))
+  return rl.Color(
+    round(a.r + (b.r - a.r) * t),
+    round(a.g + (b.g - a.g) * t),
+    round(a.b + (b.b - a.b) * t),
+    round(a.a + (b.a - a.a) * t),
+  )
 
 
 class HudRenderer(Widget):
@@ -94,14 +119,45 @@ class HudRenderer(Widget):
     self.speed_limit_assist_active: bool = False
     self.is_over_speed_limit: bool = False
     self.speed_limit_excess: float = 0.0
+    self._personality: int | None = None
+    self._personality_confirm_time: float = -PERSONALITY_CONFIRM_DURATION
+    self._personality_rect: rl.Rectangle | None = None
 
     self._font_semi_bold: rl.Font = gui_app.font(FontWeight.SEMI_BOLD)
     self._font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
     self._font_medium: rl.Font = gui_app.font(FontWeight.MEDIUM)
     self._wheel_icon: rl.Texture = gui_app.texture("icons/chffr_wheel.png", UI_CONFIG.readiness_icon_size, UI_CONFIG.readiness_icon_size)
 
+  @property
+  def personality_rect(self) -> rl.Rectangle | None:
+    return self._personality_rect
+
+  def _personality_confirm_weight(self) -> float:
+    elapsed = rl.get_time() - self._personality_confirm_time
+    if elapsed < 0.0 or elapsed >= PERSONALITY_CONFIRM_DURATION:
+      return 0.0
+    return 1.0 - elapsed / PERSONALITY_CONFIRM_DURATION
+
+  def handle_personality_tap(self, mouse_pos: MousePos) -> bool:
+    """Cycle driving personality if tap falls inside the visible personality badge."""
+    if not ui_state.has_longitudinal_control or self._has_full_screen_alert() or self._personality_rect is None:
+      return False
+    if not rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._personality_rect):
+      return False
+
+    new_personality = ui_state.cycle_personality()
+    if new_personality is not None:
+      self._personality = new_personality
+      self._personality_confirm_time = rl.get_time()
+    return True
+
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
+    current_personality = ui_state.active_personality()
+    if self._personality is not None and current_personality != self._personality:
+      self._personality_confirm_time = rl.get_time()
+    self._personality = current_personality
+
     sm = ui_state.sm
     if not ui_state.received_since_started("carState"):
       self.is_cruise_set = False
@@ -183,12 +239,68 @@ class HudRenderer(Widget):
     if self.is_cruise_available:
       self._draw_set_speed(rect)
 
-    if not self._has_full_screen_alert():
+    has_full_alert = self._has_full_screen_alert()
+    if not has_full_alert:
       self._draw_readiness_indicator(rect)
       if self.speed_limit > 0:
         self._draw_speed_limit(rect)
 
     self._draw_current_speed(rect)
+
+    if ui_state.has_longitudinal_control and not has_full_alert:
+      self._draw_personality_badge(rect)
+    else:
+      self._personality_rect = None
+
+  def _draw_personality_badge(self, rect: rl.Rectangle) -> None:
+    """Draw the tappable personality pill in the top-right header area."""
+    personality = self._personality if self._personality is not None else ui_state.active_personality()
+    name_text = tr(PERSONALITY_LABELS[personality % len(PERSONALITY_LABELS)])
+    subtitle_text = tr("Personality")
+
+    name_size = measure_text_cached(self._font_semi_bold, name_text, FONT_SIZES.personality_name)
+    subtitle_size = measure_text_cached(self._font_medium, subtitle_text, FONT_SIZES.personality_subtitle)
+
+    pill_height = UI_CONFIG.personality_height
+    bars_total_width = 3 * UI_CONFIG.personality_bar_width + 2 * UI_CONFIG.personality_bar_gap
+    content_width = max(name_size.x, subtitle_size.x, bars_total_width)
+    pill_width = max(float(UI_CONFIG.personality_min_width), content_width + 2 * UI_CONFIG.personality_padding_x)
+
+    center_y = rect.y + 45 + UI_CONFIG.set_speed_height / 2
+    pill_x = rect.x + rect.width - 60 - pill_width
+    pill_y = center_y - pill_height / 2
+    pill_rect = rl.Rectangle(pill_x, pill_y, pill_width, pill_height)
+    self._personality_rect = pill_rect
+
+    confirm_weight = self._personality_confirm_weight()
+    base_border = COLORS.ENGAGED_BORDER if ui_state.status == UIStatus.ENGAGED else COLORS.BORDER_TRANSLUCENT
+    bg_color = _lerp_color(COLORS.BLACK_TRANSLUCENT, COLORS.PERSONALITY_CONFIRM_BG, confirm_weight)
+    border_color = _lerp_color(base_border, COLORS.PERSONALITY_CONFIRM_BORDER, confirm_weight)
+
+    rl.draw_rectangle_rounded(pill_rect, 1.0, 24, bg_color)
+    rl.draw_rectangle_rounded_lines_ex(pill_rect, 1.0, 24, UI_CONFIG.personality_border_width, border_color)
+
+    # Three compact horizontal distance bars (1=Aggressive, 2=Standard, 3=Relaxed)
+    bars_x = pill_x + (pill_width - bars_total_width) / 2
+    bars_y = pill_y + 28
+    lit_bars = (personality % len(PERSONALITY_LABELS)) + 1
+    active_bar_color = _lerp_color(COLORS.WHITE, COLORS.PERSONALITY_CONFIRM_BORDER, confirm_weight * 0.6)
+    for i in range(3):
+      bar_rect = rl.Rectangle(
+        bars_x + i * (UI_CONFIG.personality_bar_width + UI_CONFIG.personality_bar_gap),
+        bars_y,
+        UI_CONFIG.personality_bar_width,
+        UI_CONFIG.personality_bar_height,
+      )
+      rl.draw_rectangle_rounded(bar_rect, 1.0, 8, active_bar_color if i < lit_bars else COLORS.PERSONALITY_BAR_INACTIVE)
+
+    # Localized personality label
+    name_pos = rl.Vector2(pill_x + (pill_width - name_size.x) / 2, pill_y + 56)
+    rl.draw_text_ex(self._font_semi_bold, name_text, name_pos, FONT_SIZES.personality_name, 0, COLORS.WHITE)
+
+    # Subtitle ("Personality")
+    subtitle_pos = rl.Vector2(pill_x + (pill_width - subtitle_size.x) / 2, pill_y + 108)
+    rl.draw_text_ex(self._font_medium, subtitle_text, subtitle_pos, FONT_SIZES.personality_subtitle, 0, COLORS.PERSONALITY_SUBTITLE)
 
   def _has_full_screen_alert(self) -> bool:
     alert = get_alert(ui_state.sm)

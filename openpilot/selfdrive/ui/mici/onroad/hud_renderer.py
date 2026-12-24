@@ -24,6 +24,7 @@ KM_TO_MILE = 0.621371
 CRUISE_DISABLED_CHAR = '–'
 
 SET_SPEED_PERSISTENCE = 2.5  # seconds
+PERSONALITY_NAMES = ("aggressive", "standard", "relaxed")
 WHEEL_SIZE = 52
 WHEEL_WHITE = rl.Color(255, 255, 255, 255)
 WHEEL_GREEN = rl.Color(0, 255, 64, 255)
@@ -151,14 +152,21 @@ class HudRenderer(Widget):
     # whether we're drawing any top icons currently
     return bool(self._set_speed_alpha > 1e-2)
 
+  def show_personality(self, personality: int) -> None:
+    """Immediately display the 2.5-second personality confirmation overlay."""
+    self._personality = PERSONALITY_NAMES[personality % len(PERSONALITY_NAMES)]
+    self._set_speed_changed_time = rl.get_time()
+    self._show_personality = True
+
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
     sm = ui_state.sm
-    personality = str(sm['selfdriveState'].personality) if ui_state.received_since_started("selfdriveState") else ''
-    if self._personality and personality != self._personality:
+    personality = PERSONALITY_NAMES[ui_state.active_personality()] if ui_state.received_since_started("selfdriveState") else ''
+    if self._personality and personality and personality != self._personality:
       self._set_speed_changed_time = rl.get_time()
       self._show_personality = True
-    self._personality = personality
+    if personality or not self._show_personality:
+      self._personality = personality
     if not ui_state.received_since_started("carState"):
       self.is_cruise_set = False
       self.set_speed = SET_SPEED_NA

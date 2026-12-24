@@ -49,11 +49,6 @@ std::string formattedDataSize(size_t size) {
   }
 }
 
-std::string getUrlWithoutQuery(const std::string &url) {
-  size_t idx = url.find("?");
-  return (idx == std::string::npos ? url : url.substr(0, idx));
-}
-
 void precise_nano_sleep(int64_t nanoseconds, std::atomic<bool> &interrupt_requested) {
   struct timespec req, rem;
   req.tv_sec = nanoseconds / 1000000000;
