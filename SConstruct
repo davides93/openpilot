@@ -237,7 +237,8 @@ Export('env', 'arch', 'acados', 'ffmpeg_libs')
 
 # Setup cache dir
 cache_dir = '/data/scons_cache' if arch == "comma_arm64" else '/tmp/scons_cache'
-cache_size_limit = 4e9 if "CI" in os.environ else 2e9
+default_cache_size_limit = 800e6 if "CI" in os.environ else 2e9
+cache_size_limit = float(os.environ.get("SCONS_CACHE_SIZE_LIMIT") or default_cache_size_limit)
 CacheDir(cache_dir)
 Clean(["."], cache_dir)
 
