@@ -70,6 +70,17 @@ RAYLIB_BACKEND=headless tools/op.sh test
 
 You can also pass specific test paths or pytest arguments to `tools/op.sh test`. To run native C++ tests after `tools/op.sh build`, run `tools/op.sh test openpilot/test_native.py`.
 
+### Mobile Observer Tests (`mobile-observer` workflow)
+
+`mobile_observer/` maintains its own pinned CI requirements file (`mobile_observer/requirements-ci.txt`) so its dependencies stay isolated from root `pyproject.toml` and `uv.lock`. To match the `model` job in `.github/workflows/mobile-observer.yml` locally without modifying the root `.venv`, install into a separate virtual environment and run `pytest`:
+
+```bash
+python3 -m venv .venv-mobile-observer
+source .venv-mobile-observer/bin/activate
+pip install -r mobile_observer/requirements-ci.txt
+python3 -m pytest -q -s mobile_observer/tests
+```
+
 ## Dependency Cap Rules
 
 `openpilot` enforces a strict zero-growth dependency policy (see `pyproject.toml` and `scripts/lint/check_dependencies.py`):
