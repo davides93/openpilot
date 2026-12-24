@@ -443,6 +443,10 @@ msgstr "Surveillance du conducteur"
 msgid "Driving Personality"
 msgstr "Personnalité de conduite"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "Personnalité"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
 msgstr "ECU {}-{} sur {}"
