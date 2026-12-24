@@ -22,6 +22,11 @@ if TYPE_CHECKING:
 
 HEADER_HEIGHT = 80
 HEAD_BUTTON_FONT_SIZE = 40
+UPDATE_PILL_MIN_WIDTH = 200
+ALERT_PILL_MIN_WIDTH = 220
+PILL_HEIGHT = HEADER_HEIGHT - 10
+PILL_HORIZONTAL_PADDING = 14
+PILL_GAP = 20
 CONTENT_MARGIN = 40
 SPACING = 25
 RIGHT_COLUMN_WIDTH = 750
@@ -59,8 +64,8 @@ class HomeLayout(Widget):
     self.left_column_rect = rl.Rectangle(0, 0, 0, 0)
     self.right_column_rect = rl.Rectangle(0, 0, 0, 0)
 
-    self.update_notif_rect = rl.Rectangle(0, 0, 200, HEADER_HEIGHT - 10)
-    self.alert_notif_rect = rl.Rectangle(0, 0, 220, HEADER_HEIGHT - 10)
+    self.update_notif_rect = rl.Rectangle(0, 0, UPDATE_PILL_MIN_WIDTH, PILL_HEIGHT)
+    self.alert_notif_rect = rl.Rectangle(0, 0, ALERT_PILL_MIN_WIDTH, PILL_HEIGHT)
 
     self._notification_widget = NotificationWidget(on_dismiss=self._refresh_notifications)
     self._prime_widget = PrimeWidget()
@@ -127,12 +132,34 @@ class HomeLayout(Widget):
       self.content_rect.x + left_width + SPACING, self.content_rect.y, RIGHT_COLUMN_WIDTH, self.content_rect.height
     )
 
-    self.update_notif_rect.x = self.header_rect.x
-    self.update_notif_rect.y = self.header_rect.y + (self.header_rect.height - 60) // 2
+    self._update_header_rects()
 
-    notif_x = self.header_rect.x + (220 if self.update_available else 0)
-    self.alert_notif_rect.x = notif_x
-    self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - 60) // 2
+  def _update_header_rects(self):
+    update_width = UPDATE_PILL_MIN_WIDTH
+    alert_width = ALERT_PILL_MIN_WIDTH
+
+    if self.update_available or self.alert_count > 0:
+      font = gui_app.font(FontWeight.MEDIUM)
+      if self.update_available:
+        update_text_size = measure_text_cached(font, tr("UPDATE"), HEAD_BUTTON_FONT_SIZE)
+        update_width = max(UPDATE_PILL_MIN_WIDTH, int(update_text_size.x) + 2 * PILL_HORIZONTAL_PADDING)
+
+      if self.alert_count > 0:
+        alert_text = trn("{} ALERT", "{} ALERTS", self.alert_count).format(self.alert_count)
+        alert_text_size = measure_text_cached(font, alert_text, HEAD_BUTTON_FONT_SIZE)
+        alert_width = max(ALERT_PILL_MIN_WIDTH, int(alert_text_size.x) + 2 * PILL_HORIZONTAL_PADDING)
+
+    self.update_notif_rect.width = update_width
+    self.update_notif_rect.x = self.header_rect.x
+    self.update_notif_rect.y = self.header_rect.y + (self.header_rect.height - self.update_notif_rect.height) // 2
+
+    self.alert_notif_rect.width = alert_width
+    self.alert_notif_rect.x = (
+      self.header_rect.x + self.update_notif_rect.width + PILL_GAP
+      if self.update_available
+      else self.header_rect.x
+    )
+    self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - self.alert_notif_rect.height) // 2
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
@@ -145,12 +172,8 @@ class HomeLayout(Widget):
   def _render_header(self):
     font = gui_app.font(FontWeight.MEDIUM)
 
-    version_text_width = self.header_rect.width
-
     # Update notification button
     if self.update_available:
-      version_text_width -= self.update_notif_rect.width
-
       # Highlight if currently viewing updates
       highlight_color = rl.Color(75, 95, 255, 255) if self.current_state == HomeLayoutState.UPDATE else rl.Color(54, 77, 239, 255)
       rl.draw_rectangle_rounded(self.update_notif_rect, 0.3, 10, highlight_color)
@@ -163,8 +186,6 @@ class HomeLayout(Widget):
 
     # Alert notification button
     if self.alert_count > 0:
-      version_text_width -= self.alert_notif_rect.width
-
       # Highlight if currently viewing alerts
       highlight_color = rl.Color(255, 70, 70, 255) if self.current_state == HomeLayoutState.ALERTS else rl.Color(226, 44, 44, 255)
       rl.draw_rectangle_rounded(self.alert_notif_rect, 0.3, 10, highlight_color)
@@ -176,12 +197,20 @@ class HomeLayout(Widget):
       rl.draw_text_ex(font, alert_text, rl.Vector2(int(text_x), int(text_y)), HEAD_BUTTON_FONT_SIZE, 0, rl.WHITE)
 
     # Version text (right aligned)
-    if self.update_available or self.alert_count > 0:
-      version_text_width -= SPACING * 1.5
+    header_right = self.header_rect.x + self.header_rect.width
+    if self.alert_count > 0:
+      version_x = self.alert_notif_rect.x + self.alert_notif_rect.width + SPACING * 1.5
+      version_text_width = max(0.0, header_right - version_x)
+    elif self.update_available:
+      version_x = self.update_notif_rect.x + self.update_notif_rect.width + SPACING * 1.5
+      version_text_width = max(0.0, header_right - version_x)
+    else:
+      version_x = self.header_rect.x
+      version_text_width = max(0.0, self.header_rect.width)
 
-    version_rect = rl.Rectangle(self.header_rect.x + self.header_rect.width - version_text_width, self.header_rect.y,
-                                version_text_width, self.header_rect.height)
-    gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
+    if version_text_width > 0:
+      version_rect = rl.Rectangle(version_x, self.header_rect.y, version_text_width, self.header_rect.height)
+      gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
 
   def _render_home_content(self):
     self._render_left_column()
@@ -220,6 +249,7 @@ class HomeLayout(Widget):
     self.alert_count = alert_count
     self._prev_update_available = update_available
     self._prev_alerts_present = alerts_present
+    self._update_header_rects()
 
     self._refresh_notifications()
 
