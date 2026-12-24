@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import as_completed, ProcessPoolExecutor
+import faulthandler
 import os
 from pathlib import Path
 import sys
@@ -19,6 +20,7 @@ IGNORED = (
 FAILURES = {"failed", "error", "xpassed"}
 CLASS_FIXTURES = ("setUpClass", "tearDownClass", "setup_class", "teardown_class")
 BASE_MODULES = ("unittest.case", "openpilot.common.test")
+STALL_SECONDS = 180  # dump worker stacks when a worker makes no progress for this long
 STATUS_MARKS = {
   "passed": (".", 32),
   "skipped": ("s", 33),
@@ -64,6 +66,9 @@ class Capture:
         output.append(file.read().decode(errors="replace"))
       file.close()
     return output if keep else ("", "")
+
+
+stall_log = None
 
 
 def make_record(test_id, status="passed", detail=""):
@@ -199,6 +204,9 @@ def make_batches(tests):
 
 
 def run_batch(test_ids, capture_output):
+  if stall_log is not None:
+    # restarted by every batch and left armed, so a worker that cannot exit is reported too
+    faulthandler.dump_traceback_later(STALL_SECONDS, file=stall_log)
   result = Result(capture_output)
   outside = Capture(capture_output)
   os.chdir(ROOT)
@@ -215,6 +223,8 @@ def run_batch(test_ids, capture_output):
 
 
 def init_worker(warning_action):
+  global stall_log
+  stall_log = os.dup(2)  # tests capture stderr, stall reports go to the real one
   warnings.simplefilter(warning_action)
 
 
