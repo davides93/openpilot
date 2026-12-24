@@ -1,6 +1,7 @@
 #include "tools/replay/logreader.h"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <utility>
 #include "tools/replay/filereader.h"
@@ -160,12 +161,20 @@ void LogReader::migrateOldEvents() {
       new_state.setState(old_dep.getState());
 
       // Serialize the new event to the buffer
-      auto buf_size = msg.getSerializedSize();
-      auto buf = buffer_.allocate(buf_size);
-      msg.serializeToBuffer(reinterpret_cast<unsigned char *>(buf), buf_size);
+      const size_t buf_size = msg.getSerializedSize();
+      assert(buf_size % sizeof(capnp::word) == 0);
+      if (buf_size == 0 || buf_size % sizeof(capnp::word) != 0) {
+        continue;
+      }
+      void *buf = buffer_.allocate(buf_size);
+      const int serialized_size = msg.serializeToBuffer(reinterpret_cast<unsigned char *>(buf), buf_size);
+      if (serialized_size < 0 || static_cast<size_t>(serialized_size) % sizeof(capnp::word) != 0) {
+        continue;
+      }
+      const size_t word_count = static_cast<size_t>(serialized_size) / sizeof(capnp::word);
 
       // Store the migrated event in the events list
-      auto event_data = kj::arrayPtr(reinterpret_cast<const capnp::word *>(buf), buf_size);
+      auto event_data = kj::arrayPtr(reinterpret_cast<const capnp::word *>(buf), word_count);
       events.emplace_back(new_evt.which(), new_evt.getLogMonoTime(), event_data);
     }
   }

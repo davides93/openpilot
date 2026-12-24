@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import socket
+import stat
 import threading
 import time
 from collections.abc import Iterable
@@ -22,6 +23,38 @@ CACHE_SIZE = 10 * 1024 * 1024 * 1024  # total cache size in GB
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
+_VALID_CACHE_KEY_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _is_valid_cache_key(key: str) -> bool:
+  return (
+    bool(key)
+    and key not in (".", "..", "manifest.txt")
+    and ".." not in key
+    and "/" not in key
+    and "\\" not in key
+    and os.path.basename(key) == key
+    and _VALID_CACHE_KEY_RE.fullmatch(key) is not None
+  )
+
+
+def ensure_cache_dir(cache_dir: str) -> str:
+  cache_path = cache_dir.rstrip("/") or "/"
+  try:
+    st = os.lstat(cache_path)
+  except FileNotFoundError:
+    os.makedirs(cache_path, mode=0o700, exist_ok=True)
+    st = os.lstat(cache_path)
+
+  if stat.S_ISLNK(st.st_mode):
+    raise PermissionError(f"Cache directory must not be a symlink: {cache_path}")
+  if not stat.S_ISDIR(st.st_mode):
+    raise NotADirectoryError(f"Cache path is not a directory: {cache_path}")
+  if st.st_uid != os.geteuid():
+    raise PermissionError(f"Cache directory {cache_path} is owned by uid {st.st_uid}, expected {os.geteuid()}")
+  return cache_path + "/"
+
+
 def hash_url(link: str) -> str:
   return md5(link.split("?", maxsplit=1)[0].encode('utf-8')).hexdigest()
 
@@ -29,28 +62,47 @@ def hash_url(link: str) -> str:
 def prune_cache(new_entry: str | Iterable[str] | None = None) -> None:
   """Evicts oldest cache files (LRU) until cache is under the size limit."""
   # we use a manifest to avoid tons of os.stat syscalls (slow)
-  manifest = {}
-  manifest_path = Paths.download_cache_root() + "manifest.txt"
-  if os.path.exists(manifest_path):
+  cache_root = ensure_cache_dir(Paths.download_cache_root())
+  manifest: dict[str, int] = {}
+  manifest_path = os.path.join(cache_root, "manifest.txt")
+  if os.path.exists(manifest_path) and not os.path.islink(manifest_path):
     with open(manifest_path) as f:
-      manifest = {parts[0]: int(parts[1]) for line in f if (parts := line.strip().split()) and len(parts) == 2}
+      for line in f:
+        parts = line.strip().split()
+        if len(parts) != 2 or not _is_valid_cache_key(parts[0]):
+          continue
+        try:
+          manifest[parts[0]] = int(parts[1])
+        except ValueError:
+          continue
 
   if new_entry:
     now = int(time.time())  # noqa: TID251
     entries = (new_entry,) if isinstance(new_entry, str) else new_entry
     for entry in entries:
-      manifest[entry] = now
+      if _is_valid_cache_key(entry):
+        manifest[entry] = now
 
   # evict the least recently used files until under limit
   if len(manifest) * CHUNK_SIZE > CACHE_SIZE:
-    for key, _ in sorted(manifest.items(), key=lambda x: x[1]):
-      if len(manifest) * CHUNK_SIZE <= CACHE_SIZE:
-        break
-      try:
-        os.remove(Paths.download_cache_root() + key)
-      except OSError:
-        pass
-      manifest.pop(key, None)
+    cache_root_real = os.path.realpath(cache_root)
+    dir_fd = os.open(cache_root_real, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+      for key, _ in sorted(manifest.items(), key=lambda x: x[1]):
+        if len(manifest) * CHUNK_SIZE <= CACHE_SIZE:
+          break
+        if _is_valid_cache_key(key):
+          try:
+            st = os.lstat(key, dir_fd=dir_fd)
+            if not stat.S_ISLNK(st.st_mode) and stat.S_ISREG(st.st_mode):
+              target_real = os.path.realpath(os.path.join(cache_root_real, key))
+              if os.path.commonpath([cache_root_real, target_real]) == cache_root_real and target_real != cache_root_real:
+                os.unlink(key, dir_fd=dir_fd)
+          except OSError:
+            pass
+        manifest.pop(key, None)
+    finally:
+      os.close(dir_fd)
 
   # write out manifest
   with atomic_write(manifest_path, mode="w", overwrite=True) as f:
@@ -93,7 +145,7 @@ class URLFile:
       self._force_download = not cache
 
     if not self._force_download:
-      os.makedirs(Paths.download_cache_root(), exist_ok=True)
+      ensure_cache_dir(Paths.download_cache_root())
 
   def __enter__(self):
     return self
@@ -118,15 +170,18 @@ class URLFile:
     if self._length is not None:
       return self._length
 
-    file_length_path = os.path.join(Paths.download_cache_root(), hash_url(self._url) + "_length")
-    if not self._force_download and os.path.exists(file_length_path):
-      with open(file_length_path) as file_length:
-        content = file_length.read()
-        self._length = int(content)
-        return self._length
+    if not self._force_download:
+      cache_root = ensure_cache_dir(Paths.download_cache_root())
+      file_length_path = os.path.join(cache_root, hash_url(self._url) + "_length")
+      if os.path.exists(file_length_path) and not os.path.islink(file_length_path):
+        with open(file_length_path) as file_length:
+          content = file_length.read()
+          self._length = int(content)
+          return self._length
 
     self._length = self.get_length_online()
     if not self._force_download and self._length != -1:
+      file_length_path = os.path.join(ensure_cache_dir(Paths.download_cache_root()), hash_url(self._url) + "_length")
       with atomic_write(file_length_path, mode="w", overwrite=True) as file_length:
         file_length.write(str(self._length))
     return self._length
@@ -201,7 +256,7 @@ class URLFile:
     first_chunk = file_begin // CHUNK_SIZE
     last_chunk = (file_end - 1) // CHUNK_SIZE
     url_hash = hash_url(self._url)
-    cache_root = Paths.download_cache_root()
+    cache_root = ensure_cache_dir(Paths.download_cache_root())
 
     response_parts: list[bytes] = []
     new_entries: list[str] = []
@@ -210,7 +265,7 @@ class URLFile:
       while chunk_idx <= last_chunk:
         file_name = f"{url_hash}_{float(chunk_idx)}"
         full_path = os.path.join(cache_root, file_name)
-        if os.path.exists(full_path):
+        if os.path.exists(full_path) and not os.path.islink(full_path):
           with open(full_path, "rb") as cached_file:
             data = cached_file.read()
           position = chunk_idx * CHUNK_SIZE
@@ -221,7 +276,7 @@ class URLFile:
           run_end = chunk_idx
           while run_end + 1 <= last_chunk:
             next_path = os.path.join(cache_root, f"{url_hash}_{float(run_end + 1)}")
-            if os.path.exists(next_path):
+            if os.path.exists(next_path) and not os.path.islink(next_path):
               break
             run_end += 1
           self._download_chunk_run(
