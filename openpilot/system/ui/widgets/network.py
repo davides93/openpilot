@@ -130,7 +130,8 @@ class AdvancedNetworkSettings(Widget):
     self._prime_state = ui_state.prime_state
     self._cell_prime_types = (PrimeType.NONE, PrimeType.LITE)
 
-    self._keyboard = Keyboard(max_text_size=MAX_PASSWORD_LENGTH, min_text_size=MIN_PASSWORD_LENGTH, show_password_toggle=True)
+    self._keyboard = Keyboard(max_text_size=MAX_PASSWORD_LENGTH, min_text_size=MIN_PASSWORD_LENGTH,
+                              password_mode=True, show_password_toggle=True)
 
     # Tethering
     self._tethering_action = ToggleAction(initial_state=False)
@@ -214,7 +215,7 @@ class AdvancedNetworkSettings(Widget):
         self._params.put("GsmApn", apn, block=True)
 
     current_apn = self._params.get("GsmApn") or ""
-    self._keyboard.reset(min_text_size=0)
+    self._keyboard.reset(min_text_size=0, password_mode=False, show_password_toggle=False)
     self._keyboard.set_title(tr("Enter APN"), tr("leave blank for automatic configuration"))
     self._keyboard.set_text(current_apn)
     self._keyboard.set_callback(update_apn)
@@ -246,12 +247,12 @@ class AdvancedNetworkSettings(Widget):
         if self._on_connect_hidden is not None:
           self._on_connect_hidden()
 
-      self._keyboard.reset(min_text_size=0)
+      self._keyboard.reset(min_text_size=0, password_mode=True, show_password_toggle=True)
       self._keyboard.set_title(tr("Enter password"), tr("for \"{}\"").format(ssid))
       self._keyboard.set_callback(enter_password)
       gui_app.push_widget(self._keyboard)
 
-    self._keyboard.reset(min_text_size=1)
+    self._keyboard.reset(min_text_size=1, password_mode=False, show_password_toggle=False)
     self._keyboard.set_title(tr("Enter SSID"), "")
     self._keyboard.set_callback(connect_hidden)
     gui_app.push_widget(self._keyboard)
@@ -265,7 +266,7 @@ class AdvancedNetworkSettings(Widget):
       self._wifi_manager.set_tethering_password(password)
       self._tethering_password_action.set_enabled(False)
 
-    self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH)
+    self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH, password_mode=True, show_password_toggle=True)
     self._keyboard.set_title(tr("Enter new tethering password"), self._wifi_manager.tethering_ssid)
     self._keyboard.set_text(self._wifi_manager.tethering_password)
     self._keyboard.set_callback(update_password)
@@ -294,7 +295,8 @@ class WifiManagerUI(Widget):
     self._password_retry: bool = False  # for NEEDS_AUTH
     self.btn_width: int = 200
     self.scroll_panel = GuiScrollPanel()
-    self.keyboard = Keyboard(max_text_size=MAX_PASSWORD_LENGTH, min_text_size=MIN_PASSWORD_LENGTH, show_password_toggle=True)
+    self.keyboard = Keyboard(max_text_size=MAX_PASSWORD_LENGTH, min_text_size=MIN_PASSWORD_LENGTH,
+                             password_mode=True, show_password_toggle=True)
     self._load_icons()
 
     self._networks: list[Network] = []

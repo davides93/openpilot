@@ -932,6 +932,14 @@ msgstr "Maximieren Sie Ihre Trainingsdaten‑Uploads, um die Fahrmodelle von ope
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "Getaktet verhindert große Uploads über dieses WLAN. Standard nutzt die erkannte Netzwerkeinstellung."
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "Mindestens 1 Zeichen"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "Mindestens {} Zeichen"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr "Überwacht den Fahrer auch dann, wenn openpilot nicht aktiviert ist."
@@ -1098,6 +1106,10 @@ msgstr "Spurwechsel durchführen"
 #: openpilot/system/ui/lib/reset_runner.py
 msgid "Permission denied while erasing data partition."
 msgstr "Zugriff beim Löschen der Datenpartition verweigert."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "Fahrstil"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -2210,6 +2222,10 @@ msgstr "Profil installieren"
 msgid "invalid eSIM QR code"
 msgstr "ungültiger eSIM-QR-Code"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "ungültige Eingabe"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2285,6 +2301,10 @@ msgstr ""
 msgid "manage prime"
 msgstr "prime verwalten"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "max. {} Zeichen"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
@@ -2297,6 +2317,10 @@ msgstr "mi"
 #: openpilot/selfdrive/ui/lib/trip_stats.py
 msgid "min"
 msgstr "Min."
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "mind. {} Zeichen"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2550,6 +2574,10 @@ msgstr "Zulassungsinfo"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "entspannt"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "erforderlich"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

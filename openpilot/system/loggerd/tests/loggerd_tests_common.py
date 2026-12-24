@@ -40,7 +40,7 @@ class MockApi:
     pass
 
   def get(self, *args, **kwargs):
-    return MockResponse('{"url": "http://localhost/does/not/exist", "headers": {}}', 200)
+    return MockResponse('{"url": "https://commadata2.blob.core.windows.net/does/not/exist", "headers": {}}', 200)
 
   def get_token(self):
     return "fake-token"

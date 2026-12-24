@@ -146,9 +146,10 @@ class CapsState(IntEnum):
 
 
 class MiciKeyboard(Widget):
-  def __init__(self, auto_return_to_letters: str = ""):
+  def __init__(self, auto_return_to_letters: str = "", max_length: int | None = None):
     super().__init__()
     self._auto_return_to_letters = auto_return_to_letters
+    self._max_length = max_length
 
     lower_chars = [
       "qwertyuiop",
@@ -217,6 +218,8 @@ class MiciKeyboard(Widget):
 
   def get_candidate_character(self) -> str:
     # return str of character about to be added to text
+    if self._max_length is not None and len(self._text) >= self._max_length:
+      return ""
     key = self._closest_key[0]
     return key.char if key is not None and key.__class__ is Key and self._active_slot is not None else ""
 
@@ -239,7 +242,7 @@ class MiciKeyboard(Widget):
     self._current_keys = keys
 
   def set_text(self, text: str):
-    self._text = text
+    self._text = text[:self._max_length] if self._max_length is not None else text
 
   def text(self) -> str:
     return self._text
@@ -312,7 +315,8 @@ class MiciKeyboard(Widget):
       elif self._closest_key[0] == self._super_special_key:
         self._set_keys(self._super_special_keys)
       else:
-        self._text += self._closest_key[0].char
+        if self._max_length is None or len(self._text) < self._max_length:
+          self._text += self._closest_key[0].char
 
         # Reset caps state
         if self._caps_state == CapsState.UPPER:
@@ -332,7 +336,8 @@ class MiciKeyboard(Widget):
       self._text = self._text[:-1]
 
   def space(self):
-    self._text += ' '
+    if self._max_length is None or len(self._text) < self._max_length:
+      self._text += ' '
 
   def _update_state(self):
     # update selected key filter

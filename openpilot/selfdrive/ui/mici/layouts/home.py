@@ -102,6 +102,12 @@ class NetworkIcon(Widget):
     self._net_strength = max(0, min(5, strength.raw + 1)) if strength.raw > 0 else 0
 
   def _render(self, _):
+    color = rl.Color(255, 255, 255, int(255 * 0.9))
+    if self._net_type == NetworkType.ethernet:
+      gui_label(self._rect, "ETH", font_size=26, color=color, font_weight=FontWeight.SEMI_BOLD,
+                alignment=TextAlignment.CENTER, alignment_vertical=TextAlignmentVertical.MIDDLE, elide_right=False)
+      return
+
     if self._net_type == NetworkType.wifi:
       # There is no 1
       draw_net_txt = {0: self._wifi_none_txt,
@@ -125,7 +131,7 @@ class NetworkIcon(Widget):
       # Offset by difference in height between slashless and slash icons to make center align match
       draw_y -= (self._wifi_slash_txt.height - self._wifi_none_txt.height) / 2
 
-    rl.draw_texture_ex(draw_net_txt, rl.Vector2(draw_x, draw_y), 0.0, 1.0, rl.Color(255, 255, 255, int(255 * 0.9)))
+    rl.draw_texture_ex(draw_net_txt, rl.Vector2(draw_x, draw_y), 0.0, 1.0, color)
 
 
 class MiciHomeLayout(Widget):
@@ -192,9 +198,9 @@ class MiciHomeLayout(Widget):
     self._alerts_pill.set_alert_count_callback(alert_count_callback, alert_icon_callback)
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
-    if mouse_pos.x - self.rect.x > self.rect.width - ALERTS_ZONE_WIDTH:
-      if self._on_alerts_click and self._alert_count_callback and self._alert_count_callback() > 0:
-        self._on_alerts_click()
+    in_alerts_zone = mouse_pos.x - self.rect.x > self.rect.width - ALERTS_ZONE_WIDTH
+    if in_alerts_zone and self._on_alerts_click and self._alert_count_callback and self._alert_count_callback() > 0:
+      self._on_alerts_click()
     elif self._on_settings_click:
       self._on_settings_click()
 
