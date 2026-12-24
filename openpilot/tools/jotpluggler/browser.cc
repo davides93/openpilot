@@ -10,11 +10,6 @@ namespace {
 
 constexpr float BROWSER_VALUE_WIDTH = 88.0f;
 
-bool path_matches_filter(const std::string &path, const std::string &lower_filter) {
-  if (lower_filter.empty()) return true;
-  return lowercase_copy(path).find(lower_filter) != std::string::npos;
-}
-
 void insert_browser_path(std::vector<BrowserNode> *nodes, const std::string &path) {
   size_t start = 0;
   while (start < path.size() && path[start] == '/') {
@@ -46,6 +41,7 @@ void insert_browser_path(std::vector<BrowserNode> *nodes, const std::string &pat
     }
     if (i + 1 == parts.size()) {
       it->full_path = "/" + current_path;
+      it->lower_full_path = lowercase_copy(it->full_path);
     }
     current_nodes = &it->children;
   }
@@ -131,33 +127,6 @@ void toggle_browser_selection(UiState *state, const std::string &path) {
   }
 }
 
-void select_browser_range(UiState *state, const std::vector<std::string> &visible_paths, const std::string &clicked_path) {
-  if (visible_paths.empty()) {
-    set_browser_selection_single(state, clicked_path);
-    return;
-  }
-
-  const std::string anchor = state->browser_selection_anchor.empty() ? clicked_path : state->browser_selection_anchor;
-  const auto anchor_it = std::find(visible_paths.begin(), visible_paths.end(), anchor);
-  const auto clicked_it = std::find(visible_paths.begin(), visible_paths.end(), clicked_path);
-  if (clicked_it == visible_paths.end()) {
-    return;
-  }
-  if (anchor_it == visible_paths.end()) {
-    set_browser_selection_single(state, clicked_path);
-    return;
-  }
-
-  const auto [begin_it, end_it] = std::minmax(anchor_it, clicked_it);
-  std::vector<std::string> selected;
-  selected.reserve(static_cast<size_t>(std::distance(begin_it, end_it)) + 1);
-  for (auto it = begin_it; it != end_it + 1; ++it) {
-    selected.push_back(*it);
-  }
-  state->selected_browser_paths = std::move(selected);
-  state->selected_browser_path = clicked_path;
-}
-
 void prune_browser_selection(UiState *state, const std::vector<std::string> &visible_paths) {
   const std::unordered_set<std::string> visible_set(visible_paths.begin(), visible_paths.end());
   auto is_visible = [&](const std::string &path) {
@@ -213,15 +182,31 @@ std::string browser_series_value_text(const AppSession &session, const UiState &
   return format_display_value(*value, display_info, enum_info);
 }
 
-bool browser_node_matches(const BrowserNode &node, const std::string &filter) {
-  if (filter.empty()) return true;
-  if (!node.full_path.empty() && path_matches_filter(node.full_path, filter)) {
-    return true;
+bool update_browser_node_matches(BrowserNode *node,
+                                 const std::string &lower_filter,
+                                 std::vector<std::string> *visible_paths) {
+  if (node->children.empty()) {
+    const bool matched = lower_filter.empty()
+      || (!node->lower_full_path.empty()
+          && node->lower_full_path.find(lower_filter) != std::string::npos);
+    node->matches_filter = matched;
+    if (matched && !node->full_path.empty()) {
+      visible_paths->push_back(node->full_path);
+    }
+    return matched;
   }
-  for (const BrowserNode &child : node.children) {
-    if (browser_node_matches(child, filter)) return true;
+
+  bool any_child_matched = false;
+  for (BrowserNode &child : node->children) {
+    if (update_browser_node_matches(&child, lower_filter, visible_paths)) {
+      any_child_matched = true;
+    }
   }
-  return false;
+  const bool self_matched = lower_filter.empty()
+    || (!node->lower_full_path.empty()
+        && node->lower_full_path.find(lower_filter) != std::string::npos);
+  node->matches_filter = self_matched || any_child_matched;
+  return node->matches_filter;
 }
 
 }  // namespace
@@ -344,26 +329,59 @@ std::vector<std::string> decode_browser_drag_payload(std::string_view payload) {
   return out;
 }
 
-void collect_visible_leaf_paths(const BrowserNode &node,
-                                const std::string &filter,
-                                std::vector<std::string> *out) {
-  if (!browser_node_matches(node, filter)) {
+void select_browser_range(UiState *state,
+                          const std::vector<std::string> &visible_paths,
+                          const std::string &clicked_path) {
+  if (visible_paths.empty()) {
+    set_browser_selection_single(state, clicked_path);
     return;
   }
-  if (node.children.empty()) {
-    if (!node.full_path.empty()) {
-      out->push_back(node.full_path);
-    }
+
+  const std::string anchor = state->browser_selection_anchor.empty() ? clicked_path : state->browser_selection_anchor;
+  const auto anchor_it = std::find(visible_paths.begin(), visible_paths.end(), anchor);
+  const auto clicked_it = std::find(visible_paths.begin(), visible_paths.end(), clicked_path);
+  if (clicked_it == visible_paths.end()) {
     return;
   }
-  for (const BrowserNode &child : node.children) {
-    collect_visible_leaf_paths(child, filter, out);
+  if (anchor_it == visible_paths.end()) {
+    set_browser_selection_single(state, clicked_path);
+    return;
   }
+
+  const auto [begin_it, end_it] = std::minmax(anchor_it, clicked_it);
+  std::vector<std::string> selected;
+  selected.reserve(static_cast<size_t>(std::distance(begin_it, end_it)) + 1);
+  for (auto it = begin_it; it != end_it + 1; ++it) {
+    selected.push_back(*it);
+  }
+  state->selected_browser_paths = std::move(selected);
+  state->selected_browser_path = clicked_path;
+}
+
+const std::vector<std::string> &update_browser_filter_cache(AppSession *session, const UiState *state) {
+  BrowserFilterCache &cache = session->browser_filter_cache;
+  const std::string_view raw_filter = state != nullptr ? std::string_view(state->browser_filter) : std::string_view();
+  if (cache.valid
+      && cache.cached_tree_generation == session->browser_tree_generation
+      && cache.cached_raw_filter == raw_filter) {
+    return cache.cached_visible_paths;
+  }
+
+  cache.cached_raw_filter.assign(raw_filter.data(), raw_filter.size());
+  cache.cached_lower_filter = lowercase_copy(raw_filter);
+  cache.cached_tree_generation = session->browser_tree_generation;
+  cache.cached_visible_paths.clear();
+  for (BrowserNode &node : session->browser_nodes) {
+    update_browser_node_matches(&node, cache.cached_lower_filter, &cache.cached_visible_paths);
+  }
+  cache.valid = true;
+  return cache.cached_visible_paths;
 }
 
 void rebuild_browser_nodes(AppSession *session, UiState *state) {
   const std::vector<std::string> paths = visible_browser_paths(session->route_data, state->show_deprecated_fields);
   session->browser_nodes = build_browser_tree(paths);
+  ++session->browser_tree_generation;
   prune_browser_selection(state, paths);
 }
 
@@ -381,9 +399,8 @@ void rebuild_route_index(AppSession *session) {
 void draw_browser_node(AppSession *session,
                        const BrowserNode &node,
                        UiState *state,
-                       const std::string &filter,
                        const std::vector<std::string> &visible_paths) {
-  if (!browser_node_matches(node, filter)) {
+  if (!node.matches_filter) {
     return;
   }
 
@@ -474,7 +491,7 @@ void draw_browser_node(AppSession *session,
   const bool open = ImGui::TreeNodeEx(node.label.c_str(), flags);
   if (open) {
     for (const BrowserNode &child : node.children) {
-      draw_browser_node(session, child, state, filter, visible_paths);
+      draw_browser_node(session, child, state, visible_paths);
     }
     ImGui::TreePop();
   }

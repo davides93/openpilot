@@ -31,6 +31,15 @@ def _video_icon(car_name: str, column: Column) -> str:
   return VIDEO_ICON.format(alt=alt)
 
 
+def _format_hardware_cell(cell: str, car_name: str) -> str:
+  escaped_name = html.escape(car_name, quote=True)
+  return (
+    cell.replace(">Buy Here</a>", f">Buy Here for {escaped_name}</a>")
+    .replace("<summary>Parts</summary>", f'<summary aria-label="Parts for {escaped_name}">Parts</summary>')
+    .replace("<summary>Tools</summary>", f'<summary aria-label="Tools for {escaped_name}">Tools</summary>')
+  )
+
+
 def _build_cars_table(upstream_cars) -> tuple[str, str, str]:
   columns = list(Column)
   header_cells = [col.value for col in columns]
@@ -42,10 +51,12 @@ def _build_cars_table(upstream_cars) -> tuple[str, str, str]:
 
   rows = []
   for car_docs in upstream_cars:
-    cells = [
-      car_docs.get_column(column, _star_icon(car_docs.row[column]), _video_icon(car_docs.name, column), FOOTNOTE_TAG)
-      for column in columns
-    ]
+    cells = []
+    for column in columns:
+      cell = car_docs.get_column(column, _star_icon(car_docs.row[column]), _video_icon(car_docs.name, column), FOOTNOTE_TAG)
+      if column == Column.HARDWARE:
+        cell = _format_hardware_cell(cell, car_docs.name)
+      cells.append(cell)
     rows.append("|" + "|".join(cells) + "|")
   table_rows = "\n".join(rows) + ("\n" if rows else "")
 

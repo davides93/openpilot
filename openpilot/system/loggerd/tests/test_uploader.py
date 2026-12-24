@@ -1,10 +1,16 @@
+import http.server
 import os
 import shutil
+import socket
 import threading
 import logging
 import json
 from pathlib import Path
+from unittest import mock
+
+import requests
 from openpilot.common.hardware.hw import Paths
+from openpilot.selfdrive.test.helpers import http_server_context
 
 from openpilot.common.swaglog import cloudlog
 import openpilot.system.loggerd.uploader as uploader_mod
@@ -12,7 +18,7 @@ import openpilot.system.loggerd.xattr_cache as xattr_cache
 from openpilot.system.loggerd.uploader import clear_locks, main, Uploader, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
 from openpilot.system.loggerd.xattr_cache import setxattr
 
-from openpilot.system.loggerd.tests.loggerd_tests_common import UploaderTestCase
+from openpilot.system.loggerd.tests.loggerd_tests_common import MockResponse, UploaderTestCase
 
 
 class FakeLogHandler(logging.Handler):
@@ -340,3 +346,108 @@ class TestUploader(UploaderTestCase):
     assert os.getxattr(qlog_path, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
     assert os.getxattr(qcam_path, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
     assert seg in uploader._completed_segments
+
+  def test_do_upload_rejects_unsafe_urls_and_headers(self, mocker):
+    uploader_mod.fake_upload = False
+    sample = self.make_file_with_data(self.seg_dir, "qlog", 0.01)
+    hits: list[str] = []
+
+    class LoopbackHandler(http.server.BaseHTTPRequestHandler):
+      def do_PUT(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        self.rfile.read(length)
+        hits.append(self.path)
+        self.send_response(200)
+        self.end_headers()
+
+      def log_message(self, *args, **kwargs) -> None:
+        pass
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    with http_server_context(handler=LoopbackHandler) as (srv_host, srv_port):
+      disallowed_urls = [
+        f"http://{srv_host}:{srv_port}/ssrf-upload-direct",
+        "http://commadata2.blob.core.windows.net/qlog.zst",
+        "https://127.0.0.1/qlog.zst",
+        "https://localhost/qlog.zst",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://[::1]/qlog.zst",
+        "https://[::ffff:127.0.0.1]/qlog.zst",
+        "https://evil.example.com/qlog.zst",
+      ]
+      for url in disallowed_urls:
+        mocker.patch.object(uploader.api, "get", return_value=MockResponse(json.dumps({"url": url, "headers": {}}), 200))
+        with self.assertRaises(ValueError, msg=f"do_upload accepted {url}"):
+          uploader.do_upload(f"{self.seg_dir}/qlog", str(sample))
+
+      for header in ("Host", "Connection", "Proxy-Authorization", "Transfer-Encoding", "Content-Length"):
+        payload = json.dumps({"url": "https://commadata2.blob.core.windows.net/qlog.zst", "headers": {header: "injected"}})
+        mocker.patch.object(uploader.api, "get", return_value=MockResponse(payload, 200))
+        with self.assertRaises(ValueError, msg=f"do_upload accepted header {header}"):
+          uploader.do_upload(f"{self.seg_dir}/qlog", str(sample))
+
+    assert hits == []
+    with self.assertRaises(requests.exceptions.InvalidSchema):
+      uploader.session.put("http://127.0.0.1:1238/qlog.zst", data=b"", timeout=1)
+
+  def test_do_upload_rejects_dns_rebinding(self, mocker):
+    uploader_mod.fake_upload = False
+    sample = self.make_file_with_data(self.seg_dir, "qlog", 0.01)
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    payload = json.dumps({"url": "https://commadata2.blob.core.windows.net/qlog.zst", "headers": {"x-ms-blob-type": "BlockBlob"}})
+    mocker.patch.object(uploader.api, "get", return_value=MockResponse(payload, 200))
+
+    mock_socket = mocker.patch("openpilot.common.signed_url.socket.socket")
+    for addrs in (
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("127.0.0.1", 443))],
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.5", 443))],
+      [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("169.254.169.254", 443))],
+      [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("::ffff:127.0.0.1", 443, 0, 0))],
+    ):
+      mocker.patch("openpilot.common.signed_url.socket.getaddrinfo", return_value=addrs)
+      with self.assertRaises(ValueError):
+        uploader.do_upload(f"{self.seg_dir}/qlog", str(sample))
+    mock_socket.assert_not_called()
+
+  def test_do_upload_disables_and_rejects_redirects(self, mocker):
+    uploader_mod.fake_upload = False
+    sample = self.make_file_with_data(self.seg_dir, "qlog", 0.01)
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    url = "https://commadata2.blob.core.windows.net/qlog.zst"
+    mocker.patch.object(uploader.api, "get", return_value=MockResponse(json.dumps({"url": url, "headers": {}}), 200))
+
+    for status in (301, 302, 307, 308):
+      fake_resp = mock.MagicMock(status_code=status)
+      put_mock = mocker.patch.object(uploader.session, "put", return_value=fake_resp)
+      with self.assertRaisesRegex(ValueError, f"upload redirect disallowed: {status}"):
+        uploader.do_upload(f"{self.seg_dir}/qlog", str(sample))
+      assert put_mock.call_args.kwargs["allow_redirects"] is False
+      fake_resp.close.assert_called_once()
+
+    # Also verify against a live local redirect server when local URL is temporarily permitted
+    redirect_hits: list[str] = []
+
+    class RedirectHandler(http.server.BaseHTTPRequestHandler):
+      def do_PUT(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        self.rfile.read(length)
+        if self.path == "/start":
+          self.send_response(307)
+          self.send_header("Location", "/redirected")
+          self.end_headers()
+        else:
+          redirect_hits.append(self.path)
+          self.send_response(201)
+          self.end_headers()
+
+      def log_message(self, *args, **kwargs) -> None:
+        pass
+
+    uploader.session = requests.Session()
+    mocker.patch.object(uploader_mod, "is_valid_upload_url", lambda u: u.startswith("http://127.0.0.1:"))
+    with http_server_context(handler=RedirectHandler) as (srv_host, srv_port):
+      mocker.patch.object(uploader.api, "get", return_value=MockResponse(json.dumps({"url": f"http://{srv_host}:{srv_port}/start", "headers": {}}), 200))
+      with self.assertRaisesRegex(ValueError, "upload redirect disallowed: 307"):
+        uploader.do_upload(f"{self.seg_dir}/qlog", str(sample))
+    assert redirect_hits == []
+

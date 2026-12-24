@@ -2,12 +2,13 @@
 
 #include <string>
 
+#include "common/hardware/hw.h"
 #include "common/timing.h"
 #include "common/util.h"
 #include "tools/cabana/settings.h"
 
 ReplayStream::ReplayStream() {
-  setenv("COMMA_CACHE", "/tmp/comma_download_cache", 1);
+  setenv("COMMA_CACHE", Path::download_cache_root().c_str(), 0);
 
   op_prefix = std::make_unique<OpenpilotPrefix>();
 
