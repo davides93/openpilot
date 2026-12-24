@@ -94,7 +94,7 @@ function run_tests() {
 }
 
 function help() {
-  echo "A fast linter covering openpilot/, scripts/, tools/, docs/, and root Python files"
+  echo "A fast linter covering openpilot/, scripts/, tools/, docs/, mobile_observer/, and root Python files"
   echo ""
   echo -e "${BOLD}${UNDERLINE}Usage:${NC} scripts/lint/lint.sh [TESTS] [OPTIONS]"
   echo "       tools/op.sh lint [TESTS] [OPTIONS]"
@@ -168,7 +168,7 @@ while IFS= read -r -d '' f; do
   fi
 done < <(git ls-files -z ':(glob)*.py')
 
-LINT_TARGETS=(openpilot scripts tools docs "${ROOT_PYTHON_FILES[@]}")
+LINT_TARGETS=(openpilot scripts tools docs mobile_observer "${ROOT_PYTHON_FILES[@]}")
 
 ALL_FILES=()
 PYTHON_FILES=()
