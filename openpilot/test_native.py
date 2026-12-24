@@ -14,6 +14,7 @@ NATIVE_TESTS = (
   "openpilot/tools/cabana/tests/test_cabana",
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
+  "openpilot/tools/replay/tests/test_framereader",
   "openpilot/tools/replay/tests/test_route",
 )
 
@@ -25,6 +26,7 @@ DESKTOP_ONLY_TESTS = {
   "openpilot/tools/cabana/tests/test_cabana",
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
+  "openpilot/tools/replay/tests/test_framereader",
   "openpilot/tools/replay/tests/test_route",
 }
 

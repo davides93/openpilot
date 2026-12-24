@@ -54,15 +54,17 @@ public:
   ~FFmpegVideoDecoder() override;
   bool open(AVCodecParameters *codecpar, bool hw_decoder) override;
   bool decode(FrameReader *reader, int idx, VisionBuf *buf) override;
+  bool copyBuffer(AVFrame *f, VisionBuf *buf);
+
+protected:
+  AVPixelFormat hw_pix_fmt = AV_PIX_FMT_NONE;
 
 private:
   bool initHardwareDecoder(AVHWDeviceType hw_device_type);
   AVFrame *decodeFrame(AVPacket *pkt);
-  bool copyBuffer(AVFrame *f, VisionBuf *buf);
 
   AVFrame *av_frame_, *hw_frame_;
   AVCodecContext *decoder_ctx = nullptr;
-  AVPixelFormat hw_pix_fmt = AV_PIX_FMT_NONE;
   AVBufferRef *hw_device_ctx = nullptr;
 };
 

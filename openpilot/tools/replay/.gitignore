@@ -1,4 +1,5 @@
 replay
+tests/test_framereader
 tests/test_replay
 tests/test_route
 tests/test_timeline
