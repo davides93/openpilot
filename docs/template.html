@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@ html {
   scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--header-height) + 1rem);
 }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--fg);
@@ -229,6 +229,7 @@ main.content pre:focus-within .copy-btn,
   left: 50%;
   width: max-content;
   max-width: min(30rem, calc(100vw - 1.5rem));
+  overflow-wrap: break-word;
   padding: 0.65rem 0.8rem;
   border-radius: 0.6rem;
   background: rgb(26 26 26 / 96%);
@@ -333,19 +334,6 @@ main.content pre:focus-within .copy-btn,
     padding: 0.45rem 0.8rem;
   }
   main.content { padding: 2rem 1.25rem 4rem; }
-  .glossary-term:not([data-dismissed]):hover .glossary-term__tooltip,
-  .glossary-term:not([data-dismissed]):focus-within .glossary-term__tooltip,
-  .glossary-term__tooltip {
-    position: fixed;
-    top: auto;
-    bottom: 1rem;
-    left: 1rem;
-    right: 1rem;
-    width: auto;
-    max-width: none;
-    transform: none;
-  }
-  .glossary-term__tooltip::before { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -354,8 +342,8 @@ main.content pre:focus-within .copy-btn,
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site">
+  <a class="skip-link" href="#main-content" lang="en">Skip to main content</a>
+  <header class="site" lang="en">
     <button type="button" class="nav-toggle" aria-label="Navigation menu" aria-controls="site-nav" aria-expanded="false">
       <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true">
         <line x1="4" y1="6" x2="20" y2="6" />
@@ -398,19 +386,19 @@ main.content pre:focus-within .copy-btn,
   <div class="nav-backdrop" aria-hidden="true"></div>
 
   <div class="layout">
-    <nav id="site-nav" class="sidebar" aria-label="Documentation">
+    <nav id="site-nav" class="sidebar" aria-label="Documentation" lang="en">
       {{NAV}}
     </nav>
 
     <main id="main-content" class="content" tabindex="-1">
       {{BODY}}
-      <div class="edit-link">
+      <div class="edit-link" lang="en">
         <a href="{{EDIT_URL}}">Edit this page on GitHub</a>
       </div>
     </main>
   </div>
 
-  <div id="copy-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="copy-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true" lang="en"></div>
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -464,6 +452,7 @@ main.content pre:focus-within .copy-btn,
         var resetTimer = null;
         btn.type = 'button';
         btn.className = 'copy-btn';
+        btn.lang = 'en';
         btn.textContent = 'copy';
         btn.setAttribute('aria-label', buildCopyLabel(el, code));
         btn.addEventListener('click', function () {
@@ -501,19 +490,40 @@ main.content pre:focus-within .copy-btn,
       function positionTooltip(term) {
         var tip = term.querySelector('.glossary-term__tooltip');
         if (!tip) return;
+        var docWidth = document.documentElement.clientWidth || window.innerWidth;
+        var bodyWidth = document.body ? document.body.clientWidth : docWidth;
+        var viewportWidth = bodyWidth > 0 ? Math.min(docWidth, bodyWidth) : docWidth;
+        var margin = 12;
+        var maxWidth = Math.max(0, viewportWidth - margin * 2);
+        var rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        tip.style.transition = 'none';
+        if (maxWidth < 30 * rootFontSize) {
+          tip.style.maxWidth = maxWidth + 'px';
+        } else {
+          tip.style.removeProperty('max-width');
+        }
         tip.style.setProperty('--tooltip-shift', '0px');
         var rect = tip.getBoundingClientRect();
-        var margin = 12;
         var shift = 0;
         if (rect.left < margin) {
           shift = margin - rect.left;
-        } else if (rect.right > window.innerWidth - margin) {
-          shift = (window.innerWidth - margin) - rect.right;
+        } else if (rect.right > viewportWidth - margin) {
+          shift = (viewportWidth - margin) - rect.right;
         }
         if (shift !== 0) {
           tip.style.setProperty('--tooltip-shift', shift + 'px');
         }
+        void tip.offsetHeight;
+        tip.style.removeProperty('transition');
       }
+
+      window.addEventListener('resize', function () {
+        glossaryTerms.forEach(function (term) {
+          if (term.matches(':hover') || term.matches(':focus-within')) {
+            positionTooltip(term);
+          }
+        });
+      });
 
       glossaryTerms.forEach(function (term) {
         term.addEventListener('mouseenter', function () {
@@ -553,9 +563,21 @@ main.content pre:focus-within .copy-btn,
       var backdrop = document.querySelector('.nav-backdrop');
       if (navToggle && sidebar && backdrop) {
         var mobileQuery = window.matchMedia('(max-width: 48rem)');
+        var backgroundTargets = [];
+        var mainContent = document.getElementById('main-content');
+        var skipLink = document.querySelector('.skip-link');
+        var siteHeader = document.querySelector('header.site');
+        if (mainContent) backgroundTargets.push(mainContent);
+        if (skipLink) backgroundTargets.push(skipLink);
+        if (siteHeader) {
+          Array.prototype.forEach.call(siteHeader.children, function (child) {
+            if (child !== navToggle) backgroundTargets.push(child);
+          });
+        }
 
         function syncSidebarAccessibility() {
-          var hideFromAT = mobileQuery.matches && !document.body.classList.contains('nav-open');
+          var isDrawerOpen = mobileQuery.matches && document.body.classList.contains('nav-open');
+          var hideFromAT = mobileQuery.matches && !isDrawerOpen;
           if (hideFromAT) {
             sidebar.setAttribute('aria-hidden', 'true');
             sidebar.inert = true;
@@ -563,6 +585,15 @@ main.content pre:focus-within .copy-btn,
             sidebar.removeAttribute('aria-hidden');
             sidebar.inert = false;
           }
+          backgroundTargets.forEach(function (el) {
+            if (isDrawerOpen) {
+              el.inert = true;
+              el.setAttribute('aria-hidden', 'true');
+            } else {
+              el.inert = false;
+              el.removeAttribute('aria-hidden');
+            }
+          });
         }
 
         function openDrawer() {

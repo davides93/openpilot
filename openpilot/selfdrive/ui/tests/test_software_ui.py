@@ -6,8 +6,17 @@ from unittest.mock import MagicMock, patch
 
 import raylib_nb as rl
 
+from openpilot.selfdrive.ui.layouts.settings.common import (
+  SoftwareParamsRefreshGuard,
+  UPDATER_CHECK_SIGNAL,
+  UPDATER_DOWNLOAD_SIGNAL,
+  UPDATER_PROC,
+  get_sorted_branches,
+  signal_updater,
+)
 from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPDATED_TIMEOUT
 from openpilot.selfdrive.ui.mici.layouts.settings.software import (
+  BranchSelectPage,
   CheckUpdateButton,
   InstallUpdateButton,
   SoftwareInfoLayoutMici,
@@ -16,6 +25,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.software import (
   UPDATER_TIMEOUT,
   UpdaterState,
 )
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton
 from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot, ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets import DialogResult
@@ -324,7 +334,7 @@ class TestBigUISoftwareLayout(unittest.TestCase):
     pushed = []
     with (
       patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget", side_effect=pushed.append),
-      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+      patch("openpilot.selfdrive.ui.layouts.settings.software.signal_updater") as mock_signal,
     ):
       self.layout._on_select_branch()
       self.assertEqual(len(pushed), 1)
@@ -336,7 +346,7 @@ class TestBigUISoftwareLayout(unittest.TestCase):
     assert ("UpdaterTargetBranch", "devel", True) in self.fake_params.put_calls
     self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
     self.assertTrue(ui_state._params_wakeup_event.is_set())
-    mock_run.assert_called_once()
+    mock_signal.assert_called_once_with(UPDATER_CHECK_SIGNAL)
 
 
 class TestMiciUISoftwareLayout(unittest.TestCase):
@@ -457,6 +467,99 @@ class TestMiciUISoftwareLayout(unittest.TestCase):
     self.assertEqual(ui_state.software_params.updater_target_branch, "devel")
     self.assertTrue(ui_state._params_wakeup_event.is_set())
     mock_check.assert_called_once()
+
+  def test_mici_branch_select_page_uses_shared_branch_ordering(self):
+    self.fake_params.values["GitBranch"] = "custom-branch"
+    self.fake_params.values["UpdaterAvailableBranches"] = "zeta,devel,custom-branch,master,alpha,nightly-dev,nightly,devel-staging"
+    self.fake_params.values["UpdaterTargetBranch"] = "master"
+
+    page = BranchSelectPage(lambda _: None)
+    labels = [btn.text for btn in page._scroller._items if isinstance(btn, BigButton)]
+    self.assertEqual(
+      labels,
+      ["master", "nightly-dev", "nightly", "devel", "devel-staging", "custom-branch", "zeta", "alpha"],
+    )
+
+  def test_mici_check_update_button_signals_updater_via_shared_helper(self):
+    assert isinstance(self.check_btn, CheckUpdateButton)
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.software.signal_updater") as mock_signal:
+      self.check_btn.check_for_update()
+    mock_signal.assert_called_once_with(UPDATER_CHECK_SIGNAL)
+    self.assertEqual(self.check_btn._state, UpdaterState.WAITING_FOR_UPDATER)
+    self.assertFalse(self.check_btn.enabled)
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.software.signal_updater") as mock_signal:
+      self.check_btn._signal_updater(UPDATER_DOWNLOAD_SIGNAL)
+    mock_signal.assert_called_once_with(UPDATER_DOWNLOAD_SIGNAL)
+
+
+class TestSharedUpdaterHelpers(unittest.TestCase):
+  def setUp(self):
+    self._orig_subscribers = ui_state._software_params_subscribers
+    self._orig_refresh_req = ui_state._software_params_refresh_requested
+    ui_state._software_params_subscribers = 0
+    ui_state._software_params_refresh_requested = False
+    ui_state._params_wakeup_event.clear()
+
+  def tearDown(self):
+    ui_state._software_params_subscribers = self._orig_subscribers
+    ui_state._software_params_refresh_requested = self._orig_refresh_req
+    ui_state._params_wakeup_event.clear()
+
+  def test_get_sorted_branches_priority_order(self):
+    self.assertEqual(get_sorted_branches(None), [])
+    self.assertEqual(get_sorted_branches(""), [])
+    self.assertEqual(get_sorted_branches(",,"), [])
+
+    raw = "zeta,devel,custom-branch,master,alpha,nightly-dev,nightly,devel-staging"
+    self.assertEqual(
+      get_sorted_branches(raw, "custom-branch"),
+      ["master", "nightly-dev", "nightly", "devel", "devel-staging", "custom-branch", "zeta", "alpha"],
+    )
+    self.assertEqual(
+      get_sorted_branches("beta,master,devel", "master"),
+      ["master", "devel", "beta"],
+    )
+    self.assertEqual(
+      get_sorted_branches("beta,,alpha,", None),
+      ["beta", "alpha"],
+    )
+
+  def test_signal_updater_runs_pkill_on_daemon_thread(self):
+    for sig in (UPDATER_CHECK_SIGNAL, UPDATER_DOWNLOAD_SIGNAL):
+      with patch("openpilot.selfdrive.ui.layouts.settings.common.subprocess.run") as mock_run:
+        thread = signal_updater(sig)
+        self.assertTrue(thread.daemon)
+        thread.join(timeout=2.0)
+        self.assertFalse(thread.is_alive())
+        mock_run.assert_called_once_with(["pkill", f"-{sig}", "-f", UPDATER_PROC], check=False)
+
+  def test_software_params_refresh_guard_lifecycle(self):
+    guard = SoftwareParamsRefreshGuard()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+
+    # First show enables refresh
+    guard.on_show()
+    self.assertEqual(ui_state._software_params_subscribers, 1)
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+
+    # Repeated show requests immediate refresh without double-incrementing
+    ui_state._params_wakeup_event.clear()
+    guard.on_show()
+    self.assertEqual(ui_state._software_params_subscribers, 1)
+    self.assertTrue(ui_state._params_wakeup_event.is_set())
+
+    # Hide disables once; repeated hide does not underflow
+    guard.on_hide()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+    guard.on_hide()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
+
+    # Showing again after hide re-enables
+    guard.on_show()
+    self.assertEqual(ui_state._software_params_subscribers, 1)
+    guard.on_hide()
+    self.assertEqual(ui_state._software_params_subscribers, 0)
 
 
 if __name__ == "__main__":

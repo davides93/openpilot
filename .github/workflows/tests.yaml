@@ -57,6 +57,7 @@ jobs:
     - uses: ./.github/actions/setup-openpilot
       with:
         cache-scons: true
+        scons-cache-profile: release
     - name: Build openpilot and run checks
       timeout-minutes: 30
       working-directory: ${{ env.STRIPPED_DIR }}
@@ -103,11 +104,15 @@ jobs:
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        submodules: true
     - uses: ./.github/actions/setup-openpilot
       with:
         cache-scons: true
-    - name: Build openpilot
-      run: tools/op.sh build
+    - name: Build openpilot and verify model artifacts
+      run: |
+        tools/op.sh build
+        tools/op.sh build verify-model-artifacts
     - name: Run unit tests
       timeout-minutes: ${{ contains(runner.name, 'nsc') && 2 || 20 }}
       env:
@@ -127,6 +132,8 @@ jobs:
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        submodules: true
     - uses: ./.github/actions/setup-openpilot
       with:
         cache-scons: true
@@ -197,6 +204,8 @@ jobs:
     if: false  # FIXME: Started to timeout recently
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        submodules: true
     - uses: ./.github/actions/setup-openpilot
       with:
         cache-scons: true
@@ -222,6 +231,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-openpilot
         with:
           cache-scons: true
@@ -237,4 +248,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ui-report-${{ inputs.run_number || '1' }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'master' || github.event.number }}
-          path: openpilot/selfdrive/ui/tests/diff/report
+          path: |
+            openpilot/selfdrive/ui/tests/diff/report/mici_ui_replay.mp4
+            openpilot/selfdrive/ui/tests/diff/report/tizi_ui_replay.mp4
