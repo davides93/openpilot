@@ -6,7 +6,11 @@ from unittest.mock import MagicMock, patch
 import requests
 
 from openpilot.common.params import Params
-from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
+from openpilot.selfdrive.ui.layouts.settings.common import (
+  UPDATER_CHECK_SIGNAL,
+  UPDATER_DOWNLOAD_SIGNAL,
+  classify_update_exception,
+)
 from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPDATED_TIMEOUT
 from openpilot.selfdrive.ui.mici.layouts.settings.software import CheckUpdateButton, UpdaterState
 from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot
@@ -256,7 +260,7 @@ class TestSoftwareLayoutTici(unittest.TestCase):
       patch("openpilot.selfdrive.ui.layouts.settings.software.ui_state", fake_ui_state),
       patch("openpilot.selfdrive.ui.layouts.settings.software.system_time_valid", return_value=True),
       patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget") as mock_push,
-      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+      patch("openpilot.selfdrive.ui.layouts.settings.software.signal_updater") as mock_signal,
       patch("openpilot.system.ui.lib.application.gui_app.font", return_value=MagicMock()),
     ):
       layout._on_download_update()
@@ -265,7 +269,7 @@ class TestSoftwareLayoutTici(unittest.TestCase):
     pushed = mock_push.call_args[0][0]
     assert isinstance(pushed, ConfirmDialog)
     assert "Wi-Fi" in pushed._label._text
-    mock_run.assert_not_called()
+    mock_signal.assert_not_called()
     assert not layout._waiting_for_updater
     assert layout._download_btn.action_item.enabled
 
@@ -275,14 +279,14 @@ class TestSoftwareLayoutTici(unittest.TestCase):
       patch("openpilot.selfdrive.ui.layouts.settings.software.ui_state", fake_ui_state),
       patch("openpilot.selfdrive.ui.layouts.settings.software.system_time_valid", return_value=False),
       patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget") as mock_push,
-      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+      patch("openpilot.selfdrive.ui.layouts.settings.software.signal_updater") as mock_signal,
       patch("openpilot.system.ui.lib.application.gui_app.font", return_value=MagicMock()),
     ):
       layout._on_download_update()
 
     mock_push.assert_called_once()
     assert isinstance(mock_push.call_args[0][0], ConfirmDialog)
-    mock_run.assert_not_called()
+    mock_signal.assert_not_called()
     assert not layout._waiting_for_updater
 
   def test_immediate_loading_text_and_timeout_feedback(self):
@@ -292,14 +296,14 @@ class TestSoftwareLayoutTici(unittest.TestCase):
     with (
       patch("openpilot.selfdrive.ui.layouts.settings.software.ui_state", fake_ui_state),
       patch("openpilot.selfdrive.ui.layouts.settings.software.system_time_valid", return_value=True),
-      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+      patch("openpilot.selfdrive.ui.layouts.settings.software.signal_updater") as mock_signal,
       patch("openpilot.selfdrive.ui.layouts.settings.software.time.monotonic", return_value=100.0),
     ):
       layout._on_download_update()
       assert layout._waiting_for_updater
       assert layout._download_btn.action_item.value == "checking..."
       assert not layout._download_btn.action_item.enabled
-      mock_run.assert_called_once()
+      mock_signal.assert_called_once_with(UPDATER_CHECK_SIGNAL)
 
       # Still waiting before timeout -> keeps "checking..."
       layout._update_state()
@@ -324,15 +328,14 @@ class TestSoftwareLayoutTici(unittest.TestCase):
     with (
       patch("openpilot.selfdrive.ui.layouts.settings.software.ui_state", fake_ui_state),
       patch("openpilot.selfdrive.ui.layouts.settings.software.system_time_valid", return_value=True),
-      patch("openpilot.selfdrive.ui.layouts.settings.software.subprocess.run") as mock_run,
+      patch("openpilot.selfdrive.ui.layouts.settings.software.signal_updater") as mock_signal,
       patch("openpilot.selfdrive.ui.layouts.settings.software.time.monotonic", return_value=50.0),
     ):
       layout._update_state()
       assert layout._download_btn.action_item.text == "DOWNLOAD"
       layout._on_download_update()
       assert layout._download_btn.action_item.value == "downloading..."
-      mock_run.assert_called_once()
-      assert "SIGHUP" in mock_run.call_args[0][0]
+      mock_signal.assert_called_once_with(UPDATER_DOWNLOAD_SIGNAL)
 
   def test_update_state_surfaces_classified_last_update_exception(self):
     params = _FakeParams({
@@ -438,6 +441,7 @@ class TestAutoLaneChangeSettingsToggles(unittest.TestCase):
     fake_ui_state.started = False
     fake_ui_state.is_metric = False
     fake_ui_state.initial_cruise_speed = 40
+    fake_ui_state.personality_param = 1
 
     with (
       patch("openpilot.selfdrive.ui.layouts.settings.toggles.Params", return_value=params),

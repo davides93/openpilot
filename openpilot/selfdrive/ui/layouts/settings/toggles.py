@@ -71,7 +71,7 @@ class TogglesLayout(Widget):
       "AutoLaneChangeEnabled": (
         lambda: tr("Hands-Free Lane Change"),
         DESCRIPTIONS["AutoLaneChangeEnabled"],
-        "road.png",
+        "chffr_wheel.png",
         False,
       ),
       "AlwaysOnDM": (
@@ -186,6 +186,7 @@ class TogglesLayout(Widget):
         self._toggles["AutoLaneChangeEnabled"].action_item.set_enabled(has_bsm(ui_state.CP))
     elif "AutoLaneChangeEnabled" not in self._locked_toggles:
       self._toggles["AutoLaneChangeEnabled"].action_item.set_enabled(True)
+    self._long_personality_setting.action_item.set_selected_button(ui_state.personality_param)
 
     # TODO: make a param control list item so we don't need to manage internal state as much here
     # refresh toggles from params to mirror external changes

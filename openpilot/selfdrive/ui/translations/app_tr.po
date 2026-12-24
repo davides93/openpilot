@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 yıl sürüş depolaması"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. Bu cihaz ile Windows, macOS veya Linux bilgisayarınız arasına bir USB-C kablosu bağlayın."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. Bookmarked/ veya Routes/ klasörlerinden klip kopyalamak için OPENPILOT sürücüsünü açın."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "7/24 LTE bağlantısı"
@@ -31,6 +39,10 @@ msgstr "7/24 LTE bağlantısı"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. USB Dışa Aktarma Modundan çıkmadan önce sürücüyü bilgisayarınızdan güvenle çıkarın."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +72,10 @@ msgstr "openpilot etkin olduğunda ekranın etrafında yeşil bir çerçeve gör
 msgid "ACTIVE"
 msgstr "AKTİF"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB üzerinden ADB geçici olarak duraklatıldı ve çıktığınızda geri yüklenecektir."
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "EKLE"
@@ -71,6 +87,14 @@ msgstr "APN Ayarı"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "20 mph (32 km/s) üzerinde sinyal verip direksiyonu hafifçe iterek başlatın."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "Windows, macOS veya Linux üzerinde USB-C ile salt okunur sürücü olarak kayıtlı araç kamerası görüntülerine erişin. (araç kapalı olmalıdır)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "USB-C ile salt okunur sürücü olarak kayıtlı araç kamerası görüntülerine erişin. Araç kapalı olmalıdır."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -161,6 +185,14 @@ msgstr "Otomatik"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Gece arka ışığı otomatik olarak yüzde 30'un altına kısar. Karanlık kabinler için Loş veya güneşli sürüşler için Parlak seçin."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra kör nokta boşsa ve dikkatiniz yoldaysa şerit değiştirmeyi otomatik olarak başlatır."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra otomatik olarak şerit değiştirmeyi başlatır."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -285,6 +317,10 @@ msgstr "İyi bir USB-C adaptöre ve Wi-Fi ağına bağlayın."
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "ECU'ları incelemek için bir araca bağlanın ve kontağı açın."
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "Bilgisayara bağlı (Salt Okunur)"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
 msgstr "Bağlantı başarısız"
@@ -360,6 +396,10 @@ msgstr "Loş"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Aracınızın standart sürücü desteğini kullanmak için devre dışı bırakın."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "USB Dışa Aktarma Modunu kullanmadan önce Chestnut bağlantısını birincil USB-C portundan çıkarın."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -535,6 +575,10 @@ msgstr "GitHub kullanıcı adınızı girin"
 msgid "Error"
 msgstr "Hata"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "USB Dışa Aktarma Modundan Çık"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "UNUTULUYOR..."
@@ -632,6 +676,10 @@ msgstr "GitHub ayarlarınızdaki tüm açık anahtarlara SSH erişimi verin. Yal
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "YÜKSEK"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Eller Serbest Şerit Değiştirme"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -868,6 +916,14 @@ msgstr "openpilot'un sürüş modellerini iyileştirmek için eğitim veri yükl
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "Tarifeli mod bu Wi-Fi bağlantısında büyük yüklemeleri önler. Varsayılan, ağın algılanan ayarını kullanır."
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "En az 1 karakter"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "En az {} karakter"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr "openpilot etkin değilken bile sürücüyü izleyin."
@@ -950,6 +1006,10 @@ msgstr "OK"
 msgid "ONLINE"
 msgstr "ÇEVRİMİÇİ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "AÇ"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
 msgstr "Kapalı"
@@ -1026,6 +1086,10 @@ msgstr "Şerit Değiştirme"
 #: openpilot/system/ui/lib/reset_runner.py
 msgid "Permission denied while erasing data partition."
 msgstr "Veri bölümü silinirken izin reddedildi."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "Kişilik"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -1176,6 +1240,10 @@ msgstr "openpilot'u bu cihazdan kaldırın."
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "İstek zaman aşımına uğradı"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Kör nokta izleme ve dikkatli sürücü izleme gerektirir."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
@@ -1496,6 +1564,15 @@ msgstr "GÜNCELLE"
 msgid "UPGRADE"
 msgstr "YÜKSELT"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USB Dışa Aktarma Modu"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USB Dışa Aktarma Modu yalnızca araç kapalıyken kullanılabilir."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1508,6 +1585,14 @@ msgstr "Veri bölümü bağlanamadı. Bölüm bozulmuş olabilir. Cihazınızı 
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "Eşleştirme QR kodu oluşturulamadı. Tekrar denemek için Yeniden Dene'ye dokunun."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Kullanılamıyor: aracınız kör nokta izleme desteği bildirmiyor."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1608,6 +1693,10 @@ msgstr "UYARI: alfa boylamsal kontrol Otomatik Acil Frenlemeyi (AEB) devre dış
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "GPS bekleniyor..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "USB-C bilgisayar bağlantısı bekleniyor..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -2073,6 +2162,10 @@ msgstr "unutuluyor..."
 msgid "generate pairing QR code"
 msgstr "eşleştirme QR kodu oluştur"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "eller serbest şerit değiştirme"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "kablo demeti"
@@ -2104,6 +2197,10 @@ msgstr "profil yükleniyor"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "invalid eSIM QR code"
 msgstr "geçersiz eSIM QR kodu"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "geçersiz giriş"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
@@ -2168,10 +2265,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "prime yönet"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "en fazla {} karakter"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "sayaçlı"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "en az {} karakter"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2421,6 +2526,14 @@ msgstr "yasal bilgiler"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "rahat"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "gerekli"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "kör nokta izleme gerekli"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -2736,6 +2849,14 @@ msgid "uploaded segments:"
 msgstr "yüklenen segmentler:"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USB dışa\n"
+"aktarma modu"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "metrik birim kullan"
 
@@ -2816,6 +2937,10 @@ msgid_plural "{} minutes ago"
 msgstr[0] "{} dakika önce"
 msgstr[1] "{} dakika önce"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} segment ({} yer imli) • {} video dosyası • Salt Okunur"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ ABONE"
@@ -2824,122 +2949,3 @@ msgstr "✓ ABONE"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr ""
-"1. Bu cihaz ile Windows, macOS veya Linux bilgisayarınız arasına bir USB-C "
-"kablosu bağlayın."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr ""
-"2. Bookmarked/ veya Routes/ klasörlerinden klip kopyalamak için OPENPILOT "
-"sürücüsünü açın."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr ""
-"3. USB Dışa Aktarma Modundan çıkmadan önce sürücüyü bilgisayarınızdan "
-"güvenle çıkarın."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr ""
-"USB üzerinden ADB geçici olarak duraklatıldı ve çıktığınızda geri "
-"yüklenecektir."
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr ""
-"Windows, macOS veya Linux üzerinde USB-C ile salt okunur sürücü olarak "
-"kayıtlı araç kamerası görüntülerine erişin. (araç kapalı olmalıdır)"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr ""
-"USB-C ile salt okunur sürücü olarak kayıtlı araç kamerası görüntülerine "
-"erişin. Araç kapalı olmalıdır."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "Bilgisayara bağlı (Salt Okunur)"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr ""
-"USB Dışa Aktarma Modunu kullanmadan önce Chestnut bağlantısını birincil "
-"USB-C portundan çıkarın."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "USB Dışa Aktarma Modundan Çık"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "AÇ"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "USB Dışa Aktarma Modu"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "USB Dışa Aktarma Modu yalnızca araç kapalıyken kullanılabilir."
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "Kullanılamıyor"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "USB-C bilgisayar bağlantısı bekleniyor..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"USB dışa\n"
-"aktarma modu"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} segment ({} yer imli) • {} video dosyası • Salt Okunur"
-
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "Hands-Free Lane Change"
-msgstr "Eller Serbest Şerit Değiştirme"
-
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
-msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra kör nokta boşsa ve dikkatiniz yoldaysa şerit değiştirmeyi otomatik olarak başlatır."
-
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "Unavailable: your vehicle does not report blindspot monitoring support."
-msgstr "Kullanılamıyor: aracınız kör nokta izleme desteği bildirmiyor."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
-msgid "hands-free lane change"
-msgstr "eller serbest şerit değiştirme"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
-msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
-msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra otomatik olarak şerit değiştirmeyi başlatır."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
-msgid "Requires blindspot monitoring and attentive driver monitoring."
-msgstr "Kör nokta izleme ve dikkatli sürücü izleme gerektirir."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
-msgid "requires blindspot monitoring"
-msgstr "kör nokta izleme gerekli"

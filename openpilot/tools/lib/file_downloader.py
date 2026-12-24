@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import signal
+import stat
 import sys
 import tempfile
 import threading
@@ -26,14 +27,41 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
-DEFAULT_DOWNLOAD_CACHE_ROOT = "/tmp/comma_download_cache"
 _pool_lock = threading.Lock()
+
+
+def default_download_cache_root() -> str:
+  if (xdg_cache_home := os.environ.get("XDG_CACHE_HOME")) and os.path.isabs(xdg_cache_home):
+    return os.path.join(xdg_cache_home.rstrip("/") or "/", "comma_download_cache")
+  if (home := os.environ.get("HOME")) and os.path.isabs(home):
+    return os.path.join(home.rstrip("/") or "/", ".cache", "comma_download_cache")
+  return os.path.join(tempfile.gettempdir(), f"comma_download_cache_{os.geteuid()}")
+
+
+DEFAULT_DOWNLOAD_CACHE_ROOT = default_download_cache_root()
 
 
 def download_cache_root() -> str:
   if comma_cache := os.environ.get("COMMA_CACHE"):
     return comma_cache.rstrip("/") + "/"
-  return DEFAULT_DOWNLOAD_CACHE_ROOT + os.environ.get("OPENPILOT_PREFIX", "") + "/"
+  return default_download_cache_root() + os.environ.get("OPENPILOT_PREFIX", "") + "/"
+
+
+def ensure_cache_dir(cache_dir: str) -> str:
+  cache_path = cache_dir.rstrip("/") or "/"
+  try:
+    st = os.lstat(cache_path)
+  except FileNotFoundError:
+    os.makedirs(cache_path, mode=0o700, exist_ok=True)
+    st = os.lstat(cache_path)
+
+  if stat.S_ISLNK(st.st_mode):
+    raise PermissionError(f"Cache directory must not be a symlink: {cache_path}")
+  if not stat.S_ISDIR(st.st_mode):
+    raise NotADirectoryError(f"Cache path is not a directory: {cache_path}")
+  if st.st_uid != os.geteuid():
+    raise PermissionError(f"Cache directory {cache_path} is owned by uid {st.st_uid}, expected {os.geteuid()}")
+  return cache_path + "/"
 
 
 def get_pool_manager():
@@ -104,8 +132,7 @@ def materialize_cached_file(source, url, compression):
   if os.path.exists(local_path):
     return local_path
 
-  cache_dir = download_cache_root()
-  os.makedirs(cache_dir, exist_ok=True)
+  cache_dir = ensure_cache_dir(download_cache_root())
   tmp_fd, tmp_path = tempfile.mkstemp(dir=cache_dir)
   os.close(tmp_fd)
   try:
@@ -263,13 +290,16 @@ def cmd_resolve_route_files(args):
 
 def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
   if use_cache:
+    cache_dir = download_cache_root()
+    if os.path.lexists(cache_dir.rstrip("/") or "/"):
+      ensure_cache_dir(cache_dir)
     for compression in ('bz2', 'zst'):
       decompressed_path = cache_file_path(url, compression)
-      if os.path.exists(decompressed_path):
+      if os.path.exists(decompressed_path) and not os.path.islink(decompressed_path):
         return decompressed_path, False
 
     local_path = cache_file_path(url)
-    if os.path.exists(local_path):
+    if os.path.exists(local_path) and not os.path.islink(local_path):
       with open(local_path, 'rb') as f:
         compression = compression_type(f.read(4))
       if compression:
@@ -289,8 +319,7 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
     if content_length_hdr is not None and total <= 0:
       raise RuntimeError("File not found or empty")
 
-    cache_dir = download_cache_root()
-    os.makedirs(cache_dir, exist_ok=True)
+    cache_dir = ensure_cache_dir(download_cache_root())
     tmp_fd, tmp_path = tempfile.mkstemp(dir=cache_dir)
     if temp_tracker is not None:
       temp_tracker.add(tmp_path)
@@ -339,8 +368,7 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
 
 
 def decompress_to_temp(path, temp_tracker=None):
-  cache_dir = download_cache_root()
-  os.makedirs(cache_dir, exist_ok=True)
+  cache_dir = ensure_cache_dir(download_cache_root())
   output_fd, output_path = tempfile.mkstemp(dir=cache_dir)
   os.close(output_fd)
   if temp_tracker is not None:

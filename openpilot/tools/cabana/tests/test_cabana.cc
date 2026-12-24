@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
@@ -207,6 +208,70 @@ void test_dbc_manager() {
   REQUIRE(signals_added == 1);
   REQUIRE(masks_updated == 1);
   REQUIRE(manager.msg({.source = 0, .address = 160})->sig("speed") != nullptr);
+}
+
+void test_dbc_message_size_bounds() {
+  DBCManager manager;
+  std::string error;
+
+  // Valid boundary sizes 0 and CAN_MAX_DATA_BYTES (64) parse cleanly.
+  REQUIRE(manager.open(SOURCE_ALL, "bounds",
+                       "BO_ 3221225472 VECTOR__INDEPENDENT_SIG_MSG: 0 Vector__XXX\n"
+                       "BO_ 100 CANFD_MSG: 64 ECU\n",
+                       &error));
+  REQUIRE(error.empty());
+  auto *zero_msg = manager.msg({.source = 0, .address = 3221225472U});
+  REQUIRE(zero_msg != nullptr);
+  REQUIRE(zero_msg->size == 0);
+  REQUIRE(zero_msg->mask.empty());
+  auto *max_msg = manager.msg({.source = 0, .address = 100});
+  REQUIRE(max_msg != nullptr);
+  REQUIRE(max_msg->size == CAN_MAX_DATA_BYTES);
+  REQUIRE(max_msg->mask.size() == static_cast<size_t>(CAN_MAX_DATA_BYTES));
+
+  // Oversized BO_ sizes and uint32 wraparound values must fail with a parse error.
+  for (const char *size_str : {"65", "10000000", "4294967295", "4294967296"}) {
+    DBCManager bad_mgr;
+    std::string err;
+    const std::string content = std::string("BO_ 1 TEST_MSG: ") + size_str + " XXX\n";
+    REQUIRE(!bad_mgr.open(SOURCE_ALL, "bad", content, &err));
+    REQUIRE(!err.empty());
+    REQUIRE(bad_mgr.msg({.source = 0, .address = 1}) == nullptr);
+  }
+
+  // Verify file-based DBCManager::open rejects an oversized BO_ line.
+  {
+    const auto tmp_path = std::filesystem::temp_directory_path() / "cabana_oversized_bo_test.dbc";
+    {
+      std::ofstream out(tmp_path, std::ios::binary | std::ios::trunc);
+      out << "BO_ 1 TEST_MSG: 10000000 XXX\n";
+    }
+    DBCManager file_mgr;
+    std::string err;
+    const bool ok = file_mgr.open(SOURCE_ALL, tmp_path.string(), &err);
+    std::filesystem::remove(tmp_path);
+    REQUIRE(!ok);
+    REQUIRE(!err.empty());
+    REQUIRE(file_mgr.msg({.source = 0, .address = 1}) == nullptr);
+  }
+
+  // Defensive bounds in DBCFile::updateMsg and cabana::Msg::update.
+  DBCFile file("defensive", "");
+  file.updateMsg({.source = 0, .address = 1}, "ZERO_MSG", 0, "ECU", "");
+  REQUIRE(file.msg(1) != nullptr);
+  REQUIRE(file.msg(1)->size == 0);
+
+  file.updateMsg({.source = 0, .address = 2}, "OVERSIZED_MSG", 10000000U, "ECU", "");
+  REQUIRE(file.msg(2) != nullptr);
+  REQUIRE(file.msg(2)->size == CAN_MAX_DATA_BYTES);
+
+  cabana::Msg direct_msg;
+  direct_msg.address = 3;
+  direct_msg.name = "DIRECT";
+  direct_msg.size = 10000000U;
+  direct_msg.update();
+  REQUIRE(direct_msg.size == CAN_MAX_DATA_BYTES);
+  REQUIRE(direct_msg.mask.size() == static_cast<size_t>(CAN_MAX_DATA_BYTES));
 }
 
 void test_format_seconds() {
@@ -509,6 +574,7 @@ void test_cabana_core() {
   test_parse_dbc();
   test_parse_opendbc();
   test_dbc_manager();
+  test_dbc_message_size_bounds();
   test_route_timestamps();
   test_route_api_response();
   test_route_json();
