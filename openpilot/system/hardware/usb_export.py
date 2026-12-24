@@ -433,17 +433,20 @@ class VirtualFat32Image:
     self._dir_clusters: dict[int, bytes] = {}
     self._extents: list[_ClusterExtent] = []
     self._extent_starts: list[int] = []
-    self._fat_entries: list[int] = [0x0FFFFFF8, 0x0FFFFFFF]  # clusters 0 & 1 reserved
+    self._next_cluster: int = 2  # clusters 0 & 1 reserved
+    self._chain_starts: list[int] = []
+    self._chain_ends: list[int] = []
 
     self._build_layout(root)
 
   def _alloc_chain(self, cluster_count: int) -> int:
     if cluster_count <= 0:
       return 0
-    first = len(self._fat_entries)
-    for i in range(cluster_count):
-      nxt = first + i + 1 if i + 1 < cluster_count else FAT32_EOC
-      self._fat_entries.append(nxt)
+    first = self._next_cluster
+    last = first + cluster_count - 1
+    self._chain_starts.append(first)
+    self._chain_ends.append(last)
+    self._next_cluster = last + 1
     return first
 
   def _measure_dir_entries(self, node: ExportDirNode, is_root: bool) -> int:
@@ -520,7 +523,7 @@ class VirtualFat32Image:
 
     _populate_dir(root, parent_cluster=0, is_root=True)
 
-    used_data_clusters = len(self._fat_entries) - 2
+    used_data_clusters = self._next_cluster - 2
     self._total_clusters = max(used_data_clusters, MIN_FAT32_CLUSTERS)
     self._fat_sectors = ((self._total_clusters + 2) * 4 + SECTOR_SIZE - 1) // SECTOR_SIZE
     self._data_start_sector = RESERVED_SECTORS + NUM_FATS * self._fat_sectors
@@ -530,7 +533,6 @@ class VirtualFat32Image:
 
     self._boot_sector = self._build_boot_sector()
     self._fsinfo_sector = self._build_fsinfo_sector()
-    self._fat_bytes = self._build_fat_bytes()
 
   def _build_boot_sector(self) -> bytes:
     sector = bytearray(SECTOR_SIZE)
@@ -579,15 +581,11 @@ class VirtualFat32Image:
     sector = bytearray(SECTOR_SIZE)
     struct.pack_into("<L", sector, 0, 0x41615252)
     struct.pack_into("<L", sector, 484, 0x61417272)
-    free_clusters = max(0, self._total_clusters - (len(self._fat_entries) - 2))
+    free_clusters = max(0, self._total_clusters - (self._next_cluster - 2))
     struct.pack_into("<LL", sector, 488, free_clusters, 0xFFFFFFFF)
     sector[510] = 0x55
     sector[511] = 0xAA
     return bytes(sector)
-
-  def _build_fat_bytes(self) -> bytes:
-    # Only store the populated prefix of the FAT table; trailing entries are zero (unallocated)
-    return struct.pack(f"<{len(self._fat_entries)}I", *self._fat_entries)
 
   @property
   def total_size(self) -> int:
@@ -602,10 +600,58 @@ class VirtualFat32Image:
     return self._data_start_sector
 
   def _read_fat_slice(self, fat_offset: int, length: int) -> bytes:
-    if fat_offset >= len(self._fat_bytes):
+    if length <= 0:
+      return b""
+    first_cluster = fat_offset // 4
+    if first_cluster >= self._next_cluster:
       return b"\x00" * length
-    end = fat_offset + length
-    chunk = self._fat_bytes[fat_offset:end]
+
+    last_cluster = (fat_offset + length - 1) // 4
+    end_cluster = min(last_cluster, self._next_cluster - 1)
+    entries: list[int] = []
+
+    cluster = first_cluster
+    if cluster == 0:
+      entries.append(0x0FFFFFF8)
+      cluster += 1
+    if cluster == 1 and cluster <= end_cluster:
+      entries.append(0x0FFFFFFF)
+      cluster += 1
+
+    if cluster <= end_cluster:
+      chain_idx = bisect.bisect_right(self._chain_starts, cluster) - 1
+      num_chains = len(self._chain_starts)
+      while cluster <= end_cluster:
+        if 0 <= chain_idx < num_chains:
+          c_start = self._chain_starts[chain_idx]
+          c_end = self._chain_ends[chain_idx]
+          if cluster < c_start:
+            gap_end = min(end_cluster, c_start - 1)
+            entries.extend([0] * (gap_end - cluster + 1))
+            cluster = gap_end + 1
+            continue
+          if cluster <= c_end:
+            span_end = min(end_cluster, c_end)
+            if span_end < c_end:
+              entries.extend(range(cluster + 1, span_end + 2))
+            else:
+              if cluster < c_end:
+                entries.extend(range(cluster + 1, c_end + 1))
+              entries.append(FAT32_EOC)
+            cluster = span_end + 1
+            chain_idx += 1
+            continue
+          chain_idx += 1
+        else:
+          if chain_idx < 0 and num_chains > 0:
+            chain_idx = 0
+            continue
+          entries.extend([0] * (end_cluster - cluster + 1))
+          break
+
+    raw = struct.pack(f"<{len(entries)}I", *entries)
+    lead = fat_offset - first_cluster * 4
+    chunk = raw[lead : lead + length]
     if len(chunk) < length:
       return chunk + b"\x00" * (length - len(chunk))
     return chunk

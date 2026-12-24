@@ -1,8 +1,14 @@
-import subprocess
 import time
 import datetime
 from openpilot.common.time_helpers import system_time_valid
-from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
+from openpilot.selfdrive.ui.layouts.settings.common import (
+  SoftwareParamsRefreshGuard,
+  UPDATER_CHECK_SIGNAL,
+  UPDATER_DOWNLOAD_SIGNAL,
+  classify_update_exception,
+  get_sorted_branches,
+  signal_updater,
+)
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.settings_backup_dialog import UninstallConfirmDialog
 from openpilot.system.ui.lib.application import gui_app
@@ -67,7 +73,7 @@ class SoftwareLayout(Widget):
     self._waiting_start_ts: float = 0.0
     self._waiting_state: str = ""
     self._updater_timed_out = False
-    self._software_params_active = False
+    self._software_params_guard = SoftwareParamsRefreshGuard()
 
     # Branch switcher
     self._branch_btn = button_item(lambda: tr("Target Branch"), lambda: tr("SELECT"), callback=self._on_select_branch)
@@ -88,18 +94,12 @@ class SoftwareLayout(Widget):
     super().show_event()
     self._updater_timed_out = False
     self._scroller.show_event()
-    if not self._software_params_active:
-      self._software_params_active = True
-      ui_state.enable_software_params_refresh()
-    else:
-      ui_state.request_software_params_refresh()
+    self._software_params_guard.on_show()
 
   def hide_event(self):
     super().hide_event()
     self._scroller.hide_event()
-    if self._software_params_active:
-      self._software_params_active = False
-      ui_state.disable_software_params_refresh()
+    self._software_params_guard.on_hide()
 
   def _render(self, rect):
     self._scroller.render(rect)
@@ -189,12 +189,12 @@ class SoftwareLayout(Widget):
       # Start checking for updates
       self._waiting_state = "checking..."
       self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["checking..."])
-      subprocess.run("pkill -SIGUSR1 -f openpilot.system.updated.updated", shell=True)
+      signal_updater(UPDATER_CHECK_SIGNAL)
     else:
       # Start downloading
       self._waiting_state = "downloading..."
       self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["downloading..."])
-      subprocess.run("pkill -SIGHUP -f openpilot.system.updated.updated", shell=True)
+      signal_updater(UPDATER_DOWNLOAD_SIGNAL)
 
   def _on_uninstall(self):
     gui_app.push_widget(UninstallConfirmDialog())
@@ -206,17 +206,13 @@ class SoftwareLayout(Widget):
 
   def _on_select_branch(self):
     # Get available branches and order
-    current_git_branch = ui_state.params.get("GitBranch") or ""
-    branches_str = ui_state.params.get("UpdaterAvailableBranches") or ""
-    branches = [b for b in branches_str.split(",") if b]
+    branches = get_sorted_branches(
+      ui_state.params.get("UpdaterAvailableBranches"),
+      ui_state.params.get("GitBranch"),
+    )
     if not branches:
       gui_app.push_widget(alert_dialog(tr("Failed to get available branches. Ensure you're connected to the internet and try again.")))
       return
-
-    for b in [current_git_branch, "devel-staging", "devel", "nightly", "nightly-dev", "master"]:
-      if b in branches:
-        branches.remove(b)
-        branches.insert(0, b)
 
     current_target = ui_state.params.get("UpdaterTargetBranch") or ""
 
@@ -233,7 +229,7 @@ class SoftwareLayout(Widget):
         self._waiting_start_ts = time.monotonic()
         self._waiting_state = "checking..."
         self._download_btn.action_item.set_value(STATE_TO_DISPLAY_TEXT["checking..."])
-        subprocess.run("pkill -SIGUSR1 -f openpilot.system.updated.updated", shell=True)
+        signal_updater(UPDATER_CHECK_SIGNAL)
       self._branch_dialog = None
 
     self._branch_dialog = MultiOptionDialog(tr("Select a branch"), branches, current_target, callback=handle_selection)

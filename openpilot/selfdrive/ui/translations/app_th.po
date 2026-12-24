@@ -509,6 +509,10 @@ msgstr "การตรวจจับผู้ขับขี่"
 msgid "Driving Personality"
 msgstr "บุคลิกภาพในการขับขี่"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "บุคลิกภาพ"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
 msgstr "ECU {}-{} จาก {}"
@@ -947,6 +951,14 @@ msgstr "เพิ่มการอัปโหลดข้อมูลการ
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "โหมดจำกัดข้อมูลจะป้องกันการอัปโหลดขนาดใหญ่บน Wi-Fi นี้ ค่าเริ่มต้นจะใช้การตั้งค่าที่ตรวจพบ"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "อย่างน้อย 1 ตัวอักษร"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "อย่างน้อย {} ตัวอักษร"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
@@ -2276,6 +2288,10 @@ msgstr "กำลังติดตั้งโปรไฟล์"
 msgid "invalid eSIM QR code"
 msgstr "คิวอาร์โค้ด eSIM ไม่ถูกต้อง"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "ข้อมูลไม่ถูกต้อง"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2339,10 +2355,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "จัดการ prime"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "สูงสุด {} ตัวอักษร"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "คิดค่าบริการตามปริมาณ"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "ขั้นต่ำ {} ตัวอักษร"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2592,6 +2616,10 @@ msgstr "ข้อมูลข้อกำหนด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "ผ่อนคลาย"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "จำเป็นต้องกรอก"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

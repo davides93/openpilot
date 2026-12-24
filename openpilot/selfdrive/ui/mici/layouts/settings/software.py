@@ -1,4 +1,3 @@
-import subprocess
 import threading
 import raylib_nb as rl
 from enum import IntEnum
@@ -6,7 +5,14 @@ from collections.abc import Callable
 
 from openpilot.common.settings_backup import SettingsBackupError, create_settings_backup
 from openpilot.common.time_helpers import system_time_valid
-from openpilot.selfdrive.ui.layouts.settings.common import classify_update_exception
+from openpilot.selfdrive.ui.layouts.settings.common import (
+  SoftwareParamsRefreshGuard,
+  UPDATER_CHECK_SIGNAL,
+  UPDATER_DOWNLOAD_SIGNAL,
+  classify_update_exception,
+  get_sorted_branches,
+  signal_updater,
+)
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, GreyBigButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
@@ -52,10 +58,6 @@ class SoftwareInfoLayoutMici(InfoLayoutMici):
 
 
 class CheckUpdateButton(BigButton):
-  UPDATER_PROC = "openpilot.system.updated.updated"
-  CHECK_FOR_UPDATE = "SIGUSR1"
-  DOWNLOAD_UPDATE = "SIGHUP"
-
   def __init__(self):
     self._txt_update_icon = gui_app.texture("icons_mici/settings/device/update.png", 64, 75)
     self._txt_up_to_date_icon = gui_app.texture("icons_mici/settings/device/up_to_date.png", 64, 64)
@@ -79,10 +81,10 @@ class CheckUpdateButton(BigButton):
       gui_app.push_widget(dlg)
       return
 
-    self._signal_updater(self.DOWNLOAD_UPDATE if self.get_value() == tr("download update") else self.CHECK_FOR_UPDATE)
+    self._signal_updater(UPDATER_DOWNLOAD_SIGNAL if self.get_value() == tr("download update") else UPDATER_CHECK_SIGNAL)
 
   def check_for_update(self):
-    self._signal_updater(self.CHECK_FOR_UPDATE)
+    self._signal_updater(UPDATER_CHECK_SIGNAL)
 
   def _signal_updater(self, sig: str):
     self.set_enabled(False)
@@ -90,11 +92,7 @@ class CheckUpdateButton(BigButton):
     self._hide_value_t = None
     self.set_value("")
     self.set_icon(self._txt_update_icon)
-
-    def run():
-      subprocess.run(f"pkill -{sig} -f {self.UPDATER_PROC}", shell=True)
-
-    threading.Thread(target=run, daemon=True).start()
+    signal_updater(sig)
 
   def set_value(self, value: str):
     super().set_value(value)
@@ -199,14 +197,10 @@ class BranchSelectPage(NavScroller):
     super().__init__()
 
     params = ui_state.params
-    current_git_branch = params.get("GitBranch") or ""
-    branches_str = params.get("UpdaterAvailableBranches") or ""
-    branches = [b for b in branches_str.split(",") if b]
-
-    for b in [current_git_branch, "devel-staging", "devel", "nightly", "nightly-dev", "master"]:
-      if b in branches:
-        branches.remove(b)
-        branches.insert(0, b)
+    branches = get_sorted_branches(
+      params.get("UpdaterAvailableBranches"),
+      params.get("GitBranch"),
+    )
 
     current_target = params.get("UpdaterTargetBranch") or ""
     check_icon = gui_app.texture("icons_mici/settings/device/up_to_date.png", 64, 64)
@@ -324,7 +318,7 @@ class UninstallOptionsScroller(NavScroller):
 class SoftwareLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
-    self._software_params_active = False
+    self._software_params_guard = SoftwareParamsRefreshGuard()
 
     uninstall_openpilot_btn = BigButton(
       tr("uninstall openpilot"),
@@ -353,14 +347,8 @@ class SoftwareLayoutMici(NavScroller):
 
   def show_event(self):
     super().show_event()
-    if not self._software_params_active:
-      self._software_params_active = True
-      ui_state.enable_software_params_refresh()
-    else:
-      ui_state.request_software_params_refresh()
+    self._software_params_guard.on_show()
 
   def hide_event(self):
     super().hide_event()
-    if self._software_params_active:
-      self._software_params_active = False
-      ui_state.disable_software_params_refresh()
+    self._software_params_guard.on_hide()

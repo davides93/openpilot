@@ -142,6 +142,14 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr ""
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr ""
+
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr ""
@@ -1734,6 +1742,10 @@ msgstr ""
 msgid "Driving Personality"
 msgstr ""
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr ""
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr ""
@@ -2960,7 +2972,23 @@ msgid "no"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "scroll for details"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py

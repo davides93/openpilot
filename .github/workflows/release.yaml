@@ -41,17 +41,27 @@ jobs:
         submodules: true
         fetch-depth: 0
     - uses: ./.github/actions/setup-openpilot
-    - name: Push master-ci
-      run: TARGET_DIR="${{ runner.temp }}/openpilot-nightly" BRANCH=__nightly tools/release/build_stripped.sh
+    - name: Build master-ci
+      run: TARGET_DIR="${{ runner.temp }}/openpilot-nightly" tools/release/build_stripped.sh
+    - name: Pull chestnut LFS files
+      uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60
+      with:
+        timeout_minutes: 5
+        max_attempts: 3
+        command: ./lfs.py pull --exclude=''
+    - name: Build chestnut nightly
+      run: TARGET_DIR="${{ runner.temp }}/openpilot-nightly-chestnut" INCLUDE_BIG_MODEL=1 tools/release/build_stripped.sh
     - name: Attest master-ci SHA256SUMS
       uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
       with:
         subject-path: ${{ runner.temp }}/openpilot-nightly/SHA256SUMS
-    - name: Push chestnut nightly
-      run: |
-        ./lfs.py pull --exclude=''
-        TARGET_DIR="${{ runner.temp }}/openpilot-nightly-chestnut" INCLUDE_BIG_MODEL=1 BRANCH=__nightly-chestnut tools/release/build_stripped.sh
     - name: Attest chestnut nightly SHA256SUMS
       uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
       with:
         subject-path: ${{ runner.temp }}/openpilot-nightly-chestnut/SHA256SUMS
+    - name: Push master-ci
+      working-directory: ${{ runner.temp }}/openpilot-nightly
+      run: GIT_LFS_SKIP_PUSH=1 git -c pack.window=0 -c pack.depth=0 -c pack.compression=0 push -f origin "tmp:__nightly"
+    - name: Push chestnut nightly
+      working-directory: ${{ runner.temp }}/openpilot-nightly-chestnut
+      run: GIT_LFS_SKIP_PUSH=1 git -c pack.window=0 -c pack.depth=0 -c pack.compression=0 push -f origin "tmp:__nightly-chestnut"
