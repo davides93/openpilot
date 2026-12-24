@@ -109,8 +109,10 @@ jobs:
     - uses: ./.github/actions/setup-openpilot
       with:
         cache-scons: true
-    - name: Build openpilot
-      run: tools/op.sh build
+    - name: Build openpilot and verify model artifacts
+      run: |
+        tools/op.sh build
+        tools/op.sh build verify-model-artifacts
     - name: Run unit tests
       timeout-minutes: ${{ contains(runner.name, 'nsc') && 2 || 20 }}
       env:
