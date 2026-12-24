@@ -207,17 +207,34 @@ class PRComment:
     self._request("PATCH", f"issues/comments/{cid}", {"body": render(sections | existing, head_sha)})
 
 
-def main():
+def load_section(path: str, expected_key: str | None = None) -> Section:
+  with open(path) as f:
+    data = json.load(f)
+  if not isinstance(data, dict):
+    raise ValueError("section JSON must be an object")
+  section = Section(**data)
+  if expected_key is not None and section.key != expected_key:
+    raise ValueError(f"section key {section.key!r} does not match expected key {expected_key!r}")
+  return section
+
+
+def main(argv: list[str] | None = None):
   parser = argparse.ArgumentParser(description="Update this check's section in a PR's CI report comment")
   parser.add_argument("--repo", default=os.getenv("GITHUB_REPOSITORY", "commaai/openpilot"))
   parser.add_argument("--pr", type=int, required=True)
+  parser.add_argument("--expected-key", help="Reject the section JSON unless its key matches this value")
   parser.add_argument("section", nargs="?", help="JSON file with the Section's fields, or none to mark the checks as running on a new commit")
-  args = parser.parse_args()
+  args = parser.parse_args(argv)
+
+  if args.expected_key is not None and not args.section:
+    parser.error("--expected-key requires a section JSON file")
 
   section = None
   if args.section:
-    with open(args.section) as f:
-      section = Section(**json.load(f))
+    try:
+      section = load_section(args.section, expected_key=args.expected_key)
+    except ValueError as e:
+      parser.error(str(e))
   token = os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
   cid = PRComment(args.repo, args.pr, token).update(section)
   if cid is not None:
