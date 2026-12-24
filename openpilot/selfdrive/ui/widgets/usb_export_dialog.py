@@ -1,10 +1,6 @@
-import time
 import raylib_nb as rl
 
-from openpilot.common.hardware.hw import Paths
-from openpilot.common.hardware.usb import chestnut_on_primary_usb, usb_host_connected
-from openpilot.selfdrive.ui.ui_state import device, ui_state
-from openpilot.system.hardware.usb_export import ExportSummary, scan_dashcam_segments, summarize_segments
+from openpilot.selfdrive.ui.lib.usb_export import UsbExportBlockReason, UsbExportSession
 from openpilot.system.ui.lib.application import FontWeight, gui_app
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.wrap_text import wrap_text
@@ -20,95 +16,53 @@ STATUS_WAITING_COLOR = rl.Color(255, 195, 0, 255)
 STATUS_BLOCKED_COLOR = rl.Color(226, 44, 44, 255)
 TEXT_PRIMARY = rl.Color(240, 240, 240, 255)
 TEXT_SECONDARY = rl.Color(190, 190, 190, 255)
-HOST_POLL_INTERVAL = 0.25
 
 
 class UsbExportDialog(Widget):
   """Offroad modal dialog for read-only USB dashcam export on comma 3X."""
 
-  def __init__(self):
+  def __init__(self, session: UsbExportSession | None = None):
     super().__init__()
-    self._active = False
-    self._blocked_reason: str | None = None
-    self._host_connected = False
-    self._last_host_poll = 0.0
-    self._summary = ExportSummary(0, 0, 0, 0)
-    self._adb_was_enabled = False
+    self._session = session if session is not None else UsbExportSession()
     self._exit_btn = Button(tr("Exit USB Export Mode"), self._on_exit, button_style=ButtonStyle.PRIMARY)
 
   @property
   def active(self) -> bool:
-    return self._active
+    return self._session.active
 
   @property
   def host_connected(self) -> bool:
-    return self._host_connected
+    return self._session.host_connected
 
   @property
   def blocked_reason(self) -> str | None:
-    return self._blocked_reason
-
-  def _enable_export(self) -> None:
-    if not ui_state.is_offroad() or ui_state.ignition:
-      self._blocked_reason = tr("USB Export Mode is only available while the vehicle is off.")
-      return
-    if ui_state.chestnut_present or chestnut_on_primary_usb():
-      self._blocked_reason = tr("Disconnect Chestnut from the primary USB-C port before using USB Export Mode.")
-      return
-
-    self._blocked_reason = None
-    self._adb_was_enabled = ui_state.params.get_bool("AdbEnabled")
-    segments = scan_dashcam_segments(Paths.log_root())
-    self._summary = summarize_segments(segments)
-    ui_state.params.put_bool("UsbExportMode", True, block=True)
-    self._active = True
-    self._host_connected = usb_host_connected()
-    self._last_host_poll = time.monotonic()
-
-  def _disable_export(self) -> None:
-    if self._active or ui_state.params.get_bool("UsbExportMode"):
-      ui_state.params.put_bool("UsbExportMode", False, block=True)
-    self._active = False
+    if self._session.blocked_reason == UsbExportBlockReason.NOT_OFFROAD:
+      return tr("USB Export Mode is only available while the vehicle is off.")
+    if self._session.blocked_reason == UsbExportBlockReason.CHESTNUT_PRESENT:
+      return tr("Disconnect Chestnut from the primary USB-C port before using USB Export Mode.")
+    return None
 
   def _on_exit(self) -> None:
-    self._disable_export()
+    self._session.stop()
     gui_app.pop_widget()
 
   def show_event(self) -> None:
     super().show_event()
-    device.set_override_interactive_timeout(300)
-    self._enable_export()
+    self._session.start()
 
   def hide_event(self) -> None:
     super().hide_event()
-    self._disable_export()
-    device.set_override_interactive_timeout(None)
+    self._session.stop()
 
   def _update_state(self) -> None:
     super()._update_state()
-    if ui_state.ignition or not ui_state.is_offroad():
+    if self._session.update().should_dismiss:
       self._on_exit()
-      return
-
-    if not self._active:
-      return
-
-    if ui_state.chestnut_present or chestnut_on_primary_usb():
-      self._disable_export()
-      self._blocked_reason = tr("Disconnect Chestnut from the primary USB-C port before using USB Export Mode.")
-      return
-
-    now = time.monotonic()
-    if now - self._last_host_poll >= HOST_POLL_INTERVAL:
-      self._host_connected = usb_host_connected()
-      self._last_host_poll = now
-      if self._host_connected:
-        device.set_override_interactive_timeout(300)
 
   def _status_text_and_color(self) -> tuple[str, rl.Color]:
-    if self._blocked_reason:
+    if self.blocked_reason:
       return tr("Unavailable"), STATUS_BLOCKED_COLOR
-    if self._host_connected:
+    if self.host_connected:
       return tr("Connected to computer (Read-Only)"), STATUS_CONNECTED_COLOR
     return tr("Waiting for USB-C computer connection..."), STATUS_WAITING_COLOR
 
@@ -138,15 +92,17 @@ class UsbExportDialog(Widget):
     rl.draw_text_ex(title_font, status_text, rl.Vector2(x + 44, y), 46, 0.0, status_color)
     y += 74
 
-    if self._blocked_reason:
-      for line in wrap_text(body_font, self._blocked_reason, 42, max_width):
+    blocked_reason = self.blocked_reason
+    if blocked_reason:
+      for line in wrap_text(body_font, blocked_reason, 42, max_width):
         rl.draw_text_ex(body_font, line, rl.Vector2(x, y), 42, 0.0, TEXT_SECONDARY)
         y += 54
     else:
+      summary = self._session.summary
       summary_line = tr("{} segments ({} bookmarked) • {} video files • Read-Only").format(
-        self._summary.segment_count,
-        self._summary.bookmarked_count,
-        self._summary.file_count,
+        summary.segment_count,
+        summary.bookmarked_count,
+        summary.file_count,
       )
       rl.draw_text_ex(body_font, summary_line, rl.Vector2(x, y), 38, 0.0, TEXT_PRIMARY)
       y += 66
@@ -156,7 +112,7 @@ class UsbExportDialog(Widget):
         tr("2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."),
         tr("3. Safely eject the drive on your computer before exiting USB Export Mode."),
       ]
-      if self._adb_was_enabled:
+      if self._session.adb_was_enabled:
         instructions.append(tr("ADB over USB is temporarily paused and will be restored when you exit."))
 
       for item in instructions:
