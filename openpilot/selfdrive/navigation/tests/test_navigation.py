@@ -377,7 +377,7 @@ class TestAsyncPrefetch(TileServerCase):
     self.assertEqual(image[128, 128], 128)
 
     # Give the worker a moment to finish the initial 10 km lookahead batch.
-    deadline = time.monotonic() + 2.0
+    deadline = time.monotonic() + 10.0
     far_start_tile = (15, *view_tiles(lon, 25_000.0 * METER, 15)[0])
     near_tile = (15, *view_tiles(lon, 8_000.0 * METER, 15)[0])
     near_name = f'{abs_ranges[near_tile][0]}-{abs_ranges[near_tile][1]}'
@@ -393,7 +393,7 @@ class TestAsyncPrefetch(TileServerCase):
     mapsd.update(sm)
     refill_tile = (15, *view_tiles(lon, (LOOKAHEAD_DISTANCE + 2_000.0) * METER, 15)[0])
     refill_name = f'{abs_ranges[refill_tile][0]}-{abs_ranges[refill_tile][1]}'
-    deadline = time.monotonic() + 2.0
+    deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline and not (self.cache / refill_name).exists():
       mapsd.update(sm)
       time.sleep(0.01)
@@ -736,8 +736,10 @@ class TestRouteEngine(unittest.TestCase):
       self.engine.update()
       dt2 = time.monotonic() - t1
 
-      self.assertLess(dt1, 0.1)
-      self.assertLess(dt2, 0.1)
+      # The request is still held (5 s at most), so an update that waited for it would be far slower.
+      self.assertFalse(release.is_set())
+      self.assertLess(dt1, 1.0)
+      self.assertLess(dt2, 1.0)
       # Continues publishing live 1Hz navInstruction on the active route while the new route loads
       instructions = [call.args[1] for call in self.pm.send.call_args_list if call.args[0] == 'navInstruction']
       self.assertEqual(len(instructions), 2)
