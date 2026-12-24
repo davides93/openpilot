@@ -1,10 +1,10 @@
 import raylib_nb as rl
 from collections.abc import Callable
-from openpilot.system.ui.lib.application import gui_app, FontWeight
+from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import DialogResult
 from openpilot.system.ui.widgets.button import ButtonStyle, Button
-from openpilot.system.ui.widgets.label import Label
+from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.html_render import HtmlRenderer, ElementType
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.scroller_tici import Scroller
@@ -22,20 +22,34 @@ class ConfirmDialog(Widget):
     super().__init__()
     if cancel_text is None:
       cancel_text = tr("Cancel")
-    self._label = Label(text, 70, FontWeight.BOLD, text_color=rl.Color(201, 201, 201, 255))
+    self._label = UnifiedLabel(
+      text,
+      font_size=70,
+      font_weight=FontWeight.BOLD,
+      text_color=rl.Color(201, 201, 201, 255),
+      alignment=TextAlignment.CENTER,
+      alignment_vertical=TextAlignmentVertical.MIDDLE,
+      elide=False,
+      wrap_text=True,
+    )
     self._html_renderer = HtmlRenderer(text=text, text_size={ElementType.P: 50}, center_text=True)
     self._cancel_button = Button(cancel_text, self._cancel_button_callback)
     self._confirm_button = Button(confirm_text, self._confirm_button_callback, button_style=ButtonStyle.PRIMARY)
     self._rich = rich
     self._callback = callback
     self._cancel_text = cancel_text
-    self._scroller = Scroller([self._html_renderer], line_separator=False, spacing=0)
+    self._scroller = Scroller([self._html_renderer if rich else self._label], line_separator=False, spacing=0, pad_end=False)
+
+  def show_event(self):
+    super().show_event()
+    self._scroller.show_event()
 
   def set_text(self, text):
     if not self._rich:
       self._label.set_text(text)
     else:
       self._html_renderer.parse_html_content(text)
+    self._scroller.scroll_panel.set_offset(0)
 
   def _cancel_button_callback(self):
     gui_app.pop_widget()
@@ -67,7 +81,14 @@ class ConfirmDialog(Widget):
     text_rect = rl.Rectangle(dialog_rect.x + MARGIN, dialog_rect.y + TEXT_PADDING,
                              dialog_rect.width - 2 * MARGIN, dialog_rect.height - BUTTON_HEIGHT - MARGIN - TEXT_PADDING * 2)
     if not self._rich:
-      self._label.render(text_rect)
+      content_height = self._label.get_content_height(text_rect.width)
+      if content_height <= text_rect.height:
+        self._label.set_alignment_vertical(TextAlignmentVertical.MIDDLE)
+        self._label.render(text_rect)
+      else:
+        self._label.set_alignment_vertical(TextAlignmentVertical.TOP)
+        self._label.set_rect(rl.Rectangle(text_rect.x, text_rect.y, text_rect.width, content_height))
+        self._scroller.render(text_rect)
     else:
       html_rect = rl.Rectangle(text_rect.x, text_rect.y, text_rect.width,
                                self._html_renderer.get_total_height(int(text_rect.width)))

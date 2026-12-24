@@ -23,6 +23,7 @@ SetOption('num_jobs', max(1, int(os.cpu_count()/(1 if "CI" in os.environ else 2)
 AddOption('--ccflags', action='store', type='string', default='', help='pass arbitrary flags over the command line')
 AddOption('--verbose', action='store_true', default=False, help='show full build commands')
 AddOption('--installers', action='store_true', default=False, help='build device installers')
+AddOption('--skip-model-build', action='store_true', default=False, help='build without tinygrad model artifacts')
 release = not os.path.exists(File('#.gitmodules').abspath) # file absent on release branch, see release_files.py
 AddOption('--minimal',
           action='store_false',
@@ -237,7 +238,8 @@ Export('env', 'arch', 'acados', 'ffmpeg_libs')
 
 # Setup cache dir
 cache_dir = '/data/scons_cache' if arch == "comma_arm64" else '/tmp/scons_cache'
-cache_size_limit = 4e9 if "CI" in os.environ else 2e9
+default_cache_size_limit = 800e6 if "CI" in os.environ else 2e9
+cache_size_limit = float(os.environ.get("SCONS_CACHE_SIZE_LIMIT") or default_cache_size_limit)
 CacheDir(cache_dir)
 Clean(["."], cache_dir)
 

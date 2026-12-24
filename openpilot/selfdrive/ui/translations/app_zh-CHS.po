@@ -929,6 +929,14 @@ msgstr "最大化上传训练数据，以改进 openpilot 的驾驶模型。"
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "计费模式可防止在此 Wi-Fi 连接上进行大流量上传。默认使用网络检测到的设置。"
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "至少 1 个字符"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "至少 {} 个字符"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr "即使未启用 openpilot，也持续监控驾驶员。"
@@ -1099,6 +1107,10 @@ msgstr "执行变道"
 #: openpilot/system/ui/lib/reset_runner.py
 msgid "Permission denied while erasing data partition."
 msgstr "清除数据分区时权限被拒绝。"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "风格"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
@@ -2253,6 +2265,10 @@ msgstr "正在安装配置文件"
 msgid "invalid eSIM QR code"
 msgstr "无效的 eSIM 二维码"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "输入无效"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2316,10 +2332,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "管理 prime"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "最多 {} 个字符"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "计量"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "至少 {} 个字符"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2593,6 +2617,10 @@ msgstr "法规信息"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "轻松"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "必填"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

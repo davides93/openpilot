@@ -24,6 +24,13 @@ class EcuInfo:
 
 
 @dataclass(frozen=True)
+class VehicleRecognitionSummary:
+  status: RecognitionStatus
+  brand: str
+  car_fingerprint: str
+
+
+@dataclass(frozen=True)
 class VehicleDiagnosticsSnapshot:
   status: RecognitionStatus
   brand: str
@@ -152,20 +159,30 @@ def dismiss_car_unrecognized_alert(params: Any, is_offroad: bool) -> bool:
   return True
 
 
-def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnosticsSnapshot:
+def get_vehicle_recognition_summary(ui_state: Any) -> VehicleRecognitionSummary:
   cp = getattr(ui_state, "CP", None)
   if cp is None:
-    status = RecognitionStatus.WAITING
-    brand = ""
-    car_fingerprint = ""
+    return VehicleRecognitionSummary(
+      status=RecognitionStatus.WAITING,
+      brand="",
+      car_fingerprint="",
+    )
+  brand = str(getattr(cp, "brand", "") or "")
+  car_fingerprint = str(getattr(cp, "carFingerprint", "") or "")
+  status = RecognitionStatus.UNRECOGNIZED if (brand == "mock" or not brand) else RecognitionStatus.RECOGNIZED
+  return VehicleRecognitionSummary(
+    status=status,
+    brand=brand,
+    car_fingerprint=car_fingerprint,
+  )
+
+
+def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnosticsSnapshot:
+  recognition = get_vehicle_recognition_summary(ui_state)
+  cp = getattr(ui_state, "CP", None)
+  if cp is None:
     ecus: tuple[EcuInfo, ...] = ()
   else:
-    brand = str(getattr(cp, "brand", "") or "")
-    car_fingerprint = str(getattr(cp, "carFingerprint", "") or "")
-    if brand == "mock" or not brand:
-      status = RecognitionStatus.UNRECOGNIZED
-    else:
-      status = RecognitionStatus.RECOGNIZED
     car_fw = getattr(cp, "carFw", ()) or ()
     ecus = tuple(
       EcuInfo(
@@ -204,9 +221,9 @@ def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnostic
   unrecognized_alert_active = params.get("Offroad_CarUnrecognized") is not None
 
   return VehicleDiagnosticsSnapshot(
-    status=status,
-    brand=brand,
-    car_fingerprint=car_fingerprint,
+    status=recognition.status,
+    brand=recognition.brand,
+    car_fingerprint=recognition.car_fingerprint,
     panda_type=panda_type_label,
     panda_connected=panda_connected,
     harness_status=harness_status_label,
