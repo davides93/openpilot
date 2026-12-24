@@ -24,6 +24,14 @@ msgstr "--"
 msgid "1 year of drive storage"
 msgstr "1 年行駛資料儲存"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "1. Connect a USB-C cable between this device and your Windows, macOS, or Linux computer."
+msgstr "1. 使用 USB-C 傳輸線將此裝置連接至您的 Windows、macOS 或 Linux 電腦。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
+msgstr "2. 開啟 OPENPILOT 磁碟機，從 Bookmarked/ 或 Routes/ 複製影片片段。"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
 msgstr "全年無休 LTE 連線"
@@ -31,6 +39,10 @@ msgstr "全年無休 LTE 連線"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "2G"
 msgstr "2G"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "3. Safely eject the drive on your computer before exiting USB Export Mode."
+msgstr "3. 退出 USB 匯出模式前，請先在電腦上安全退出磁碟機。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
@@ -60,6 +72,10 @@ msgstr "每當 openpilot 啟用時，螢幕周圍會出現綠色邊框。"
 msgid "ACTIVE"
 msgstr "已啟用"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "ADB over USB is temporarily paused and will be restored when you exit."
+msgstr "USB ADB 已暫時停用，退出時將恢復。"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
 msgstr "新增"
@@ -71,6 +87,14 @@ msgstr "APN 設定"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "車速高於 20 mph（32 km/h）時，打方向燈並輕推方向盤即可啟動。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"
+msgstr "在 Windows、macOS 或 Linux 上透過 USB-C 以唯讀磁碟機存取行車記錄器影片。（車輛必須處於熄火狀態）"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid "Access recorded dashcam footage over USB-C as a read-only drive. The vehicle must be off."
+msgstr "透過 USB-C 以唯讀磁碟機存取行車記錄器影片。車輛必須處於熄火狀態。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -285,6 +309,10 @@ msgstr "請將其連接到穩定的 USB-C 變壓器與 Wi-Fi。"
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "請連接車輛並開啟點火開關以檢查 ECU。"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Connected to computer (Read-Only)"
+msgstr "已連接至電腦（唯讀）"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Connection failed"
 msgstr "連線失敗"
@@ -360,6 +388,10 @@ msgstr "暗"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "停用以使用車輛原廠駕駛輔助。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "使用 USB 匯出模式前，請先從主 USB-C 連接埠中斷 Chestnut 連線。"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -538,6 +570,10 @@ msgstr "輸入您的 GitHub 使用者名稱"
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr "錯誤"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Exit USB Export Mode"
+msgstr "退出 USB 匯出模式"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -872,6 +908,14 @@ msgstr "最大化上傳訓練資料，以改進 openpilot 的駕駛模型。"
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "計費模式可防止在此 Wi-Fi 連線進行大量上傳。預設使用網路偵測到的設定。"
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "至少 1 個字元"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "至少 {} 個字元"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr "即使未啟用 openpilot，也持續監控駕駛員。"
@@ -953,6 +997,10 @@ msgstr "確定"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "ONLINE"
 msgstr "線上"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "OPEN"
+msgstr "開啟"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Off"
@@ -1500,6 +1548,15 @@ msgstr "更新"
 msgid "UPGRADE"
 msgstr "升級"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode"
+msgstr "USB 匯出模式"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode is only available while the vehicle is off."
+msgstr "USB 匯出模式僅在車輛熄火時可用。"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Unable to generate pairing code. Tap Retry to try again."
@@ -1512,6 +1569,10 @@ msgstr "無法掛載資料分割區。分割區可能已損毀。按下確認以
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Unable to render pairing QR code. Tap Retry to try again."
 msgstr "無法顯示配對 QR 碼。請點選「重試」再試一次。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Unavailable"
+msgstr "無法使用"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -1612,6 +1673,10 @@ msgstr "警告：Alpha 縱向控制可能會停用自動緊急煞車（AEB）"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Waiting for GPS..."
 msgstr "等待GPS..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Waiting for USB-C computer connection..."
+msgstr "正在等待 USB-C 電腦連線..."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Waiting for Vehicle"
@@ -2109,6 +2174,10 @@ msgstr "正在安裝設定檔"
 msgid "invalid eSIM QR code"
 msgstr "無效的 eSIM QR 碼"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "輸入無效"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2172,10 +2241,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "管理 prime"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "最多 {} 個字元"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "計量"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "至少 {} 個字元"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2425,6 +2502,10 @@ msgstr "法規資訊"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "輕鬆"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "必填"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -2740,6 +2821,14 @@ msgid "uploaded segments:"
 msgstr "已上傳片段："
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"usb export\n"
+"mode"
+msgstr ""
+"USB 匯出\n"
+"模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "use metric units"
 msgstr "使用公制單位"
 
@@ -2820,6 +2909,10 @@ msgid_plural "{} minutes ago"
 msgstr[0] "{} 分鐘前"
 msgstr[1] "{} 分鐘前"
 
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
+msgstr "{} 個片段（{} 個已加書籤）• {} 個影片檔案 • 唯讀"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
@@ -2828,80 +2921,3 @@ msgstr "✓ 已訂閱"
 msgid "✓ commacare"
 msgstr "✓ commacare"
 
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"1. Connect a USB-C cable between this device and your Windows, macOS, or "
-"Linux computer."
-msgstr "1. 使用 USB-C 傳輸線將此裝置連接至您的 Windows、macOS 或 Linux 電腦。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "2. Open the OPENPILOT drive to copy clips from Bookmarked/ or Routes/."
-msgstr "2. 開啟 OPENPILOT 磁碟機，從 Bookmarked/ 或 Routes/ 複製影片片段。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"3. Safely eject the drive on your computer before exiting USB Export Mode."
-msgstr "3. 退出 USB 匯出模式前，請先在電腦上安全退出磁碟機。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "ADB over USB is temporarily paused and will be restored when you exit."
-msgstr "USB ADB 已暫時停用，退出時將恢復。"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive on Windows, "
-"macOS, or Linux. (vehicle must be off)"
-msgstr "在 Windows、macOS 或 Linux 上透過 USB-C 以唯讀磁碟機存取行車記錄器影片。（車輛必須處於熄火狀態）"
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"Access recorded dashcam footage over USB-C as a read-only drive. The vehicle"
-" must be off."
-msgstr "透過 USB-C 以唯讀磁碟機存取行車記錄器影片。車輛必須處於熄火狀態。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Connected to computer (Read-Only)"
-msgstr "已連接至電腦（唯讀）"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid ""
-"Disconnect Chestnut from the primary USB-C port before using USB Export "
-"Mode."
-msgstr "使用 USB 匯出模式前，請先從主 USB-C 連接埠中斷 Chestnut 連線。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Exit USB Export Mode"
-msgstr "退出 USB 匯出模式"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-msgid "OPEN"
-msgstr "開啟"
-
-#: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode"
-msgstr "USB 匯出模式"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode is only available while the vehicle is off."
-msgstr "USB 匯出模式僅在車輛熄火時可用。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Unavailable"
-msgstr "無法使用"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Waiting for USB-C computer connection..."
-msgstr "正在等待 USB-C 電腦連線..."
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-msgid ""
-"usb export\n"
-"mode"
-msgstr ""
-"USB 匯出\n"
-"模式"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
-msgstr "{} 個片段（{} 個已加書籤）• {} 個影片檔案 • 唯讀"
