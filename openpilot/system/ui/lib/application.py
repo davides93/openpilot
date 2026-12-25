@@ -14,7 +14,7 @@ from collections.abc import Callable
 from collections import deque
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from importlib.resources import as_file, files
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import HARDWARE, PC
@@ -218,6 +218,8 @@ class GuiApplication:
     self._target_fps: int = _DEFAULT_FPS
     self._frame = 0
     self._window_close_requested = False
+    self._prev_signal_handlers: dict[signal.Signals, Any] = {}
+    self._close_signal_handler: Callable[[int, Any], None] | None = None
     self._nav_stack: list[Widget] = []
     self._nav_stack_ticks: list[Callable[[], None]] = []
     self._nav_stack_widgets_to_render = 1 if self.big_ui() else 2
@@ -270,8 +272,12 @@ class GuiApplication:
         # a second signal ends it anyway
         self.request_close()
         signal.signal(sig, signal.SIG_DFL)
-      signal.signal(signal.SIGINT, _close)
-      signal.signal(signal.SIGTERM, _close)
+
+      self._close_signal_handler = _close
+      for sig in (signal.SIGINT, signal.SIGTERM):
+        prev_handler = signal.signal(sig, _close)
+        if sig not in self._prev_signal_handlers:
+          self._prev_signal_handlers[sig] = prev_handler
       atexit.register(self.close)
 
       if ENABLE_VSYNC:
@@ -543,8 +549,18 @@ class GuiApplication:
         self._ffmpeg_proc.terminate()
         self._ffmpeg_proc.wait()
 
+  def _restore_signal_handlers(self):
+    if self._close_signal_handler is not None:
+      for sig, prev_handler in self._prev_signal_handlers.items():
+        if prev_handler is not None and signal.getsignal(sig) is self._close_signal_handler:
+          signal.signal(sig, prev_handler)
+      self._prev_signal_handlers.clear()
+      self._close_signal_handler = None
+
   def close(self):
+    atexit.unregister(self.close)
     if not rl.is_window_ready():
+      self._restore_signal_handlers()
       return
 
     for texture in self._textures.values():
@@ -564,6 +580,7 @@ class GuiApplication:
     self.close_ffmpeg()
 
     rl.close_window()
+    self._restore_signal_handlers()
 
   @property
   def mouse_events(self) -> list[MouseEvent]:
