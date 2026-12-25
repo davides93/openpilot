@@ -50,7 +50,7 @@
   <main>
     <h1>UI Diff</h1>
     <div class="controls">
-      <button type="button" id="togglePlayback" aria-pressed="false">Play all videos</button>
+      <button type="button" id="togglePlayback">Play all videos</button>
     </div>
     <div id="videoGrid" class="video-grid"></div>
     <hr>
@@ -87,7 +87,6 @@
     function updateToggleButton() {
       const isPlaying = !userPaused && videos.some((v) => !v.paused && !v.ended);
       toggleBtn.textContent = isPlaying ? 'Pause all videos' : 'Play all videos';
-      toggleBtn.setAttribute('aria-pressed', String(isPlaying));
     }
 
     function pauseAll() {

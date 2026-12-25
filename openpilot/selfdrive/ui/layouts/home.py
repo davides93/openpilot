@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import threading
 import time
 import raylib_nb as rl
 from collections.abc import Callable
+from dataclasses import dataclass
 from enum import IntEnum
 from typing import TYPE_CHECKING
 from openpilot.common.params import Params
+from openpilot.common.realtime import drop_realtime
+from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.notification import NotificationWidget
-from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert, OffroadAlert
+from openpilot.selfdrive.ui.widgets.offroad_alerts import OFFROAD_ALERT_KEYS, UpdateAlert, OffroadAlert
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -22,6 +26,11 @@ if TYPE_CHECKING:
 
 HEADER_HEIGHT = 80
 HEAD_BUTTON_FONT_SIZE = 40
+UPDATE_PILL_MIN_WIDTH = 200
+ALERT_PILL_MIN_WIDTH = 220
+PILL_HEIGHT = HEADER_HEIGHT - 10
+PILL_HORIZONTAL_PADDING = 14
+PILL_GAP = 20
 CONTENT_MARGIN = 40
 SPACING = 25
 RIGHT_COLUMN_WIDTH = 750
@@ -32,6 +41,14 @@ class HomeLayoutState(IntEnum):
   HOME = 0
   UPDATE = 1
   ALERTS = 2
+
+
+@dataclass(frozen=True)
+class _HomeParamsSnapshot:
+  version_description: str | None
+  update_available: bool
+  release_notes: bytes | str | None
+  offroad_alerts: dict[str, dict | None]
 
 
 class HomeLayout(Widget):
@@ -59,8 +76,8 @@ class HomeLayout(Widget):
     self.left_column_rect = rl.Rectangle(0, 0, 0, 0)
     self.right_column_rect = rl.Rectangle(0, 0, 0, 0)
 
-    self.update_notif_rect = rl.Rectangle(0, 0, 200, HEADER_HEIGHT - 10)
-    self.alert_notif_rect = rl.Rectangle(0, 0, 220, HEADER_HEIGHT - 10)
+    self.update_notif_rect = rl.Rectangle(0, 0, UPDATE_PILL_MIN_WIDTH, PILL_HEIGHT)
+    self.alert_notif_rect = rl.Rectangle(0, 0, ALERT_PILL_MIN_WIDTH, PILL_HEIGHT)
 
     self._notification_widget = NotificationWidget(on_dismiss=self._refresh_notifications)
     self._prime_widget = PrimeWidget()
@@ -68,15 +85,22 @@ class HomeLayout(Widget):
 
     self._setup_callbacks()
 
+    self._refresh_event = threading.Event()
+    self._snapshot_lock = threading.Lock()
+    self._pending_snapshot: _HomeParamsSnapshot | None = None
+    self._params_thread = threading.Thread(target=self._params_worker, daemon=True)
+    self._params_thread.start()
+
   def show_event(self):
     super().show_event()
     self.last_refresh = time.monotonic()
-    self._refresh()
+    self._request_refresh()
+    self._apply_pending_snapshot()
 
   def _setup_callbacks(self):
     self.update_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
     self.offroad_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
-    self.offroad_alert.set_on_alert_dismissed_callback(self._refresh)
+    self.offroad_alert.set_on_alert_dismissed_callback(self._request_refresh)
 
   def set_open_settings_callback(self, callback: Callable[[PanelType], None]):
     self.offroad_alert.set_open_settings_callback(callback)
@@ -94,9 +118,10 @@ class HomeLayout(Widget):
   def _render(self, rect: rl.Rectangle):
     current_time = time.monotonic()
     if current_time - self.last_refresh >= REFRESH_INTERVAL:
-      self._refresh()
       self.last_refresh = current_time
+      self._request_refresh()
 
+    self._apply_pending_snapshot()
     self._render_header()
 
     # Render content based on current state
@@ -127,12 +152,34 @@ class HomeLayout(Widget):
       self.content_rect.x + left_width + SPACING, self.content_rect.y, RIGHT_COLUMN_WIDTH, self.content_rect.height
     )
 
-    self.update_notif_rect.x = self.header_rect.x
-    self.update_notif_rect.y = self.header_rect.y + (self.header_rect.height - 60) // 2
+    self._update_header_rects()
 
-    notif_x = self.header_rect.x + (220 if self.update_available else 0)
-    self.alert_notif_rect.x = notif_x
-    self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - 60) // 2
+  def _update_header_rects(self):
+    update_width = UPDATE_PILL_MIN_WIDTH
+    alert_width = ALERT_PILL_MIN_WIDTH
+
+    if self.update_available or self.alert_count > 0:
+      font = gui_app.font(FontWeight.MEDIUM)
+      if self.update_available:
+        update_text_size = measure_text_cached(font, tr("UPDATE"), HEAD_BUTTON_FONT_SIZE)
+        update_width = max(UPDATE_PILL_MIN_WIDTH, int(update_text_size.x) + 2 * PILL_HORIZONTAL_PADDING)
+
+      if self.alert_count > 0:
+        alert_text = trn("{} ALERT", "{} ALERTS", self.alert_count).format(self.alert_count)
+        alert_text_size = measure_text_cached(font, alert_text, HEAD_BUTTON_FONT_SIZE)
+        alert_width = max(ALERT_PILL_MIN_WIDTH, int(alert_text_size.x) + 2 * PILL_HORIZONTAL_PADDING)
+
+    self.update_notif_rect.width = update_width
+    self.update_notif_rect.x = self.header_rect.x
+    self.update_notif_rect.y = self.header_rect.y + (self.header_rect.height - self.update_notif_rect.height) // 2
+
+    self.alert_notif_rect.width = alert_width
+    self.alert_notif_rect.x = (
+      self.header_rect.x + self.update_notif_rect.width + PILL_GAP
+      if self.update_available
+      else self.header_rect.x
+    )
+    self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - self.alert_notif_rect.height) // 2
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
@@ -145,12 +192,8 @@ class HomeLayout(Widget):
   def _render_header(self):
     font = gui_app.font(FontWeight.MEDIUM)
 
-    version_text_width = self.header_rect.width
-
     # Update notification button
     if self.update_available:
-      version_text_width -= self.update_notif_rect.width
-
       # Highlight if currently viewing updates
       highlight_color = rl.Color(75, 95, 255, 255) if self.current_state == HomeLayoutState.UPDATE else rl.Color(54, 77, 239, 255)
       rl.draw_rectangle_rounded(self.update_notif_rect, 0.3, 10, highlight_color)
@@ -163,8 +206,6 @@ class HomeLayout(Widget):
 
     # Alert notification button
     if self.alert_count > 0:
-      version_text_width -= self.alert_notif_rect.width
-
       # Highlight if currently viewing alerts
       highlight_color = rl.Color(255, 70, 70, 255) if self.current_state == HomeLayoutState.ALERTS else rl.Color(226, 44, 44, 255)
       rl.draw_rectangle_rounded(self.alert_notif_rect, 0.3, 10, highlight_color)
@@ -176,12 +217,20 @@ class HomeLayout(Widget):
       rl.draw_text_ex(font, alert_text, rl.Vector2(int(text_x), int(text_y)), HEAD_BUTTON_FONT_SIZE, 0, rl.WHITE)
 
     # Version text (right aligned)
-    if self.update_available or self.alert_count > 0:
-      version_text_width -= SPACING * 1.5
+    header_right = self.header_rect.x + self.header_rect.width
+    if self.alert_count > 0:
+      version_x = self.alert_notif_rect.x + self.alert_notif_rect.width + SPACING * 1.5
+      version_text_width = max(0.0, header_right - version_x)
+    elif self.update_available:
+      version_x = self.update_notif_rect.x + self.update_notif_rect.width + SPACING * 1.5
+      version_text_width = max(0.0, header_right - version_x)
+    else:
+      version_x = self.header_rect.x
+      version_text_width = max(0.0, self.header_rect.width)
 
-    version_rect = rl.Rectangle(self.header_rect.x + self.header_rect.width - version_text_width, self.header_rect.y,
-                                version_text_width, self.header_rect.height)
-    gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
+    if version_text_width > 0:
+      version_rect = rl.Rectangle(version_x, self.header_rect.y, version_text_width, self.header_rect.height)
+      gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
 
   def _render_home_content(self):
     self._render_left_column()
@@ -202,10 +251,51 @@ class HomeLayout(Widget):
   def _render_right_column(self):
     self._setup_widget.render(self.right_column_rect)
 
-  def _refresh(self):
-    self._version_text = self._get_version_text()
-    update_available = self.update_alert.refresh()
-    alert_count = self.offroad_alert.refresh()
+  def _request_refresh(self):
+    self._refresh_event.set()
+
+  def _fetch_params_snapshot(self) -> _HomeParamsSnapshot:
+    version_description = self.params.get("UpdaterCurrentDescription")
+    update_available = bool(self.params.get_bool("UpdateAvailable"))
+    release_notes = self.params.get("UpdaterNewReleaseNotes") if update_available else None
+    offroad_alerts = {key: self.params.get(key) for key in OFFROAD_ALERT_KEYS}
+    return _HomeParamsSnapshot(
+      version_description=version_description,
+      update_available=update_available,
+      release_notes=release_notes,
+      offroad_alerts=offroad_alerts,
+    )
+
+  def _params_worker(self):
+    drop_realtime()
+    while True:
+      self._refresh_event.clear()
+      try:
+        snapshot = self._fetch_params_snapshot()
+      except Exception:
+        cloudlog.exception("Failed to poll home layout params")
+      else:
+        with self._snapshot_lock:
+          self._pending_snapshot = snapshot
+      self._refresh_event.wait(REFRESH_INTERVAL)
+
+  def _apply_pending_snapshot(self):
+    with self._snapshot_lock:
+      snapshot = self._pending_snapshot
+      self._pending_snapshot = None
+    if snapshot is not None:
+      self._apply_snapshot(snapshot)
+
+  def _apply_snapshot(self, snapshot: _HomeParamsSnapshot):
+    self._version_text = self._format_version_text(snapshot.version_description)
+    update_available = self.update_alert.refresh(
+      update_available=snapshot.update_available,
+      release_notes=snapshot.release_notes,
+    )
+    alert_count = self.offroad_alert.refresh(snapshot.offroad_alerts)
+    self._apply_refresh_result(update_available, alert_count)
+
+  def _apply_refresh_result(self, update_available: bool, alert_count: int):
     alerts_present = alert_count > 0
 
     # Show panels on transition from no alert/update to any alerts/update
@@ -220,14 +310,23 @@ class HomeLayout(Widget):
     self.alert_count = alert_count
     self._prev_update_available = update_available
     self._prev_alerts_present = alerts_present
+    self._update_header_rects()
 
     self._refresh_notifications()
+
+  def _refresh(self):
+    self._version_text = self._get_version_text()
+    update_available = self.update_alert.refresh()
+    alert_count = self.offroad_alert.refresh()
+    self._apply_refresh_result(update_available, alert_count)
 
   def _refresh_notifications(self):
     self._notifications = list(ui_state.notifications.active)
     self._notification_widget.set_notification(self._notifications[0] if self._notifications else None)
 
-  def _get_version_text(self) -> str:
+  def _format_version_text(self, description: str | None) -> str:
     brand = "openpilot"
-    description = self.params.get("UpdaterCurrentDescription")
     return f"{brand} {description}" if description else brand
+
+  def _get_version_text(self) -> str:
+    return self._format_version_text(self.params.get("UpdaterCurrentDescription"))

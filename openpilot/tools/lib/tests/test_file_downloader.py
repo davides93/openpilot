@@ -4,12 +4,14 @@ import json
 import os
 import signal
 import socketserver
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import zstandard as zstd
 
 from openpilot.common.hardware.hw import Paths
@@ -65,6 +67,8 @@ class TestFileDownloader(unittest.TestCase):
       for k in (
         "COMMA_CACHE",
         "OPENPILOT_PREFIX",
+        "XDG_CACHE_HOME",
+        "HOME",
         "OPENPILOT_MAX_DECOMPRESSED_BYTES",
         "OPENPILOT_MAX_DECOMPRESSION_RATIO",
         "OPENPILOT_DECOMPRESSION_RATIO_GRACE_BYTES",
@@ -86,10 +90,25 @@ class TestFileDownloader(unittest.TestCase):
   def test_download_cache_root_matches_paths(self):
     os.environ.pop("COMMA_CACHE", None)
     os.environ.pop("OPENPILOT_PREFIX", None)
+
+    os.environ["XDG_CACHE_HOME"] = os.path.join(self.tmpdir.name, "xdg_cache")
     self.assertEqual(file_downloader.download_cache_root(), Paths.download_cache_root())
+    self.assertEqual(file_downloader.download_cache_root(), os.path.join(self.tmpdir.name, "xdg_cache", "comma_download_cache") + "/")
 
     os.environ["OPENPILOT_PREFIX"] = "_test_prefix"
     self.assertEqual(file_downloader.download_cache_root(), Paths.download_cache_root())
+    self.assertEqual(file_downloader.download_cache_root(), os.path.join(self.tmpdir.name, "xdg_cache", "comma_download_cache_test_prefix") + "/")
+
+    os.environ.pop("OPENPILOT_PREFIX", None)
+    os.environ.pop("XDG_CACHE_HOME", None)
+    os.environ["HOME"] = os.path.join(self.tmpdir.name, "user_home")
+    self.assertEqual(file_downloader.download_cache_root(), Paths.download_cache_root())
+    self.assertEqual(file_downloader.download_cache_root(), os.path.join(self.tmpdir.name, "user_home", ".cache", "comma_download_cache") + "/")
+
+    os.environ.pop("HOME", None)
+    expected_fallback = os.path.join(tempfile.gettempdir(), f"comma_download_cache_{os.geteuid()}") + "/"
+    self.assertEqual(file_downloader.download_cache_root(), Paths.download_cache_root())
+    self.assertEqual(file_downloader.download_cache_root(), expected_fallback)
 
     os.environ["COMMA_CACHE"] = self.cache_dir
     self.assertEqual(file_downloader.download_cache_root(), self.cache_dir.rstrip("/") + "/")
@@ -97,6 +116,21 @@ class TestFileDownloader(unittest.TestCase):
       file_downloader.cache_file_path("https://example.com/a/qlog.bz2?sig=123", "bz2"),
       file_downloader.cache_file_path("https://example.com/a/qlog.bz2?sig=456", "bz2"),
     )
+
+  def test_ensure_cache_dir_permissions_symlink_and_ownership(self):
+    new_cache = os.path.join(self.tmpdir.name, "private_cache")
+    resolved = file_downloader.ensure_cache_dir(new_cache + "/")
+    self.assertEqual(resolved, new_cache + "/")
+    self.assertEqual(stat.S_IMODE(os.lstat(new_cache).st_mode), 0o700)
+
+    symlink_cache = os.path.join(self.tmpdir.name, "symlink_cache")
+    os.symlink(new_cache, symlink_cache)
+    with self.assertRaises(PermissionError):
+      file_downloader.ensure_cache_dir(symlink_cache + "/")
+
+    with mock.patch("os.geteuid", return_value=os.geteuid() + 1):
+      with self.assertRaises(PermissionError):
+        file_downloader.ensure_cache_dir(new_cache + "/")
 
   def test_no_heavy_hw_import_at_startup(self):
     code = "; ".join([

@@ -33,7 +33,7 @@ class DrivingModel:
       "new_img": new_img, "desire": np.zeros(8, np.float32), "traffic_convention": self.traffic,
       "action_t": np.array([action_t], dtype=np.float32), **self.state})
     names = [o.name for o in self.s.get_outputs()]
-    res = dict(zip(names, out))
+    res = dict(zip(names, out, strict=True))
     for n in self.state:
       self.state[n] = res[f"next_{n}"]
     flat = res["outputs"][0]

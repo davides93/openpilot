@@ -1,10 +1,20 @@
 import os
 import platform
+import tempfile
 from pathlib import Path
 
 from openpilot.common.hardware import PC
 
-DEFAULT_DOWNLOAD_CACHE_ROOT = "/tmp/comma_download_cache"
+
+def default_download_cache_root() -> str:
+  if (xdg_cache_home := os.environ.get("XDG_CACHE_HOME")) and os.path.isabs(xdg_cache_home):
+    return os.path.join(xdg_cache_home.rstrip("/") or "/", "comma_download_cache")
+  if (home := os.environ.get("HOME")) and os.path.isabs(home):
+    return os.path.join(home.rstrip("/") or "/", ".cache", "comma_download_cache")
+  return os.path.join(tempfile.gettempdir(), f"comma_download_cache_{os.geteuid()}")
+
+
+DEFAULT_DOWNLOAD_CACHE_ROOT = default_download_cache_root()
 
 class Paths:
   @staticmethod
@@ -33,9 +43,9 @@ class Paths:
 
   @staticmethod
   def download_cache_root() -> str:
-    if os.environ.get('COMMA_CACHE'):
-      return os.environ['COMMA_CACHE'] + "/"
-    return DEFAULT_DOWNLOAD_CACHE_ROOT + os.environ.get("OPENPILOT_PREFIX", "") + "/"
+    if comma_cache := os.environ.get('COMMA_CACHE'):
+      return comma_cache.rstrip("/") + "/"
+    return default_download_cache_root() + os.environ.get("OPENPILOT_PREFIX", "") + "/"
 
   @staticmethod
   def persist_root() -> str:

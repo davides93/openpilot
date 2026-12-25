@@ -5,9 +5,17 @@ from unittest.mock import MagicMock, PropertyMock, patch
 import raylib_nb as rl
 
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigInputDialog
+from openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui import WifiUIMici
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigInputDialog, PADDING
 from openpilot.system.ui.lib.application import MouseEvent, MousePos
-from openpilot.system.ui.widgets.inputbox import CURSOR_BLINK_INTERVAL, InputBox, KEY_REPEAT_DELAY, KEY_REPEAT_INTERVAL
+from openpilot.system.ui.widgets.inputbox import (
+  CURSOR_BLINK_INTERVAL,
+  InputBox,
+  KEY_REPEAT_DELAY,
+  KEY_REPEAT_INTERVAL,
+  PASSWORD_MASK_CHAR,
+  PASSWORD_MASK_DELAY,
+)
 from openpilot.system.ui.widgets.keyboard import (
   BACKSPACE_KEY,
   CONTENT_MARGIN,
@@ -15,6 +23,7 @@ from openpilot.system.ui.widgets.keyboard import (
   DELETE_REPEAT_INTERVAL,
   Keyboard,
 )
+from openpilot.system.ui.widgets.mici_keyboard import MiciKeyboard
 from openpilot.system.ui.widgets.nav_widget import START_DISMISSING_THRESHOLD, SWIPE_AWAY_THRESHOLD
 
 
@@ -34,23 +43,34 @@ class _FakeKeyboardModel:
   def set_enabled(self, _enabled) -> None:
     pass
 
+  def get_candidate_character(self) -> str:
+    return ""
+
+  def get_keyboard_height(self) -> int:
+    return 170
+
+  def render(self, _rect=None) -> None:
+    pass
+
 
 def _make_big_input_dialog(default_text: str = "abc", minimum_length: int = 1,
-                           confirm_callback=None, text_validator=None) -> tuple[BigInputDialog, _FakeKeyboardModel]:
+                           confirm_callback=None, text_validator=None,
+                           max_length: int | None = None) -> tuple[BigInputDialog, _FakeKeyboardModel]:
   fake_kb = _FakeKeyboardModel(default_text)
   with (
     patch("openpilot.selfdrive.ui.mici.widgets.dialog.gui_app") as mock_gui,
     patch("openpilot.selfdrive.ui.mici.widgets.dialog.MiciKeyboard", return_value=fake_kb),
-    patch("openpilot.selfdrive.ui.mici.widgets.dialog.UnifiedLabel"),
+    patch("openpilot.selfdrive.ui.mici.widgets.dialog.UnifiedLabel") as mock_label_cls,
     patch("openpilot.system.ui.widgets.nav_widget.gui_app") as mock_nav_gui,
   ):
     mock_gui.width = 536
     mock_gui.height = 240
     mock_gui.target_fps = 60
-    mock_gui.texture.return_value = MagicMock(width=42, height=36)
+    mock_gui.texture.side_effect = lambda path, w, h: MagicMock(width=w, height=h, path=path)
     mock_nav_gui.width = 536
     mock_nav_gui.height = 240
     mock_nav_gui.target_fps = 60
+    mock_label_cls.return_value.text = "password"
 
     dialog = BigInputDialog(
       hint="password",
@@ -58,6 +78,7 @@ def _make_big_input_dialog(default_text: str = "abc", minimum_length: int = 1,
       minimum_length=minimum_length,
       confirm_callback=confirm_callback,
       text_validator=text_validator,
+      max_length=max_length,
     )
 
   dialog.set_rect(rl.Rectangle(0, 0, 536, 240))
@@ -210,9 +231,180 @@ class TestBigInputDialog(unittest.TestCase):
       dialog._handle_mouse_release(bs_pos)
       self.assertEqual(fake_kb.text(), "ab")
 
+  def test_render_shifts_elements_cleanly_at_nonzero_rect_x(self):
+    def render_at(x_offset: float, text: str):
+      dialog, _ = _make_big_input_dialog(default_text=text, minimum_length=8, max_length=63)
+      dialog.set_rect(rl.Rectangle(x_offset, 0, 536, 240))
+      dialog._backspace_img_alpha.x = 255
+      dialog._enter_img_alpha.x = 255
+
+      scissor_calls: list[tuple[int, int, int, int]] = []
+      texture_calls: list[tuple[object, float, float]] = []
+      hint_rects: list[rl.Rectangle] = []
+
+      with (
+        patch.object(dialog._hint_label, "render", side_effect=hint_rects.append),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.gui_app") as mock_gui,
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.measure_text_cached",
+              side_effect=lambda _font, s, _size: rl.Vector2(len(s) * 15, 32)),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.begin_scissor_mode",
+              side_effect=lambda x, y, w, h: scissor_calls.append((x, y, w, h))),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.end_scissor_mode"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_text_ex"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_rectangle_rounded"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_rectangle_gradient_ex"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_texture_ex",
+              side_effect=lambda tex, pos, *_args: texture_calls.append((tex, pos.x, pos.y))),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.get_time", return_value=0.0),
+      ):
+        mock_gui.font.return_value = MagicMock()
+        dialog._render(dialog._rect)
+
+      return dialog, scissor_calls, texture_calls, hint_rects
+
+    # Compare non-empty text (for backspace, enter, text_field_rect, top hit rects)
+    d0, sc0, tex0, _ = render_at(0.0, "secret12")
+    d120, sc120, tex120, _ = render_at(120.0, "secret12")
+
+    self.assertEqual(sc120[0][0], sc0[0][0] + 120)
+    self.assertEqual(sc120[0][2], sc0[0][2])
+
+    self.assertEqual(d120._top_left_button_rect.x, d0._top_left_button_rect.x + 120)
+    self.assertEqual(d120._top_left_button_rect.width, d0._top_left_button_rect.width)
+    self.assertEqual(d120._top_right_button_rect.x, d0._top_right_button_rect.x + 120)
+    self.assertEqual(d120._top_right_button_rect.width, d0._top_right_button_rect.width)
+
+    # Backspace + enter + enter_disabled textures all shift by +120
+    self.assertEqual(len(tex0), len(tex120))
+    for (_, x0, _), (_, x120, _) in zip(tex0, tex120, strict=True):
+      self.assertAlmostEqual(x120, x0 + 120)
+
+    # Compare empty text (for hint_rect)
+    _, _, _, hints0 = render_at(0.0, "")
+    _, _, _, hints120 = render_at(120.0, "")
+    self.assertEqual(len(hints0), 1)
+    self.assertEqual(len(hints120), 1)
+    self.assertAlmostEqual(hints120[0].x, hints0[0].x + 120)
+    self.assertAlmostEqual(hints120[0].width, hints0[0].width)
+
+  def test_validation_hint_shown_when_invalid_and_hidden_when_valid(self):
+    dialog, fake_kb = _make_big_input_dialog(default_text="short", minimum_length=8, max_length=63)
+    drawn_texts: list[tuple[str, float]] = []
+
+    def render_once():
+      drawn_texts.clear()
+      with (
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.gui_app") as mock_gui,
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.measure_text_cached",
+              side_effect=lambda _font, s, _size: rl.Vector2(len(s) * 15, 32)),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.begin_scissor_mode"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.end_scissor_mode"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_text_ex",
+              side_effect=lambda _font, text, pos, *_args: drawn_texts.append((text, pos.x))),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_rectangle_rounded"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_rectangle_gradient_ex"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.draw_texture_ex"),
+        patch("openpilot.selfdrive.ui.mici.widgets.dialog.rl.get_time", return_value=0.0),
+      ):
+        mock_gui.font.return_value = MagicMock()
+        dialog._render(dialog._rect)
+
+    # Fewer than 8 characters -> validation hint rendered aligned with text field
+    render_once()
+    hint_texts = [t for t, _ in drawn_texts if "8" in t]
+    self.assertEqual(len(hint_texts), 1)
+    left_inset = PADDING / 2 + dialog._enter_img.width + PADDING
+    hint_x = [x for t, x in drawn_texts if "8" in t][0]
+    self.assertAlmostEqual(hint_x, left_inset)
+
+    # 8 characters -> valid, no validation hint rendered
+    fake_kb.set_text("12345678")
+    render_once()
+    self.assertEqual([t for t, _ in drawn_texts if t != "12345678"], [])
+
+    # Over 63 characters -> invalid, max length hint rendered
+    fake_kb.set_text("a" * 64)
+    render_once()
+    self.assertTrue(any("63" in t for t, _ in drawn_texts))
+
+
+class TestMiciKeyboardAndWifiUI(unittest.TestCase):
+  def _make_mici_keyboard(self, max_length: int | None = None) -> MiciKeyboard:
+    with (
+      patch("openpilot.system.ui.widgets.mici_keyboard.gui_app") as mock_gui,
+    ):
+      mock_gui.target_fps = 60
+      mock_gui.font.return_value = MagicMock()
+      mock_gui.texture.return_value = MagicMock(width=38, height=38)
+      return MiciKeyboard(max_length=max_length)
+
+  def test_mici_keyboard_enforces_max_length(self):
+    kb = self._make_mici_keyboard(max_length=4)
+
+    # set_text truncates to max_length
+    kb.set_text("abcdef")
+    self.assertEqual(kb.text(), "abcd")
+
+    # space() and _commit_key() do not exceed max_length
+    kb.space()
+    self.assertEqual(kb.text(), "abcd")
+
+    key_a = kb._lower_keys[1][0]  # 'a'
+    kb._closest_key = (key_a, 0.0)
+    kb._active_slot = 0
+    # At max length, candidate char is empty and commit does not append
+    self.assertEqual(kb.get_candidate_character(), "")
+    with patch("openpilot.system.ui.widgets.mici_keyboard.rl.get_time", return_value=1.0):
+      kb._commit_key()
+    self.assertEqual(kb.text(), "abcd")
+
+    # After backspace, typing works up to max_length again
+    kb.backspace()
+    self.assertEqual(kb.text(), "abc")
+    kb._closest_key = (key_a, 0.0)
+    kb._active_slot = 0
+    self.assertEqual(kb.get_candidate_character(), key_a.char)
+    with patch("openpilot.system.ui.widgets.mici_keyboard.rl.get_time", return_value=1.0):
+      kb._commit_key()
+    self.assertEqual(kb.text(), "abc" + key_a.char)
+
+  def test_wifi_ui_mici_need_auth_enforces_wpa2_max_length(self):
+    mock_wm = MagicMock()
+    pushed: list[BigInputDialog] = []
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui.gui_app") as mock_wifi_gui,
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.network.wifi_ui.ScanningButton"),
+      patch("openpilot.selfdrive.ui.mici.widgets.dialog.gui_app") as mock_dlg_gui,
+      patch("openpilot.selfdrive.ui.mici.widgets.dialog.UnifiedLabel"),
+      patch("openpilot.system.ui.widgets.mici_keyboard.gui_app") as mock_kb_gui,
+      patch("openpilot.system.ui.widgets.nav_widget.gui_app") as mock_nav_gui,
+      patch("openpilot.system.ui.widgets.scroller.gui_app") as mock_scroller_gui,
+    ):
+      for g in (mock_wifi_gui, mock_dlg_gui, mock_kb_gui, mock_nav_gui, mock_scroller_gui):
+        g.width = 536
+        g.height = 240
+        g.target_fps = 60
+        g.font.return_value = MagicMock()
+        g.texture.return_value = MagicMock(width=42, height=36)
+      mock_wifi_gui.push_widget.side_effect = pushed.append
+
+      wifi_ui = WifiUIMici(mock_wm)
+      wifi_ui._on_need_auth("MyNetwork", incorrect_password=False)
+
+    self.assertEqual(len(pushed), 1)
+    dlg = pushed[0]
+    self.assertEqual(dlg._minimum_length, 8)
+    self.assertEqual(dlg._max_length, 63)
+    dlg._keyboard.set_text("x" * 70)
+    self.assertEqual(len(dlg._keyboard.text()), 63)
+    self.assertFalse(dlg._text_valid("1234567"))
+    self.assertTrue(dlg._text_valid("12345678"))
+    self.assertTrue(dlg._text_valid("x" * 63))
+    self.assertFalse(dlg._text_valid("x" * 64))
+
 
 class TestKeyboard(unittest.TestCase):
-  def _make_keyboard(self) -> Keyboard:
+  def _make_keyboard(self, **kwargs) -> Keyboard:
     with (
       patch("openpilot.system.ui.widgets.keyboard.gui_app") as mock_gui,
       patch("openpilot.system.ui.widgets.label.gui_app") as mock_label_gui,
@@ -221,7 +413,7 @@ class TestKeyboard(unittest.TestCase):
     ):
       mock_gui.texture.return_value = MagicMock(width=80, height=80)
       mock_label_gui.font.return_value = MagicMock()
-      return Keyboard()
+      return Keyboard(**kwargs)
 
   def test_header_reserves_cancel_button_width_and_elides(self):
     kb = self._make_keyboard()
@@ -328,6 +520,74 @@ class TestKeyboard(unittest.TestCase):
       kb._backspace_repeated = True
       kb.reset()
       self.assertFalse(kb._backspace_repeated)
+
+  def test_password_mode_without_toggle_masks_immediately(self):
+    kb = self._make_keyboard(password_mode=True, show_password_toggle=False)
+    kb.set_text("secret12")
+    self.assertTrue(kb._input_box._password_mode)
+    self.assertEqual(kb._input_box._get_display_text(), PASSWORD_MASK_CHAR * 8)
+
+    # Even if _password_mode is updated before render, _render_input_area syncs it without toggle
+    kb._password_mode = False
+    with (
+      patch.object(kb._input_box, "render"),
+      patch("openpilot.system.ui.widgets.keyboard.rl.draw_line_ex"),
+    ):
+      kb._render_input_area(rl.Rectangle(0, 0, 1000, 100))
+    self.assertFalse(kb._input_box._password_mode)
+
+  def test_reset_and_clear_restore_defaults_and_prevent_masking_leaks(self):
+    kb = self._make_keyboard(max_text_size=64, min_text_size=8, password_mode=True, show_password_toggle=True)
+    self.assertTrue(kb._password_mode)
+    self.assertTrue(kb._input_box._password_mode)
+    self.assertTrue(kb._show_password_toggle)
+
+    # User toggles eye button to reveal password
+    kb._eye_button_callback()
+    self.assertFalse(kb._password_mode)
+    self.assertFalse(kb._input_box._password_mode)
+
+    # Resetting without overrides restores initial defaults (masked + toggle visible)
+    kb.reset(min_text_size=8)
+    self.assertTrue(kb._password_mode)
+    self.assertTrue(kb._input_box._password_mode)
+    self.assertTrue(kb._show_password_toggle)
+    self.assertEqual(kb._max_text_size, 64)
+
+    # Reusing keyboard for plaintext APN/SSID disables masking and hides eye toggle
+    kb.reset(min_text_size=0, password_mode=False, show_password_toggle=False, max_text_size=32)
+    self.assertFalse(kb._password_mode)
+    self.assertFalse(kb._input_box._password_mode)
+    self.assertFalse(kb._show_password_toggle)
+    self.assertEqual(kb._max_text_size, 32)
+    kb.set_text("a" * 40)
+    self.assertEqual(len(kb.text), 32)
+
+    # clear() without overrides restores defaults again
+    kb.clear()
+    self.assertTrue(kb._password_mode)
+    self.assertTrue(kb._input_box._password_mode)
+    self.assertTrue(kb._show_password_toggle)
+    self.assertEqual(kb._max_text_size, 64)
+
+  def test_inline_validation_hint_rendered_when_enter_disabled(self):
+    kb = self._make_keyboard(min_text_size=8)
+    kb.set_text("1234")
+
+    with (
+      patch.object(kb._input_box, "render"),
+      patch("openpilot.system.ui.widgets.keyboard.rl.draw_line_ex"),
+      patch("openpilot.system.ui.widgets.keyboard.gui_label") as mock_label,
+    ):
+      kb._render_input_area(rl.Rectangle(50, 200, 1800, 100))
+      mock_label.assert_called_once()
+      self.assertTrue("8" in mock_label.call_args.args[1])
+
+      # Once text reaches min_text_size, hint is no longer rendered
+      mock_label.reset_mock()
+      kb.set_text("12345678")
+      kb._render_input_area(rl.Rectangle(50, 200, 1800, 100))
+      mock_label.assert_not_called()
 
 
 class TestInputBox(unittest.TestCase):
@@ -439,6 +699,108 @@ class TestInputBox(unittest.TestCase):
       # Two KEY_LEFT moves cursor from 2 -> 0, then "xyz" (ignoring control char 10) inserts at 0
       self.assertEqual(box.text, "xyzab")
       self.assertEqual(box._cursor_position, 3)
+
+  def test_prefilled_long_text_scrolls_on_first_render_and_clamps_on_mask_toggle(self):
+    def fake_measure(_font, text, _size):
+      # Plaintext chars are 40px wide; mask bullets are 15px wide
+      width = sum(15 if c == PASSWORD_MASK_CHAR else 40 for c in text)
+      return rl.Vector2(width, 50)
+
+    with (
+      patch("openpilot.system.ui.widgets.inputbox.gui_app") as mock_gui,
+      patch("openpilot.system.ui.widgets.inputbox.measure_text_cached", side_effect=fake_measure),
+      patch("openpilot.system.ui.widgets.inputbox.rl.draw_rectangle_rec"),
+      patch("openpilot.system.ui.widgets.inputbox.rl.begin_scissor_mode"),
+      patch("openpilot.system.ui.widgets.inputbox.rl.draw_text_ex"),
+      patch("openpilot.system.ui.widgets.inputbox.rl.draw_line"),
+      patch("openpilot.system.ui.widgets.inputbox.rl.end_scissor_mode"),
+      patch("openpilot.system.ui.widgets.inputbox.rl.get_key_pressed", return_value=0),
+      patch("openpilot.system.ui.widgets.inputbox.rl.get_char_pressed", return_value=0),
+    ):
+      mock_gui.font.return_value = MagicMock()
+      box = InputBox(max_text_size=64, password_mode=False)
+      box.text = "W" * 40  # 1600px wide before first render
+      self.assertTrue(box._text_offset_dirty)
+      self.assertEqual(box._text_offset, 0)
+
+      rect = rl.Rectangle(0, 0, 500, 100)  # visible_width = 480
+      box._render(rect)
+      self.assertFalse(box._text_offset_dirty)
+      # Cursor at 1600px must be within [offset, offset + 480]
+      self.assertGreater(box._text_offset, 0)
+      self.assertGreaterEqual(1600, box._text_offset)
+      self.assertLessEqual(1600, box._text_offset + 480)
+
+      # Switching to password mode shrinks text to 40 * 15 = 600px; offset must clamp cleanly
+      box.set_password_mode(True)
+      self.assertLessEqual(box._text_offset, 600 - 480 + 10)
+      self.assertGreaterEqual(600, box._text_offset)
+      self.assertLessEqual(600, box._text_offset + 480)
+
+  def test_exact_character_reveal_cleared_on_cursor_move_and_deletes(self):
+    now = [200.0]
+    with (
+      patch("openpilot.system.ui.widgets.inputbox.time.monotonic", side_effect=lambda: now[0]),
+      patch("openpilot.system.ui.widgets.inputbox.gui_app") as mock_gui,
+      patch("openpilot.system.ui.widgets.inputbox.measure_text_cached",
+            side_effect=lambda _font, text, _size: rl.Vector2(len(text) * 20, 50)),
+    ):
+      mock_gui.font.return_value = MagicMock()
+      box = InputBox(password_mode=True)
+      box._visible_width = 500
+
+      # Type 'a', 'b', 'c' -> only 'c' revealed
+      box.add_char_at_cursor("a")
+      self.assertEqual(box._get_display_text(), "a")
+      box.add_char_at_cursor("b")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR + "b")
+      box.add_char_at_cursor("c")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 2 + "c")
+
+      # Moving cursor within 1.5s clears reveal (never reveals an unrelated character)
+      now[0] += 0.2
+      box.set_cursor_position(1)
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 3)
+
+      # Inserting in the middle reveals the exact inserted character at index 1
+      box.add_char_at_cursor("X")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR + "X" + PASSWORD_MASK_CHAR * 2)
+
+      # Backspace within 1.5s clears reveal
+      now[0] += 0.2
+      box.delete_char_before_cursor()
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 3)
+
+      # Insert again, then forward-delete within 1.5s clears reveal
+      box.add_char_at_cursor("Y")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR + "Y" + PASSWORD_MASK_CHAR * 2)
+      box.delete_char_at_cursor()
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 3)
+
+      # Insert again (cursor is now at index 2), then text.setter clears reveal
+      box.add_char_at_cursor("Z")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 2 + "Z" + PASSWORD_MASK_CHAR)
+      box.text = "abcd"
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 4)
+
+      # Insert again, then wait past PASSWORD_MASK_DELAY -> masks automatically
+      box.add_char_at_cursor("!")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 4 + "!")
+      now[0] += PASSWORD_MASK_DELAY + 0.1
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 5)
+
+      # Insert again, then set_password_mode(False) and back to True clears reveal timer
+      box.add_char_at_cursor("?")
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 5 + "?")
+      box.set_password_mode(False)
+      box.set_password_mode(True)
+      self.assertEqual(box._get_display_text(), PASSWORD_MASK_CHAR * 6)
+
+      # Insert again, then clear() resets reveal state
+      box.add_char_at_cursor("1")
+      box.clear()
+      self.assertIsNone(box._revealed_char_index)
+      self.assertEqual(box._last_char_time, 0)
 
 
 if __name__ == "__main__":

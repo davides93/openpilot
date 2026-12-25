@@ -61,6 +61,13 @@ function run_tests() {
       run "check_shebang_format" "$DIR/check_shebang_format.sh" "${ALL_FILES[@]}"
       run "check_nomerge_comments" "$DIR/check_nomerge_comments.sh" "${ALL_FILES[@]}"
     fi
+    WORKFLOW_ACTION_FILES=("${WORKFLOW_FILES[@]}" "${ACTION_FILES[@]}")
+    if [[ ${#WORKFLOW_ACTION_FILES[@]} -gt 0 ]]; then
+      run "check_workflow_actions" python3 "$DIR/check_workflow_actions.py" "${WORKFLOW_ACTION_FILES[@]}"
+    fi
+    if [[ ${#WORKFLOW_FILES[@]} -gt 0 ]]; then
+      run "check_workflow_permissions" python3 "$DIR/check_workflow_permissions.py" "${WORKFLOW_FILES[@]}"
+    fi
 
     if [[ -z "$FAST" ]]; then
       if [[ ${#PYTHON_FILES[@]} -gt 0 ]]; then
@@ -94,7 +101,7 @@ function run_tests() {
 }
 
 function help() {
-  echo "A fast linter covering openpilot/, scripts/, tools/, docs/, and root Python files"
+  echo "A fast linter covering openpilot/, scripts/, tools/, docs/, mobile_observer/, and root Python files"
   echo ""
   echo -e "${BOLD}${UNDERLINE}Usage:${NC} scripts/lint/lint.sh [TESTS] [OPTIONS]"
   echo "       tools/op.sh lint [TESTS] [OPTIONS]"
@@ -168,11 +175,13 @@ while IFS= read -r -d '' f; do
   fi
 done < <(git ls-files -z ':(glob)*.py')
 
-LINT_TARGETS=(openpilot scripts tools docs "${ROOT_PYTHON_FILES[@]}")
+LINT_TARGETS=(openpilot scripts tools docs mobile_observer "${ROOT_PYTHON_FILES[@]}")
 
 ALL_FILES=()
 PYTHON_FILES=()
 SHELL_FILES=()
+WORKFLOW_FILES=()
+ACTION_FILES=()
 
 if [[ -n "$STAGED" ]]; then
   while IFS= read -r -d '' f; do
@@ -186,6 +195,12 @@ if [[ -n "$STAGED" ]]; then
       fi
       if [[ $f == "pyproject.toml" || $f == "uv.lock" ]]; then
         CHECK_DEPS="1"
+      fi
+      if [[ ($f == .github/workflows/*.yaml || $f == .github/workflows/*.yml) && $f != .github/workflows/*/* ]]; then
+        WORKFLOW_FILES+=("$f")
+      fi
+      if [[ $f == .github/actions/action.yaml || $f == .github/actions/action.yml || $f == .github/actions/*/action.yaml || $f == .github/actions/*/action.yml ]]; then
+        ACTION_FILES+=("$f")
       fi
     fi
   done < <(git diff --cached --name-only --diff-filter=ACMR -z)
@@ -205,13 +220,12 @@ else
       SHELL_FILES+=("$f")
     fi
   done < <(git ls-files -z '*.sh' '*.bash' scripts/post-commit scripts/pre-commit)
-fi
 
-WORKFLOW_FILES=()
-while IFS= read -r -d '' f; do
-  if [[ -f $f ]]; then
-    WORKFLOW_FILES+=("$f")
-  fi
-done < <(git ls-files -z '.github/workflows/*.yaml' '.github/workflows/*.yml')
+  while IFS= read -r -d '' f; do
+    if [[ -f $f ]]; then
+      WORKFLOW_FILES+=("$f")
+    fi
+  done < <(git ls-files -z '.github/workflows/*.yaml' '.github/workflows/*.yml')
+fi
 
 run_tests

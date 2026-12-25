@@ -11,6 +11,8 @@
 
 namespace tools::dbc {
 
+constexpr uint32_t MAX_MESSAGE_SIZE = 64;
+
 using ValueDescription = std::vector<std::pair<double, std::string>>;
 
 struct Signal {
