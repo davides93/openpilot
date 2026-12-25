@@ -16,7 +16,9 @@
     while (index + 1 < points.length && points[index+1].t <= t) index++;
     const p = points[index];
     window.setCommand({steer_deg:p.d.steer_deg, accel:p.d.accel, phase:source});
-    ui('clock').textContent = t.toFixed(1) + ' / ' + Number(seek.max).toFixed(1) + ' s';
+    const clock = ui('clock');
+    const nextClock = t.toFixed(1) + ' / ' + Number(seek.max).toFixed(1) + ' s';
+    if (clock.textContent !== nextClock) clock.textContent = nextClock;
   }
   function load(samples, label) {
     pause();

@@ -47,3 +47,57 @@ def test_accessibility_landmark_and_media_labels():
     video_label = page.locator("#v").get_attribute("aria-label")
     assert video_label and video_label.strip() == "Anteprima video della fotocamera"
     b.close()
+
+
+def _get_ax_node(cdp, selector):
+  doc = cdp.send("DOM.getDocument")
+  node = cdp.send("DOM.querySelector", {"nodeId": doc["root"]["nodeId"], "selector": selector})
+  assert node["nodeId"] != 0, f"Element {selector} not found"
+  tree = cdp.send("Accessibility.getPartialAXTree", {"nodeId": node["nodeId"], "fetchRelatives": False})
+  assert tree["nodes"], f"No AX nodes returned for {selector}"
+  return tree["nodes"]
+
+
+def test_live_regions_for_clock_and_recording_status():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context()
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    page.goto(INDEX.as_uri())
+
+    # Verify #st exposes a polite, atomic status live region on initial load.
+    st_nodes = _get_ax_node(cdp, "#st")
+    st_node = st_nodes[0]
+    st_props = {prop["name"]: prop["value"]["value"] for prop in st_node.get("properties", [])}
+    assert st_node["role"]["value"] == "status"
+    assert st_props.get("live") == "polite"
+    assert st_props.get("atomic") is True
+
+    # Start replay and observe #clock DOM mutations and accessibility properties.
+    page.evaluate("""() => {
+      window.__clockMutations = 0;
+      window.__clockTexts = new Set([document.getElementById('clock').textContent]);
+      const obs = new MutationObserver(() => {
+        window.__clockMutations += 1;
+        window.__clockTexts.add(document.getElementById('clock').textContent);
+      });
+      obs.observe(document.getElementById('clock'), { childList: true, characterData: true, subtree: true });
+    }""")
+    page.click("#play")
+    page.wait_for_timeout(1200)
+
+    clock_nodes = _get_ax_node(cdp, "#clock")
+    for node in clock_nodes:
+      role = node.get("role", {}).get("value")
+      props = {prop["name"]: prop["value"]["value"] for prop in node.get("properties", [])}
+      assert role != "status"
+      assert "live" not in props
+      assert "atomic" not in props
+
+    stats = page.evaluate("() => ({ mutations: window.__clockMutations, unique: window.__clockTexts.size - 1 })")
+    assert stats["unique"] > 0
+    assert stats["mutations"] == stats["unique"]
+
+    page.click("#play")
+    b.close()
