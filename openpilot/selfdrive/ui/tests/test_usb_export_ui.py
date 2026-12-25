@@ -21,8 +21,8 @@ from openpilot.system.hardware.usb_export import USB_EXPORT_STATUS_PARAM, USB_EX
 
 
 class FakeParams:
-  def __init__(self, initial: dict[str, bool] | None = None):
-    self.data: dict[str, bool] = dict(initial or {})
+  def __init__(self, initial: dict[str, object] | None = None):
+    self.data: dict[str, object] = dict(initial or {})
     self.put_calls: list[tuple[str, bool, bool]] = []
 
   def get(self, key: str, block: bool = False):
@@ -155,6 +155,7 @@ class TestUsbExportSession(unittest.TestCase):
       assert session.start() is True
       assert device.timeout_calls == [300]
       assert session.active is True
+      assert session.ready is False
       assert session.blocked_reason is None
       assert session.adb_was_enabled is adb_enabled
       assert session.host_connected is True
@@ -163,7 +164,7 @@ class TestUsbExportSession(unittest.TestCase):
       assert params.put_calls == [("UsbExportMode", True, True)]
 
   def test_stop_teardown_behavior_and_timeout_reset(self):
-    # Active session -> clears UsbExportMode with block=True and resets timeout to None
+    # Active session -> clears UsbExportMode with block=True, removes UsbExportStatus, and resets timeout to None
     params = FakeParams()
     ui_state = FakeUIState(params=params)
     device = FakeDevice()
@@ -177,6 +178,7 @@ class TestUsbExportSession(unittest.TestCase):
     assert session.start() is True
     session.stop()
     assert session.active is False
+    assert params.get(USB_EXPORT_STATUS_PARAM) is None
     assert params.put_calls == [
       ("UsbExportMode", True, True),
       ("UsbExportMode", False, True),
@@ -203,7 +205,7 @@ class TestUsbExportSession(unittest.TestCase):
     assert stale_params.put_calls == [("UsbExportMode", False, True)]
     assert stale_device.timeout_calls == [None]
 
-  def test_update_dismisses_and_disables_on_ignition_or_onroad(self):
+  def test_update_dismisses_active_session_on_ignition_or_onroad_and_keeps_blocked_open(self):
     for trigger in ("ignition", "onroad"):
       params = FakeParams()
       ui_state = FakeUIState(params=params)
@@ -279,7 +281,7 @@ class TestUsbExportSession(unittest.TestCase):
         ("UsbExportMode", False, True),
       ]
 
-      # Once inactive, subsequent updates do not poll USB host
+      # Once inactive, subsequent updates do not poll USB host while still blocked
       now[0] += 1.0
       assert session.update() == UsbExportUpdateResult(should_dismiss=False, state_changed=False)
       assert host_probe.call_count == 1
@@ -358,6 +360,7 @@ class TestUsbExportDialog(unittest.TestCase):
 
     dialog.show_event()
     assert dialog.active is True
+    assert dialog.ready is False
     assert dialog.host_connected is False
     assert dialog.blocked_reason is None
     assert dialog._status_text_and_color()[1] == STATUS_WAITING_COLOR
@@ -366,10 +369,11 @@ class TestUsbExportDialog(unittest.TestCase):
     host_connected[0] = True
     now[0] += 0.25
     dialog._update_state()
+    assert dialog.ready is True
     assert dialog.host_connected is True
     assert dialog._status_text_and_color()[1] == STATUS_CONNECTED_COLOR
 
-    # Mid-session Chestnut abort maps to comma 3X copy and blocked status color
+    # Mid-session accessory abort maps to comma 3X plain-language copy and blocked status color
     ui_state.chestnut_present = True
     dialog._update_state()
     assert dialog.active is False
@@ -435,6 +439,7 @@ class TestUsbExportScroller(unittest.TestCase):
 
     scroller.show_event()
     assert scroller.active is True
+    assert scroller.ready is False
     assert scroller.host_connected is False
     assert scroller.blocked_reason is None
     assert scroller._clips_card.is_visible
@@ -454,6 +459,7 @@ class TestUsbExportScroller(unittest.TestCase):
     with patch.object(scroller, "_refresh_cards", wraps=scroller._refresh_cards) as mock_refresh:
       scroller._update_state()
     mock_refresh.assert_called_once()
+    assert scroller.ready is True
     assert scroller.host_connected is True
     assert scroller._status_card.get_value() == "connected (read-only)\nswipe down to exit"
 
@@ -463,7 +469,7 @@ class TestUsbExportScroller(unittest.TestCase):
       scroller._update_state()
     mock_refresh.assert_not_called()
 
-    # Mid-session Chestnut abort refreshes cards with compact blocked message and hides clips/eject cards
+    # Mid-session accessory abort refreshes cards with compact blocked message and hides clips/eject cards
     ui_state.chestnut_present = True
     scroller._update_state()
     assert scroller.active is False

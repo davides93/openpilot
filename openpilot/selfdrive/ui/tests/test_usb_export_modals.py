@@ -6,9 +6,11 @@ from openpilot.selfdrive.ui.lib.usb_export import UsbExportSession
 from openpilot.selfdrive.ui.mici.layouts.settings.device import usb_export as mici_usb_export
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.widgets import usb_export_dialog
-from openpilot.selfdrive.ui.widgets.usb_export_dialog import HOST_POLL_INTERVAL, UsbExportDialog
+from openpilot.selfdrive.ui.widgets.usb_export_dialog import UsbExportDialog
 from openpilot.system.hardware import usb_export as usb_export_mod
 from openpilot.system.hardware.usb_export import USB_EXPORT_STATUS_PARAM, USB_EXPORT_STATUS_STARTING
+
+HOST_POLL_INTERVAL = UsbExportSession.HOST_POLL_INTERVAL
 
 
 class _FakeParams:

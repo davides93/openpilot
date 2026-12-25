@@ -681,6 +681,10 @@ msgid "Disconnect the USB accessory from the primary USB-C port before using USB
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Waiting for USB-C computer connection..."
 msgstr ""
 
