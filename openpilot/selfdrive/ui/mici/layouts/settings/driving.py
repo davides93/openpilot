@@ -5,6 +5,7 @@ from openpilot.selfdrive.ui.mici.widgets.button import BigParamControl, BigMulti
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
+from openpilot.selfdrive.controls.lib.desire_helper import has_bsm
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed import InitialCruiseSpeedButton
 
@@ -34,6 +35,13 @@ class DrivingLayoutMici(NavScroller):
         tr("Only above 31 mph (50 km/h), with no turn signal."),
       ]),
     )
+    self._auto_lane_change_toggle = BigParamControl(
+      tr("hands-free lane change"), "AutoLaneChangeEnabled",
+      description="\n".join([
+        tr("Automatically start a lane change 1 second after activating your turn signal above 20 mph."),
+        tr("Requires blindspot monitoring and attentive driver monitoring."),
+      ]),
+    )
     always_on_dm_toggle = BigParamControl(tr("always-on driver monitor"), "AlwaysOnDM",
                                           description=tr("Monitor the driver even when openpilot is not engaged."))
     quiet_mode_toggle = BigParamControl(
@@ -59,6 +67,7 @@ class DrivingLayoutMici(NavScroller):
       lead_departure_chime_toggle,
       always_on_dm_toggle,
       ldw_toggle,
+      self._auto_lane_change_toggle,
       enable_openpilot,
     ])
 
@@ -67,12 +76,14 @@ class DrivingLayoutMici(NavScroller):
       ("QuietMode", quiet_mode_toggle),
       ("LeadDepartureChime", lead_departure_chime_toggle),
       ("IsLdwEnabled", ldw_toggle),
+      ("AutoLaneChangeEnabled", self._auto_lane_change_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),
     )
 
     enable_openpilot.set_enabled(lambda: not ui_state.engaged)
     always_on_dm_toggle.set_enabled(not ui_state.params.get_bool("AlwaysOnDMLock"))
+    self._update_auto_lane_change_state()
 
     if ui_state.params.get_bool("ShowDebugInfo"):
       gui_app.set_show_touches(True)
@@ -93,12 +104,19 @@ class DrivingLayoutMici(NavScroller):
     super().show_event()
     self._update_toggles()
 
+  def _update_auto_lane_change_state(self):
+    bsm_unavailable = ui_state.CP is not None and not has_bsm(ui_state.CP)
+    self._auto_lane_change_toggle.set_enabled(not bsm_unavailable)
+    self._auto_lane_change_toggle.set_value(tr("requires blindspot monitoring") if bsm_unavailable else "")
+
   def _update_toggles(self):
     ui_state.update_params()
     self._initial_cruise_speed.refresh()
 
     if ui_state.CP is not None:
       self._personality_toggle.set_visible(ui_state.has_longitudinal_control)
+
+    self._update_auto_lane_change_state()
 
     # Refresh toggles from params to mirror external changes
     self._personality_toggle.refresh()

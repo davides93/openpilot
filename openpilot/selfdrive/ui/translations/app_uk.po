@@ -211,6 +211,14 @@ msgstr "Автояскравість"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Автоматично затемнює екран нижче 30% підсвічування вночі. Оберіть Тьмяний для темного салону або Яскравий для сонячної погоди."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Автоматично починає зміну смуги через 1 секунду після увімкнення поворотника на швидкості понад 20 mph, якщо сліпа зона вільна і ви уважні."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Автоматично починає зміну смуги через 1 секунду після увімкнення поворотника на швидкості понад 20 mph."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "Уникати будівельних огорож, конусів чи пішоходів."
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "ВИСОКА"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Автоматична зміна смуги"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "Перейменувати профіль"
 msgid "Request timed out"
 msgstr "Час запиту вичерпано"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Потрібен моніторинг сліпих зон і активний моніторинг уваги водія."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "Скинути"
@@ -2008,6 +2024,10 @@ msgstr "Не вдалося відобразити QR-код підключен�
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "Недоступно"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Недоступно: ваш автомобіль не повідомляє про підтримку моніторингу сліпих зон."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "видалення..."
 msgid "generate pairing QR code"
 msgstr "створити QR-код підключення"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "автоматична зміна смуги"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "джгут"
@@ -3153,6 +3177,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "обов'язково"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "потрібен моніторинг сліпих зон"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

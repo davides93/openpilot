@@ -4,6 +4,7 @@ from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.list_view import ListItem, multiple_button_item, toggle_item
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from openpilot.system.ui.lib.multilang import tr, tr_noop
+from openpilot.selfdrive.controls.lib.desire_helper import has_bsm
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.layouts.settings.initial_cruise_speed import InitialCruiseSpeedControl
 
@@ -26,6 +27,9 @@ DESCRIPTIONS = {
   "IsLdwEnabled": tr_noop(
     "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line " +
     "without a turn signal activated while driving over 31 mph (50 km/h)."
+  ),
+  "AutoLaneChangeEnabled": tr_noop(
+    "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
   ),
   "AlwaysOnDM": tr_noop("Enable driver monitoring even when openpilot is not engaged."),
   'RecordFront': tr_noop("Upload data from the cabin camera and help improve the driver monitoring algorithm."),
@@ -69,6 +73,12 @@ class TogglesLayout(Widget):
         lambda: tr("Enable Lane Departure Warnings"),
         DESCRIPTIONS["IsLdwEnabled"],
         "warning.png",
+        False,
+      ),
+      "AutoLaneChangeEnabled": (
+        lambda: tr("Hands-Free Lane Change"),
+        DESCRIPTIONS["AutoLaneChangeEnabled"],
+        "chffr_wheel.png",
         False,
       ),
       "AlwaysOnDM": (
@@ -133,10 +143,18 @@ class TogglesLayout(Widget):
       toggle.action_item.set_enabled(not locked)
 
       # Make description callable for live translation
-      additional_desc = ""
-      if needs_restart and not locked:
-        additional_desc = tr_noop("Changing this setting will restart openpilot if the car is powered on.")
-      toggle.set_description(lambda og_desc=toggle.description, add_desc=additional_desc: tr(og_desc) + (" " + tr(add_desc) if add_desc else ""))
+      if param == "AutoLaneChangeEnabled":
+        bsm_note = tr_noop("Unavailable: your vehicle does not report blindspot monitoring support.")
+        toggle.set_description(
+          lambda og_desc=toggle.description, note=bsm_note: tr(og_desc) + (
+            " " + tr(note) if ui_state.CP is not None and not has_bsm(ui_state.CP) else ""
+          )
+        )
+      else:
+        additional_desc = ""
+        if needs_restart and not locked:
+          additional_desc = tr_noop("Changing this setting will restart openpilot if the car is powered on.")
+        toggle.set_description(lambda og_desc=toggle.description, add_desc=additional_desc: tr(og_desc) + (" " + tr(add_desc) if add_desc else ""))
 
       # track for engaged state updates
       if locked:
@@ -171,6 +189,10 @@ class TogglesLayout(Widget):
 
     if ui_state.CP is not None:
       self._long_personality_setting.action_item.set_enabled(ui_state.has_longitudinal_control)
+      if "AutoLaneChangeEnabled" not in self._locked_toggles:
+        self._toggles["AutoLaneChangeEnabled"].action_item.set_enabled(has_bsm(ui_state.CP))
+    elif "AutoLaneChangeEnabled" not in self._locked_toggles:
+      self._toggles["AutoLaneChangeEnabled"].action_item.set_enabled(True)
     self._long_personality_setting.action_item.set_selected_button(ui_state.personality_param)
 
     # TODO: make a param control list item so we don't need to manage internal state as much here

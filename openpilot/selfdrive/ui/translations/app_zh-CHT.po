@@ -211,6 +211,14 @@ msgstr "自動亮度"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "夜間會自動調暗至低於 30% 背光。昏暗車室請選擇「暗」，晴天駕駛請選擇「亮」。"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "在車速高於 20 mph 時開啟方向燈 1 秒後，若盲區無車且駕駛員注意力集中，則自動開始變換車道。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "在車速高於 20 mph 時開啟方向燈 1 秒後自動開始變換車道。"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "避開施工護欄、交通錐或行人。"
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "高"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "免手扶變換車道"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "重新命名設定檔"
 msgid "Request timed out"
 msgstr "要求逾時"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "需要盲區監測與專注的駕駛員監控。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "重設"
@@ -2008,6 +2024,10 @@ msgstr "無法顯示配對 QR 碼。請點選「重試」再試一次。"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "無法使用"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "無法使用：您的車輛未回報支援盲區監測。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "正在忘記..."
 msgid "generate pairing QR code"
 msgstr "產生配對 QR 碼"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "免手扶變換車道"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "線束"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "必填"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "需要盲區監測"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

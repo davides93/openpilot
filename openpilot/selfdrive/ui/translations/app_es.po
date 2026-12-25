@@ -211,6 +211,14 @@ msgstr "Brillo automático"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Se atenúa automáticamente por debajo del 30 % de retroiluminación por la noche. Elige Tenue para cabinas oscuras o Brillante para días soleados."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Inicia automáticamente un cambio de carril 1 segundo después de activar la direccional por encima de 20 mph cuando el punto ciego esté despejado y prestes atención."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Inicia automáticamente un cambio de carril 1 segundo después de activar la direccional por encima de 20 mph."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "Evitar barreras de obra, conos o peatones."
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "ALTO"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Cambio de carril manos libres"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "Renombrar perfil"
 msgid "Request timed out"
 msgstr "Se agotó el tiempo de espera de la solicitud"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Requiere monitoreo de punto ciego y monitoreo atento del conductor."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "Restablecer"
@@ -2008,6 +2024,10 @@ msgstr "No se pudo mostrar el código QR de emparejamiento. Toca Reintentar para
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "No disponible"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "No disponible: tu vehículo no informa compatibilidad con monitoreo de punto ciego."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "olvidando..."
 msgid "generate pairing QR code"
 msgstr "generar código QR de emparejamiento"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "cambio de carril manos libres"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "arnés"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "obligatorio"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "requiere monitoreo de punto ciego"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

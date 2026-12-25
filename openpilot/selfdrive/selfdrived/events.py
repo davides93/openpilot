@@ -11,6 +11,7 @@ import openpilot.cereal.messaging as messaging
 from openpilot.common.constants import CV
 from openpilot.common.git import get_short_branch
 from openpilot.common.realtime import DT_CTRL
+from openpilot.selfdrive.controls.lib.desire_helper import has_bsm, is_auto_lane_change_available
 from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER, PITCH_LIMITS, YAW_LIMITS, PITCH_ENTRY_LIMITS, YAW_ENTRY_LIMITS
 from openpilot.common.hardware import HARDWARE
 
@@ -237,7 +238,7 @@ CAMERA_NAMES = {
 
 def soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
   def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-           show_debug_info: bool = False) -> Alert:
+           show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
     if soft_disable_time < int(0.5 / DT_CTRL):
       return ImmediateDisableAlert(alert_text_2)
     return SoftDisableAlert(alert_text_2)
@@ -246,7 +247,7 @@ def soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
 
 def debug_soft_disable_alert(default_text: str, debug_text: str) -> AlertCallbackType:
   def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-           show_debug_info: bool = False) -> Alert:
+           show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
     text = debug_text if show_debug_info else default_text
     if soft_disable_time < int(0.5 / DT_CTRL):
       return ImmediateDisableAlert(text)
@@ -256,7 +257,7 @@ def debug_soft_disable_alert(default_text: str, debug_text: str) -> AlertCallbac
 
 def user_soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
   def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-           show_debug_info: bool = False) -> Alert:
+           show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
     if soft_disable_time < int(0.5 / DT_CTRL):
       return UserImmediateDisableAlert(alert_text_2)
     return UserSoftDisableAlert(alert_text_2)
@@ -264,7 +265,7 @@ def user_soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
 
 
 def startup_master_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                         show_debug_info: bool = False) -> Alert:
+                         show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   branch = get_short_branch()  # Ensure get_short_branch is cached to avoid lags on startup
   if "REPLAY" in os.environ:
     branch = "replay"
@@ -273,12 +274,12 @@ def startup_master_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 
 def below_engage_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                             show_debug_info: bool = False) -> Alert:
+                             show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   return NoEntryAlert(f"Drive above {get_display_speed(CP.minEnableSpeed, metric)} to engage")
 
 
 def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                            show_debug_info: bool = False) -> Alert:
+                            show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   return Alert(
     f"Steer Assist Unavailable Below {get_display_speed(CP.minSteerSpeed, metric)}",
     "",
@@ -286,8 +287,40 @@ def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.S
     Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 0.4)
 
 
+def pre_lane_change_alert(direction: str, mici: bool = False) -> AlertCallbackType:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
+           show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
+    dm_state = sm['driverMonitoringState'] if 'driverMonitoringState' in sm.data else None
+    auto_ready = is_auto_lane_change_available(auto_lane_change_enabled, has_bsm(CP), dm_state)
+    if mici:
+      if auto_ready:
+        return Alert(
+          "Auto Lane Change",
+          f"Starting {direction}",
+          AlertStatus.normal, AlertSize.mid,
+          Priority.LOW, VisualAlert.none, AudibleAlert.none, .1)
+      return Alert(
+        f"Steer {direction}",
+        "Confirm Lane Change",
+        AlertStatus.normal, AlertSize.mid,
+        Priority.LOW, VisualAlert.none, AudibleAlert.none, .1)
+
+    if auto_ready:
+      return Alert(
+        f"Auto Lane Change {direction}",
+        "Hands-Free Active · Cancel with Turn Signal",
+        AlertStatus.normal, AlertSize.mid,
+        Priority.LOW, VisualAlert.none, AudibleAlert.none, .1)
+    return Alert(
+      f"Steer {direction} to Start Lane Change Once Safe",
+      "",
+      AlertStatus.normal, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1)
+  return func
+
+
 def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                                 show_debug_info: bool = False) -> Alert:
+                                 show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   calib = sm['extrinsicsCalibration']
   first_word = 'Recalibrating' if calib.calStatus == log.ExtrinsicsCalibration.Status.recalibrating else 'Calibrating'
   alert_text_2 = f"Drive Above {get_display_speed(MIN_SPEED_FILTER, metric)}"
@@ -304,7 +337,7 @@ def calibration_incomplete_alert(CP: car.CarParams, CS: car.CarState, sm: messag
 
 
 def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                         show_debug_info: bool = False) -> Alert:
+                         show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   if sm['driverMonitoringState'].lockout:
     if sm['driverMonitoringState'].lockoutUntilRestart:
       return NoEntryAlert("Too Distracted", "Unavailable Until Restart", priority=Priority.HIGH)
@@ -316,13 +349,13 @@ def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 # *** debug alerts ***
 
 def out_of_space_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                       show_debug_info: bool = False) -> Alert:
+                       show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   full_perc = round(100. - sm['deviceState'].freeSpacePercent)
   return NormalPermanentAlert("Out of Storage", f"{full_perc}% full")
 
 
 def posenet_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                          show_debug_info: bool = False) -> Alert:
+                          show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   mdl = sm['modelV2'].velocity.x[0] if len(sm['modelV2'].velocity.x) else math.nan
   err = CS.vEgo - mdl
   title = "Posenet Speed Invalid" if show_debug_info else "Speed Estimate Invalid"
@@ -342,19 +375,20 @@ def _process_not_running_text(sm: messaging.SubMaster, show_debug_info: bool = F
 
 
 def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                              show_debug_info: bool = False) -> Alert:
+                              show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   title = "Process Not Running" if show_debug_info else "System Error"
   return NoEntryAlert(_process_not_running_text(sm, show_debug_info), alert_text_1=title, priority=Priority.HIGH)
 
 
 def process_not_running_permanent_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster,
-                                        metric: bool, soft_disable_time: int, personality, show_debug_info: bool = False) -> Alert:
+                                        metric: bool, soft_disable_time: int, personality, show_debug_info: bool = False,
+                                        auto_lane_change_enabled: bool = False) -> Alert:
   title = "Process Not Running" if show_debug_info else "System Error"
   return NormalPermanentAlert(title, _process_not_running_text(sm, show_debug_info), priority=Priority.MID)
 
 
 def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                     show_debug_info: bool = False) -> Alert:
+                     show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   if show_debug_info:
     bs = [s for s in sm.data.keys() if not sm.all_checks([s, ])]
     msg = ', '.join(bs[:4]) if bs else "Reboot Your Device"  # can't fit too many on one line
@@ -363,7 +397,7 @@ def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaste
 
 
 def camera_malfunction_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                             show_debug_info: bool = False) -> Alert:
+                             show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   all_cams = ('narrowRoadCameraState', 'cabinCameraState', 'wideRoadCameraState')
   bad_cam_keys = [s for s in all_cams if s in sm.data.keys() and not sm.all_checks([s, ])]
   if show_debug_info:
@@ -375,7 +409,7 @@ def camera_malfunction_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.
 
 
 def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                              show_debug_info: bool = False) -> Alert:
+                              show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   rpy = sm['extrinsicsCalibration'].rpyCalib
   up_limit = int(abs(math.degrees(PITCH_LIMITS[0])))
   down_limit = int(math.degrees(PITCH_LIMITS[1]))
@@ -404,13 +438,13 @@ def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging
 
 
 def locationd_temporary_error_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                                    show_debug_info: bool = False) -> Alert:
+                                    show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   title = "locationd Temporary Error" if show_debug_info else "Localization Temporarily Unavailable"
   return NoEntryAlert("Wait a moment or reboot your device", alert_text_1=title)
 
 
 def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                          show_debug_info: bool = False) -> Alert:
+                          show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   if not sm['vehicleParameters'].angleOffsetValid:
     angle_offset_deg = sm['vehicleParameters'].angleOffsetDeg
     title = "Steering misalignment detected"
@@ -431,7 +465,7 @@ def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.Sub
 
 
 def overheat_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                   show_debug_info: bool = False) -> Alert:
+                   show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   cpu = max(sm['deviceState'].cpuTempC, default=0.)
   gpu = max(sm['deviceState'].gpuTempC, default=0.)
   temp = max((cpu, gpu, sm['deviceState'].memoryTempC))
@@ -439,17 +473,17 @@ def overheat_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster,
 
 
 def low_memory_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                     show_debug_info: bool = False) -> Alert:
+                     show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   return NormalPermanentAlert("Low Memory", f"{sm['deviceState'].memoryUsagePercent}% used")
 
 
 def modeld_lagging_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                         show_debug_info: bool = False) -> Alert:
+                         show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   return NormalPermanentAlert("Driving Model Lagging", f"{sm['modelV2'].frameDropPerc:.1f}% frames dropped")
 
 
 def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                         show_debug_info: bool = False) -> Alert:
+                         show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   text = "Enable Adaptive Cruise to Engage"
   if CP.brand == "honda":
     text = "Enable Main Switch to Engage"
@@ -457,7 +491,7 @@ def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 
 def joystick_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                   show_debug_info: bool = False) -> Alert:
+                   show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   gb = sm['carControl'].actuators.accel / 4.
   steer = sm['carControl'].actuators.torque
   vals = f"Gas: {round(gb * 100.)}%, Steer: {round(steer * 100.)}%"
@@ -465,7 +499,7 @@ def joystick_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster,
 
 
 def longitudinal_maneuver_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                                show_debug_info: bool = False) -> Alert:
+                                show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   ad = sm['alertDebug']
   audible_alert = AudibleAlert.prompt if 'Active' in ad.alertText1 else AudibleAlert.none
   alert_status = AlertStatus.userPrompt if 'Active' in ad.alertText1 else AlertStatus.normal
@@ -476,13 +510,13 @@ def longitudinal_maneuver_alert(CP: car.CarParams, CS: car.CarState, sm: messagi
 
 
 def personality_changed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                              show_debug_info: bool = False) -> Alert:
+                              show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   personality = str(personality).title()
   return NormalPermanentAlert(f"Driving Personality: {personality}", duration=1.5)
 
 
 def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality,
-                               show_debug_info: bool = False) -> Alert:
+                               show_debug_info: bool = False, auto_lane_change_enabled: bool = False) -> Alert:
   text = "Toggle stock LKAS on or off to engage"
   if CP.brand == "tesla":
     text = "Switch to Traffic-Aware Cruise Control to engage"
@@ -710,19 +744,11 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.preLaneChangeLeft: {
-    ET.WARNING: Alert(
-      "Steer Left to Start Lane Change Once Safe",
-      "",
-      AlertStatus.normal, AlertSize.small,
-      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+    ET.WARNING: pre_lane_change_alert("Left"),
   },
 
   EventName.preLaneChangeRight: {
-    ET.WARNING: Alert(
-      "Steer Right to Start Lane Change Once Safe",
-      "",
-      AlertStatus.normal, AlertSize.small,
-      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+    ET.WARNING: pre_lane_change_alert("Right"),
   },
 
   EventName.laneChangeBlocked: {
@@ -1168,18 +1194,10 @@ if HARDWARE.get_device_type() == 'mici':
         Priority.LOW, VisualAlert.none, AudibleAlert.leadDeparture, 2.),
     },
     EventName.preLaneChangeLeft: {
-      ET.WARNING: Alert(
-        "Steer Left",
-        "Confirm Lane Change",
-        AlertStatus.normal, AlertSize.mid,
-        Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+      ET.WARNING: pre_lane_change_alert("Left", mici=True),
     },
     EventName.preLaneChangeRight: {
-      ET.WARNING: Alert(
-        "Steer Right",
-        "Confirm Lane Change",
-        AlertStatus.normal, AlertSize.mid,
-        Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+      ET.WARNING: pre_lane_change_alert("Right", mici=True),
     },
     EventName.laneChangeBlocked: {
       ET.WARNING: Alert(

@@ -211,6 +211,14 @@ msgstr "Luminosité auto"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Réduit automatiquement la luminosité sous 30 % du rétroéclairage la nuit. Choisissez Sombre pour les habitacles sombres ou Lumineux par temps ensoleillé."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Démarre automatiquement un changement de voie 1 seconde après avoir activé le clignotant au-dessus de 20 mph lorsque l'angle mort est libre et que vous êtes attentif."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Démarre automatiquement un changement de voie 1 seconde après avoir activé le clignotant au-dessus de 20 mph."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "Éviter les barrières de chantier, cônes ou piétons."
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "ÉLEVÉ"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Changement de voie mains libres"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "Renommer le profil"
 msgid "Request timed out"
 msgstr "Délai de la requête dépassé"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Nécessite la surveillance des angles morts et une surveillance attentive du conducteur."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "Réinitialiser"
@@ -2008,6 +2024,10 @@ msgstr "Impossible d'afficher le code QR d'association. Appuyez sur Réessayer."
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "Indisponible"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Indisponible : votre véhicule ne signale pas la prise en charge de la surveillance des angles morts."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "oubli..."
 msgid "generate pairing QR code"
 msgstr "générer le code QR d'association"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "changement de voie mains libres"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "faisceau"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "requis"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "surveillance d'angle mort requise"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

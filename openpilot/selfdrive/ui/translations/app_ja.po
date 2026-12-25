@@ -211,6 +211,14 @@ msgstr "自動輝度"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "夜間はバックライト30%未満まで自動で暗くします。暗い車内では「暗め」、晴天時は「明るめ」を選択してください。"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "20 mph以上でウインカーを出してから1秒後に、死角がクリアで運転者が前方注視している場合、自動で車線変更を開始します。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "20 mph以上でウインカーを出してから1秒後に自動で車線変更を開始します。"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "工事用バリケード、コーン、歩行者を回避すること。"
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "高温"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "ハンズフリー車線変更"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "プロファイル名を変更"
 msgid "Request timed out"
 msgstr "リクエストがタイムアウトしました"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "ブラインドスポット監視と前方注視のドライバー監視が必要です。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "リセット"
@@ -2008,6 +2024,10 @@ msgstr "ペアリング用QRコードを表示できません。「再試行」�
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "利用不可"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "利用不可：車両がブラインドスポット監視に対応していません。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "削除中..."
 msgid "generate pairing QR code"
 msgstr "ペアリング用QRコードを生成"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "ハンズフリー車線変更"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "ハーネス"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "必須"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "ブラインドスポット監視が必要"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

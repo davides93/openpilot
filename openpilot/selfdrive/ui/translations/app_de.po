@@ -211,6 +211,14 @@ msgstr "Auto-Helligkeit"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Dimmt nachts automatisch unter 30 % Hintergrundbeleuchtung. Wählen Sie Gedimmt für dunkle Fahrzeuginnenräume oder Hell für sonnige Fahrten."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Startet 1 Sekunde nach Aktivierung des Blinkers über 32 km/h automatisch einen Spurwechsel, wenn der tote Winkel frei ist und Sie aufmerksam sind."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Startet 1 Sekunde nach Aktivierung des Blinkers über 32 km/h automatisch einen Spurwechsel."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "Baustellenabsperrungen, Pylonen oder Fußgängern ausweichen."
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "HOCH"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Freihändiger Spurwechsel"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "Profil umbenennen"
 msgid "Request timed out"
 msgstr "Zeitüberschreitung bei der Anfrage"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Erfordert Totwinkelüberwachung und aufmerksame Fahrerüberwachung."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "Zurücksetzen"
@@ -2008,6 +2024,10 @@ msgstr "Kopplungs-QR-Code konnte nicht angezeigt werden. Tippe auf Erneut versuc
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "Nicht verfügbar"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Nicht verfügbar: Ihr Fahrzeug meldet keine Totwinkelüberwachung."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "entferne..."
 msgid "generate pairing QR code"
 msgstr "Kopplungs-QR-Code erstellen"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "freihändiger spurwechsel"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "Kabelbaum"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "erforderlich"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "erfordert totwinkelüberwachung"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

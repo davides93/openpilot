@@ -211,6 +211,14 @@ msgstr "Otomatik Parlaklık"
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Gece arka ışığı otomatik olarak yüzde 30'un altına kısar. Karanlık kabinler için Loş veya güneşli sürüşler için Parlak seçin."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra kör nokta boşsa ve dikkatiniz yoldaysa şerit değiştirmeyi otomatik olarak başlatır."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "20 mph üzerinde sinyal verdikten 1 saniye sonra otomatik olarak şerit değiştirmeyi başlatır."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "İnşaat bariyerlerinden, konilerden veya yayalardan kaçınmak."
@@ -840,6 +848,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "YÜKSEK"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Eller Serbest Şerit Değiştirme"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -1553,6 +1565,10 @@ msgstr "Profili Yeniden Adlandır"
 msgid "Request timed out"
 msgstr "İstek zaman aşımına uğradı"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Kör nokta izleme ve dikkatli sürücü izleme gerektirir."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Reset"
 msgstr "Sıfırla"
@@ -2008,6 +2024,10 @@ msgstr "Eşleştirme QR kodu oluşturulamadı. Tekrar denemek için Yeniden Dene
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "Kullanılamıyor"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Kullanılamıyor: aracınız kör nokta izleme desteği bildirmiyor."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2695,6 +2715,10 @@ msgstr "unutuluyor..."
 msgid "generate pairing QR code"
 msgstr "eşleştirme QR kodu oluştur"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "eller serbest şerit değiştirme"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "kablo demeti"
@@ -3155,6 +3179,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "gerekli"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "kör nokta izleme gerekli"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
