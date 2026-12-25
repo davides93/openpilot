@@ -22,6 +22,7 @@ from openpilot.selfdrive.ui.mici.layouts.onboarding import (
   DMGazeStatus,
   OnboardingWindow as MiciOnboardingWindow,
   TrainingGuide as MiciTrainingGuide,
+  TrainingGuideBookmark,
   TrainingGuideDMTutorial,
   _draw_step_progress,
 )
@@ -248,9 +249,10 @@ class TestMiciOnboarding(unittest.TestCase):
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideEngage") as s1, \
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideMaxSpeed") as s2, \
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideLaneChange") as s3, \
-         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuidePreDMTutorial") as s4, \
-         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideDMTutorial") as s5, \
-         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideRecordFront") as s6, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideBookmark") as s4, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuidePreDMTutorial") as s5, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideDMTutorial") as s6, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.TrainingGuideRecordFront") as s7, \
          patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavWidget.__init__", return_value=None):
       from openpilot.selfdrive.ui.mici.layouts.onboarding import _StepProgressMixin
 
@@ -262,22 +264,40 @@ class TestMiciOnboarding(unittest.TestCase):
         def set_enabled(self, cb):
           self.enabled_cb = cb
 
-      for mock_cls in (s0, s1, s2, s3, s4, s5, s6):
+      for mock_cls in (s0, s1, s2, s3, s4, s5, s6, s7):
         mock_cls.side_effect = DummyStep
 
       with patch.object(MiciTrainingGuide, "_child", side_effect=lambda w: w):
         guide_full = MiciTrainingGuide(lambda: None, skip_dm=False)
-        self.assertEqual(len(guide_full._steps), 7)
-        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_full._steps], [(i, 7) for i in range(7)])
+        self.assertEqual(len(guide_full._steps), 8)
+        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_full._steps], [(i, 8) for i in range(8)])
+        s4.assert_called()
 
         guide_short = MiciTrainingGuide(lambda: None, skip_dm=True)
-        self.assertEqual(len(guide_short._steps), 4)
-        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_short._steps], [(i, 4) for i in range(4)])
+        self.assertEqual(len(guide_short._steps), 5)
+        self.assertEqual([getattr(w, "_step_progress", None) for w in guide_short._steps], [(i, 5) for i in range(5)])
 
     with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded") as draw_rounded:
-      _draw_step_progress(rl.Rectangle(0, 0, 536, 240), 2, 7)
-      # 1 background pill + 7 step dots
-      self.assertEqual(draw_rounded.call_count, 8)
+      _draw_step_progress(rl.Rectangle(0, 0, 536, 240), 2, 8)
+      # 1 background pill + 8 step dots
+      self.assertEqual(draw_rounded.call_count, 9)
+
+  def test_training_guide_bookmark_step_uses_bookmark_icon(self):
+    fake_tex = MagicMock()
+    continue_cb = MagicMock()
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app.texture", return_value=fake_tex) as mock_tex, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.GreyBigButton", side_effect=lambda *a, **kw: MagicMock()) as mock_btn, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.BigPillButton", return_value=MagicMock()) as mock_pill, \
+         patch("openpilot.system.ui.widgets.scroller.NavScroller.__init__", return_value=None):
+      step = TrainingGuideBookmark.__new__(TrainingGuideBookmark)
+      step._scroller = MagicMock()
+      with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavScroller.__init__", return_value=None):
+        step.__init__(continue_cb)
+
+      mock_tex.assert_called_once_with("icons_mici/onroad/bookmark.png", 64, 64)
+      mock_pill.return_value.set_click_callback.assert_called_once_with(continue_cb)
+      self.assertEqual(mock_btn.call_count, 3)
+      step._scroller.add_widgets.assert_called_once()
 
   def test_mici_on_uninstall_shows_feedback_and_requests_close(self):
     win = MiciOnboardingWindow.__new__(MiciOnboardingWindow)
@@ -366,6 +386,40 @@ class TestMiciOnboarding(unittest.TestCase):
       dm._render(dm._rect)
     assert "Help" in labels
     assert "Camera starting..." in labels
+
+  def test_dm_tutorial_forwards_hide_event_and_tears_down_on_transitions(self):
+    dm = self._make_dm_tutorial()
+    continued = []
+    dm._continue_callback = lambda: continued.append(True)
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavWidget.hide_event") as mock_super_hide:
+      dm.hide_event()
+      mock_super_hide.assert_called_once()
+      dm._dialog.hide_event.assert_called_once()
+
+    # Opening DMBadFaceDetected hides dialog before pushing bad face page
+    dm._dialog.hide_event.reset_mock()
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui:
+      dm._on_bad_face()
+      dm._dialog.hide_event.assert_called_once()
+      mock_gui.push_widget.assert_called_once_with(dm._bad_face_page)
+
+    # Advancing onboarding hides dialog before continuing
+    dm._dialog.hide_event.reset_mock()
+    dm._on_continue()
+    dm._dialog.hide_event.assert_called_once()
+    self.assertEqual(continued, [True])
+
+    # When not active widget, _update_state does not re-enable IsDriverViewEnabled
+    fake_ui_state = MagicMock()
+    fake_device = SimpleNamespace(awake=True)
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavWidget._update_state"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.ui_state", fake_ui_state), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.device", fake_device), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui:
+      mock_gui.get_active_widget.return_value = dm._bad_face_page
+      dm._update_state()
+      fake_ui_state.params.put_bool.assert_not_called()
 
 
 if __name__ == "__main__":

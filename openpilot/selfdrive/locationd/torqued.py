@@ -48,6 +48,7 @@ class TorqueBuckets(PointBuckets):
     for bound_min, bound_max in self.x_bounds:
       if (x >= bound_min) and (x < bound_max):
         self.buckets[(bound_min, bound_max)].append([x, 1.0, y])
+        self.dirty = True
         break
 
 
@@ -112,10 +113,16 @@ class TorqueEstimator(ParameterEstimator):
               'latAccelOffset': cache_ltp.latAccelOffsetFiltered,
               'frictionCoefficient': cache_ltp.frictionCoefficientFiltered
             }
+            self.lat_accel_factor_raw = float(cache_ltp.latAccelFactorRaw)
+            self.lat_accel_offset_raw = float(cache_ltp.latAccelOffsetRaw)
+            self.friction_coefficient_raw = float(cache_ltp.frictionCoefficientRaw)
+            self.valid = True
           cached_points: list[list[float]] = [list(point) for point in cache_ltp.points]
           initial_params['points'] = cached_points
           self.decay = cache_ltp.decay
           self.filtered_points.load_points(cached_points)
+          if cache_ltp.valid:
+            self.filtered_points.dirty = False
           cloudlog.info("restored torque params from cache")
       except Exception:
         cloudlog.exception("failed to restore cached torque params")
@@ -136,6 +143,10 @@ class TorqueEstimator(ParameterEstimator):
   def reset(self):
     self.resets += 1.0
     self.decay = MIN_FILTER_DECAY
+    self.lat_accel_factor_raw = 0.0
+    self.lat_accel_offset_raw = 0.0
+    self.friction_coefficient_raw = 0.0
+    self.valid = False
     self.raw_points = defaultdict(lambda: deque(maxlen=self.hist_len))
     self.filtered_points = TorqueBuckets(x_bounds=STEER_BUCKET_BOUNDS,
                                          min_points=self.min_bucket_points,
@@ -213,23 +224,35 @@ class TorqueEstimator(ParameterEstimator):
     lateralTorqueParameters.version = VERSION
     lateralTorqueParameters.useParams = self.use_params
 
-    # Calculate raw estimates when possible, only update filters when enough points are gathered
-    if self.filtered_points.is_calculable():
+    # Calculate raw estimates when possible and new points have arrived, only update filters when enough points are gathered
+    if self.filtered_points.is_calculable() and self.filtered_points.dirty:
+      self.filtered_points.dirty = False
       latAccelFactor, latAccelOffset, frictionCoeff = self.estimate_params()
-      lateralTorqueParameters.latAccelFactorRaw = float(latAccelFactor)
-      lateralTorqueParameters.latAccelOffsetRaw = float(latAccelOffset)
-      lateralTorqueParameters.frictionCoefficientRaw = float(frictionCoeff)
+      invalid_estimate = any(val is None or np.isnan(val) for val in [latAccelFactor, latAccelOffset, frictionCoeff])
+
+      if not invalid_estimate:
+        self.lat_accel_factor_raw = float(latAccelFactor)
+        self.lat_accel_offset_raw = float(latAccelOffset)
+        self.friction_coefficient_raw = float(frictionCoeff)
+      elif not self.filtered_points.is_valid():
+        self.lat_accel_factor_raw = float(latAccelFactor) if latAccelFactor is not None else 0.0
+        self.lat_accel_offset_raw = float(latAccelOffset) if latAccelOffset is not None else 0.0
+        self.friction_coefficient_raw = float(frictionCoeff) if frictionCoeff is not None else 0.0
 
       if self.filtered_points.is_valid():
-        if any(val is None or np.isnan(val) for val in [latAccelFactor, latAccelOffset, frictionCoeff]):
+        if invalid_estimate:
           cloudlog.exception("Lateral torque parameters are invalid.")
-          lateralTorqueParameters.valid = False
           self.reset()
         else:
-          lateralTorqueParameters.valid = True
+          self.valid = True
           latAccelFactor = np.clip(latAccelFactor, self.min_lataccel_factor, self.max_lataccel_factor)
           frictionCoeff = np.clip(frictionCoeff, self.min_friction, self.max_friction)
           self.update_params({'latAccelFactor': latAccelFactor, 'latAccelOffset': latAccelOffset, 'frictionCoefficient': frictionCoeff})
+
+    lateralTorqueParameters.latAccelFactorRaw = self.lat_accel_factor_raw
+    lateralTorqueParameters.latAccelOffsetRaw = self.lat_accel_offset_raw
+    lateralTorqueParameters.frictionCoefficientRaw = self.friction_coefficient_raw
+    lateralTorqueParameters.valid = self.valid
 
     if with_points:
       lateralTorqueParameters.points = self.filtered_points.get_points()[:, [0, 2]].tolist()
@@ -265,12 +288,17 @@ def main():
 
     # 4Hz driven by deviceMotion
     if sm.frame % 5 == 0:
-      pm.send('lateralTorqueParameters', estimator.get_msg(valid=sm.all_checks(), with_points=DEBUG))
+      msg = estimator.get_msg(valid=sm.all_checks(), with_points=DEBUG)
+      msg_dat = msg.to_bytes()
+      pm.send('lateralTorqueParameters', msg_dat)
 
-    # Cache points every 60 seconds while onroad
-    if sm.frame % 240 == 0:
-      msg = estimator.get_msg(valid=sm.all_checks(), with_points=True)
-      params.put("LiveTorqueParameters", msg.to_bytes())
+      # Cache points every 60 seconds while onroad
+      if sm.frame % 1200 == 0:
+        if not DEBUG:
+          msg.clear_write_flag()
+          msg.lateralTorqueParameters.points = estimator.filtered_points.get_points()[:, [0, 2]].tolist()
+          msg_dat = msg.to_bytes()
+        params.put("LiveTorqueParameters", msg_dat)
 
 
 if __name__ == "__main__":

@@ -467,7 +467,7 @@ class UnifiedLabel(Widget):
     Similar to HtmlRenderer.get_total_height().
     """
     # Use max_width if provided, otherwise use self._max_width or a default
-    width = max_width if max_width > 0 else (self._max_width if self._max_width else 1000)
+    width = max_width if max_width > 0 else (self._max_width or 1000)
     self._update_text_cache(width)
 
     if self._cached_total_height is not None:

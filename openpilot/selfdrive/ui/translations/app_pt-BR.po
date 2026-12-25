@@ -16,6 +16,10 @@ msgstr " A calibração da resposta de torque da direção está {}% concluída.
 msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
 msgstr " Seu dispositivo está apontado {:.1f}° {} e {:.1f}° {}."
 
+#: openpilot/system/ui/text.py
+msgid "(PC mode: closes without modifying host files.)"
+msgstr "(Modo PC: fecha sem modificar os arquivos do host.)"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "--"
 msgstr "--"
@@ -68,6 +72,10 @@ msgstr "Um sistema de assistência ao motorista não é um carro autônomo."
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr "Uma borda verde aparecerá na tela sempre que o openpilot estiver ativo."
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr "Já existe um perfil chamado '{}'."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr "ATIVO"
@@ -83,6 +91,10 @@ msgstr "ADICIONAR"
 #: openpilot/system/ui/widgets/network.py
 msgid "APN Setting"
 msgstr "Configuração de APN"
+
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ASSIST"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
@@ -105,6 +117,7 @@ msgid "Account"
 msgstr "Conta"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "Ativo"
 
@@ -121,6 +134,7 @@ msgid "Advanced"
 msgstr "Avançado"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "Agressivo"
 
@@ -152,6 +166,14 @@ msgstr "Também inclui a garantia estendida de dispositivo do commacare"
 msgid "Always-On Driver Monitoring"
 msgstr "Monitoramento de Motorista Sempre Ativo"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "Direção Lateral Sempre Ativa"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to install the update and reboot?"
+msgstr "Tem certeza de que deseja instalar a atualização e reiniciar?"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Are you sure you want to power off?"
 msgstr "Tem certeza de que deseja desligar?"
@@ -168,10 +190,18 @@ msgstr "Tem certeza de que deseja redefinir a calibração?"
 msgid "Are you sure you want to reset your device?"
 msgstr "Tem certeza de que deseja redefinir seu dispositivo?"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
+msgstr "Tem certeza de que deseja restaurar as configurações salvas? As preferências atuais serão substituídas."
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "Tem certeza de que deseja desinstalar?"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."
+msgstr "Tem certeza de que deseja desinstalar? A desinstalação apaga /data, incluindo todas as configurações salvas, APN celular e chaves SSH."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
@@ -181,10 +211,22 @@ msgstr "O áudio é incluído nos vídeos da dashcam no comma connect."
 msgid "Auto"
 msgstr "Auto"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr "Brilho automático"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Escurece automaticamente abaixo de 30% da luz de fundo à noite. Escolha Escuro para cabines escuras ou Claro para viagens ensolaradas."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Inicia automaticamente uma mudança de faixa 1 segundo após ativar a seta acima de 20 mph quando o ponto cego estiver livre e você estiver atento."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Inicia automaticamente uma mudança de faixa 1 segundo após ativar a seta acima de 20 mph."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -195,6 +237,37 @@ msgstr "Desviar de barreiras de obra, cones ou pedestres."
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "Voltar"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up Now"
+msgstr "Fazer backup agora"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up and Uninstall"
+msgstr "Fazer backup e desinstalar"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "Back up or restore preferences to persistent storage. (vehicle must be off)"
+msgstr "Faça backup ou restaure preferências no armazenamento persistente. (veículo desligado)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup saved ({} settings)."
+msgstr "Backup salvo ({} configurações)."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup unreadable"
+msgstr "Backup ilegível"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."
+msgstr "Os backups sobrevivem à desinstalação e à redefinição de fábrica. O veículo deve estar desligado para restaurar."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
@@ -208,9 +281,17 @@ msgstr "Antes de continuar, confirme o seguinte:"
 msgid "Begin Training"
 msgstr "Iniciar treinamento"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Black Panda"
+msgstr "Black Panda"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "Adicione connect.comma.ai à tela inicial para usá-lo como um app"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "Os clipes marcados são preservados no seu dispositivo."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
@@ -221,6 +302,7 @@ msgid "Branch"
 msgstr "Branch"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "Claro"
 
@@ -249,6 +331,8 @@ msgstr "Câmera da cabine"
 msgid "Camera starting..."
 msgstr "Iniciando câmera..."
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -256,6 +340,10 @@ msgstr "Iniciando câmera..."
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
+msgstr "Não é possível excluir o último perfil restante."
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Car Not Recognized (Dashcam Mode)"
@@ -281,21 +369,43 @@ msgstr "Alterar esta configuração reiniciará o openpilot se o carro estiver l
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Verifique se a faixa está livre. Após iniciar, o openpilot não para por outros carros."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "Escolha se o Assistente de Limite de Velocidade aplica um deslocamento fixo ou percentual."
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "Resgate seu teste gratuito de 30 dias do comma prime em connect.comma.ai"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "Limpar Histórico"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Toque em \"add new device\" e escaneie o QR code à direita"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "Fechar"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "Complete uma viagem para ver o resumo"
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
 msgstr "Confirmar"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Reset"
+msgstr "Confirmar redefinição"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Uninstall"
+msgstr "Confirmar desinstalação"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
@@ -308,6 +418,10 @@ msgstr "Conecte a um bom carregador USB-C e ao Wi-Fi."
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "Conecte a um veículo e ligue a ignição para inspecionar as ECUs."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Connected"
+msgstr "Conectado"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Connected to computer (Read-Only)"
@@ -328,6 +442,10 @@ msgstr "Controle o carro com um joystick para depuração."
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
 msgstr "Versão Atual"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "DESATIVE IMEDIATAMENTE"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
@@ -352,6 +470,18 @@ msgstr "Recusar"
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline, uninstall openpilot"
 msgstr "Recusar, desinstalar o openpilot"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr "Excluir"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr "Excluir o perfil '{}'?"
+
+#: openpilot/system/ui/text.py
+msgid "Details"
+msgstr "Detalhes"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Detected ECUs ({})"
@@ -385,13 +515,17 @@ msgstr "A chave de assinatura do dispositivo não está disponível. Reinicie ou
 msgid "Dim"
 msgstr "Escuro"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
+msgstr "Brilho reduzido"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "Desative para usar a assistência original do carro."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "Desconecte o Chestnut da porta USB-C principal antes de usar o Modo de Exportação USB."
+msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+msgstr "Desconecte o acessório USB da porta USB-C principal antes de usar o Modo de Exportação USB."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -417,9 +551,15 @@ msgstr "Desativar para Reiniciar"
 msgid "Disengage to Reset Calibration"
 msgstr "Desativar para Redefinir Calibração"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "Desativar para {}"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "Desativações, recusas de ativação e avisos de alta prioridade aparecerão aqui automaticamente."
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -440,6 +580,10 @@ msgstr "Brilho da tela"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "Exibir velocidade em km/h em vez de mph."
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "Distância"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
@@ -464,6 +608,7 @@ msgid "Download"
 msgstr "Baixar"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "Motorista distraído"
 
@@ -471,13 +616,21 @@ msgstr "Motorista distraído"
 msgid "Driver Monitoring"
 msgstr "Monitoramento do motorista"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr "Perfis de motorista"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "Motorista sem resposta"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "Personalidade"
 
-#: openpilot/selfdrive/ui/onroad/hud_renderer.py
-msgid "Personality"
-msgstr "Personalidade"
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "Duração"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -543,6 +696,10 @@ msgstr "Ativar openpilot"
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "Ative o openpilot com os botões do piloto automático."
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "Ativo"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
 msgstr "Verifique se está conectado à internet e tente novamente."
@@ -554,6 +711,14 @@ msgstr "Digite APN"
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter SSID"
 msgstr "Digite SSID"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr "Digite um nome para o perfil de motorista"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
+msgstr "Digite um novo nome para '{}'"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
@@ -571,9 +736,17 @@ msgstr "Digite seu nome de usuário do GitHub"
 msgid "Error"
 msgstr "Erro"
 
+#: openpilot/system/ui/text.py
+msgid "Exit"
+msgstr "Sair"
+
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Exit USB Export Mode"
 msgstr "Sair do Modo de Exportação USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Export Failed"
+msgstr "Falha na Exportação"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -604,6 +777,18 @@ msgstr "Falha ao formatar a partição de dados."
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "Falha ao obter branches disponíveis. Verifique sua conexão e tente novamente."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update network usage."
+msgstr "Falha ao atualizar o uso de rede."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update tethering password."
+msgstr "Falha ao atualizar a senha do compartilhamento de internet."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update tethering."
+msgstr "Falha ao atualizar o compartilhamento de internet."
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Configure"
@@ -628,6 +813,14 @@ msgstr "O Modo Firehose também funciona dirigindo com hotspot ou SIM ilimitado.
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "O Modo Firehose maximiza o envio de dados para melhorar o openpilot."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "Fixo"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Flipped Orientation"
+msgstr "Orientação invertida"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -669,9 +862,17 @@ msgstr "Acesse https://connect.comma.ai no seu telefone"
 msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
 msgstr "Concede acesso SSH às chaves públicas do seu GitHub. Use apenas seu usuário."
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Grey Panda"
+msgstr "Grey Panda"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "ALTO"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Mudança de Faixa Sem Mãos"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -684,6 +885,10 @@ msgstr "Chicote"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Help"
 msgstr "Ajuda"
+
+#: openpilot/system/ui/text.py
+msgid "Help QR"
+msgstr "QR de ajuda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
@@ -773,6 +978,11 @@ msgstr "Ignição"
 msgid "Improve Driver Monitoring"
 msgstr "Melhorar monitoramento"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Included as Settings/settings_backup.json"
+msgstr "Incluído como Settings/settings_backup.json"
+
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
 msgstr "Inclui conectividade LTE 24/7, 1 ano de armazenamento de viagens e acesso remoto"
@@ -787,8 +997,16 @@ msgid "Inspect vehicle recognition status, harness connection, detected ECUs, an
 msgstr "Inspecione o status de reconhecimento do veículo, conexão do chicote, ECUs detectadas e QR code de suporte comma."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install"
+msgstr "Instalar"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "Instalar Atualização"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install {} and reboot?"
+msgstr "Instalar {} e reiniciar?"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "It can assist with steering, accelerating, and braking."
@@ -807,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "Modo de Depuração do Joystick"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "KM/H"
 
@@ -818,6 +1037,15 @@ msgstr "Lembre-se de que ele não verifica se a mudança de faixa é segura. Iss
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "Lembre-se de que o openpilot não reconhece obras, fechadas bruscas ou pedestres."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "Manter a centralização de faixa ativa enquanto controla a velocidade manualmente com o piloto automático armado."
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "LIMITE"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
 msgstr "CARREGANDO"
@@ -826,13 +1054,30 @@ msgstr "CARREGANDO"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "Última viagem"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "Última rota"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Last local backup"
+msgstr "Último backup local"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "Última: {} · {} · {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "Modo manobra lateral"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "Alerta de saída do veículo à frente"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -841,6 +1086,10 @@ msgstr "Vamos revisar os recursos e limitações do openpilot antes de começar.
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "Vamos revisar. O openpilot pode:"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "Total"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -873,6 +1122,7 @@ msgid "MAX"
 msgstr "MÁX"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "MPH"
 
@@ -896,6 +1146,11 @@ msgstr "Gerencie sua assinatura, cobrança e commacare"
 msgid "Map frames"
 msgstr "Mapas"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "Ajustar a velocidade máxima de cruzeiro aos limites de velocidade da via."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
 msgstr "Velocidade máxima ao ativar o openpilot."
@@ -903,6 +1158,10 @@ msgstr "Velocidade máxima ao ativar o openpilot."
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "Maximize seus envios de dados de treinamento para melhorar os modelos de condução do openpilot."
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr "Limite máximo de {} perfis de motorista atingido."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
@@ -945,6 +1204,10 @@ msgstr "Rede"
 msgid "Network not found"
 msgstr "Rede não encontrada"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
+msgstr "Novo perfil"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
 msgstr "Agora vamos confirmar que o comma four consegue te ver."
@@ -956,6 +1219,10 @@ msgstr "Não"
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "No ECU firmware responses recorded."
 msgstr "Nenhuma resposta de firmware de ECU registrada."
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "Nenhum Alerta Recente"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
@@ -969,9 +1236,32 @@ msgstr "Nenhuma rede Wi-Fi encontrada"
 msgid "No active route"
 msgstr "Nenhuma rota ativa"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "No backup"
+msgstr "Sem backup"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "Nenhuma viagem registrada ainda"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "Sem notas de versão disponíveis."
+
+#: openpilot/system/ui/text.py
+msgid "No technical details were captured."
+msgstr "Nenhum detalhe técnico foi capturado."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Normal Orientation"
+msgstr "Orientação normal"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Not Connected"
+msgstr "Não conectado"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Not active"
@@ -1006,6 +1296,15 @@ msgstr "ABRIR"
 msgid "Off"
 msgstr "Desligada"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "Modo de deslocamento"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "Deslocamento adicionado ao limite de velocidade quando o assistente está ativo."
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "Ligada"
@@ -1038,6 +1337,10 @@ msgstr "Abra as configurações prime do seu dispositivo em connect.comma.ai"
 msgid "PAIR"
 msgstr "EMPARELHAR"
 
+#: openpilot/system/ui/text.py
+msgid "PC mode: closes without modifying host files."
+msgstr "Modo PC: fecha sem modificar os arquivos do host."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "PRÉVIA"
@@ -1068,8 +1371,17 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Preste atenção"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Pedal"
+msgstr "Pedal"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "Porcentagem"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1079,8 +1391,16 @@ msgstr "Mudar de faixa"
 msgid "Permission denied while erasing data partition."
 msgstr "Permissão negada ao apagar a partição de dados."
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "Personalidade"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "Reproduz um toque sutil e um alerta quando o veículo parado à frente começa a se mover."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
-#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Conecte-se ao Wi‑Fi para concluir o emparelhamento inicial"
 
@@ -1097,6 +1417,10 @@ msgstr "Conecte-se ao Wi-Fi para atualizar."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Desligar"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Preparing USB Export Mode..."
+msgstr "Preparando o Modo de Exportação USB..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
@@ -1122,6 +1446,28 @@ msgstr "Visualize a câmera da cabine para checar a visibilidade. O veículo dev
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "Visualize a câmera da cabine para garantir boa visibilidade. (veículo deve estar desligado)"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr "Perfil '{}' não encontrado."
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr "Alterações de perfil não estão disponíveis ao dirigir."
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr "O nome do perfil não pode ficar vazio."
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr "O nome do perfil deve ter {} caracteres ou menos."
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr "Perfis"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1137,6 +1483,14 @@ msgstr "Código QR indisponível. Toque em Tentar novamente."
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
 msgstr "Modo Silencioso"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr "Modo silencioso desativado"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
+msgstr "Modo silencioso ativado"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1159,6 +1513,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Saiba mais em docs.comma.ai/limitations."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Reiniciar"
@@ -1167,9 +1522,18 @@ msgstr "Reiniciar"
 msgid "Reboot Device"
 msgstr "Reiniciar Dispositivo"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Reiniciar e Atualizar"
+
+#: openpilot/system/ui/text.py
+msgid "Reboot into factory reset to erase & reinstall openpilot?"
+msgstr "Reiniciar para redefinição de fábrica para apagar e reinstalar o openpilot?"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "Alertas Recentes ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1192,6 +1556,22 @@ msgstr "Grave e armazene o áudio do microfone enquanto dirige. O áudio será i
 msgid "Record microphone audio while driving."
 msgstr "Grava o áudio do microfone ao dirigir."
 
+#: openpilot/system/ui/text.py
+msgid "Recovery & Support"
+msgstr "Recuperação e suporte"
+
+#: openpilot/system/ui/text.py
+msgid "Recovery Help"
+msgstr "Ajuda de recuperação"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda"
+msgstr "Red Panda"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda V2"
+msgstr "Red Panda V2"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."
@@ -1202,6 +1582,7 @@ msgid "Regulatory"
 msgstr "Regulatório"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "Relaxado"
 
@@ -1221,15 +1602,24 @@ msgstr "Capturas remotas"
 msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
 msgstr "Remonte se seu rosto estiver bloqueado ou difícil de rastrear."
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Remove openpilot from this device."
-msgstr "Remover o openpilot deste dispositivo."
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr "Renomear"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr "Renomear perfil"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "Tempo da solicitação esgotado"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Requer monitoramento de ponto cego e monitoramento atento do motorista."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "Redefinir"
 
@@ -1240,6 +1630,10 @@ msgstr "Redefinir Calibração"
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
 msgstr "Falha na redefinição. Reinicie para tentar novamente."
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
+msgstr "Redefinir o perfil '{}' para as configurações padrão?"
 
 #: openpilot/system/ui/tici_reset.py
 msgid ""
@@ -1257,12 +1651,31 @@ msgstr "A redefinição apaga todo o conteúdo e dados do usuário."
 msgid "Restart"
 msgstr "Reiniciar"
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore"
+msgstr "Restaurar"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore Backup"
+msgstr "Restaurar backup"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings ({} skipped)."
+msgstr "{} configurações restauradas ({} ignoradas)."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings."
+msgstr "{} configurações restauradas."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "Retomar restaura a velocidade máxima anterior."
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -1290,6 +1703,10 @@ msgstr "Executa manobras longitudinais para testar aceleração e freio."
 msgid "SELECT"
 msgstr "SELECIONAR"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "VELOC"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "Chaves SSH"
@@ -1297,6 +1714,14 @@ msgstr "Chaves SSH"
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "SSL error. Check your internet connection and system time."
 msgstr "Erro de SSL. Verifique sua conexão com a internet e a hora do sistema."
+
+#: openpilot/system/ui/text.py
+msgid ""
+"Scan QR or visit:\n"
+"{}"
+msgstr ""
+"Escaneie o QR ou acesse:\n"
+"{}"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Scan for comma support"
@@ -1314,6 +1739,10 @@ msgstr "Escaneie o QR code à direita para fazer upgrade em connect.comma.ai"
 msgid "Scan the QR code on the right with your phone"
 msgstr "Escaneie o QR code à direita com seu celular"
 
+#: openpilot/system/ui/text.py
+msgid "Scan the QR code with your phone or visit {} for recovery and reflash instructions."
+msgstr "Escaneie o código QR com seu celular ou acesse {} para obter instruções de recuperação e reinstalação."
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Scan to read terms"
 msgstr "Escaneie para ler os termos"
@@ -1321,6 +1750,10 @@ msgstr "Escaneie para ler os termos"
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Procurando redes Wi-Fi..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Scanning recorded clips in the background..."
+msgstr "Verificando clipes gravados em segundo plano..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
@@ -1355,6 +1788,19 @@ msgstr "Número de série"
 msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
 msgstr "Defina o APN da sua operadora. Deixe em branco para configuração automática."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings Backup"
+msgstr "Backup de configurações"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings backup failed: {}"
+msgstr "Falha no backup de configurações: {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Share the device's internet connection through a Wi-Fi hotspot."
 msgstr "Compartilha a internet do dispositivo por ponto de acesso Wi-Fi."
@@ -1367,11 +1813,28 @@ msgstr "Compartilhar seus dados com a comma ajuda a melhorar o openpilot para to
 msgid "Show touch locations and the UI frame rate."
 msgstr "Mostra os toques e a taxa de quadros da interface."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "Desde {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Sistema"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "Assistente de Limite de Velocidade"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "Deslocamento de velocidade"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "O controle de velocidade permanece manual quando o piloto automático está inativo."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "Padrão"
 
@@ -1387,9 +1850,33 @@ msgstr "Status"
 msgid "Stay engaged while the driver is distracted."
 msgstr "Permanecer ativo com o motorista distraído."
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "Somente direção · Velocidade manual"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
 msgstr "Assinatura"
+
+#: openpilot/system/ui/text.py
+msgid "Summary"
+msgstr "Resumo"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "Deslize para a esquerda a partir da borda direita enquanto dirige para salvar um clipe."
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr "Trocar"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr "Trocar perfil de motorista"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
+msgstr "Troque de perfil estacionado. As alterações são salvas automaticamente no perfil ativo."
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -1415,6 +1902,14 @@ msgstr "TEMP."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "TESTE"
+
+#: openpilot/system/ui/text.py
+msgid "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+msgstr "Toque em Detalhes para ver os registros técnicos ou em Desinstalar / Redefinir para restaurar o dispositivo."
+
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "Toque em qualquer lugar para sair"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
@@ -1476,6 +1971,10 @@ msgstr "Toque em “SET” na imagem para continuar"
 msgid "Target Branch"
 msgstr "Branch Alvo"
 
+#: openpilot/system/ui/text.py
+msgid "Technical Details"
+msgstr "Detalhes técnicos"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Tethering Password"
 msgstr "Senha Tethering"
@@ -1512,13 +2011,33 @@ msgstr "É apenas um máximo, não uma velocidade fixa. O openpilot pode reduzir
 msgid "This means openpilot is designed to work with you, not without you."
 msgstr "Isso significa que o openpilot funciona com você, não sem você."
 
+#: openpilot/system/ui/text.py
+msgid "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+msgstr "Isso reiniciará na tela de redefinição de fábrica para que você possa apagar e reinstalar o openpilot. Rotas salvas e configurações podem ser apagadas."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Timed out updating network settings."
+msgstr "Tempo esgotado ao atualizar as configurações de rede."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "Saiba mais em github.com/commaai/openpilot e participe da comunidade em discord.comma.ai."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "Hoje {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Alternativas"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "Toque no volante"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "Toque no volante: Nenhum rosto detectado"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"
@@ -1549,9 +2068,15 @@ msgid "UPGRADE"
 msgstr "FAZER UPGRADE"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "Modo de Exportação USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr "Falha ao iniciar o Modo de Exportação USB. Verifique a conexão USB e tente novamente."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode is only available while the vehicle is off."
@@ -1574,10 +2099,35 @@ msgstr "Não foi possível exibir o código QR de pareamento. Toque em Tentar no
 msgid "Unavailable"
 msgstr "Indisponível"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Indisponível: seu veículo não informa suporte ao monitoramento de ponto cego."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "Desinstalar"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset Device?"
+msgstr "Desinstalar e redefinir o dispositivo?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset?"
+msgstr "Desinstalar e redefinir?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall / Reset"
+msgstr "Desinstalar / Redefinir"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall Without Backup"
+msgstr "Desinstalar sem backup"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall openpilot"
+msgstr "Desinstalar openpilot"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -1648,7 +2198,12 @@ msgstr "VER"
 msgid "Vehicle"
 msgstr "Veículo"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "Veículo e ECUs"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -1665,6 +2220,16 @@ msgstr "Veículo reconhecido"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Vehicle must be off to preview driver camera."
 msgstr "O veículo deve estar desligado para visualizar a câmera do motorista."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Vehicle must be off."
+msgstr "O veículo deve estar desligado."
+
+#: openpilot/system/ui/text.py
+msgid "Visit {}"
+msgstr "Acesse {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
@@ -1732,6 +2297,10 @@ msgstr "Com o openpilot ativo, desative a qualquer momento pisando no freio ou a
 msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
 msgstr "Com o openpilot ativo, você pode assumir acelerador e direção a qualquer momento."
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "White Panda"
+msgstr "White Panda"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Wi-Fi"
 msgstr "Wi‑Fi"
@@ -1755,6 +2324,10 @@ msgstr "Senha errada"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "Sim"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "Ontem {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -1802,6 +2375,7 @@ msgstr "conta"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "ativo"
 
@@ -1812,6 +2386,10 @@ msgstr "adicionar perfil"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "aggressive"
 msgstr "agressivo"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "alerta {} de {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
@@ -1825,6 +2403,10 @@ msgstr "longitudinal alpha"
 msgid "always-on driver monitor"
 msgstr "monitor contínuo"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "direção lateral sempre ativa"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "ajustes APN"
@@ -1837,6 +2419,31 @@ msgstr "auto"
 msgid "back"
 msgstr "voltar"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"back up\n"
+"now"
+msgstr ""
+"fazer backup\n"
+"agora"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"back up &\n"
+"uninstall"
+msgstr ""
+"backup e\n"
+"desinstalar"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"marcar\n"
+"momentos"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "branch"
@@ -1876,6 +2483,7 @@ msgstr ""
 msgid "check for update"
 msgstr "buscar update"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "verificando..."
@@ -1892,6 +2500,22 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "testar prime"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "limpar histórico"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3"
+msgstr "comma 3"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3X"
+msgstr "comma 3X"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma four"
+msgstr "comma four"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -1904,6 +2528,10 @@ msgstr "comma prime lite"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "comma support"
 msgstr "suporte comma"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma two"
+msgstr "comma two"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "commacare"
@@ -1951,6 +2579,14 @@ msgstr ""
 msgid "default"
 msgstr "padrão"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+"excluir\n"
+"perfil"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr "ECUs detectadas (0)"
@@ -1976,6 +2612,14 @@ msgstr "ID do aparelho"
 msgid "dim"
 msgstr "escuro"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"desativações e avisos\n"
+"aparecem aqui"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "fechar"
@@ -2000,7 +2644,7 @@ msgstr "para baixo"
 msgid "download update"
 msgstr "baixar update"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "baixando..."
 
@@ -2094,6 +2738,14 @@ msgstr "digite um apelido..."
 msgid "enter password..."
 msgstr "digite a senha..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr "digitar nome do perfil"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "erases /data"
+msgstr "apaga /data"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2110,11 +2762,15 @@ msgstr "redefinição de fábrica"
 msgid "failed to check for update"
 msgstr "falha ao verificar atualização"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "failed to load"
+msgstr "falha ao carregar"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "failed to update"
 msgstr "falha ao atualizar"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "finalizando atualização..."
 
@@ -2130,6 +2786,10 @@ msgstr "firehose"
 msgid "firehose mode"
 msgstr "modo firehose"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "fixo"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "para \"{}\""
@@ -2142,6 +2802,10 @@ msgstr "esquecendo..."
 msgid "generate pairing QR code"
 msgstr "gerar código QR de pareamento"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "mudança de faixa sem mãos"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "chicote"
@@ -2149,6 +2813,10 @@ msgstr "chicote"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
 msgstr "aponte o QR à câmera"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "h"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
@@ -2161,6 +2829,10 @@ msgstr "ignição ligada"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "initial max speed"
 msgstr "vel. máx. inicial"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install"
+msgstr "instalar"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "install now"
@@ -2186,7 +2858,13 @@ msgstr ""
 "modo debug\n"
 "joystick"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "km"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2199,6 +2877,14 @@ msgstr "km/h"
 msgid "lane departure warnings"
 msgstr "alerta de faixa"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "last checked {}"
+msgstr "verificado {}"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "última viagem"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
 msgstr "última rota"
@@ -2206,6 +2892,10 @@ msgstr "última rota"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "manobra lateral"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "alerta de saída do veículo à frente"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2215,8 +2905,14 @@ msgstr "deixe em branco para configuração automática"
 msgid "left"
 msgstr "à esquerda"
 
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "total"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "carregando..."
 
@@ -2250,6 +2946,14 @@ msgstr "máx. {} caracteres"
 msgid "metered"
 msgstr "limitados"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "mi"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "min"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "min {} chars"
 msgstr "mín. {} caracteres"
@@ -2259,7 +2963,9 @@ msgid "model"
 msgstr "modelo"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2277,9 +2983,13 @@ msgstr "rede"
 msgid "network usage"
 msgstr "uso de rede"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "nunca"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
+msgstr "novo perfil"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "next"
@@ -2304,6 +3014,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "sem alertas"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "sem viagens ainda"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2338,13 +3052,21 @@ msgstr "não definido"
 msgid "not subscribed"
 msgstr "não assinado"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "agora"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "obtaining IP..."
 msgstr "obtendo IP..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "offline"
+msgstr "offline"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "modo de deslocamento"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -2370,6 +3092,26 @@ msgstr "O openpilot pode fazer mudanças de faixa assistidas."
 msgid "openpilot cannot:"
 msgstr "O openpilot não pode:"
 
+#: openpilot/system/ui/text.py
+msgid "openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "O openpilot não conseguiu concluir a compilação. Tente reiniciar ou desinstale e redefina o dispositivo se o problema persistir."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "O openpilot encontrou um erro de inicialização. Tente reiniciar ou desinstale e redefina o dispositivo se o problema persistir."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered an error during startup."
+msgstr "O openpilot encontrou um erro durante a inicialização."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to build"
+msgstr "Falha ao compilar o openpilot"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to start"
+msgstr "Falha ao iniciar o openpilot"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "openpilot is a driver assistance system."
 msgstr "O openpilot é um sistema de assistência ao motorista."
@@ -2393,6 +3135,10 @@ msgstr "O openpilot aprende a dirigir observando humanos como você."
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "openpilot monitors your awareness through the device's driver-facing camera."
 msgstr "O openpilot monitora sua atenção pela câmera voltada ao motorista."
+
+#: openpilot/system/ui/text.py
+msgid "openpilot recovery"
+msgstr "Recuperação do openpilot"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
@@ -2430,6 +3176,10 @@ msgstr "pareado"
 msgid "panda"
 msgstr "panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "porcentagem"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "aguarde"
@@ -2458,6 +3208,10 @@ msgstr "O prime permite ver vídeo ao vivo e GPS remotamente no connect."
 msgid "prime lite"
 msgstr "prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr "perfis"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr "modo silencioso"
@@ -2482,6 +3236,14 @@ msgstr ""
 msgid "reboot to try again"
 msgstr "reinicie para tentar novamente"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "alertas recentes (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "alertas recentes ({})"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "recognized"
@@ -2503,13 +3265,37 @@ msgstr "info regulatória"
 msgid "relaxed"
 msgstr "relaxado"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "release notes"
+msgstr "notas da versão"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+"renomear\n"
+"perfil"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "obrigatório"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "requer monitoramento de ponto cego"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
 msgstr "redefinir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
+msgstr ""
+"redefinir\n"
+"perfil"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -2546,6 +3332,18 @@ msgid ""
 msgstr ""
 "a redefinição apaga\n"
 "todos os dados do usuário"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"restore\n"
+"backup"
+msgstr ""
+"restaurar\n"
+"backup"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
+msgstr "restaurar padrões"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -2612,13 +3410,51 @@ msgstr "role para continuar"
 msgid "searching for networks"
 msgstr "buscando redes"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "s"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "série"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"settings\n"
+"backup"
+msgstr ""
+"backup de\n"
+"configurações"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "SIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+"deslize para\n"
+"excluir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install & reboot"
+msgstr ""
+"deslize para\n"
+"instalar e reiniciar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install {}\n"
+"& reboot"
+msgstr ""
+"deslize para\n"
+"instalar {}\n"
+"e reiniciar"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2627,6 +3463,22 @@ msgid ""
 msgstr ""
 "deslize para\n"
 "reiniciar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
+msgstr ""
+"deslize para\n"
+"redefinir"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"slide to\n"
+"restore"
+msgstr ""
+"deslize para\n"
+"restaurar"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2637,6 +3489,7 @@ msgstr ""
 "desinstalar"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -2655,6 +3508,14 @@ msgstr "deslize para esquecer"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "software"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "assistente de limite"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "deslocamento de velocidade"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"
@@ -2683,6 +3544,10 @@ msgstr "deslize p/ QR"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "trocar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
+msgstr "toque para trocar"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "target branch"
@@ -2730,6 +3595,14 @@ msgid "uninstall"
 msgstr "desinstalar"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"uninstall\n"
+"without backup"
+msgstr ""
+"desinstalar\n"
+"sem backup"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "desinstalar"
 
@@ -2746,6 +3619,10 @@ msgstr "ilimitados"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "unrecognized"
 msgstr "não reconhecido"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "unregistered"
+msgstr "não registrado"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "unsupported"
@@ -2766,6 +3643,14 @@ msgstr "atualizado, última verificação: nunca"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "up to date, last checked {}"
 msgstr "atualizado, última verificação: {}"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"update\n"
+"release notes"
+msgstr ""
+"notas da\n"
+"atualização"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
@@ -2885,25 +3770,50 @@ msgstr "senha incorreta"
 msgid "yes"
 msgstr "sim"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "{} (Connected)"
+msgstr "{} (Conectado)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "{} ({} settings)"
+msgstr "{} ({} configurações)"
+
+#: openpilot/system/ui/text.py
+msgid "{} - Technical Details"
+msgstr "{} - Detalhes técnicos"
+
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
 msgid_plural "{} ALERTS"
 msgstr[0] "{} ALERTA"
 msgstr[1] "{} ALERTAS"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} dia atrás"
 msgstr[1] "{} dias atrás"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "{} desativação"
+msgstr[1] "{} desativações"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "{} viagem"
+msgstr[1] "{} viagens"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} hora atrás"
 msgstr[1] "{} horas atrás"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} minuto atrás"
@@ -2912,6 +3822,10 @@ msgstr[1] "{} minutos atrás"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} segmentos ({} marcados) • {} arquivos de vídeo • Somente leitura"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "{} settings"
+msgstr "{} configurações"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"

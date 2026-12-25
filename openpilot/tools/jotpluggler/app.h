@@ -62,6 +62,13 @@ struct CustomPythonSeries {
   std::vector<std::string> additional_sources;
   std::string globals_code;
   std::string function_code;
+
+  bool operator==(const CustomPythonSeries &other) const {
+    return linked_source == other.linked_source
+        && additional_sources == other.additional_sources
+        && globals_code == other.globals_code
+        && function_code == other.function_code;
+  }
 };
 
 struct Curve {
@@ -466,6 +473,7 @@ bool icon_menu_item(const char *glyph,
 // *****
 
 class AsyncRouteLoader;
+class AsyncCustomSeriesEvaluator;
 class CameraFeedView;
 class ThumbnailView;
 class StreamPoller;
@@ -518,6 +526,7 @@ struct AppSession {
   std::unordered_map<std::string, RouteSeries *> series_by_path;
   std::vector<BrowserNode> browser_nodes;
   std::unique_ptr<AsyncRouteLoader> route_loader;
+  std::unique_ptr<AsyncCustomSeriesEvaluator> custom_series_evaluator;
   std::unique_ptr<StreamPoller> stream_poller;
   std::array<std::unique_ptr<CameraFeedView>, 4> pane_camera_feeds;
   std::unique_ptr<ThumbnailView> thumbnail_view;
@@ -531,6 +540,9 @@ struct AppSession {
   uint64_t data_generation = 0;
   uint64_t browser_tree_generation = 0;
   BrowserFilterCache browser_filter_cache;
+  uint64_t route_paths_generation = 0;
+  uint64_t custom_series_paths_sent_generation = 0;
+  size_t custom_series_paths_sent_count = 0;
 };
 
 struct PreparedCurve {
@@ -639,6 +651,8 @@ struct CustomSeriesEditorState {
   std::vector<double> preview_xs;
   std::vector<double> preview_ys;
   bool preview_is_result = false;
+  bool evaluating = false;
+  uint64_t pending_request_id = 0;
 };
 
 enum class LogTimeMode : uint8_t {
@@ -889,9 +903,104 @@ void draw_browser_node(AppSession *session,
 // custom series
 // *****
 
+struct CustomSeriesSnapshotSeries {
+  std::string path;
+  std::vector<double> times;
+  std::vector<double> values;
+};
+
+struct CustomSeriesEvalTarget {
+  size_t tab_index = 0;
+  size_t pane_index = 0;
+  size_t curve_index = 0;
+  std::string curve_name;
+  bool runtime_only = false;
+  CustomPythonSeries spec;
+};
+
+struct CustomSeriesRefreshRequest {
+  uint64_t generation = 0;
+  std::optional<std::vector<std::string>> paths;
+  std::vector<CustomSeriesSnapshotSeries> series;
+  std::vector<CustomSeriesEvalTarget> priority_curves;
+  std::vector<CustomSeriesEvalTarget> background_curves;
+};
+
+struct CustomSeriesCurveOutcome {
+  CustomSeriesEvalTarget target;
+  bool ok = false;
+  std::vector<double> xs;
+  std::vector<double> ys;
+  std::string error;
+};
+
+struct CustomSeriesRefreshBatchResult {
+  uint64_t generation = 0;
+  bool is_priority = false;
+  std::vector<CustomSeriesCurveOutcome> outcomes;
+};
+
+struct CustomSeriesEditorRequest {
+  uint64_t request_id = 0;
+  bool apply_to_pane = false;
+  int tab_index = -1;
+  int pane_index = -1;
+  std::string curve_name;
+  std::string preview_label;
+  CustomPythonSeries spec;
+  std::optional<std::vector<std::string>> paths;
+  std::vector<CustomSeriesSnapshotSeries> series;
+};
+
+struct CustomSeriesEditorResult {
+  uint64_t request_id = 0;
+  bool apply_to_pane = false;
+  int tab_index = -1;
+  int pane_index = -1;
+  std::string curve_name;
+  std::string preview_label;
+  CustomPythonSeries spec;
+  bool ok = false;
+  std::vector<double> xs;
+  std::vector<double> ys;
+  std::string error;
+};
+
+class AsyncCustomSeriesEvaluator {
+public:
+  explicit AsyncCustomSeriesEvaluator(int request_timeout_ms = 10000);
+  ~AsyncCustomSeriesEvaluator();
+
+  AsyncCustomSeriesEvaluator(const AsyncCustomSeriesEvaluator &) = delete;
+  AsyncCustomSeriesEvaluator &operator=(const AsyncCustomSeriesEvaluator &) = delete;
+
+  uint64_t enqueueRefresh(CustomSeriesRefreshRequest request);
+  uint64_t enqueueEditorEval(CustomSeriesEditorRequest request);
+  void invalidateRefresh();
+  void invalidateEditor();
+  uint64_t currentRefreshGeneration() const;
+
+  bool consumeRefreshResults(std::vector<CustomSeriesRefreshBatchResult> *out);
+  bool consumeEditorResult(CustomSeriesEditorResult *out);
+  bool hasPendingWork() const;
+  void waitForIdle();
+
+  void setRequestTimeoutMs(int timeout_ms);
+  int workerPid() const;
+  uint64_t workerSpawnCount() const;
+  uint64_t completedRefreshBatches() const;
+  uint64_t coalescedRefreshCount() const;
+
+private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
 void open_custom_series_editor(UiState *state, const std::string &preferred_source = {});
 std::string preferred_custom_series_source(const Pane &pane);
 void refresh_all_custom_curves(AppSession *session, UiState *state);
+void poll_async_custom_curves(AppSession *session, UiState *state);
+void flush_async_custom_curves(AppSession *session, UiState *state);
 void draw_custom_series_editor(AppSession *session, UiState *state);
 
 // *****

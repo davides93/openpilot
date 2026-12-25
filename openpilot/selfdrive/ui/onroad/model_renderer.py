@@ -3,7 +3,7 @@ import numpy as np
 import raylib_nb as rl
 from dataclasses import dataclass, field
 from openpilot.selfdrive.locationd.calibrationd import HEIGHT_INIT
-from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.system.ui.lib.polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
 
@@ -16,6 +16,13 @@ STOCK_PATH_GRADIENT = Gradient(
   end=(0.0, 0.0),
   colors=[rl.Color(13, 248, 122, 102), rl.Color(114, 255, 92, 89), rl.Color(114, 255, 92, 0)],
   stops=[0.0, 0.5, 1.0],
+)
+
+LATERAL_ONLY_PATH_GRADIENT = Gradient(
+  start=(0.0, 1.0),
+  end=(0.0, 0.0),
+  colors=[rl.Color(56, 189, 248, 108), rl.Color(56, 189, 248, 62), rl.Color(142, 213, 255, 15)],
+  stops=[0.0, 0.55, 1.0],
 )
 
 
@@ -259,7 +266,9 @@ class ModelRenderer(Widget):
     if not self._path.projected_points.size:
       return
 
-    if not ui_state.has_longitudinal_control:
+    if ui_state.status == UIStatus.LATERAL_ONLY:
+      draw_polygon(self._rect, self._path.projected_points, gradient=LATERAL_ONLY_PATH_GRADIENT)
+    elif not ui_state.has_longitudinal_control:
       draw_polygon(self._rect, self._path.projected_points, gradient=STOCK_PATH_GRADIENT)
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, self._path.projected_points, gradient=self._path_gradient)

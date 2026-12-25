@@ -75,6 +75,7 @@ class PointBuckets:
     self.buckets = {bounds: NPQueue(maxlen=points_per_bucket, rowsize=rowsize) for bounds in x_bounds}
     self.buckets_min_points = dict(zip(x_bounds, min_points, strict=True))
     self.min_points_total = min_points_total
+    self.dirty = False
 
   def __len__(self) -> int:
     return sum([len(v) for v in self.buckets.values()])

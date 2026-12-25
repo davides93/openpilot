@@ -48,7 +48,7 @@ class TestEncoder(OpenpilotTestCase):
       shutil.rmtree(Paths.log_root())
 
   def _get_latest_segment_path(self):
-    last_route = sorted(Path(Paths.log_root()).iterdir())[-1]
+    last_route = max(Path(Paths.log_root()).iterdir())
     return os.path.join(Paths.log_root(), last_route)
 
   # TODO: this should run faster than real time

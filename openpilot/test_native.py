@@ -16,15 +16,19 @@ NATIVE_TESTS = (
   "openpilot/tools/cabana/tests/test_cabana",
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
+  "openpilot/tools/replay/tests/test_framereader",
   "openpilot/tools/replay/tests/test_logreader",
   "openpilot/tools/replay/tests/test_route",
   "openpilot/tools/replay/tests/test_timeline",
+  "openpilot/tools/replay/tests/test_py_tools",
 )
 
 EXTERNAL_NATIVE_TESTS = {
   # Executed by openpilot/tools/jotpluggler/test_jotpluggler.py
   "openpilot/tools/jotpluggler/tests/test_browser_filter_cache",
+  "openpilot/tools/jotpluggler/tests/test_custom_series_async",
   "openpilot/tools/jotpluggler/tests/test_plot_cache",
+  "openpilot/tools/jotpluggler/tests/test_route_load",
 }
 
 NON_DARWIN_TESTS = {
@@ -35,9 +39,11 @@ DESKTOP_ONLY_TESTS = {
   "openpilot/tools/cabana/tests/test_cabana",
   "openpilot/tools/jotpluggler/tests/test_logs_cache",
   "openpilot/tools/dbc/tests/test_dbc",
+  "openpilot/tools/replay/tests/test_framereader",
   "openpilot/tools/replay/tests/test_logreader",
   "openpilot/tools/replay/tests/test_route",
   "openpilot/tools/replay/tests/test_timeline",
+  "openpilot/tools/replay/tests/test_py_tools",
 }
 
 

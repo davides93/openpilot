@@ -102,8 +102,7 @@ yOEd6wof//XdP0dRTWy+frPUvUyCxeDbhVVbRVLtuRLtP0XhYpsrE5pjXMVnFxhtin/rWtffT7IUEmJz
 def _write_hevc_fixture(path: str, repeat_3gop: int) -> None:
   chunk = zlib.decompress(base64.b64decode(_HEVC_3GOP_ZLIB_B64))
   with open(path, "wb") as f:
-    for _ in range(repeat_3gop):
-      f.write(chunk)
+    f.writelines(chunk for _ in range(repeat_3gop))
 
 
 def _baseline_decode_all(fn: str, index_data: dict, pix_fmt: str) -> list[np.ndarray]:

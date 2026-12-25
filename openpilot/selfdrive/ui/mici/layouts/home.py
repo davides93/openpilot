@@ -11,6 +11,9 @@ from openpilot.system.ui.widgets.layouts import HBoxLayout
 from openpilot.system.ui.widgets.icon_widget import IconWidget
 from openpilot.system.ui.widgets.label import UnifiedLabel, gui_label
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment, TextAlignmentVertical
+from openpilot.selfdrive.ui.lib.trip_stats import format_mici_home_summary
+from openpilot.system.ui.lib.text_measure import measure_text_cached
+from openpilot.selfdrive.ui.lib.driver_profiles import DriverProfileManager
 from openpilot.selfdrive.ui.ui_state import ui_state, ChestnutState
 from openpilot.common.version import RELEASE_BRANCHES
 
@@ -21,6 +24,7 @@ ALERTS_ZONE_WIDTH = 180
 # wake animation: (start, duration, slide distance) in seconds and px
 WAKE_TITLE = (0.0, 0.8, 44)
 WAKE_VERSION = (0.2, 0.8, 22)
+WAKE_TRIP_SUMMARY = (0.4, 0.7, 16)
 WAKE_ICONS_START = 0.7
 WAKE_ICON_STAGGER = 0.1
 WAKE_ICON_DURATION = 0.5
@@ -72,6 +76,49 @@ class AlertsPill(Widget):
       gui_label(count_rect, str(alert_count), font_size=36,
                 alignment=TextAlignment.CENTER,
                 alignment_vertical=TextAlignmentVertical.MIDDLE)
+
+
+class ProfilePill(Widget):
+  HEIGHT = 44
+  MIN_WIDTH = 100
+  MAX_WIDTH = 190
+  FONT_SIZE = 24
+
+  def __init__(self):
+    super().__init__()
+    self._profile_name: str = ""
+    self.set_rect(rl.Rectangle(0, 0, self.MIN_WIDTH, self.HEIGHT))
+
+  def set_profile_name(self, name: str) -> None:
+    self._profile_name = name
+    try:
+      font = gui_app.font(FontWeight.MEDIUM)
+      text_w = measure_text_cached(font, name, self.FONT_SIZE).x
+    except (KeyError, TypeError):
+      text_w = len(name) * (self.FONT_SIZE * 0.6)
+    pill_w = min(max(text_w + 38, self.MIN_WIDTH), self.MAX_WIDTH)
+    self._rect.width = pill_w
+    self._rect.height = self.HEIGHT
+
+  def _render(self, _):
+    if not self._profile_name:
+      return
+    rl.draw_rectangle_rounded(self._rect, 1.0, 16, rl.Color(44, 44, 48, 235))
+    rl.draw_rectangle_rounded_lines_ex(self._rect, 1.0, 16, 1.5, rl.Color(96, 102, 118, 255))
+    dot_x = int(self._rect.x + 15)
+    dot_y = int(self._rect.y + self._rect.height / 2)
+    rl.draw_circle(dot_x, dot_y, 5, rl.Color(70, 91, 234, 255))
+    label_rect = rl.Rectangle(self._rect.x + 26, self._rect.y, max(0.0, self._rect.width - 36), self._rect.height)
+    gui_label(
+      label_rect,
+      self._profile_name,
+      font_size=self.FONT_SIZE,
+      color=rl.WHITE,
+      font_weight=FontWeight.MEDIUM,
+      alignment=TextAlignment.LEFT,
+      alignment_vertical=TextAlignmentVertical.MIDDLE,
+      elide_right=True,
+    )
 
 
 class NetworkIcon(Widget):
@@ -137,7 +184,9 @@ class MiciHomeLayout(Widget):
     super().__init__()
     self._on_settings_click: Callable | None = None
     self._on_alerts_click: Callable | None = None
+    self._on_profile_click: Callable | None = None
     self._alert_count_callback: Callable[[], int] | None = None
+    self._profile_manager = DriverProfileManager(ui_state.params)
 
     self._version_text = self._get_version_text()
 
@@ -149,6 +198,8 @@ class MiciHomeLayout(Widget):
     self._body_icon = IconWidget("icons_mici/body.png", (54, 37))
 
     self._alerts_pill = AlertsPill()
+    self._profile_pill = ProfilePill()
+    self.refresh_profile()
 
     self._status_bar_layout = HBoxLayout([
       IconWidget("icons_mici/settings.png", (48, 48), opacity=0.9),
@@ -167,6 +218,8 @@ class MiciHomeLayout(Widget):
     self._date_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, max_width=480, wrap_text=False)
     self._branch_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, scroll=True)
     self._version_commit_label = UnifiedLabel("", font_size=36, text_color=rl.GRAY, font_weight=FontWeight.ROMAN, max_width=480, wrap_text=False)
+    self._trip_summary_label = UnifiedLabel("", font_size=26, text_color=rl.Color(210, 210, 215, 255),
+                                            font_weight=FontWeight.ROMAN, max_width=520, wrap_text=False, scroll=True)
 
     self._wake_pending = True  # greet on boot
     self._wake_start: float | None = None
@@ -185,15 +238,29 @@ class MiciHomeLayout(Widget):
     if progress < 1.0:
       rl.draw_rectangle_rec(rect, rl.Color(0, 0, 0, int(255 * (1.0 - progress))))
 
+  def refresh_profile(self):
+    self._profile_pill.set_profile_name(self._profile_manager.active_profile_name())
+
+  def show_event(self):
+    super().show_event()
+    self.refresh_profile()
+
   def set_callbacks(self, on_settings: Callable | None = None, on_alerts: Callable | None = None,
                     alert_count_callback: Callable[[], int] | None = None,
-                    alert_icon_callback: Callable[[], rl.Texture | None] | None = None):
+                    alert_icon_callback: Callable[[], rl.Texture | None] | None = None,
+                    on_profile: Callable | None = None):
     self._on_settings_click = on_settings
     self._on_alerts_click = on_alerts
+    self._on_profile_click = on_profile
     self._alert_count_callback = alert_count_callback
     self._alerts_pill.set_alert_count_callback(alert_count_callback, alert_icon_callback)
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
+    if (ui_state.is_offroad() and self._profile_pill.is_visible and
+        rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._profile_pill.rect)):
+      if self._on_profile_click:
+        self._on_profile_click()
+      return
     in_alerts_zone = mouse_pos.x - self.rect.x > self.rect.width - ALERTS_ZONE_WIDTH
     if in_alerts_zone and self._on_alerts_click and self._alert_count_callback and self._alert_count_callback() > 0:
       self._on_alerts_click()
@@ -232,6 +299,8 @@ class MiciHomeLayout(Widget):
     self._openpilot_label.render()
     self._fade_in(rl.Rectangle(self.rect.x, title_y, self.rect.width, self._openpilot_label.font_size + 16), title_progress)
 
+    trip_summary = format_mici_home_summary(ui_state.trip_stats.snapshot().last_trip, ui_state.is_metric)
+
     if self._version_text is not None:
       # release branch
       release_branch = self._version_text[1] in RELEASE_BRANCHES
@@ -253,12 +322,25 @@ class MiciHomeLayout(Widget):
 
       if not release_branch:
         # 2nd line
+        commit_font_size = 26 if trip_summary else 36
+        commit_y_offset = 32 if trip_summary else (self._date_label.font_size + 7)
+        self._version_commit_label.set_font_size(commit_font_size)
         self._version_commit_label.set_text(self._version_text[2])
-        self._version_commit_label.set_position(version_pos.x, version_pos.y + self._date_label.font_size + 7)
+        self._version_commit_label.set_position(version_pos.x, version_pos.y + commit_y_offset)
         self._version_commit_label.render()
 
-      version_h = self._date_label.font_size * (1 if release_branch else 2) + 7
+      version_h = self._date_label.font_size + (commit_font_size + 4 if not release_branch else 7)
       self._fade_in(rl.Rectangle(self.rect.x, version_y, self.rect.width, version_h), version_progress)
+
+    if trip_summary:
+      trip_progress = self._wake_progress(*WAKE_TRIP_SUMMARY[:2])
+      trip_base_y = self.rect.y + self.rect.height - 48 - 30
+      trip_y = trip_base_y + WAKE_TRIP_SUMMARY[2] * (1.0 - trip_progress) ** 3
+      self._trip_summary_label.set_max_width(int(max(120, self.rect.width - 2 * HOME_PADDING)))
+      self._trip_summary_label.set_text(trip_summary)
+      self._trip_summary_label.set_position(text_pos.x, trip_y)
+      self._trip_summary_label.render()
+      self._fade_in(rl.Rectangle(self.rect.x, trip_y, self.rect.width, self._trip_summary_label.font_size + 4), trip_progress)
 
     # ***** Center-aligned bottom section icons *****
     usb_connected = ui_state.usb_connected
@@ -282,6 +364,14 @@ class MiciHomeLayout(Widget):
     self._alerts_pill.set_position(self.rect.x + self.rect.width - self._alerts_pill.rect.width - HOME_PADDING,
                                    self.rect.y + self.rect.height - self._alerts_pill.rect.height)
     self._alerts_pill.render()
+
+    self._profile_pill.set_visible(ui_state.is_offroad())
+    if self._profile_pill.is_visible:
+      self._profile_pill.set_position(
+        self.rect.x + self.rect.width - self._profile_pill.rect.width - HOME_PADDING,
+        self.rect.y + 132,
+      )
+      self._profile_pill.render()
 
     # status icons fade in one after another, alerts pill last
     if self._wake_start is not None:

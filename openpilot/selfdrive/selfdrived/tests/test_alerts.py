@@ -13,9 +13,11 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER, PITCH_LIMITS, YAW_LIMITS, YAW_ENTRY_LIMITS, HYSTERESIS_MARGIN
 from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET, EventName, Priority
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.selfdrive.selfdrived.selfdrived import SelfdriveD
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 
 AlertSize = log.SelfdriveState.AlertSize
+LaneChangeState = log.LaneChangeState
 
 OFFROAD_ALERTS_PATH = os.path.join(BASEDIR, "openpilot/selfdrive/selfdrived/alerts_offroad.json")
 
@@ -427,3 +429,96 @@ class TestAlerts(OpenpilotTestCase):
       active, extra_msg = captured["Offroad_ChestnutPcieUnavailable"]
       assert active
       assert extra_msg and "chestnut" not in extra_msg.lower()
+
+  def test_pre_lane_change_hands_free_and_manual_fallback_alerts(self):
+    from openpilot.selfdrive.selfdrived.events import pre_lane_change_alert
+
+    cp_bsm = car.CarParams.new_message()
+    cp_bsm.deprecated.enableBsm = True
+    cp_no_bsm = car.CarParams.new_message()
+    cp_no_bsm.deprecated.enableBsm = False
+
+    def _make_dm_sm(active_policy=log.DriverMonitoringState.MonitoringPolicy.vision,
+                    alert_level=log.DriverMonitoringState.AlertLevel.none,
+                    lockout=False):
+      sm = SubMaster(['driverMonitoringState'])
+      dm = log.DriverMonitoringState.new_message()
+      dm.activePolicy = active_policy
+      dm.alertLevel = alert_level
+      dm.lockout = lockout
+      sm.data['driverMonitoringState'] = dm
+      return sm
+
+    sm_attentive = _make_dm_sm()
+    sm_distracted = _make_dm_sm(alert_level=log.DriverMonitoringState.AlertLevel.one)
+    sm_wheeltouch = _make_dm_sm(active_policy=log.DriverMonitoringState.MonitoringPolicy.wheeltouch)
+    sm_lockout = _make_dm_sm(lockout=True)
+
+    for direction, event_name in (("Left", EventName.preLaneChangeLeft), ("Right", EventName.preLaneChangeRight)):
+      cb = EVENTS[event_name][ET.WARNING]
+      assert not isinstance(cb, Alert)
+
+      # Hands-free active when toggle + BSM + attentive vision DM all hold
+      auto_alert = cb(cp_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(auto_alert)
+      assert auto_alert.alert_text_1 == f"Auto Lane Change {direction}"
+      assert "Hands-Free" in auto_alert.alert_text_2
+      assert auto_alert.alert_size == AlertSize.mid
+
+      # Fallback to manual steer-to-confirm copy when any precondition fails
+      for cp, sm, auto_enabled in (
+        (cp_bsm, sm_attentive, False),
+        (cp_no_bsm, sm_attentive, True),
+        (cp_bsm, sm_distracted, True),
+        (cp_bsm, sm_wheeltouch, True),
+        (cp_bsm, sm_lockout, True),
+      ):
+        manual_alert = cb(cp, self.CS, sm, False, 100, log.LongitudinalPersonality.standard, False, auto_enabled)
+        self._assert_alert_text_valid(manual_alert)
+        assert manual_alert.alert_text_1 == f"Steer {direction} to Start Lane Change Once Safe"
+        assert manual_alert.alert_text_2 == ""
+        assert manual_alert.alert_size == AlertSize.small
+
+      # Mici variant also switches cleanly between hands-free and manual copy
+      mici_cb = pre_lane_change_alert(direction, mici=True)
+      mici_auto = mici_cb(cp_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(mici_auto)
+      assert mici_auto.alert_text_1 == "Auto Lane Change"
+      assert mici_auto.alert_text_2 == f"Starting {direction}"
+
+      mici_manual = mici_cb(cp_no_bsm, self.CS, sm_attentive, False, 100, log.LongitudinalPersonality.standard, False, True)
+      self._assert_alert_text_valid(mici_manual)
+      assert mici_manual.alert_text_1 == f"Steer {direction}"
+      assert mici_manual.alert_text_2 == "Confirm Lane Change"
+
+  def test_pre_lane_change_prompt_asks_for_the_wheel_when_auto_change_will_not_happen(self):
+    cp = car.CarParams.new_message()
+    cp.deprecated.enableBsm = True
+    sd = SelfdriveD(cp)
+    sd.initialized = True
+    sd.auto_lane_change_enabled = True
+    sd.state_machine.current_alert_types = [ET.WARNING]
+    cs = car.CarState.new_message(leftBlinker=True)
+
+    def prompt(lane_change_state, monitoring_ok=True):
+      model = log.ModelDataV2.new_message()
+      model.meta.laneChangeState = lane_change_state
+      model.meta.laneChangeDirection = log.LaneChangeDirection.left
+      dm = log.DriverMonitoringState.new_message(activePolicy=log.DriverMonitoringState.MonitoringPolicy.vision)
+      sd.sm.data['modelV2'] = model
+      sd.sm.data['driverMonitoringState'] = dm
+      sd.sm.alive['driverMonitoringState'] = sd.sm.valid['driverMonitoringState'] = monitoring_ok
+      sd.update_events(cs)
+      sd.update_alerts(cs)
+      entry = sd.AM.alerts.get("preLaneChangeLeft/warning")
+      return entry.alert.alert_text_1 if entry is not None and entry.alert is not None else None
+
+    assert prompt(LaneChangeState.preLaneChange) == "Auto Lane Change Left"
+    assert prompt(LaneChangeState.preLaneChange, monitoring_ok=False) == "Steer Left to Start Lane Change Once Safe"
+    prompt(LaneChangeState.laneChangeStarting)
+    assert prompt(LaneChangeState.preLaneChange) == "Steer Left to Start Lane Change Once Safe"
+
+    cs = car.CarState.new_message()
+    prompt(LaneChangeState.off)
+    cs = car.CarState.new_message(leftBlinker=True)
+    assert prompt(LaneChangeState.preLaneChange) == "Auto Lane Change Left"

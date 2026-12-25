@@ -1,11 +1,15 @@
 import time
-import raylib_nb as rl
 from dataclasses import dataclass, replace
+from enum import StrEnum
+from typing import NamedTuple
+import raylib_nb as rl
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
+from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.common.hardware import COMMA_HARDWARE
-from openpilot.system.ui.lib.application import FontWeight, FONT_SCALE, TextAlignment, TextAlignmentVertical
+from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import Label, UnifiedLabel
@@ -19,6 +23,12 @@ ALERT_LINE_SPACING = 45
 ALERT_VERTICAL_PADDING = 8
 ALERT_MID_LINE_SPACING = 24
 ALERT_BORDER_RADIUS = 30
+
+ICON_MARGIN_X = 60
+ICON_TEXT_GAP = 40
+TURN_SIGNAL_ICON_SIZE = (104, 96)
+BLIND_SPOT_ICON_SIZE = (134, 150)
+TURN_SIGNAL_BLINK_PERIOD = 1 / (80 / 60)  # Mazda heartbeat turn signal BPM
 
 ALERT_FONT_SMALL = 66
 ALERT_FONT_MEDIUM = 74
@@ -94,7 +104,7 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
     if COMMA_HARDWARE and not waiting_for_startup:
       ss_missing = time.monotonic() - sm.recv_time['selfdriveState']
       if ss_missing > SELFDRIVE_STATE_TIMEOUT:
-        if ss.enabled and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < SELFDRIVE_UNRESPONSIVE_TIMEOUT:
+        if is_steering_engaged(ss.enabled, ss.active, ss.state) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < SELFDRIVE_UNRESPONSIVE_TIMEOUT:
           return _translate_alert(ALERT_CRITICAL_TIMEOUT)
         return _translate_alert(ALERT_CRITICAL_REBOOT)
 
@@ -109,6 +119,22 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
   # Return current alert
   return Alert(text1=ss.alertText1, text2=ss.alertText2, size=ss.alertSize.raw, status=ss.alertStatus.raw,
                visual_alert=ss.alertHudVisual, alert_type=ss.alertType)
+
+
+class IconSide(StrEnum):
+  left = 'left'
+  right = 'right'
+
+
+class IconLayout(NamedTuple):
+  texture: rl.Texture
+  side: IconSide
+  is_turn_signal: bool
+
+
+class AlertLayout(NamedTuple):
+  text_rect: rl.Rectangle
+  icon: IconLayout | None
 
 
 class AlertRenderer(Widget):
@@ -151,6 +177,103 @@ class AlertRenderer(Widget):
     self._full_text2_label = Label("", font_size=ALERT_FONT_BIG, text_alignment=TextAlignment.CENTER,
                                    text_alignment_vertical=TextAlignmentVertical.TOP)
 
+    self._turn_signal_timer = 0.0
+    self._turn_signal_alpha_filter = FirstOrderFilter(0.0, 0.3, 1 / gui_app.target_fps)
+    self._last_icon_side: IconSide | None = None
+    self._icons_loaded = False
+    self._txt_turn_signal_left: rl.Texture | None = None
+    self._txt_turn_signal_right: rl.Texture | None = None
+    self._txt_blind_spot_left: rl.Texture | None = None
+    self._txt_blind_spot_right: rl.Texture | None = None
+
+  def _load_icons(self) -> None:
+    if self._icons_loaded:
+      return
+    self._txt_turn_signal_left = gui_app.texture('icons_mici/onroad/turn_signal_left.png', *TURN_SIGNAL_ICON_SIZE)
+    self._txt_turn_signal_right = gui_app.texture('icons_mici/onroad/turn_signal_left.png', *TURN_SIGNAL_ICON_SIZE, flip_x=True)
+    self._txt_blind_spot_left = gui_app.texture('icons_mici/onroad/blind_spot_left.png', *BLIND_SPOT_ICON_SIZE)
+    self._txt_blind_spot_right = gui_app.texture('icons_mici/onroad/blind_spot_left.png', *BLIND_SPOT_ICON_SIZE, flip_x=True)
+    self._icons_loaded = True
+
+  def _icon_helper(self, alert: Alert, alert_rect: rl.Rectangle) -> AlertLayout:
+    vertical_padding = ALERT_PADDING if alert.size == AlertSize.full else ALERT_VERTICAL_PADDING
+    icon_side: IconSide | None = None
+    txt_icon: rl.Texture | None = None
+    is_turn_signal = False
+
+    event_name = alert.alert_type.split('/')[0] if alert.alert_type else ''
+
+    if alert.size != AlertSize.full and event_name in ('preLaneChangeLeft', 'preLaneChangeRight', 'laneChange', 'laneChangeBlocked'):
+      self._load_icons()
+      if event_name == 'preLaneChangeLeft':
+        icon_side = IconSide.left
+        txt_icon = self._txt_turn_signal_left
+        is_turn_signal = True
+      elif event_name == 'preLaneChangeRight':
+        icon_side = IconSide.right
+        txt_icon = self._txt_turn_signal_right
+        is_turn_signal = True
+      elif event_name == 'laneChange':
+        CS = ui_state.sm['carState']
+        if self._last_icon_side is not None:
+          icon_side = self._last_icon_side
+        elif CS.leftBlinker:
+          icon_side = IconSide.left
+        elif CS.rightBlinker:
+          icon_side = IconSide.right
+        if icon_side is not None:
+          txt_icon = self._txt_turn_signal_left if icon_side == IconSide.left else self._txt_turn_signal_right
+          is_turn_signal = True
+      elif event_name == 'laneChangeBlocked':
+        CS = ui_state.sm['carState']
+        if CS.leftBlinker:
+          icon_side = IconSide.left
+        elif CS.rightBlinker:
+          icon_side = IconSide.right
+        else:
+          icon_side = self._last_icon_side
+        if icon_side is not None:
+          txt_icon = self._txt_blind_spot_left if icon_side == IconSide.left else self._txt_blind_spot_right
+    else:
+      self._turn_signal_timer = 0.0
+
+    self._last_icon_side = icon_side
+
+    horizontal_padding = ALERT_PADDING
+    icon_layout: IconLayout | None = None
+    if txt_icon is not None and icon_side is not None:
+      icon_reserved = ICON_MARGIN_X + txt_icon.width + ICON_TEXT_GAP
+      horizontal_padding = max(ALERT_PADDING, icon_reserved)
+      icon_layout = IconLayout(txt_icon, icon_side, is_turn_signal)
+
+    text_rect = rl.Rectangle(
+      alert_rect.x + horizontal_padding,
+      alert_rect.y + vertical_padding,
+      max(0.0, alert_rect.width - 2 * horizontal_padding),
+      alert_rect.height - 2 * vertical_padding,
+    )
+    return AlertLayout(text_rect, icon_layout)
+
+  def _draw_icon(self, alert_rect: rl.Rectangle, icon: IconLayout) -> None:
+    if icon.is_turn_signal:
+      now = time.monotonic()
+      if now - self._turn_signal_timer > TURN_SIGNAL_BLINK_PERIOD:
+        self._turn_signal_timer = now
+        self._turn_signal_alpha_filter.x = 255 * 2
+      else:
+        self._turn_signal_alpha_filter.update(255 * 0.2)
+      icon_alpha = int(min(self._turn_signal_alpha_filter.x, 255))
+    else:
+      icon_alpha = 255
+
+    if icon.side == IconSide.left:
+      pos_x = alert_rect.x + ICON_MARGIN_X
+    else:
+      pos_x = alert_rect.x + alert_rect.width - ICON_MARGIN_X - icon.texture.width
+    pos_y = alert_rect.y + (alert_rect.height - icon.texture.height) / 2
+
+    rl.draw_texture_ex(icon.texture, rl.Vector2(pos_x, pos_y), 0.0, 1.0, rl.Color(255, 255, 255, icon_alpha))
+
   def _render(self, rect: rl.Rectangle):
     alert = get_alert(ui_state.sm)
     if not alert:
@@ -159,14 +282,10 @@ class AlertRenderer(Widget):
     alert_rect = self._get_alert_rect(rect, alert.size)
     self._draw_background(alert_rect, alert)
 
-    vertical_padding = ALERT_PADDING if alert.size == AlertSize.full else ALERT_VERTICAL_PADDING
-    text_rect = rl.Rectangle(
-      alert_rect.x + ALERT_PADDING,
-      alert_rect.y + vertical_padding,
-      alert_rect.width - 2 * ALERT_PADDING,
-      alert_rect.height - 2 * vertical_padding,
-    )
-    self._draw_text(text_rect, alert)
+    alert_layout = self._icon_helper(alert, alert_rect)
+    self._draw_text(alert_layout.text_rect, alert)
+    if alert_layout.icon is not None:
+      self._draw_icon(alert_rect, alert_layout.icon)
 
   def _get_alert_rect(self, rect: rl.Rectangle, size: int) -> rl.Rectangle:
     if size == AlertSize.full:

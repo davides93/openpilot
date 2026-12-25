@@ -1,5 +1,6 @@
 #include "tools/replay/framereader.h"
 
+#include <limits>
 #include <map>
 #include <memory>
 #include <tuple>
@@ -20,6 +21,14 @@
 #endif
 
 namespace {
+
+constexpr int kMaxFrameDimension = 16384;
+
+bool isValidFrameDimensions(int width, int height) {
+  return width > 0 && height > 0 &&
+         (width & 1) == 0 && (height & 1) == 0 &&
+         width <= kMaxFrameDimension && height <= kMaxFrameDimension;
+}
 
 struct AVPacketDeleter {
   void operator()(AVPacket *p) const { av_packet_free(&p); }
@@ -126,7 +135,7 @@ bool FrameReader::loadFromFile(CameraType type, const std::string &file, bool no
 }
 
 bool FrameReader::get(int idx, VisionBuf *buf) {
-  if (!buf || idx < 0 || idx >= packets_info.size()) {
+  if (!buf || !decoder_ || idx < 0 || idx >= static_cast<int>(packets_info.size())) {
     return false;
   }
   return decoder_->decode(this, idx, buf);
@@ -147,6 +156,8 @@ FFmpegVideoDecoder::~FFmpegVideoDecoder() {
 }
 
 bool FFmpegVideoDecoder::open(AVCodecParameters *codecpar, bool hw_decoder) {
+  if (!codecpar) return false;
+
   const AVCodec *decoder = avcodec_find_decoder(codecpar->codec_id);
   if (!decoder) return false;
 
@@ -155,7 +166,11 @@ bool FFmpegVideoDecoder::open(AVCodecParameters *codecpar, bool hw_decoder) {
     rError("Failed to allocate or initialize codec context");
     return false;
   }
-  width = (decoder_ctx->width + 3) & ~3;
+  if (!isValidFrameDimensions(decoder_ctx->width, decoder_ctx->height)) {
+    rError("Invalid video stream dimensions: %dx%d", decoder_ctx->width, decoder_ctx->height);
+    return false;
+  }
+  width = decoder_ctx->width;
   height = decoder_ctx->height;
 
   if (hw_decoder && !initHardwareDecoder(HW_DEVICE_TYPE)) {
@@ -264,18 +279,75 @@ AVFrame *FFmpegVideoDecoder::decodeFrame(AVPacket *pkt) {
 }
 
 bool FFmpegVideoDecoder::copyBuffer(AVFrame *f, VisionBuf *buf) {
+  if (!f || !buf || !buf->y || !buf->uv) {
+    return false;
+  }
+  if (!isValidFrameDimensions(width, height)) {
+    return false;
+  }
+  if (f->width < width || f->height < height) {
+    return false;
+  }
+
+  const size_t copy_width = static_cast<size_t>(width);
+  const size_t copy_height = static_cast<size_t>(height);
+  const size_t uv_height = copy_height / 2;
+  if (buf->stride < copy_width ||
+      buf->stride > static_cast<size_t>(std::numeric_limits<int>::max() / height)) {
+    return false;
+  }
+  if ((buf->width != 0 && buf->width < copy_width) ||
+      (buf->height != 0 && buf->height < copy_height)) {
+    return false;
+  }
+
+  const size_t y_plane_size = copy_height * buf->stride;
+  const size_t uv_plane_size = uv_height * buf->stride;
+  if (buf->uv_offset != 0 && buf->uv_offset < y_plane_size) {
+    return false;
+  }
+  if (buf->len != 0) {
+    if (buf->uv_offset != 0) {
+      if (buf->uv_offset > buf->len || uv_plane_size > buf->len - buf->uv_offset) {
+        return false;
+      }
+    } else if (y_plane_size > buf->len || uv_plane_size > buf->len - y_plane_size) {
+      return false;
+    }
+  }
+
   if (hw_pix_fmt == HW_PIX_FMT) {
-    for (int i = 0; i < height/2; i++) {
-      memcpy(buf->y + (i*2 + 0)*buf->stride, f->data[0] + (i*2 + 0)*f->linesize[0], width);
-      memcpy(buf->y + (i*2 + 1)*buf->stride, f->data[0] + (i*2 + 1)*f->linesize[0], width);
-      memcpy(buf->uv + i*buf->stride, f->data[1] + i*f->linesize[1], width);
+    if (f->format != AV_PIX_FMT_NV12 || !f->data[0] || !f->data[1]) {
+      return false;
+    }
+    if (f->linesize[0] < width || f->linesize[1] < width) {
+      return false;
+    }
+    for (int i = 0; i < height / 2; i++) {
+      memcpy(buf->y + static_cast<size_t>(i * 2 + 0) * buf->stride,
+             f->data[0] + static_cast<size_t>(i * 2 + 0) * f->linesize[0], copy_width);
+      memcpy(buf->y + static_cast<size_t>(i * 2 + 1) * buf->stride,
+             f->data[0] + static_cast<size_t>(i * 2 + 1) * f->linesize[0], copy_width);
+      memcpy(buf->uv + static_cast<size_t>(i) * buf->stride,
+             f->data[1] + static_cast<size_t>(i) * f->linesize[1], copy_width);
     }
   } else {
+    if ((f->format != AV_PIX_FMT_YUV420P && f->format != AV_PIX_FMT_YUVJ420P) ||
+        !f->data[0] || !f->data[1] || !f->data[2]) {
+      return false;
+    }
+    const int uv_width = width / 2;
+    const int max_y_linesize = std::numeric_limits<int>::max() / height;
+    const int max_uv_linesize = std::numeric_limits<int>::max() / (height / 2);
+    if (f->linesize[0] < width || f->linesize[1] < uv_width || f->linesize[2] < uv_width ||
+        f->linesize[0] > max_y_linesize || f->linesize[1] > max_uv_linesize || f->linesize[2] > max_uv_linesize) {
+      return false;
+    }
     yuv::i420_to_nv12(f->data[0], f->linesize[0],
                       f->data[1], f->linesize[1],
                       f->data[2], f->linesize[2],
-                      buf->y, buf->stride,
-                      buf->uv, buf->stride,
+                      buf->y, static_cast<int>(buf->stride),
+                      buf->uv, static_cast<int>(buf->stride),
                       width, height);
   }
   return true;

@@ -314,7 +314,7 @@ jobs:
             IFS=':' read -r name video _ <<< "$variant"
             diff_name="${name}_diff"
             for f in "${video}_master.mp4" "${video}_proposed.mp4" "${diff_name}.mp4" "${diff_name}.html"; do
-              cp "${{ github.workspace }}/staged_ui/${f}" "./${f}"
+              cp -- "${{ github.workspace }}/staged_ui/${f}" "./${f}"
               git add -- "${f}"
             done
           done
@@ -356,4 +356,4 @@ jobs:
 
       - name: Comment on PR
         if: github.event_name == 'pull_request_target'
-        run: python3 openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} "${{ github.workspace }}/staged_ui/ui_preview.json"
+        run: python3 openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} --expected-key ui_preview "${{ github.workspace }}/staged_ui/ui_preview.json"

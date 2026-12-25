@@ -11,6 +11,7 @@ import raylib_nb as rl
 from openpilot.common.hardware import HARDWARE, PC
 from openpilot.common.qrcode import make_texture
 from openpilot.system.ui.lib.application import BIG_UI, FontWeight, gui_app
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
@@ -30,9 +31,17 @@ else:
   BUTTON_SIZE = rl.Vector2(150, 80)
 
 DEFAULT_SUPPORT_URL = "https://flash.comma.ai"
-DEFAULT_TITLE = "openpilot recovery"
-DEFAULT_SUMMARY = "openpilot encountered an error during startup."
-NO_DETAILS_TEXT = "No technical details were captured."
+DEFAULT_TITLE = tr_noop("openpilot recovery")
+DEFAULT_SUMMARY = tr_noop("openpilot encountered an error during startup.")
+NO_DETAILS_TEXT = tr_noop("No technical details were captured.")
+
+# Known caller messages from build.py and manager.py registered for translation extraction.
+_KNOWN_RECOVERY_MESSAGES = (
+  tr_noop("openpilot failed to build"),
+  tr_noop("openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."),
+  tr_noop("openpilot failed to start"),
+  tr_noop("openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."),
+)
 
 CARD_BG = rl.Color(27, 27, 27, 255)
 LOG_BG = rl.Color(20, 20, 20, 255)
@@ -86,7 +95,7 @@ class LayoutMetrics:
 @dataclass(frozen=True)
 class RecoveryLayout:
   content_rect: rl.Rectangle
-  action_rects: tuple[rl.Rectangle, rl.Rectangle, rl.Rectangle, rl.Rectangle]
+  action_rects: tuple[rl.Rectangle, ...]
   details_header_rect: rl.Rectangle
   details_box_rect: rl.Rectangle
   confirm_card_rect: rl.Rectangle
@@ -123,8 +132,8 @@ def get_layout_metrics(big_ui: bool = BIG_UI) -> LayoutMetrics:
       confirm_margin_y=140,
       confirm_button_height=150,
       confirm_gap=40,
-      uninstall_label="Uninstall / Reset",
-      confirm_uninstall_label="Confirm Uninstall",
+      uninstall_label=tr("Uninstall / Reset"),
+      confirm_uninstall_label=tr("Confirm Uninstall"),
     )
   return LayoutMetrics(
     margin=12,
@@ -153,8 +162,8 @@ def get_layout_metrics(big_ui: bool = BIG_UI) -> LayoutMetrics:
     confirm_margin_y=12,
     confirm_button_height=54,
     confirm_gap=12,
-    uninstall_label="Uninstall",
-    confirm_uninstall_label="Confirm Reset",
+    uninstall_label=tr("Uninstall"),
+    confirm_uninstall_label=tr("Confirm Reset"),
   )
 
 
@@ -165,13 +174,12 @@ def compute_recovery_layout(rect: rl.Rectangle, big_ui: bool = BIG_UI) -> Recove
   usable_w = max(0.0, rect.width - m.margin * 2)
   usable_h = max(0.0, rect.height - m.margin * 2)
 
+  action_count = 3 if m.qr_side_width > 0 else 4
   action_y = rect.y + rect.height - m.margin - m.action_bar_height
-  btn_w = max(0.0, (usable_w - m.action_gap * 3) / 4.0)
-  action_rects = (
-    rl.Rectangle(usable_x, action_y, btn_w, m.action_bar_height),
-    rl.Rectangle(usable_x + (btn_w + m.action_gap), action_y, btn_w, m.action_bar_height),
-    rl.Rectangle(usable_x + (btn_w + m.action_gap) * 2, action_y, btn_w, m.action_bar_height),
-    rl.Rectangle(usable_x + (btn_w + m.action_gap) * 3, action_y, btn_w, m.action_bar_height),
+  btn_w = max(0.0, (usable_w - m.action_gap * (action_count - 1)) / action_count)
+  action_rects = tuple(
+    rl.Rectangle(usable_x + (btn_w + m.action_gap) * i, action_y, btn_w, m.action_bar_height)
+    for i in range(action_count)
   )
 
   content_h = max(0.0, usable_h - m.action_bar_height - m.content_bottom_gap)
@@ -284,10 +292,10 @@ class TextWindow(Widget):
     self._view = RecoveryView.SUMMARY
     self._prev_view = RecoveryView.SUMMARY
 
-    self._title = title if title is not None else DEFAULT_TITLE
-    self._summary = summary if summary is not None else DEFAULT_SUMMARY
+    self._title = tr(title if title is not None else DEFAULT_TITLE)
+    self._summary = tr(summary if summary is not None else DEFAULT_SUMMARY)
     raw_details = details if details is not None else text
-    self._details_text = raw_details if raw_details.strip() else NO_DETAILS_TEXT
+    self._details_text = raw_details if raw_details.strip() else tr(NO_DETAILS_TEXT)
     self._support_url = support_url if support_url is not None else DEFAULT_SUPPORT_URL
     self._plain_text = text
 
@@ -306,7 +314,7 @@ class TextWindow(Widget):
     self._confirm_wrap_width: float | None = None
     self._confirm_lines: list[str] = []
 
-    button_text = "Exit" if PC else "Reboot"
+    button_text = tr("Exit") if PC else tr("Reboot")
     if not self._structured:
       self._textarea_rect = rl.Rectangle(MARGIN, MARGIN, gui_app.width - MARGIN * 2,
                                          max(0.0, gui_app.height - MARGIN * 2 - BUTTON_SIZE.y - SPACING // 2))
@@ -333,7 +341,7 @@ class TextWindow(Widget):
         border_radius=m.button_radius,
       )
       self._details_button = Button(
-        "Details",
+        tr("Details"),
         click_callback=self._on_details_toggled,
         button_style=ButtonStyle.NORMAL,
         font_size=m.button_font_size,
@@ -341,7 +349,7 @@ class TextWindow(Widget):
         border_radius=m.button_radius,
       )
       self._help_qr_button = Button(
-        "Help QR",
+        tr("Help QR"),
         click_callback=self._on_help_qr_toggled,
         button_style=ButtonStyle.NORMAL,
         font_size=m.button_font_size,
@@ -349,7 +357,7 @@ class TextWindow(Widget):
         border_radius=m.button_radius,
       )
       self._confirm_cancel_button = Button(
-        "Cancel",
+        tr("Cancel"),
         click_callback=self._on_confirm_cancel,
         button_style=ButtonStyle.NORMAL,
         font_size=m.button_font_size,
@@ -400,6 +408,8 @@ class TextWindow(Widget):
     self._sync_toggle_buttons()
 
   def _on_help_qr_toggled(self):
+    if self._metrics.qr_side_width > 0:
+      return
     self._view = RecoveryView.SUMMARY if self._view == RecoveryView.HELP_QR else RecoveryView.HELP_QR
     self._sync_toggle_buttons()
 
@@ -407,18 +417,19 @@ class TextWindow(Widget):
     if not self._structured:
       return
     if self._view == RecoveryView.DETAILS:
-      self._details_button.set_text("Summary")
+      self._details_button.set_text(tr("Summary"))
       self._details_button.set_button_style(ButtonStyle.TRANSPARENT_WHITE_BORDER)
     else:
-      self._details_button.set_text("Details")
+      self._details_button.set_text(tr("Details"))
       self._details_button.set_button_style(ButtonStyle.NORMAL)
 
-    if self._view == RecoveryView.HELP_QR:
-      self._help_qr_button.set_text("Summary")
-      self._help_qr_button.set_button_style(ButtonStyle.TRANSPARENT_WHITE_BORDER)
-    else:
-      self._help_qr_button.set_text("Help QR")
-      self._help_qr_button.set_button_style(ButtonStyle.NORMAL)
+    if self._metrics.qr_side_width == 0:
+      if self._view == RecoveryView.HELP_QR:
+        self._help_qr_button.set_text(tr("Summary"))
+        self._help_qr_button.set_button_style(ButtonStyle.TRANSPARENT_WHITE_BORDER)
+      else:
+        self._help_qr_button.set_text(tr("Help QR"))
+        self._help_qr_button.set_button_style(ButtonStyle.NORMAL)
 
   def _ensure_qr_texture(self) -> rl.Texture | None:
     if not self._qr_attempted:
@@ -432,7 +443,7 @@ class TextWindow(Widget):
   def _draw_qr(self, rect: rl.Rectangle) -> None:
     texture = self._ensure_qr_texture()
     if texture is None or texture.height <= 0 or texture.width <= 0:
-      fallback = f"Visit {self._support_url}"
+      fallback = tr("Visit {}").format(self._support_url)
       rl.draw_text_ex(gui_app.font(), fallback, rl.Vector2(rect.x, rect.y), self._metrics.hint_font_size, 0, SUBTEXT_COLOR)
       return
     side = min(rect.width, rect.height)
@@ -448,7 +459,7 @@ class TextWindow(Widget):
     self._title_lines = wrap_text(self._title, m.title_font_size, max_width, font=gui_app.font(FontWeight.BOLD))
     self._summary_lines = wrap_text(self._summary, m.summary_font_size, max_width, font=gui_app.font())
     if self._big_ui:
-      hint = "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+      hint = tr("Tap Details to inspect technical logs, or Uninstall / Reset to restore your device.")
       self._hint_lines = wrap_text(hint, m.hint_font_size, max_width, font=gui_app.font())
     else:
       self._hint_lines = []
@@ -524,9 +535,14 @@ class TextWindow(Widget):
       )
       self._draw_qr(qr_rect)
       label_y = qr_rect.y + qr_rect.height + 24
-      heading = "Recovery Help"
-      heading_w = measure_text_cached(bold_font, heading, 44).x
-      rl.draw_text_ex(bold_font, heading, rl.Vector2(panel_rect.x + (panel_rect.width - heading_w) / 2.0, label_y), 44, 0, rl.WHITE)
+      heading = tr("Recovery Help")
+      heading_max_w = max(40.0, panel_rect.width - m.card_padding)
+      heading_size = 44
+      heading_w = measure_text_cached(bold_font, heading, heading_size).x
+      if heading_w > heading_max_w:
+        heading_size = max(24, int(heading_size * (heading_max_w / heading_w)))
+        heading_w = measure_text_cached(bold_font, heading, heading_size).x
+      rl.draw_text_ex(bold_font, heading, rl.Vector2(panel_rect.x + (panel_rect.width - heading_w) / 2.0, label_y), heading_size, 0, rl.WHITE)
       url_short = self._support_url.removeprefix("https://").removeprefix("http://")
       url_w = measure_text_cached(regular_font, url_short, 38).x
       rl.draw_text_ex(regular_font, url_short, rl.Vector2(panel_rect.x + (panel_rect.width - url_w) / 2.0, label_y + 54), 38, 0, MUTED_COLOR)
@@ -536,7 +552,7 @@ class TextWindow(Widget):
     bold_font = gui_app.font(FontWeight.BOLD)
     regular_font = gui_app.font()
 
-    header_text = f"{self._title} - Technical Details" if self._big_ui else "Technical Details"
+    header_text = tr("{} - Technical Details").format(self._title) if self._big_ui else tr("Technical Details")
     rl.draw_text_ex(bold_font, header_text, rl.Vector2(layout.details_header_rect.x, layout.details_header_rect.y), m.details_header_size, 0, SUBTEXT_COLOR)
 
     log_rect = layout.details_box_rect
@@ -580,17 +596,17 @@ class TextWindow(Widget):
     text_y = content_rect.y + pad
 
     rl.begin_scissor_mode(int(text_x), int(content_rect.y + pad), int(text_w), int(inner_h))
-    heading = "Recovery & Support" if self._big_ui else "Recovery Help"
+    heading = tr("Recovery & Support") if self._big_ui else tr("Recovery Help")
     heading_size = 70 if self._big_ui else 28
     heading_lh = 84 if self._big_ui else 32
     rl.draw_text_ex(bold_font, heading, rl.Vector2(text_x, text_y), heading_size, 0, rl.WHITE)
     y = text_y + heading_lh + (20 if self._big_ui else 6)
 
     if self._big_ui:
-      body = f"Scan the QR code with your phone or visit {self._support_url} for recovery and reflash instructions."
+      body = tr("Scan the QR code with your phone or visit {} for recovery and reflash instructions.").format(self._support_url)
     else:
       url_short = self._support_url.removeprefix("https://").removeprefix("http://")
-      body = f"Scan QR or visit:\n{url_short}"
+      body = tr("Scan QR or visit:\n{}").format(url_short)
     body_size = 48 if self._big_ui else 22
     body_lh = 60 if self._big_ui else 26
     for line in wrap_text(body, body_size, text_w, font=regular_font):
@@ -612,7 +628,7 @@ class TextWindow(Widget):
     text_x = card.x + pad
     y = card.y + pad
 
-    heading = "Uninstall & Reset Device?" if self._big_ui else "Uninstall & Reset?"
+    heading = tr("Uninstall & Reset Device?") if self._big_ui else tr("Uninstall & Reset?")
     heading_size = 74 if self._big_ui else 28
     heading_lh = 88 if self._big_ui else 32
     rl.draw_text_ex(bold_font, heading, rl.Vector2(text_x, y), heading_size, 0, rl.WHITE)
@@ -621,13 +637,13 @@ class TextWindow(Widget):
     if self._confirm_wrap_width != text_w:
       self._confirm_wrap_width = text_w
       if self._big_ui:
-        body = "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+        body = tr("This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased.")
         if PC:
-          body += "\n\n(PC mode: closes without modifying host files.)"
+          body += "\n\n" + tr("(PC mode: closes without modifying host files.)")
       else:
-        body = "Reboot into factory reset to erase & reinstall openpilot?"
+        body = tr("Reboot into factory reset to erase & reinstall openpilot?")
         if PC:
-          body = "PC mode: closes without modifying host files."
+          body = tr("PC mode: closes without modifying host files.")
       self._confirm_lines = wrap_text(body, m.summary_font_size, text_w, font=regular_font)
 
     max_text_y = layout.confirm_cancel_rect.y - (20 if self._big_ui else 8)
@@ -654,13 +670,14 @@ class TextWindow(Widget):
       self._render_summary(layout.content_rect)
     elif self._view == RecoveryView.DETAILS:
       self._render_details(layout)
-    elif self._view == RecoveryView.HELP_QR:
+    elif self._view == RecoveryView.HELP_QR and self._metrics.qr_side_width == 0:
       self._render_help_qr(layout.content_rect)
 
     self._reboot_button.render(layout.action_rects[0])
     self._uninstall_button.render(layout.action_rects[1])
     self._details_button.render(layout.action_rects[2])
-    self._help_qr_button.render(layout.action_rects[3])
+    if self._metrics.qr_side_width == 0:
+      self._help_qr_button.render(layout.action_rects[3])
 
   def __del__(self):
     if self._qr_texture is not None and self._qr_texture.id != 0:

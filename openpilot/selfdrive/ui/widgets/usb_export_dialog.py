@@ -10,12 +10,14 @@ from openpilot.system.ui.widgets.button import Button, ButtonStyle
 OUTER_MARGIN = 120
 INNER_MARGIN = 60
 BUTTON_HEIGHT = 140
+BUTTON_GAP = 40
 BACKGROUND_COLOR = rl.Color(27, 27, 27, 255)
 STATUS_CONNECTED_COLOR = rl.Color(48, 209, 88, 255)
 STATUS_WAITING_COLOR = rl.Color(255, 195, 0, 255)
 STATUS_BLOCKED_COLOR = rl.Color(226, 44, 44, 255)
 TEXT_PRIMARY = rl.Color(240, 240, 240, 255)
 TEXT_SECONDARY = rl.Color(190, 190, 190, 255)
+HOST_POLL_INTERVAL = UsbExportSession.HOST_POLL_INTERVAL
 
 
 class UsbExportDialog(Widget):
@@ -24,11 +26,22 @@ class UsbExportDialog(Widget):
   def __init__(self, session: UsbExportSession | None = None):
     super().__init__()
     self._session = session if session is not None else UsbExportSession()
+    self._retry_btn = Button(tr("Retry"), self._on_retry, button_style=ButtonStyle.PRIMARY)
     self._exit_btn = Button(tr("Exit USB Export Mode"), self._on_exit, button_style=ButtonStyle.PRIMARY)
 
   @property
   def active(self) -> bool:
     return self._session.active
+
+  @property
+  def ready(self) -> bool:
+    return self._session.ready
+
+  @property
+  def error_message(self) -> str | None:
+    if not self._session.failed:
+      return None
+    return self._session.error or tr("USB Export Mode failed to start. Check the USB connection and try again.")
 
   @property
   def host_connected(self) -> bool:
@@ -39,8 +52,11 @@ class UsbExportDialog(Widget):
     if self._session.blocked_reason == UsbExportBlockReason.NOT_OFFROAD:
       return tr("USB Export Mode is only available while the vehicle is off.")
     if self._session.blocked_reason == UsbExportBlockReason.CHESTNUT_PRESENT:
-      return tr("Disconnect Chestnut from the primary USB-C port before using USB Export Mode.")
+      return tr("Disconnect the USB accessory from the primary USB-C port before using USB Export Mode.")
     return None
+
+  def _on_retry(self) -> None:
+    self._session.retry()
 
   def _on_exit(self) -> None:
     self._session.stop()
@@ -60,8 +76,12 @@ class UsbExportDialog(Widget):
       self._on_exit()
 
   def _status_text_and_color(self) -> tuple[str, rl.Color]:
+    if self.error_message:
+      return tr("Export Failed"), STATUS_BLOCKED_COLOR
     if self.blocked_reason:
       return tr("Unavailable"), STATUS_BLOCKED_COLOR
+    if not self.ready:
+      return tr("Preparing USB Export Mode..."), STATUS_WAITING_COLOR
     if self.host_connected:
       return tr("Connected to computer (Read-Only)"), STATUS_CONNECTED_COLOR
     return tr("Waiting for USB-C computer connection..."), STATUS_WAITING_COLOR
@@ -92,18 +112,21 @@ class UsbExportDialog(Widget):
     rl.draw_text_ex(title_font, status_text, rl.Vector2(x + 44, y), 46, 0.0, status_color)
     y += 74
 
-    blocked_reason = self.blocked_reason
-    if blocked_reason:
-      for line in wrap_text(body_font, blocked_reason, 42, max_width):
+    message = self.error_message or self.blocked_reason
+    if message:
+      for line in wrap_text(body_font, message, 42, max_width):
         rl.draw_text_ex(body_font, line, rl.Vector2(x, y), 42, 0.0, TEXT_SECONDARY)
         y += 54
     else:
-      summary = self._session.summary
-      summary_line = tr("{} segments ({} bookmarked) • {} video files • Read-Only").format(
-        summary.segment_count,
-        summary.bookmarked_count,
-        summary.file_count,
-      )
+      if self.ready:
+        summary = self._session.summary
+        summary_line = tr("{} segments ({} bookmarked) • {} video files • Read-Only").format(
+          summary.segment_count,
+          summary.bookmarked_count,
+          summary.file_count,
+        )
+      else:
+        summary_line = tr("Scanning recorded clips in the background...")
       rl.draw_text_ex(body_font, summary_line, rl.Vector2(x, y), 38, 0.0, TEXT_PRIMARY)
       y += 66
 
@@ -124,11 +147,14 @@ class UsbExportDialog(Widget):
     if rl.is_key_pressed(rl.KeyboardKey.KEY_ESCAPE):
       self._on_exit()
 
-    button_rect = rl.Rectangle(
-      dialog_rect.x + INNER_MARGIN,
-      dialog_rect.y + dialog_rect.height - BUTTON_HEIGHT - INNER_MARGIN,
-      dialog_rect.width - 2 * INNER_MARGIN,
-      BUTTON_HEIGHT,
-    )
-    self._exit_btn.render(button_rect)
+    button_y = dialog_rect.y + dialog_rect.height - BUTTON_HEIGHT - INNER_MARGIN
+    full_width = dialog_rect.width - 2 * INNER_MARGIN
+    if self.error_message:
+      half_width = (full_width - BUTTON_GAP) / 2
+      exit_rect = rl.Rectangle(dialog_rect.x + INNER_MARGIN, button_y, half_width, BUTTON_HEIGHT)
+      retry_rect = rl.Rectangle(exit_rect.x + half_width + BUTTON_GAP, button_y, half_width, BUTTON_HEIGHT)
+      self._exit_btn.render(exit_rect)
+      self._retry_btn.render(retry_rect)
+    else:
+      self._exit_btn.render(rl.Rectangle(dialog_rect.x + INNER_MARGIN, button_y, full_width, BUTTON_HEIGHT))
     return -1

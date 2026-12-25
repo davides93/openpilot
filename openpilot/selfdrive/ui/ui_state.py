@@ -14,10 +14,12 @@ from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.prime_state import PrimeState
 from openpilot.selfdrive.ui.lib.notifications import Notifications
+from openpilot.selfdrive.ui.lib.trip_stats import TripStatsTracker
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.hardware import HARDWARE, PC
 from openpilot.common.hardware.usb import cable_connected, get_usb_state, is_chestnut_usb_id, usb_host_connected
 from openpilot.selfdrive.modeld.helpers import chestnut_compiled
+from openpilot.selfdrive.selfdrived.engagement import is_lateral_only, is_steering_engaged
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
@@ -55,6 +57,7 @@ class UIStatus(Enum):
   DISENGAGED = "disengaged"
   ENGAGED = "engaged"
   OVERRIDE = "override"
+  LATERAL_ONLY = "lateral_only"
 
 
 class ChestnutState(Enum):
@@ -146,6 +149,7 @@ class UIState:
 
     self.prime_state = PrimeState()
     self.notifications = Notifications()
+    self.trip_stats = TripStatsTracker(self.params)
 
     # UI Status tracking
     self.status: UIStatus = UIStatus.DISENGAGED
@@ -160,6 +164,9 @@ class UIState:
     # Core state variables
     self.is_metric: bool = self.params.get_bool("IsMetric")
     self.initial_cruise_speed: int = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.speed_limit_assist_enabled: bool = self.params.get_bool("SpeedLimitAssistEnabled")
+    self.speed_limit_offset_type: int = int(self.params.get("SpeedLimitOffsetType", return_default=True) or 0)
+    self.speed_limit_offset: int = int(self.params.get("SpeedLimitOffset", return_default=True) or 0)
     self.is_release = self.params.get_bool("IsReleaseBranch")
     self.always_on_dm: bool = self.params.get_bool("AlwaysOnDM")
     self.navigation_enabled: bool = self.params.get_bool("NavigationEnabled")
@@ -234,7 +241,17 @@ class UIState:
 
   @property
   def engaged(self) -> bool:
-    return self.started and self.sm["selfdriveState"].enabled
+    if not self.started:
+      return False
+    ss = self.sm["selfdriveState"]
+    return is_steering_engaged(ss.enabled, ss.active, ss.state)
+
+  @property
+  def lateral_only(self) -> bool:
+    if not self.started:
+      return False
+    ss = self.sm["selfdriveState"]
+    return is_lateral_only(ss.enabled, ss.active, ss.state)
 
   @property
   def engageable(self) -> bool:
@@ -398,7 +415,9 @@ class UIState:
       ss = self.sm["selfdriveState"]
       state = ss.state
 
-      if state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
+      if is_lateral_only(ss.enabled, ss.active, state):
+        self.status = UIStatus.LATERAL_ONLY
+      elif state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
         self.status = UIStatus.OVERRIDE
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
@@ -406,25 +425,38 @@ class UIState:
     self._update_engageable()
 
     # Check for engagement state changes
-    if self.engaged != self._engaged_prev:
+    active_control = self.engaged or self.lateral_only
+    if active_control != self._engaged_prev:
       for callback in self._engaged_transition_callbacks:
         callback()
-      self._engaged_prev = self.engaged
+      self._engaged_prev = active_control
 
     # Handle onroad/offroad transition
+    now = time.monotonic()
+    trip_stats = getattr(self, "trip_stats", None)
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
       self._reset_engageable()
+      if trip_stats is not None:
+        if self.started and not self._started_prev:
+          trip_stats.on_drive_start(now)
+        elif not self.started and self._started_prev:
+          trip_stats.on_drive_end(now)
+
       self._pending_personality = None
       if self.started:
         self._started_frame = self.sm.frame
-        self.started_time = time.monotonic()
+        self.started_time = now
         self.chestnut_present = self.sm["deviceState"].chestnutPresent or (self.chestnut_compiled and self.usb_connected and not usb_host_connected())
 
       for callback in list(self._offroad_transition_callbacks):
         callback()
 
       self._started_prev = self.started
+
+    if self.started and trip_stats is not None:
+      v_ego = self.sm["carState"].vEgo if self.received_since_started("carState") else 0.0
+      trip_stats.update(now, v_ego, self.engaged)
 
   def _reset_engageable(self) -> None:
     self._engageable = False
@@ -537,6 +569,9 @@ class UIState:
     self.recording_audio = self._record_audio_param and self.started
     self.is_metric = self.params.get_bool("IsMetric")
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+    self.speed_limit_assist_enabled = self.params.get_bool("SpeedLimitAssistEnabled")
+    self.speed_limit_offset_type = int(self.params.get("SpeedLimitOffsetType", return_default=True) or 0)
+    self.speed_limit_offset = int(self.params.get("SpeedLimitOffset", return_default=True) or 0)
     self.display_brightness_mode = parse_display_brightness_mode(
       self.params.get("DisplayBrightnessMode", return_default=True)
     )

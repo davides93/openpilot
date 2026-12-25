@@ -81,7 +81,7 @@ _HR = re.compile(r"^(-{3,}|\*{3,}|_{3,})$")
 _ATTR_URL = re.compile(r"""(?P<pre>\b(?:href|src)=(?P<q>["']))(?P<url>.*?)(?P=q)""")
 _VOID = frozenset("br img hr meta link input".split())
 _URL = re.compile(r"https?://[^\s<>\[\]\"']+")
-_ADMONITION = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.I)
+_ADMONITION = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.IGNORECASE)
 
 
 def page_lang(rel: str) -> str:
@@ -136,7 +136,7 @@ def glossary_slug(label: str) -> str:
   return label.replace(" ", "-").replace("_", "-").lower()
 
 
-GLOSSARY_TERMS = [(glossary_slug(l), re.compile(rf"(?<!\w){re.escape(l)}(?!\w)", re.I), clean_tooltip(d)) for l, d in GLOSSARY_DESCRIPTIONS.items()]
+GLOSSARY_TERMS = [(glossary_slug(l), re.compile(rf"(?<!\w){re.escape(l)}(?!\w)", re.IGNORECASE), clean_tooltip(d)) for l, d in GLOSSARY_DESCRIPTIONS.items()]
 GLOSSARY_DEFINITIONS = "\n".join(f'* <span id="{glossary_slug(l)}"></span>**{l}**: {d}' for l, d in GLOSSARY_DESCRIPTIONS.items())
 
 
@@ -304,7 +304,12 @@ def _align(sep: str) -> str:
 
 def _list_info(line: str) -> tuple[int, str, str] | None:
   m = _LIST.match(line)
-  return None if not m else (len(m.group(1)) // 4, "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
+  return None if not m else (len(m.group(1).expandtabs(4)), "ol" if m.group(2)[-1] == "." else "ul", m.group(3))
+
+
+def _interrupts_paragraph_list(line: str) -> bool:
+  m = _LIST.match(line)
+  return bool(m) and (m.group(2) in ("*", "+", "-") or m.group(2) == "1.")
 
 
 def _render_blocks(text: str, page: str, last_heading: str | None = None, lang: str = "en") -> str:
@@ -408,7 +413,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None, lang: 
           body = render_inline("\n".join(body_lines), page)
           nested = ""
           if idx < len(items) and items[idx][0] > min_level:
-            nested, idx = render_list(items, idx, min_level + 1)
+            nested, idx = render_list(items, idx, items[idx][0])
           chunks.append(f"<li>{body}{nested}\n</li>" if nested else f"<li>{body}</li>")
         chunks.append(f"</{kind}>")
         return "\n".join(chunks), idx
@@ -445,7 +450,7 @@ def _render_blocks(text: str, page: str, last_heading: str | None = None, lang: 
     i += 1
     while i < n and lines[i].strip():
       t = lines[i].strip()
-      if t.startswith(("```", ">")) or _HEADING.match(t) or _HR.fullmatch(t):
+      if t.startswith(("```", ">")) or _HEADING.match(t) or _HR.fullmatch(t) or _interrupts_paragraph_list(lines[i]):
         break
       if "|" in lines[i] and i + 1 < n and _is_sep(lines[i + 1]):
         break

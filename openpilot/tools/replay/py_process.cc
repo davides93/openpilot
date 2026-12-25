@@ -34,12 +34,7 @@ int openPipe(int (&fds)[2]) {
 #endif
 }
 
-struct SpawnedProcess {
-  pid_t pid = -1;
-  int stdin_fd = -1;
-  int stdout_fd = -1;
-  int stderr_fd = -1;
-};
+}  // namespace
 
 bool spawnModule(const std::string &module, const std::vector<std::string> &args, bool with_stdin, SpawnedProcess &proc) {
   std::vector<const char *> argv;
@@ -150,6 +145,8 @@ bool spawnModule(const std::string &module, const std::vector<std::string> &args
   return true;
 }
 
+namespace {
+
 std::thread startStderrReader(int fd, const StderrLineCallback &stderr_line_cb) {
   return std::thread([fd, cb = stderr_line_cb]() {
     FILE *f = fdopen(fd, "r");
@@ -220,6 +217,43 @@ bool checkExitStatus(const std::string &module, int status, bool aborted) {
 }
 
 }  // namespace
+
+bool writeAllIgnoringSigpipe(int fd, const char *buf, size_t len) {
+  size_t written = 0;
+  while (written < len) {
+    ssize_t n = writeIgnoringSigpipe(fd, buf + written, len - written);
+    if (n > 0) {
+      written += static_cast<size_t>(n);
+    } else if (n < 0 && errno == EINTR) {
+      continue;
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+int reapProcess(pid_t pid, bool terminate, int timeout_ms) {
+  if (pid <= 0) return 0;
+  int status = 0;
+  if (terminate) {
+    kill(pid, SIGTERM);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+    while (std::chrono::steady_clock::now() < deadline) {
+      pid_t r = waitpid(pid, &status, WNOHANG);
+      if (r == pid) return status;
+      if (r < 0) {
+        if (errno == EINTR) continue;
+        return status;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    kill(pid, SIGKILL);
+  }
+  while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+  }
+  return status;
+}
 
 std::string runModule(const std::string &module, const std::vector<std::string> &args,
                       std::atomic<bool> *abort, bool trim, const StderrLineCallback &stderr_line_cb) {

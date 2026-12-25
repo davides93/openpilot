@@ -41,6 +41,7 @@ def _make_wm(mocker: Mocker, connections=None):
   wm._networks_updated = []
   wm._disconnected = []
   wm._settings_updated = []
+  wm._settings_error = []
   wm._update_networks = mocker.MagicMock()
   wm._update_active_connection_info = mocker.MagicMock()
   wm._get_active_wifi_connection = mocker.MagicMock(return_value=(None, None))
@@ -1152,3 +1153,53 @@ class TestSettingsUpdatedCallbacks(OpenpilotTestCase):
 
     wm.process_callbacks()
     assert settings_cb.call_count == 3
+
+  def test_activated_updates_connection_info_before_callbacks(self, mocker):
+    wm = _make_wm(mocker, connections={"HomeWiFi": "/conn/home"})
+    wm._get_active_wifi_connection = mocker.MagicMock(return_value=("/conn/home", None))
+    save_reply = mocker.MagicMock()
+    save_reply.header.message_type = MessageType.method_return
+    wm._conn_monitor.send_and_get_reply.return_value = save_reply
+
+    observed_metered: list[MeteredType] = []
+
+    def update_info():
+      wm._current_network_metered = MeteredType.YES
+      wm._ipv4_address = "192.168.1.42"
+
+    wm._update_active_connection_info = mocker.MagicMock(side_effect=update_info)
+    wm.add_callbacks(activated=lambda: observed_metered.append(wm.current_network_metered))
+
+    fire(wm, NMDeviceState.ACTIVATED)
+    wm.process_callbacks()
+
+    assert observed_metered == [MeteredType.YES]
+
+  def test_tethering_and_metered_emit_settings_error_on_dbus_failures(self, mocker):
+    wm = _make_wm(mocker)
+    wm._requests = queue.Queue()
+    wm._router_main = mocker.MagicMock()
+    errors: list[str] = []
+    settings_cb = mocker.MagicMock()
+    wm.add_callbacks(settings_updated=settings_cb, settings_error=errors.append)
+
+    # 1. Tethering password fails when no tethering connection exists
+    wm.set_tethering_password("newpassword")
+    wm._requests.get_nowait()()
+
+    # 2. Metered fails when no active Wi-Fi connection exists
+    wm.set_current_network_metered(MeteredType.YES)
+    wm._requests.get_nowait()()
+
+    # 3. Tethering active fails when wifi_device is None
+    wm.set_tethering_active(True)
+    wm._requests.get_nowait()()
+
+    # 4. Deactivating tethering fails when D-Bus raises an exception
+    wm._get_active_connections = mocker.MagicMock(side_effect=RuntimeError("dbus timeout"))
+    wm.set_tethering_active(False)
+    wm._requests.get_nowait()()
+
+    wm.process_callbacks()
+    assert errors == ["tethering_password", "network_metered", "tethering_active", "tethering_active"]
+    assert settings_cb.call_count == 4

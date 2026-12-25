@@ -393,6 +393,7 @@ void rebuild_route_index(AppSession *session) {
     const bool enum_like = session->route_data.enum_info.find(series.path) != session->route_data.enum_info.end();
     session->route_data.series_formats.emplace(series.path, compute_series_format(series.values, enum_like));
   }
+  ++session->route_paths_generation;
 }
 
 void draw_browser_node(AppSession *session,

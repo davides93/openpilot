@@ -10,6 +10,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import De
 from openpilot.selfdrive.ui.mici.layouts.settings.developer import DeveloperLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.software import SoftwareLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.firehose import FirehoseLayout
+from openpilot.selfdrive.ui.mici.layouts.settings.profiles import ProfilesLayoutMici
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, FontWeight
@@ -29,6 +30,10 @@ class SettingsLayout(NavScroller):
     driving_panel = DrivingLayoutMici()
     driving_btn = SettingsBigButton(tr("driving"), "", gui_app.texture("icons_mici/wheel.png", 64, 64))
     driving_btn.set_click_callback(lambda: gui_app.push_widget(driving_panel))
+
+    self._profiles_panel = ProfilesLayoutMici()
+    self._profiles_button = SettingsBigButton(tr("profiles"), "", gui_app.texture("icons_mici/body.png", 64, 44))
+    self._profiles_button.set_click_callback(lambda: gui_app.push_widget(self._profiles_panel))
 
     self._network_panel = NetworkLayoutMici()
     self._network_button = SettingsBigButton(tr("network"), "", gui_app.texture("icons_mici/settings/network/wifi_strength_full.png", 76, 56))
@@ -52,6 +57,7 @@ class SettingsLayout(NavScroller):
 
     self._scroller.add_widgets([
       driving_btn,
+      self._profiles_button,
       self._network_button,
       self._device_button,
       self._software_button,
@@ -80,6 +86,9 @@ class SettingsLayout(NavScroller):
     self._scroller._layout()
     offset = (button.rect.x + button.rect.width / 2) - (self._rect.x + self._rect.width / 2)
     self._scroller.scroll_to(offset, smooth=False)
+
+  def show_profiles(self):
+    self._push_panel(self._profiles_panel, self._profiles_button)
 
   def show_network(self):
     self._push_panel(self._network_panel, self._network_button)

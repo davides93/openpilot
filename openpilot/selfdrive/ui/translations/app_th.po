@@ -16,6 +16,10 @@ msgstr "การสอบเทียบการตอบสนองแรง
 msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
 msgstr "อุปกรณ์ของคุณชี้ไปที่ {:.1f}° {} และ {:.1f}° {}"
 
+#: openpilot/system/ui/text.py
+msgid "(PC mode: closes without modifying host files.)"
+msgstr "(โหมด PC: ปิดโดยไม่แก้ไขไฟล์ของเครื่อง)"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "--"
 msgstr "--"
@@ -68,6 +72,10 @@ msgstr "ระบบช่วยขับขี่ไม่ใช่รถยน
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr "ขอบสีเขียวจะปรากฏรอบหน้าจอทุกครั้งที่เปิดใช้งาน openpilot"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr "มีโปรไฟล์ชื่อ '{}' อยู่แล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr "ทำงานอยู่"
@@ -83,6 +91,10 @@ msgstr "เพิ่ม"
 #: openpilot/system/ui/widgets/network.py
 msgid "APN Setting"
 msgstr "การตั้งค่า APN"
+
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ช่วยคุม"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
@@ -105,6 +117,7 @@ msgid "Account"
 msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "ใช้งานอยู่"
 
@@ -121,6 +134,7 @@ msgid "Advanced"
 msgstr "ขั้นสูง"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "ก้าวร้าว"
 
@@ -152,6 +166,14 @@ msgstr "รวมการขยายประกันอุปกรณ์ co
 msgid "Always-On Driver Monitoring"
 msgstr "การตรวจสอบผู้ขับขี่ตลอดเวลา"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to install the update and reboot?"
+msgstr "คุณแน่ใจหรือไม่ว่าต้องการติดตั้งการอัปเดตและรีบูต?"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Are you sure you want to power off?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการปิดเครื่อง?"
@@ -168,10 +190,18 @@ msgstr "คุณแน่ใจหรือไม่ว่าต้องกา
 msgid "Are you sure you want to reset your device?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการรีเซ็ตอุปกรณ์ของคุณ?"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
+msgstr "คุณแน่ใจหรือไม่ว่าต้องการกู้คืนการตั้งค่าที่บันทึกไว้ การตั้งค่าปัจจุบันจะถูกเขียนทับ"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการถอนการติดตั้ง?"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."
+msgstr "คุณแน่ใจหรือไม่ว่าต้องการถอนการติดตั้ง การถอนการติดตั้งจะลบ /data รวมถึงการตั้งค่าทั้งหมด APN มือถือ และคีย์ SSH"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
@@ -181,10 +211,22 @@ msgstr "เสียงจะรวมอยู่ในวิดีโอกล
 msgid "Auto"
 msgstr "อัตโนมัติ"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr "ความสว่างอัตโนมัติ"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "หรี่แสงอัตโนมัติต่ำกว่า 30% ในเวลากลางคืน เลือก มืด สำหรับห้องโดยสารที่มืด หรือ สว่าง สำหรับวันแดดจ้า"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph เมื่อจุดอับสายตาว่างและคุณกำลังตั้งใจขับขี่"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -195,6 +237,37 @@ msgstr "หลีกเลี่ยงแผงกั้นก่อสร้า
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "กลับ"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up Now"
+msgstr "สำรองข้อมูลตอนนี้"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up and Uninstall"
+msgstr "สำรองข้อมูลและถอนการติดตั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "Back up or restore preferences to persistent storage. (vehicle must be off)"
+msgstr "สำรองหรือกู้คืนการตั้งค่าไปยังพื้นที่จัดเก็บถาวร (รถต้องดับเครื่อง)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup saved ({} settings)."
+msgstr "บันทึกการสำรองข้อมูลแล้ว ({} การตั้งค่า)"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup unreadable"
+msgstr "อ่านข้อมูลสำรองไม่ได้"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."
+msgstr "ข้อมูลสำรองจะยังคงอยู่หลังถอนการติดตั้งและรีเซ็ตเป็นค่าเริ่มต้น รถต้องดับเครื่องเพื่อกู้คืน"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
@@ -208,9 +281,17 @@ msgstr "ก่อนดำเนินการต่อ โปรดยืน�
 msgid "Begin Training"
 msgstr "เริ่มการฝึกอบรม"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Black Panda"
+msgstr "Black Panda"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "คั่นหน้า Connect.comma.ai ไปที่หน้าจอหลักของคุณเพื่อใช้เหมือนแอป"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "คลิปที่บุ๊กมาร์กไว้จะถูกเก็บรักษาไว้บนอุปกรณ์ของคุณ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
@@ -221,6 +302,7 @@ msgid "Branch"
 msgstr "สาขา"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "สว่าง"
 
@@ -249,6 +331,8 @@ msgstr "กล้องในห้องโดยสาร"
 msgid "Camera starting..."
 msgstr "กำลังเปิดกล้อง..."
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -256,6 +340,10 @@ msgstr "กำลังเปิดกล้อง..."
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "ยกเลิก"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
+msgstr "ไม่สามารถลบโปรไฟล์สุดท้ายที่เหลืออยู่ได้"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Car Not Recognized (Dashcam Mode)"
@@ -281,21 +369,43 @@ msgstr "การเปลี่ยนการตั้งค่านี้จ
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "ตรวจสอบว่าเลนว่าง เมื่อเริ่มแล้ว openpilot จะไม่หยุดเพื่อรถคันอื่น"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "เลือกว่าระบบช่วยจำกัดความเร็วจะใช้ค่าชดเชยแบบคงที่หรือแบบเปอร์เซ็นต์"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "รับทดลองใช้ comma prime ฟรี 30 วันที่ connect.comma.ai"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "ล้างประวัติ"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "คลิก \"add new device\" และสแกนโค้ด QR ทางด้านขวา"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "ปิด"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "ขับรถให้เสร็จสิ้นเพื่อดูสรุปการเดินทาง"
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
 msgstr "ยืนยัน"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Reset"
+msgstr "ยืนยันการรีเซ็ต"
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Uninstall"
+msgstr "ยืนยันการถอนการติดตั้ง"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Congratulations! You have completed openpilot training."
@@ -308,6 +418,10 @@ msgstr "เชื่อมต่อกับอะแดปเตอร์ USB-C
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "เชื่อมต่อกับรถยนต์และเปิดสวิตช์กุญแจเพื่อตรวจสอบ ECU"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Connected"
+msgstr "เชื่อมต่อแล้ว"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Connected to computer (Read-Only)"
@@ -328,6 +442,10 @@ msgstr "ควบคุมรถด้วยจอยสติ๊กสำหร
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
 msgstr "เวอร์ชันปัจจุบัน"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "ปลดระบบทันที"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
@@ -352,6 +470,18 @@ msgstr "ปฏิเสธ"
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Decline, uninstall openpilot"
 msgstr "ปฏิเสธ ถอนการติดตั้ง openpilot"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr "ลบ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr "ลบโปรไฟล์ '{}' หรือไม่?"
+
+#: openpilot/system/ui/text.py
+msgid "Details"
+msgstr "รายละเอียด"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Detected ECUs ({})"
@@ -385,13 +515,17 @@ msgstr "ไม่พบคีย์ลงนามของอุปกรณ์
 msgid "Dim"
 msgstr "มืด"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
+msgstr "ความสว่างแบบหรี่"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
 msgstr "ปิดเพื่อใช้ระบบช่วยขับขี่เดิมของรถ"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "ถอด Chestnut ออกจากพอร์ต USB-C หลักก่อนใช้งานโหมดส่งออก USB"
+msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+msgstr "ถอดอุปกรณ์เสริม USB ออกจากพอร์ต USB-C หลักก่อนใช้โหมดส่งออก USB"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -417,9 +551,15 @@ msgstr "ยกเลิกการเชื่อมต่อเพื่อร
 msgid "Disengage to Reset Calibration"
 msgstr "ปลดเพื่อรีเซ็ตการปรับเทียบ"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "ปลดระบบเพื่อ{}"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "การตัดการทำงาน การปฏิเสธการเปิดใช้งาน และคำเตือนสำคัญจะปรากฏที่นี่โดยอัตโนมัติ"
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -440,6 +580,10 @@ msgstr "ความสว่างหน้าจอ"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Display speed in km/h instead of mph."
 msgstr "แสดงความเร็วเป็น km/h แทน mph"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "ระยะทาง"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
@@ -464,6 +608,7 @@ msgid "Download"
 msgstr "ดาวน์โหลด"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "ผู้ขับขี่เสียสมาธิ"
 
@@ -471,13 +616,21 @@ msgstr "ผู้ขับขี่เสียสมาธิ"
 msgid "Driver Monitoring"
 msgstr "การตรวจจับผู้ขับขี่"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr "โปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "ผู้ขับขี่ไม่ตอบสนอง"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "บุคลิกภาพในการขับขี่"
 
-#: openpilot/selfdrive/ui/onroad/hud_renderer.py
-msgid "Personality"
-msgstr "บุคลิกภาพ"
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "เวลา"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -543,6 +696,10 @@ msgstr "เปิดใช้งาน openpilot"
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "เปิดใช้งาน openpilot ด้วยปุ่มควบคุมความเร็วอัตโนมัติ"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "ทำงาน"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
 msgstr "ตรวจสอบว่าเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
@@ -554,6 +711,14 @@ msgstr "ป้อน APN"
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter SSID"
 msgstr "ป้อน SSID"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr "ป้อนชื่อโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
+msgstr "ป้อนชื่อใหม่สำหรับ '{}'"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
@@ -571,9 +736,17 @@ msgstr "ป้อนชื่อผู้ใช้ GitHub ของคุณ"
 msgid "Error"
 msgstr "ข้อผิดพลาด"
 
+#: openpilot/system/ui/text.py
+msgid "Exit"
+msgstr "ออก"
+
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Exit USB Export Mode"
 msgstr "ออกจากโหมดส่งออก USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Export Failed"
+msgstr "การส่งออกล้มเหลว"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -604,6 +777,18 @@ msgstr "ฟอร์แมตพาร์ติชันข้อมูลไม
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "ไม่สามารถดึงรายชื่อแบรนช์ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update network usage."
+msgstr "ไม่สามารถอัปเดตการใช้งานเครือข่ายได้"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update tethering password."
+msgstr "ไม่สามารถอัปเดตรหัสผ่านฮอตสปอตได้"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Failed to update tethering."
+msgstr "ไม่สามารถอัปเดตฮอตสปอตได้"
+
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "เสร็จสิ้นการตั้งค่า"
@@ -628,6 +813,14 @@ msgstr "โหมด Firehose ทำงานขณะขับรถได้�
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "โหมด Firehose อัปโหลดข้อมูลฝึกสอนสูงสุดเพื่อพัฒนา openpilot"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "คงที่"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Flipped Orientation"
+msgstr "ทิศทางกลับด้าน"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -669,9 +862,17 @@ msgstr "ไปที่ https://connect.comma.ai บนโทรศัพท์�
 msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
 msgstr "อนุญาตการเข้าถึง SSH สำหรับคีย์สาธารณะทั้งหมดใน GitHub ของคุณ กรอกเฉพาะชื่อผู้ใช้ของคุณเอง"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Grey Panda"
+msgstr "Grey Panda"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "สูง"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -684,6 +885,10 @@ msgstr "ชุดสายไฟ"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Help"
 msgstr "ช่วยเหลือ"
+
+#: openpilot/system/ui/text.py
+msgid "Help QR"
+msgstr "QR ช่วยเหลือ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
@@ -773,6 +978,11 @@ msgstr "สวิตช์กุญแจ"
 msgid "Improve Driver Monitoring"
 msgstr "ปรับปรุงระบบตรวจจับผู้ขับขี่"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Included as Settings/settings_backup.json"
+msgstr "รวมเป็น Settings/settings_backup.json"
+
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
 msgstr "รวมการเชื่อมต่อ LTE 24/7 พื้นที่จัดเก็บการขับขี่ 1 ปี และการเข้าถึงระยะไกล"
@@ -787,8 +997,16 @@ msgid "Inspect vehicle recognition status, harness connection, detected ECUs, an
 msgstr "ตรวจสอบสถานะการจดจำรถยนต์ การเชื่อมต่อชุดสายไฟ ECU ที่ตรวจพบ และคิวอาร์โค้ดฝ่ายสนับสนุน comma"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install"
+msgstr "ติดตั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "ติดตั้งอัปเดต"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install {} and reboot?"
+msgstr "ติดตั้ง {} และรีบูตหรือไม่?"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "It can assist with steering, accelerating, and braking."
@@ -807,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "โหมดดีบักจอยสติ๊ก"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "กม./ชม."
 
@@ -818,6 +1037,15 @@ msgstr "โปรดจำไว้ว่าระบบไม่สามาร
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "โปรดจำไว้ว่า openpilot จะไม่รู้จักบางสถานการณ์ เช่น เขตก่อสร้าง รถตัดหน้ากระชั้นชิด หรือคนเดินเท้า"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "คงการควบคุมให้อยู่กลางเลนขณะควบคุมความเร็วด้วยตนเองเมื่อเปิดระบบครูซหลักไว้"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "จำกัด"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
 msgstr "กำลังโหลด"
@@ -826,13 +1054,30 @@ msgstr "กำลังโหลด"
 msgid "LTE"
 msgstr "แอลทีที"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "การขับล่าสุด"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "เส้นทางล่าสุด"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Last local backup"
+msgstr "การสำรองข้อมูลในเครื่องล่าสุด"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "ล่าสุด: {} · {} · {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "โหมดทดสอบการเลี้ยว"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "เสียงเตือนรถคันหน้าออกตัว"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -841,6 +1086,10 @@ msgstr "มาทบทวนความสามารถและข้อจ
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "มาทบทวนกัน openpilot สามารถ:"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "ทั้งหมด"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -873,6 +1122,7 @@ msgid "MAX"
 msgstr "สูงสุด"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "ไมล์/ชม."
 
@@ -896,6 +1146,11 @@ msgstr "จัดการการสมัครสมาชิก การ�
 msgid "Map frames"
 msgstr "เฟรมแผนที่"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "ปรับความเร็วครูซสูงสุดให้ตรงกับความเร็วจำกัดบนถนน"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
 msgstr "ความเร็วสูงสุดเมื่อเปิดใช้งาน openpilot"
@@ -903,6 +1158,10 @@ msgstr "ความเร็วสูงสุดเมื่อเปิดใ
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "เพิ่มการอัปโหลดข้อมูลการฝึกของคุณให้สูงสุดเพื่อปรับปรุงโมเดลการขับขี่ของ Openpilot"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr "ถึงจำนวนโปรไฟล์ผู้ขับขี่สูงสุด {} รายการแล้ว"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
@@ -945,6 +1204,10 @@ msgstr "เครือข่าย"
 msgid "Network not found"
 msgstr "ไม่พบเครือข่าย"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
+msgstr "โปรไฟล์ใหม่"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
 msgstr "ถัดไป เราจะตรวจสอบว่า comma four มองเห็นคุณได้"
@@ -956,6 +1219,10 @@ msgstr "ไม่"
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "No ECU firmware responses recorded."
 msgstr "ไม่พบการตอบสนองเฟิร์มแวร์ ECU"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "ไม่มีการแจ้งเตือนล่าสุด"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
@@ -969,9 +1236,32 @@ msgstr "ไม่พบเครือข่าย Wi-Fi"
 msgid "No active route"
 msgstr "ไม่มีเส้นทางที่ใช้งานอยู่"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "No backup"
+msgstr "ไม่มีข้อมูลสำรอง"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "ยังไม่มีบันทึกการขับ"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
 msgstr "ไม่มีบันทึกประจำรุ่น"
+
+#: openpilot/system/ui/text.py
+msgid "No technical details were captured."
+msgstr "ไม่มีรายละเอียดทางเทคนิคที่บันทึกไว้"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Normal Orientation"
+msgstr "ทิศทางปกติ"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Not Connected"
+msgstr "ไม่ได้เชื่อมต่อ"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Not active"
@@ -1006,6 +1296,15 @@ msgstr "เปิด"
 msgid "Off"
 msgstr "ปิด"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "โหมดค่าชดเชย"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "ค่าชดเชยที่เพิ่มจากความเร็วจำกัดเมื่อระบบช่วยจำกัดความเร็วทำงาน"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "เปิด"
@@ -1038,6 +1337,10 @@ msgstr "เปิดการตั้งค่า prime ของอุปก�
 msgid "PAIR"
 msgstr "คู่"
 
+#: openpilot/system/ui/text.py
+msgid "PC mode: closes without modifying host files."
+msgstr "โหมด PC: ปิดโดยไม่แก้ไขไฟล์ของเครื่อง"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
 msgstr "ดูตัวอย่าง"
@@ -1068,8 +1371,17 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "ตั้งใจขับขี่"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Pedal"
+msgstr "Pedal"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "เปอร์เซ็นต์"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1079,8 +1391,16 @@ msgstr "ดำเนินการเปลี่ยนเลน"
 msgid "Permission denied while erasing data partition."
 msgstr "ไม่ได้รับอนุญาตขณะลบพาร์ติชันข้อมูล"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "บุคลิกภาพ"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "เล่นเสียงเตือนเบาๆ และแสดงการแจ้งเตือนเมื่อรถคันหน้าที่หยุดนิ่งเริ่มเคลื่อนที่ออกไป"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
-#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่อทำการจับคู่ครั้งแรกให้เสร็จสิ้น"
 
@@ -1097,6 +1417,10 @@ msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่ออัป�
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "ปิดเครื่อง"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Preparing USB Export Mode..."
+msgstr "กำลังเตรียมโหมดส่งออก USB..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
@@ -1122,6 +1446,28 @@ msgstr "ดูตัวอย่างกล้องในห้องโดย
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "ดูตัวอย่างกล้องในห้องโดยสารเพื่อให้แน่ใจว่ามุมมองตรวจจับผู้ขับขี่ชัดเจน (รถต้องดับเครื่อง)"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr "ไม่พบโปรไฟล์ '{}'"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr "ไม่สามารถเปลี่ยนโปรไฟล์ขณะขับขี่ได้"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr "ชื่อโปรไฟล์ต้องไม่เว้นว่าง"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr "ชื่อโปรไฟล์ต้องไม่เกิน {} ตัวอักษร"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1137,6 +1483,14 @@ msgstr "ไม่พร้อมแสดงคิวอาร์โค้ด �
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
 msgstr "โหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr "ปิดโหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
+msgstr "เปิดโหมดเงียบ"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1159,6 +1513,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "อ่านเพิ่มเติมที่ docs.comma.ai/limitations"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "รีบูต"
@@ -1167,9 +1522,18 @@ msgstr "รีบูต"
 msgid "Reboot Device"
 msgstr "รีบูตอุปกรณ์"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "รีบูตและอัปเดต"
+
+#: openpilot/system/ui/text.py
+msgid "Reboot into factory reset to erase & reinstall openpilot?"
+msgstr "รีบูตเพื่อรีเซ็ตเป็นค่าโรงงาน ลบ และติดตั้ง openpilot ใหม่หรือไม่?"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "การแจ้งเตือนล่าสุด ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1192,6 +1556,22 @@ msgstr "บันทึกและจัดเก็บเสียงไมโ
 msgid "Record microphone audio while driving."
 msgstr "บันทึกเสียงไมโครโฟนขณะขับขี่"
 
+#: openpilot/system/ui/text.py
+msgid "Recovery & Support"
+msgstr "การกู้คืนและการสนับสนุน"
+
+#: openpilot/system/ui/text.py
+msgid "Recovery Help"
+msgstr "ความช่วยเหลือในการกู้คืน"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda"
+msgstr "Red Panda"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda V2"
+msgstr "Red Panda V2"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."
@@ -1202,6 +1582,7 @@ msgid "Regulatory"
 msgstr "กฎระเบียบ"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "ผ่อนคลาย"
 
@@ -1221,15 +1602,24 @@ msgstr "สแนปชอตระยะไกล"
 msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
 msgstr "ติดตั้งใหม่หากใบหน้าถูกบังหรือระบบตรวจจับผู้ขับขี่ติดตามใบหน้าได้ยาก"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Remove openpilot from this device."
-msgstr "ลบ openpilot ออกจากอุปกรณ์นี้"
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr "เปลี่ยนชื่อ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr "เปลี่ยนชื่อโปรไฟล์"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "คำขอหมดเวลา"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตาและการตรวจจับความตั้งใจของผู้ขับขี่"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "รีเซ็ต"
 
@@ -1240,6 +1630,10 @@ msgstr "รีเซ็ตการปรับเทียบ"
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
 msgstr "การรีเซ็ตล้มเหลว รีบูตเพื่อลองอีกครั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
+msgstr "รีเซ็ตโปรไฟล์ '{}' เป็นค่าเริ่มต้นหรือไม่?"
 
 #: openpilot/system/ui/tici_reset.py
 msgid ""
@@ -1257,12 +1651,31 @@ msgstr "การรีเซ็ตจะลบเนื้อหาและข
 msgid "Restart"
 msgstr "เริ่มใหม่"
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore"
+msgstr "กู้คืน"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore Backup"
+msgstr "กู้คืนข้อมูลสำรอง"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings ({} skipped)."
+msgstr "กู้คืน {} การตั้งค่าแล้ว (ข้าม {})"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings."
+msgstr "กู้คืน {} การตั้งค่าแล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "ปุ่ม Resume จะคืนค่าความเร็วสูงสุดก่อนหน้า"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "ลองใหม่"
 
@@ -1290,6 +1703,10 @@ msgstr "รันการทดสอบแนวยาวเพื่อทด
 msgid "SELECT"
 msgstr "เลือก"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "ความเร็ว"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "คีย์ SSH"
@@ -1297,6 +1714,14 @@ msgstr "คีย์ SSH"
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "SSL error. Check your internet connection and system time."
 msgstr "ข้อผิดพลาด SSL โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและเวลาของระบบ"
+
+#: openpilot/system/ui/text.py
+msgid ""
+"Scan QR or visit:\n"
+"{}"
+msgstr ""
+"สแกน QR หรือไปที่:\n"
+"{}"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Scan for comma support"
@@ -1314,6 +1739,10 @@ msgstr "สแกน QR code ทางขวาเพื่ออัปเกร
 msgid "Scan the QR code on the right with your phone"
 msgstr "สแกน QR code ทางขวาด้วยโทรศัพท์ของคุณ"
 
+#: openpilot/system/ui/text.py
+msgid "Scan the QR code with your phone or visit {} for recovery and reflash instructions."
+msgstr "สแกนคิวอาร์โค้ดด้วยโทรศัพท์ของคุณ หรือไปที่ {} เพื่อดูคำแนะนำการกู้คืนและแฟลชใหม่"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 msgid "Scan to read terms"
 msgstr "สแกนเพื่ออ่านข้อกำหนด"
@@ -1321,6 +1750,10 @@ msgstr "สแกนเพื่ออ่านข้อกำหนด"
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "กำลังสแกนเครือข่าย Wi-Fi..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Scanning recorded clips in the background..."
+msgstr "กำลังสแกนคลิปที่บันทึกไว้ในพื้นหลัง..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
@@ -1355,6 +1788,19 @@ msgstr "อนุกรม"
 msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
 msgstr "ตั้งชื่อจุดเชื่อมต่อ (APN) ตามผู้ให้บริการเครือข่าย เว้นว่างไว้เพื่อตั้งค่าอัตโนมัติ"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings Backup"
+msgstr "สำรองการตั้งค่า"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings backup failed: {}"
+msgstr "การสำรองการตั้งค่าล้มเหลว: {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Share the device's internet connection through a Wi-Fi hotspot."
 msgstr "แชร์อินเทอร์เน็ตของอุปกรณ์ผ่านฮอตสปอต Wi-Fi"
@@ -1367,11 +1813,28 @@ msgstr "การแชร์ข้อมูลกับ comma ช่วยพ�
 msgid "Show touch locations and the UI frame rate."
 msgstr "แสดงตำแหน่งการสัมผัสและอัตราเฟรมของหน้าจอ"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "ตั้งแต่ {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "ซอฟต์แวร์"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "ระบบช่วยจำกัดความเร็ว"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "ค่าชดเชยความเร็ว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "การควบคุมความเร็วจะยังคงเป็นแบบควบคุมเองเมื่อระบบครูซไม่ทำงาน"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "มาตรฐาน"
 
@@ -1387,9 +1850,33 @@ msgstr "สถานะ"
 msgid "Stay engaged while the driver is distracted."
 msgstr "ทำงานต่อขณะผู้ขับขี่เสียสมาธิ"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "บังคับเลี้ยวเท่านั้น · ควบคุมความเร็วเอง"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
 msgstr "การสมัครสมาชิก"
+
+#: openpilot/system/ui/text.py
+msgid "Summary"
+msgstr "สรุป"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "ปัดซ้ายจากขอบขวาขณะขับรถเพื่อบันทึกคลิป"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr "สลับโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
+msgstr "สลับโปรไฟล์ขณะจอดรถ การเปลี่ยนแปลงจะถูกบันทึกไปยังโปรไฟล์ที่ใช้งานอยู่โดยอัตโนมัติ"
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -1415,6 +1902,14 @@ msgstr "อุณหภูมิ"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "TRIAL"
 msgstr "ทดลองใช้"
+
+#: openpilot/system/ui/text.py
+msgid "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+msgstr "แตะ รายละเอียด เพื่อตรวจสอบบันทึกทางเทคนิค หรือ ถอนการติดตั้ง / รีเซ็ต เพื่อกู้คืนอุปกรณ์ของคุณ"
+
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "แตะที่ใดก็ได้เพื่อออก"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
@@ -1476,6 +1971,10 @@ msgstr "แตะ “SET” ในภาพเพื่อดำเนินก�
 msgid "Target Branch"
 msgstr "สาขาเป้าหมาย"
 
+#: openpilot/system/ui/text.py
+msgid "Technical Details"
+msgstr "รายละเอียดทางเทคนิค"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Tethering Password"
 msgstr "รหัสผ่านการแชร์อินเทอร์เน็ต"
@@ -1512,13 +2011,33 @@ msgstr "นี่เป็นเพียงความเร็วสูงส
 msgid "This means openpilot is designed to work with you, not without you."
 msgstr "หมายความว่า openpilot ถูกออกแบบมาให้ทำงานร่วมกับคุณ ไม่ใช่แทนที่คุณ"
 
+#: openpilot/system/ui/text.py
+msgid "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+msgstr "ระบบจะรีบูตเข้าสู่หน้าจอรีเซ็ตเป็นค่าโรงงานเพื่อให้คุณลบและติดตั้ง openpilot ใหม่ เส้นทางและการตั้งค่าที่บันทึกไว้อาจถูกลบ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
+msgid "Timed out updating network settings."
+msgstr "หมดเวลาการอัปเดตการตั้งค่าเครือข่าย"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "อ่านเพิ่มเติมเกี่ยวกับ openpilot ได้ที่ github.com/commaai/openpilot และเข้าร่วมชุมชนที่ discord.comma.ai"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "วันนี้ {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "แตะพวงมาลัย"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "แตะพวงมาลัย: ไม่พบใบหน้า"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"
@@ -1549,9 +2068,15 @@ msgid "UPGRADE"
 msgstr "อัปเกรด"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "โหมดส่งออก USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr "ไม่สามารถเริ่มโหมดส่งออก USB ได้ โปรดตรวจสอบการเชื่อมต่อ USB แล้วลองอีกครั้ง"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode is only available while the vehicle is off."
@@ -1574,10 +2099,35 @@ msgstr "ไม่สามารถแสดงคิวอาร์โค้ด
 msgid "Unavailable"
 msgstr "ไม่พร้อมใช้งาน"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "ไม่พร้อมใช้งาน: รถของคุณไม่รองรับการตรวจจับจุดอับสายตา"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "ถอนการติดตั้ง"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset Device?"
+msgstr "ถอนการติดตั้งและรีเซ็ตอุปกรณ์หรือไม่?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset?"
+msgstr "ถอนการติดตั้งและรีเซ็ต?"
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall / Reset"
+msgstr "ถอนการติดตั้ง / รีเซ็ต"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall Without Backup"
+msgstr "ถอนการติดตั้งโดยไม่สำรองข้อมูล"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall openpilot"
+msgstr "ถอนการติดตั้ง openpilot"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -1648,7 +2198,12 @@ msgstr "ดู"
 msgid "Vehicle"
 msgstr "รถยนต์"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "รถยนต์และ ECU"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -1665,6 +2220,16 @@ msgstr "จดจำรถยนต์แล้ว"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Vehicle must be off to preview driver camera."
 msgstr "รถต้องดับเครื่องเพื่อดูตัวอย่างกล้องคนขับ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Vehicle must be off."
+msgstr "รถต้องดับเครื่องอยู่"
+
+#: openpilot/system/ui/text.py
+msgid "Visit {}"
+msgstr "ไปที่ {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
@@ -1732,6 +2297,10 @@ msgstr "ขณะเปิดใช้งาน openpilot คุณสามา�
 msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
 msgstr "ขณะเปิดใช้งาน openpilot คุณสามารถควบคุมคันเร่งและพวงมาลัยเองได้ทุกเมื่อ"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "White Panda"
+msgstr "White Panda"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Wi-Fi"
 msgstr "อินเตอร์เน็ตไร้สาย"
@@ -1755,6 +2324,10 @@ msgstr "รหัสผ่านผิด"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "ใช่"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "เมื่อวาน {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -1802,6 +2375,7 @@ msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "ทำงาน"
 
@@ -1812,6 +2386,10 @@ msgstr "เพิ่มโปรไฟล์"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "aggressive"
 msgstr "ดุดัน"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "แจ้งเตือน {} จาก {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
@@ -1825,6 +2403,10 @@ msgstr "คุมความเร็วอัลฟา"
 msgid "always-on driver monitor"
 msgstr "ตรวจจับผู้ขับตลอดเวลา"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "ตั้งค่า APN"
@@ -1837,6 +2419,31 @@ msgstr "อัตโนมัติ"
 msgid "back"
 msgstr "กลับ"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"back up\n"
+"now"
+msgstr ""
+"สำรองข้อมูล\n"
+"ตอนนี้"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"back up &\n"
+"uninstall"
+msgstr ""
+"สำรองข้อมูลและ\n"
+"ถอนการติดตั้ง"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"บุ๊กมาร์ก\n"
+"ช่วงเวลา"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "แบรนช์"
@@ -1876,6 +2483,7 @@ msgstr ""
 msgid "check for update"
 msgstr "ตรวจสอบอัปเดต"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "กำลังตรวจสอบ..."
@@ -1892,6 +2500,22 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "รับสิทธิ์ทดลอง prime"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "ล้างประวัติ"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3"
+msgstr "comma 3"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3X"
+msgstr "comma 3X"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma four"
+msgstr "comma four"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -1904,6 +2528,10 @@ msgstr "comma prime lite"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "comma support"
 msgstr "ฝ่ายสนับสนุน comma"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma two"
+msgstr "comma two"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "commacare"
@@ -1951,6 +2579,14 @@ msgstr ""
 msgid "default"
 msgstr "ค่าเริ่มต้น"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+"ลบ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr "ECU ที่พบ (0)"
@@ -1976,6 +2612,14 @@ msgstr "รหัสอุปกรณ์"
 msgid "dim"
 msgstr "มืด"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"การตัดระบบและคำเตือน\n"
+"จะปรากฏที่นี่"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
 msgstr "ปิด"
@@ -2000,7 +2644,7 @@ msgstr "ลง"
 msgid "download update"
 msgstr "ดาวน์โหลดอัปเดต"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "กำลังดาวน์โหลด..."
 
@@ -2094,6 +2738,14 @@ msgstr "กรอกชื่อเล่น..."
 msgid "enter password..."
 msgstr "กรอกรหัสผ่าน..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr "ป้อนชื่อโปรไฟล์"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "erases /data"
+msgstr "ลบ /data"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2110,11 +2762,15 @@ msgstr "รีเซ็ตเป็นค่าโรงงาน"
 msgid "failed to check for update"
 msgstr "ไม่สามารถตรวจสอบการอัปเดตได้"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "failed to load"
+msgstr "โหลดไม่สำเร็จ"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "failed to update"
 msgstr "อัปเดตล้มเหลว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "กำลังสรุปการอัปเดต..."
 
@@ -2130,6 +2786,10 @@ msgstr "firehose"
 msgid "firehose mode"
 msgstr "โหมด firehose"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "คงที่"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "สำหรับ \"{}\""
@@ -2142,6 +2802,10 @@ msgstr "กำลังลบ..."
 msgid "generate pairing QR code"
 msgstr "สร้างคิวอาร์โค้ดสำหรับจับคู่"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
 msgstr "ชุดสายไฟ"
@@ -2149,6 +2813,10 @@ msgstr "ชุดสายไฟ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "hold QR code to camera"
 msgstr "ถือคิวอาร์โค้ดหน้ากล้อง"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "ชม."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
@@ -2161,6 +2829,10 @@ msgstr "เปิดกุญแจ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "initial max speed"
 msgstr "ความเร็วสูงสุดเริ่มต้น"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install"
+msgstr "ติดตั้ง"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "install now"
@@ -2186,7 +2858,13 @@ msgstr ""
 "โหมดดีบัก\n"
 "จอยสติ๊ก"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "กม."
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "กม./ชม"
@@ -2199,6 +2877,14 @@ msgstr "กม./ชม."
 msgid "lane departure warnings"
 msgstr "เตือนออกนอกเลน"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "last checked {}"
+msgstr "ตรวจสอบล่าสุด {}"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "การขับล่าสุด"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
 msgstr "เส้นทางล่าสุด"
@@ -2206,6 +2892,10 @@ msgstr "เส้นทางล่าสุด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "โหมดทดสอบการเลี้ยว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "เสียงเตือนรถคันหน้าออกตัว"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2215,8 +2905,14 @@ msgstr "เว้นว่างไว้เพื่อกำหนดค่า
 msgid "left"
 msgstr "ซ้าย"
 
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "ทั้งหมด"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "กำลังโหลด..."
 
@@ -2250,6 +2946,14 @@ msgstr "สูงสุด {} ตัวอักษร"
 msgid "metered"
 msgstr "คิดค่าบริการตามปริมาณ"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "ไมล์"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "นาที"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "min {} chars"
 msgstr "ขั้นต่ำ {} ตัวอักษร"
@@ -2259,7 +2963,9 @@ msgid "model"
 msgstr "รุ่น"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2277,9 +2983,13 @@ msgstr "เครือข่าย"
 msgid "network usage"
 msgstr "การใช้เครือข่าย"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "ไม่เคย"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
+msgstr "โปรไฟล์ใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "next"
@@ -2304,6 +3014,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "ไม่มีการแจ้งเตือน"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "ยังไม่มีการขับ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2338,13 +3052,21 @@ msgstr "ยังไม่ตั้งค่า"
 msgid "not subscribed"
 msgstr "ยังไม่ได้สมัคร"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "ตอนนี้"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "obtaining IP..."
 msgstr "กำลังรับ IP..."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "offline"
+msgstr "ออฟไลน์"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "โหมดค่าชดเชย"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -2370,6 +3092,26 @@ msgstr "openpilot สามารถช่วยเปลี่ยนเลน�
 msgid "openpilot cannot:"
 msgstr "openpilot ไม่สามารถ:"
 
+#: openpilot/system/ui/text.py
+msgid "openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "openpilot ไม่สามารถสร้างระบบให้เสร็จสมบูรณ์ได้ ลองรีบูต หรือถอนการติดตั้งและรีเซ็ตอุปกรณ์หากปัญหายังคงเกิดขึ้น"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr "openpilot พบข้อผิดพลาดในการเริ่มต้น ลองรีบูต หรือถอนการติดตั้งและรีเซ็ตอุปกรณ์หากปัญหายังคงเกิดขึ้น"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered an error during startup."
+msgstr "openpilot พบข้อผิดพลาดระหว่างการเริ่มต้นระบบ"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to build"
+msgstr "สร้าง openpilot ไม่สำเร็จ"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to start"
+msgstr "เริ่มต้น openpilot ไม่สำเร็จ"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "openpilot is a driver assistance system."
 msgstr "openpilot เป็นระบบช่วยขับขี่"
@@ -2393,6 +3135,10 @@ msgstr "openpilot เรียนรู้การขับขี่จาก�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "openpilot monitors your awareness through the device's driver-facing camera."
 msgstr "openpilot ตรวจสอบความตื่นตัวของคุณผ่านกล้องที่หันหาผู้ขับขี่"
+
+#: openpilot/system/ui/text.py
+msgid "openpilot recovery"
+msgstr "การกู้คืน openpilot"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
@@ -2430,6 +3176,10 @@ msgstr "จับคู่แล้ว"
 msgid "panda"
 msgstr "panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "เปอร์เซ็นต์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "โปรดรอสักครู่"
@@ -2458,6 +3208,10 @@ msgstr "prime ให้คุณดูวิดีโอสดและตำแ
 msgid "prime lite"
 msgstr "prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr "โหมดเงียบ"
@@ -2482,6 +3236,14 @@ msgstr ""
 msgid "reboot to try again"
 msgstr "รีบูตเพื่อลองอีกครั้ง"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "แจ้งเตือนล่าสุด (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "แจ้งเตือนล่าสุด ({})"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "recognized"
@@ -2503,13 +3265,37 @@ msgstr "ข้อมูลข้อกำหนด"
 msgid "relaxed"
 msgstr "ผ่อนคลาย"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "release notes"
+msgstr "บันทึกการเปลี่ยนแปลง"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+"เปลี่ยนชื่อ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "จำเป็นต้องกรอก"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตา"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
 msgstr "รีเซ็ต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
+msgstr ""
+"รีเซ็ต\n"
+"โปรไฟล์"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -2546,6 +3332,18 @@ msgid ""
 msgstr ""
 "การรีเซ็ตจะลบเนื้อหา\n"
 "และข้อมูลผู้ใช้ทั้งหมด"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"restore\n"
+"backup"
+msgstr ""
+"กู้คืน\n"
+"ข้อมูลสำรอง"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
+msgstr "คืนค่าเริ่มต้น"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -2612,13 +3410,51 @@ msgstr "เลื่อนเพื่อดำเนินการต่อ"
 msgid "searching for networks"
 msgstr "กำลังค้นหาเครือข่าย"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "วิ"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "ซีเรียล"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"settings\n"
+"backup"
+msgstr ""
+"สำรอง\n"
+"การตั้งค่า"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "ซิม"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ลบ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install & reboot"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ติดตั้งและรีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install {}\n"
+"& reboot"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ติดตั้ง {}\n"
+"และรีบูต"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2627,6 +3463,22 @@ msgid ""
 msgstr ""
 "เลื่อนเพื่อ\n"
 "รีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"รีเซ็ต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"slide to\n"
+"restore"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"กู้คืน"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2637,6 +3489,7 @@ msgstr ""
 "ถอนการติดตั้ง"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -2655,6 +3508,14 @@ msgstr "เลื่อนเพื่อลืม"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "ซอฟต์แวร์"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "ระบบช่วยจำกัดความเร็ว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "ค่าชดเชยความเร็ว"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"
@@ -2683,6 +3544,10 @@ msgstr "ปัดเพื่อดูคิวอาร์โค้ด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
+msgstr "แตะเพื่อสลับ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "target branch"
@@ -2730,6 +3595,14 @@ msgid "uninstall"
 msgstr "ถอนการติดตั้ง"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"uninstall\n"
+"without backup"
+msgstr ""
+"ถอนการติดตั้ง\n"
+"ไม่สำรองข้อมูล"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
 msgstr "ถอนการติดตั้ง openpilot"
 
@@ -2746,6 +3619,10 @@ msgstr "ไม่จำกัดปริมาณ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "unrecognized"
 msgstr "ไม่รู้จัก"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "unregistered"
+msgstr "ยังไม่ลงทะเบียน"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/wifi_ui.py
 msgid "unsupported"
@@ -2766,6 +3643,14 @@ msgstr "เป็นเวอร์ชันล่าสุด ตรวจส�
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "up to date, last checked {}"
 msgstr "เป็นเวอร์ชันล่าสุด ตรวจสอบครั้งล่าสุดเมื่อ {}"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"update\n"
+"release notes"
+msgstr ""
+"บันทึกการ\n"
+"อัปเดต"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
@@ -2885,22 +3770,45 @@ msgstr "รหัสผ่านไม่ถูกต้อง"
 msgid "yes"
 msgstr "ใช่"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "{} (Connected)"
+msgstr "{} (เชื่อมต่อแล้ว)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "{} ({} settings)"
+msgstr "{} ({} การตั้งค่า)"
+
+#: openpilot/system/ui/text.py
+msgid "{} - Technical Details"
+msgstr "{} - รายละเอียดทางเทคนิค"
+
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"
 msgid_plural "{} ALERTS"
 msgstr[0] "การแจ้งเตือน {} รายการ"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} วันที่แล้ว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "ปลดระบบ {} ครั้ง"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "{} เที่ยว"
+
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} ชั่วโมงที่แล้ว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} นาทีที่แล้ว"
@@ -2908,6 +3816,10 @@ msgstr[0] "{} นาทีที่แล้ว"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} ช่วง ({} บุ๊กมาร์ก) • {} ไฟล์วิดีโอ • อ่านอย่างเดียว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "{} settings"
+msgstr "{} การตั้งค่า"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"

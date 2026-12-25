@@ -1,17 +1,24 @@
 import unittest
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import numpy as np
 import raylib_nb as rl
 
+from openpilot.cereal import log
 from openpilot.common.transformations.camera import DEVICE_CAMERAS, view_frame_from_device_frame
 from openpilot.common.transformations.orientation import rot_from_euler
-from openpilot.selfdrive.ui.mici.onroad.augmented_road_view import AugmentedRoadView as MiciAugmentedRoadView
+from openpilot.selfdrive.ui.mici.onroad.augmented_road_view import (
+  AugmentedRoadView as MiciAugmentedRoadView,
+  BookmarkIcon,
+)
 from openpilot.selfdrive.ui.mici.onroad.cameraview import CameraView as MiciCameraView
 from openpilot.selfdrive.ui.onroad import augmented_road_view as standard_arv
+from openpilot.selfdrive.ui.onroad.alert_renderer import Alert
 from openpilot.selfdrive.ui.onroad.augmented_road_view import (
   AugmentedRoadView as StandardAugmentedRoadView,
+  BOOKMARK_CONFIRM_DURATION,
   BaseAugmentedRoadView,
   CALIBRATED,
   DEFAULT_DEVICE_CAMERA,
@@ -20,6 +27,8 @@ from openpilot.selfdrive.ui.onroad.augmented_road_view import (
   WIDE_CAM,
 )
 from openpilot.selfdrive.ui.onroad.cameraview import CameraView as BaseCameraView
+from openpilot.selfdrive.ui.onroad.hud_renderer import COLORS as HUD_COLORS, UI_CONFIG as HUD_UI_CONFIG
+from openpilot.system.ui.lib.application import MousePos
 
 
 def _make_sm(
@@ -422,3 +431,216 @@ class TestBaseAugmentedRoadView(unittest.TestCase):
       mc = mici_view._calc_frame_matrix(mici_view._content_rect)
     assert mc is not ma
     assert mici_renderer.set_transform.call_count == 2
+
+
+class TestStandardBookmarkButton(unittest.TestCase):
+  def _make_view_with_bookmark(self, bookmark_cb: MagicMock | None = None) -> tuple[StandardAugmentedRoadView, MagicMock, MagicMock]:
+    cb = bookmark_cb if bookmark_cb is not None else MagicMock()
+    click_cb = MagicMock()
+    hud_mock = MagicMock(personality_rect=None)
+    hud_mock.handle_personality_tap.return_value = False
+    fake_tex = SimpleNamespace(width=HUD_UI_CONFIG.readiness_icon_size, height=HUD_UI_CONFIG.readiness_icon_size)
+    with (
+      patch("openpilot.selfdrive.ui.onroad.cameraview.VisionIpcClient", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.onroad.cameraview.ui_state.add_offroad_transition_callback"),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.ModelRenderer", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.HudRenderer", return_value=hud_mock),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.AlertRenderer", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.DriverStateRenderer", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.gui_app.texture", return_value=fake_tex),
+    ):
+      view = StandardAugmentedRoadView(bookmark_callback=cb)
+    view.set_click_callback(click_cb)
+    view._content_rect = rl.Rectangle(30.0, 30.0, 2100.0, 1020.0)
+    return view, cb, click_cb
+
+  def test_tap_inside_bookmark_button_invokes_callback_and_debounces(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    btn_rect = view._get_bookmark_button_rect(view._content_rect)
+    tap_pos = MousePos(btn_rect.x + btn_rect.width / 2, btn_rect.y + btn_rect.height / 2)
+
+    now = 10.0
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=None),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.get_time", side_effect=lambda: now),
+    ):
+      # First tap triggers bookmark without toggling sidebar
+      view._handle_mouse_press(tap_pos)
+      bookmark_cb.assert_called_once()
+      click_cb.assert_not_called()
+      assert view._is_bookmark_confirmed()
+
+      # Tap inside 1.5s confirmation window is debounced and still does not toggle sidebar
+      now = 10.0 + BOOKMARK_CONFIRM_DURATION - 0.1
+      view._handle_mouse_press(tap_pos)
+      bookmark_cb.assert_called_once()
+      click_cb.assert_not_called()
+      assert view._is_bookmark_confirmed()
+
+      # After 1.5s expires, confirmation clears and next tap triggers bookmark again
+      now = 10.0 + BOOKMARK_CONFIRM_DURATION
+      assert not view._is_bookmark_confirmed()
+      view._handle_mouse_press(tap_pos)
+      assert bookmark_cb.call_count == 2
+      click_cb.assert_not_called()
+
+  def test_tap_outside_bookmark_button_still_toggles_sidebar(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=None),
+    ):
+      view._handle_mouse_press(MousePos(500.0, 500.0))
+      bookmark_cb.assert_not_called()
+      click_cb.assert_called_once()
+
+  def test_full_screen_alert_hides_and_disables_bookmark_button(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    btn_rect = view._get_bookmark_button_rect(view._content_rect)
+    tap_pos = MousePos(btn_rect.x + btn_rect.width / 2, btn_rect.y + btn_rect.height / 2)
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+
+    full_alert = Alert(size=int(log.SelfdriveState.AlertSize.full))
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=full_alert),
+    ):
+      assert not view._is_bookmark_button_visible()
+      view._handle_mouse_press(tap_pos)
+      bookmark_cb.assert_not_called()
+      click_cb.assert_called_once()
+
+    # Mid-size bottom alerts do not hide the top-right bookmark button
+    mid_alert = Alert(size=int(log.SelfdriveState.AlertSize.mid))
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=mid_alert),
+    ):
+      assert view._is_bookmark_button_visible()
+
+  def test_bookmark_button_does_not_overlap_personality_pill(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    content_rect = view._content_rect
+    default_rect = view._get_bookmark_button_rect(content_rect)
+
+    pill = rl.Rectangle(content_rect.x + content_rect.width - 60 - 320, default_rect.y - 12, 320, 160)
+    hud_mock = cast(MagicMock, view._hud_renderer)
+    hud_mock.personality_rect = pill
+    hud_mock.handle_personality_tap.return_value = True
+    btn_rect = view._get_bookmark_button_rect(content_rect)
+    assert btn_rect.x + btn_rect.width < pill.x
+    assert btn_rect.y == default_rect.y
+
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=None),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.get_time", return_value=30.0),
+    ):
+      view._handle_mouse_press(MousePos(pill.x + pill.width / 2, pill.y + pill.height / 2))
+      bookmark_cb.assert_not_called()
+      hud_mock.handle_personality_tap.assert_called_once()
+
+      view._handle_mouse_press(MousePos(btn_rect.x + btn_rect.width / 2, btn_rect.y + btn_rect.height / 2))
+      bookmark_cb.assert_called_once()
+      hud_mock.handle_personality_tap.assert_called_once()
+      click_cb.assert_not_called()
+
+  def test_bookmark_button_bounds_and_confirmation_ring_color(self):
+    view, _, _ = self._make_view_with_bookmark()
+    # Both sidebar closed and sidebar open rects keep button inside _content_rect and aligned with readiness badge
+    for content_rect in (rl.Rectangle(30.0, 30.0, 2100.0, 1020.0), rl.Rectangle(330.0, 30.0, 1800.0, 1020.0)):
+      btn_rect = view._get_bookmark_button_rect(content_rect)
+      assert btn_rect.x >= content_rect.x
+      assert btn_rect.x + btn_rect.width <= content_rect.x + content_rect.width
+      assert btn_rect.y >= content_rect.y
+      expected_center_y = content_rect.y + 45 + HUD_UI_CONFIG.set_speed_height / 2
+      assert btn_rect.y + btn_rect.height / 2 == expected_center_y
+
+    now = 20.0
+    with (
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.get_time", side_effect=lambda: now),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.draw_circle"),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.draw_ring") as draw_ring,
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.rl.draw_texture_v"),
+    ):
+      # Idle state uses translucent border
+      view._draw_bookmark_button(view._content_rect)
+      assert draw_ring.call_args.args[-1] == HUD_COLORS.BORDER_TRANSLUCENT
+
+      # Confirmed state uses green ring
+      view._bookmark_triggered_time = now
+      view._draw_bookmark_button(view._content_rect)
+      assert draw_ring.call_args.args[-1] == HUD_COLORS.ENGAGED
+
+      # After 1.5s reverts to idle translucent border
+      now = 20.0 + BOOKMARK_CONFIRM_DURATION
+      view._draw_bookmark_button(view._content_rect)
+      assert draw_ring.call_args.args[-1] == HUD_COLORS.BORDER_TRANSLUCENT
+
+  def test_bookmark_button_shifts_left_of_personality_badge(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    hud_mock = MagicMock(personality_rect=rl.Rectangle(1750.0, 97.0, 320.0, 160.0))
+    view._hud_renderer = hud_mock
+    personality_rect = hud_mock.personality_rect
+
+    btn_rect = view._get_bookmark_button_rect(view._content_rect)
+    assert btn_rect.x + btn_rect.width == personality_rect.x - HUD_UI_CONFIG.readiness_badge_gap
+    assert btn_rect.x >= view._content_rect.x
+
+    # Tapping personality badge falls through to HudRenderer.handle_personality_tap without triggering bookmark or sidebar
+    hud_mock.handle_personality_tap.return_value = True
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=None),
+    ):
+      view._handle_mouse_press(MousePos(personality_rect.x + 50.0, personality_rect.y + 50.0))
+      bookmark_cb.assert_not_called()
+      click_cb.assert_not_called()
+      hud_mock.handle_personality_tap.assert_called_once()
+
+
+class TestMiciBookmarkEdgeCue(unittest.TestCase):
+  def test_edge_cue_visibility_and_suppression(self):
+    fake_tex = SimpleNamespace(width=180, height=180)
+    with patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.gui_app.texture", return_value=fake_tex):
+      icon = BookmarkIcon(lambda: None)
+    icon.set_rect(rl.Rectangle(0, 0, 536, 240))
+    icon._offset_filter.x = -50.0
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.ui_state", SimpleNamespace(started=True)),
+      patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.rl.draw_rectangle_rounded") as draw_rounded,
+      patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.rl.draw_texture_ex") as draw_tex,
+    ):
+      # Started & unblocked -> renders right-edge pull indicator
+      icon.set_show_edge_cue(True)
+      icon._render(icon.rect)
+      draw_rounded.assert_called_once()
+      draw_tex.assert_not_called()
+
+      # Hidden when navigation or critical alert covers the right edge
+      draw_rounded.reset_mock()
+      icon.set_show_edge_cue(False)
+      icon._render(icon.rect)
+      draw_rounded.assert_not_called()
+
+      # Hidden once user starts dragging the bookmark icon onscreen
+      icon.set_show_edge_cue(True)
+      icon._offset_filter.x = 40.0
+      icon._render(icon.rect)
+      draw_rounded.assert_not_called()
+      assert draw_tex.call_count == 2
+
+    # Offroad -> edge cue not rendered
+    icon._offset_filter.x = -50.0
+    with (
+      patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.ui_state", SimpleNamespace(started=False)),
+      patch("openpilot.selfdrive.ui.mici.onroad.augmented_road_view.rl.draw_rectangle_rounded") as draw_rounded,
+    ):
+      icon._render(icon.rect)
+      draw_rounded.assert_not_called()
