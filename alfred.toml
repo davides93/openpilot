@@ -158,14 +158,24 @@ timeout-minutes = 2
 [steps.release]
 name = "Build and test the release"
 run = """
-trap 'rm -rf /data/gitkey /data/pandaextra' EXIT
-printf '%s\n' "$RELEASE_KEY" > /data/gitkey && chmod 600 /data/gitkey
-mkdir -p /data/pandaextra/certs && printf '%s\n' "$PANDA_RELEASE_KEY" > /data/pandaextra/certs/release
+set -euo pipefail
+trap 'rm -rf /data/gitkey /data/known_hosts /data/pandaextra' EXIT
+(
+  umask 077
+  install -m 600 /dev/null /data/gitkey
+  printf '%s\\n' "$RELEASE_KEY" > /data/gitkey
+  if [ -z "${PANDA_DEBUG_BUILD:-}" ]; then
+    install -d -m 700 /data/pandaextra/certs
+    install -m 600 /dev/null /data/pandaextra/certs/release
+    printf '%s\\n' "$PANDA_RELEASE_KEY" > /data/pandaextra/certs/release
+  fi
+)
 unset RELEASE_KEY PANDA_RELEASE_KEY
-export GIT_SSH_COMMAND="ssh -i /data/gitkey -o StrictHostKeyChecking=accept-new"
+cp tools/release/github_known_hosts /data/known_hosts
+export GIT_SSH_COMMAND="ssh -i /data/gitkey -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/data/known_hosts"
 git config remote.origin.url git@github.com:commaai/openpilot.git
 if [ -n "${UP_REMOTE:-}" ]; then openpilot/tools/replay/can_replay.py; fi
-tools/release/build_release.sh $RELEASE_TESTS
+tools/release/build_release.sh ${RELEASE_TESTS:-}
 """
 
 [jobs.nightly]

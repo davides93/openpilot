@@ -47,13 +47,14 @@ fieldset small{font-size:12px;color:#94a3b8;line-height:1.45}
 .download-link:hover{background:#1e2c37;text-decoration:underline}
 </style></head>
 <body>
+<main>
 <header>
 <h1>OpenPilot Observer</h1>
 <p class="subtitle">Solo simulazione · nessun comando al veicolo. Usa il replay da fermo.</p>
 </header>
-<div class="video-stage"><video id="v" autoplay playsinline muted></video>
+<div class="video-stage"><video id="v" aria-label="Anteprima video della fotocamera" autoplay playsinline muted></video>
 <div id="hud">
-<svg id="wheel" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
+<svg id="wheel" aria-hidden="true" focusable="false" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
 <div class="hud-metrics"><div id="hs">Volante 0°</div><div id="ha">0.0 m/s²</div><div id="hp">MANTIENI</div></div>
 <div class="accel-bar"><div id="bar"></div></div></div></div>
 <fieldset id="replay"><legend>Replay dei comandi</legend>
@@ -80,6 +81,7 @@ fieldset small{font-size:12px;color:#94a3b8;line-height:1.45}
 <div class="capture-bar"><button id="start" type="button">Avvia registrazione</button><button id="stop" type="button" disabled>Stop e salva</button></div>
 <div id="st">Solo osservazione: nessun controllo del veicolo.</div>
 <div id="downloads" aria-live="polite"></div>
+</main>
 <script>
 // Cattura video + GPS + IMU in JSONL (formato: docs/mobile_observer/LOG_FORMAT.md)
 const $=id=>document.getElementById(id);

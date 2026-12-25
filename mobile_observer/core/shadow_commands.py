@@ -74,8 +74,10 @@ class ShadowCommand:
 
 def command_from_plan(plan: np.ndarray, v_ego: float, prev: "ShadowCommand | None" = None,
                       lat_action_t: float = 0.35, long_action_t: float = 0.35,
-                      geom: VehicleGeometry = VehicleGeometry()) -> ShadowCommand:
+                      geom: VehicleGeometry | None = None) -> ShadowCommand:
   """plan: array (33, 15) del modello (ipotesi selezionata)."""
+  if geom is None:
+    geom = VehicleGeometry()
   accel = get_accel_from_plan(plan[:, Plan.VELOCITY][:, 0], plan[:, Plan.ACCELERATION][:, 0], T_IDXS, action_t=long_action_t)
   curv = get_curvature_from_plan(plan[:, Plan.T_FROM_CURRENT_EULER][:, 2], plan[:, Plan.ORIENTATION_RATE][:, 2],
                                  T_IDXS, v_ego, lat_action_t)
