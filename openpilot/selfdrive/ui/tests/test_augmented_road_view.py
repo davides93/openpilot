@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -449,7 +450,6 @@ class TestStandardBookmarkButton(unittest.TestCase):
       patch("openpilot.selfdrive.ui.onroad.augmented_road_view.gui_app.texture", return_value=fake_tex),
     ):
       view = StandardAugmentedRoadView(bookmark_callback=cb)
-    view._hud_renderer.handle_personality_tap.return_value = False
     view.set_click_callback(click_cb)
     view._content_rect = rl.Rectangle(30.0, 30.0, 2100.0, 1020.0)
     return view, cb, click_cb
@@ -527,8 +527,9 @@ class TestStandardBookmarkButton(unittest.TestCase):
     default_rect = view._get_bookmark_button_rect(content_rect)
 
     pill = rl.Rectangle(content_rect.x + content_rect.width - 60 - 320, default_rect.y - 12, 320, 160)
-    view._hud_renderer.personality_rect = pill
-    view._hud_renderer.handle_personality_tap.return_value = True
+    hud_mock = cast(MagicMock, view._hud_renderer)
+    hud_mock.personality_rect = pill
+    hud_mock.handle_personality_tap.return_value = True
     btn_rect = view._get_bookmark_button_rect(content_rect)
     assert btn_rect.x + btn_rect.width < pill.x
     assert btn_rect.y == default_rect.y
@@ -541,11 +542,11 @@ class TestStandardBookmarkButton(unittest.TestCase):
     ):
       view._handle_mouse_press(MousePos(pill.x + pill.width / 2, pill.y + pill.height / 2))
       bookmark_cb.assert_not_called()
-      view._hud_renderer.handle_personality_tap.assert_called_once()
+      hud_mock.handle_personality_tap.assert_called_once()
 
       view._handle_mouse_press(MousePos(btn_rect.x + btn_rect.width / 2, btn_rect.y + btn_rect.height / 2))
       bookmark_cb.assert_called_once()
-      view._hud_renderer.handle_personality_tap.assert_called_once()
+      hud_mock.handle_personality_tap.assert_called_once()
       click_cb.assert_not_called()
 
   def test_bookmark_button_bounds_and_confirmation_ring_color(self):
