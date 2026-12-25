@@ -78,8 +78,6 @@ class UsbExportSession:
     self._failed = False
     self._error: str | None = None
     self._blocked_reason: UsbExportBlockReason | None = None
-    self._failed = False
-    self._error_message: str | None = None
     self._host_connected = False
     self._last_host_poll = 0.0
     self._summary = ExportSummary(0, 0, 0, 0)
@@ -110,14 +108,6 @@ class UsbExportSession:
   @property
   def blocked_reason(self) -> UsbExportBlockReason | None:
     return self._blocked_reason
-
-  @property
-  def failed(self) -> bool:
-    return self._failed
-
-  @property
-  def error_message(self) -> str | None:
-    return self._error_message
 
   @property
   def summary(self) -> ExportSummary:

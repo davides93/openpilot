@@ -365,8 +365,8 @@ class TestGuiApplicationSignalCleanup(unittest.TestCase):
         app = GuiApplication(width=536, height=240)
         with patch.object(app._mouse, "start"), patch.object(app._mouse, "stop"):
           app.init_window("test-signal-cleanup")
-          self.assertIs(signal.getsignal(signal.SIGINT), app._close_signal_handler)
-          self.assertIs(signal.getsignal(signal.SIGTERM), app._close_signal_handler)
+          self.assertIs(signal.getsignal(signal.SIGINT), app._signal_handler)
+          self.assertIs(signal.getsignal(signal.SIGTERM), app._signal_handler)
 
           app.close()
           self.assertEqual(signal.getsignal(signal.SIGINT), prev_sigint)
@@ -374,7 +374,7 @@ class TestGuiApplicationSignalCleanup(unittest.TestCase):
 
           # Also restores handlers if window was never ready when close() is called
           app.init_window("test-signal-cleanup-not-ready")
-          self.assertIs(signal.getsignal(signal.SIGTERM), app._close_signal_handler)
+          self.assertIs(signal.getsignal(signal.SIGTERM), app._signal_handler)
           with patch("openpilot.system.ui.lib.application.rl.is_window_ready", return_value=False):
             app.close()
           self.assertEqual(signal.getsignal(signal.SIGINT), prev_sigint)

@@ -78,7 +78,7 @@ RAYLIB_BACKEND=headless tools/op.sh test
   - `-v`, `--verbose` — show every test
   - `--durations N` — show `N` slowest tests (`0` shows all; default `10`)
   - `-W {error,default,always,ignore}`, `--warnings {error,default,always,ignore}` — warning filter (default: `error`)
-- **Native test parity (`CI=1`)**: To run native C++ tests after `tools/op.sh build`, run `tools/op.sh test openpilot/test_native.py`. `openpilot/test_native.py` skips missing native test binaries when `CI` is unset, whereas CI sets `CI=1` and fails if any expected binary is unbuilt. For full CI parity, build first with `tools/op.sh build` and run:
+- **Native test parity (`CI=1`)**: `openpilot/test_native.py` skips missing native test binaries when `CI` is unset, whereas CI sets `CI=1` and fails if any expected binary is unbuilt. For full CI parity, build first with `tools/op.sh build` and run:
   ```bash
   CI=1 RAYLIB_BACKEND=headless tools/op.sh test
   ```
@@ -110,7 +110,7 @@ RAYLIB_BACKEND=headless python3 openpilot/selfdrive/ui/tests/diff/replay.py --bi
 
 ### Mobile Observer (`.github/workflows/mobile-observer.yml`)
 
-Triggered on changes under `mobile_observer/**` or `.github/workflows/mobile-observer*.yml`. `mobile_observer/` maintains its own pinned CI requirements file (`mobile_observer/requirements-ci.txt`) so its dependencies stay isolated from root `pyproject.toml` and `uv.lock`.
+Triggered on changes under `mobile_observer/**` or `.github/workflows/mobile-observer*.yml`.
 
 `mobile_observer/` maintains its own pinned CI requirements file (`mobile_observer/requirements-ci.txt`) so its dependencies stay isolated from root `pyproject.toml` and `uv.lock`.
 
