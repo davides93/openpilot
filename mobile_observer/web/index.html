@@ -4,116 +4,216 @@
 <meta name="theme-color" content="#10171d">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./observer-192.png">
-<style>:root{color-scheme:dark}body{font:1rem/1.4 system-ui;max-width:760px;margin:0 auto;padding:18px;background:#10171d;color:#eef6fa}
-h1{font-size:1.5rem}video{display:block;width:100%;min-height:180px;max-height:50vh;border-radius:16px;background:#1a2934}
-button{font-size:1rem;padding:12px 20px;margin:8px;max-width:100%;color:white;background:#254257;border:0;border-radius:24px;cursor:pointer}
-button:disabled{opacity:.5}#play{background:#09695e}
-select,input{font-size:1rem;max-width:100%}input{accent-color:#36d4bc}#seek{width:100%}
-#hud{margin-top:12px;padding:12px;background:#16222c;border:1px solid #6e8594;border-radius:16px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
-#wheel{flex-shrink:0}.hud-text{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
-.gauge{width:18px;height:64px;box-sizing:border-box;flex-shrink:0;background:#10171d;border:1px solid #8aa2b2;position:relative}
-fieldset{border:1px solid #6e8594;border-radius:16px;min-width:0;margin:20px 0;padding:16px}
-#clock{font-variant-numeric:tabular-nums}#st{padding:8px;white-space:normal}#replay-status{color:#8ce5d2}label{display:block;margin:10px 0}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8ce5d2;outline-offset:2px}
+<style>:root{color-scheme:dark}*{box-sizing:border-box}
+body{font:1rem/1.4 system-ui,-apple-system,sans-serif;max-width:760px;margin:0 auto;padding:16px;background:#10171d;color:#eef6fa}
+header{margin-bottom:14px}
+h1{font-size:1.5rem;font-weight:700;margin:0;color:#fff;line-height:1.2}
+.subtitle{margin:4px 0 0;font-size:.9rem;color:#cbd5e1;line-height:1.35}
+.video-stage{border-radius:16px;overflow:hidden;background:#1a2934}
+video{display:block;width:100%;min-height:180px;max-height:50vh;background:#1a2934}
+#hud{margin-top:12px;padding:10px 12px;background:#16222c;border:1px solid #6e8594;border-radius:16px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+#wheel{width:64px;height:64px;flex-shrink:0}
+.hud-text{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+#hs,#ha{font-variant-numeric:tabular-nums}
+#hp{font-weight:700;letter-spacing:.03em}
+.gauge{width:18px;height:64px;flex-shrink:0;background:#10171d;border:1px solid #8aa2b2;border-radius:4px;overflow:hidden;position:relative}
+#bar{position:absolute;left:0;right:0;bottom:50%;height:0;background:#4c4}
+fieldset{border:1px solid #6e8594;border-radius:16px;min-width:0;margin:16px 0;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+legend{padding:0 6px;font-weight:500}
+#replay-status{margin:0;font-weight:500;color:#8ce5d2;line-height:1.35}
+#replay-status.error{color:#ff8a8a;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.45);border-radius:8px;padding:8px 10px}
+select,input{font-size:1rem;max-width:100%}input{accent-color:#36d4bc}
+#seek{width:100%;margin:2px 0;cursor:pointer}
+button{font-size:1rem;font-weight:500;max-width:100%;padding:10px 18px;color:#fff;background:#254257;border:0;border-radius:24px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.play-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#play{background:#09695e;min-width:8rem;flex-shrink:0;text-align:center}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+.field-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.scenario-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#scenario{flex:1 1 9rem;min-width:0;background:#162028;border:1px solid #6e8594;border-radius:8px;color:#f1f5f9;padding:9px 10px}
+#sample{border-radius:8px;padding:9px 14px}
+#trace-summary{margin:0;line-height:1.35}
+#trace-summary:empty{display:none}
+#trace{color:#cbd5e1}
+fieldset small{font-size:.8rem;color:#94a3b8;line-height:1.45}
+.capture-bar{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.capture-bar button{flex:1 1 9rem;padding:11px 16px}
+#start{background:#09695e}
+#stop{border:1px solid #6e8594}
+#st{padding:10px 2px 4px;color:#cbd5e1;white-space:normal}
+#downloads{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#downloads:empty{display:none}
+.download-link{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;padding:8px 12px;border-radius:10px;background:#162028;border:1px solid #6e8594;color:#8ce5d2;font-size:.85rem;font-weight:500;text-decoration:none}
+.download-link:hover{background:#1e2c37;text-decoration:underline}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8ce5d2;outline-offset:2px}
 </style></head>
 <body>
 <main>
-<h1>OpenPilot Observer</h1><p>Solo simulazione · nessun comando al veicolo. Usa il replay da fermo.</p>
+<header>
+<h1>OpenPilot Observer</h1>
+<p class="subtitle">Solo simulazione · nessun comando al veicolo. Usa il replay da fermo.</p>
+</header>
 <p id="offline-status" role="status" hidden></p>
-<div><video id="v" aria-label="Anteprima video della fotocamera" autoplay playsinline muted></video>
+<div class="video-stage"><video id="v" aria-label="Anteprima video della fotocamera" autoplay playsinline muted></video></div>
 <div id="hud">
 <svg id="wheel" aria-hidden="true" focusable="false" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
-<div class="hud-text"><div id="hs">Volante 0°</div><div id="ha">0.0 m/s²</div><div id="hp" style="font-weight:700">SIMULAZIONE — nessun comando al veicolo</div></div>
-<div class="gauge"><div id="bar" style="position:absolute;left:0;right:0;bottom:50%;height:0;background:#4c4"></div></div></div></div>
+<div class="hud-text hud-metrics"><div id="hs">Volante 0°</div><div id="ha">0.0 m/s²</div><div id="hp">MANTIENI</div></div>
+<div class="gauge accel-bar"><div id="bar"></div></div></div>
 <fieldset id="replay"><legend>Replay dei comandi</legend>
-<p id="replay-status" role="status"></p><input aria-label="Tempo" type="range" id="seek" step="any" disabled>
-<button id="play" disabled>Riproduci</button><span id="clock"></span>
-<label>Scenario di esempio
+<p id="replay-status" role="status"></p>
+<input aria-label="Tempo" type="range" id="seek" step="any" disabled>
+<div class="play-row"><button id="play" type="button" disabled>Riproduci</button><span id="clock"></span></div>
+<div class="field-group">
+<label for="scenario">Scenario di esempio</label>
+<div class="scenario-row">
 <select id="scenario">
 <option value="curve">Curva e ripresa</option>
 <option value="braking">Rallentamento e sosta</option>
 <option value="straight">Tratto rettilineo</option>
-</select></label>
-<button id="sample">Carica esempio</button>
+</select>
+<button id="sample" type="button">Ricarica</button>
+</div>
+</div>
 <p id="trace-summary"></p>
-<label>Apri il log JSONL di Android <input type="file" id="trace" accept=".jsonl"></label>
+<div class="field-group">
+<label for="trace">Apri il log JSONL di Android</label>
+<input type="file" id="trace" accept=".jsonl">
+</div>
 <small>I file restano sul dispositivo. Il replay mostra i dati registrati. La pagina web non esegue il modello sul video.</small></fieldset>
-<div><button id="start">Avvia registrazione</button><button id="stop" disabled>Stop e salva</button></div>
+<div class="capture-bar"><button id="start" type="button">Avvia registrazione</button><button id="stop" type="button" disabled>Stop e salva</button></div>
 <div id="st" role="status" aria-live="polite" aria-atomic="true">Solo osservazione: nessun controllo del veicolo.</div>
+<div id="downloads" aria-live="polite"></div>
 </main>
 <script>
 // Cattura video + GPS + IMU in JSONL (formato: docs/mobile_observer/LOG_FORMAT.md)
 const $=id=>document.getElementById(id);
+const phaseFromAccel=a=>a<-0.3?'FRENA':a>0.3?'ACCELERA':'MANTIENI';
 // HUD comandi simulati. cmd = {steer_deg, accel, phase}; nessun comando va al veicolo.
 window.setCommand=c=>{
+  const steer=Math.abs(c.steer_deg)<0.5?0:Math.round(c.steer_deg);
+  const dir=c.steer_deg>1?' sx':c.steer_deg<-1?' dx':'';
+  const accel=Math.abs(c.accel)<0.05?0:c.accel;
   $('wheel').style.transform=`rotate(${-c.steer_deg}deg)`;
-  $('hs').textContent=`Volante ${c.steer_deg.toFixed(0)}° ${c.steer_deg>1?'sx':c.steer_deg<-1?'dx':''}`;
-  $('ha').textContent=`${c.accel.toFixed(1)} m/s²`;$('hp').textContent=c.phase;
+  $('hs').textContent=`Volante ${steer}°${dir}`;
+  $('ha').textContent=`${accel.toFixed(1)} m/s²`;
+  $('hp').textContent=c.phase||phaseFromAccel(c.accel);
   const b=$('bar'),h=Math.min(Math.abs(c.accel)/3,1)*50;b.style.height=h+'%';
   if(c.accel>=0){b.style.bottom='50%';b.style.background='#4c4'}else{b.style.bottom=(50-h)+'%';b.style.background='#e44'}
   if(window.__rec)log('cmd',c);
 };
-let lines=[],t0=0,rec,chunks=[],stream,watch,onMotion,starting=false,stopping=false;
+let lines=[],t0=0,rec,save,stream,watch,onMotion,downloadUrls=[],starting=false,stopHadFocus=false;
 const now=()=>(performance.now()-t0)/1000;
 const log=(type,d)=>lines.push(JSON.stringify({t:now(),type,d}));
+const clearDownloads=()=>{
+  downloadUrls.forEach(url=>URL.revokeObjectURL(url));
+  downloadUrls=[];
+  $('downloads').replaceChildren();
+};
+const addDownload=(blob,name,label)=>{
+  const url=URL.createObjectURL(blob);
+  downloadUrls.push(url);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  a.className='download-link';
+  a.textContent=label;
+  $('downloads').appendChild(a);
+  a.click(); // "Stop e salva" saves at once; the link stays as a fallback
+};
+const cleanupStream=()=>{
+  stream?.getTracks().forEach(t=>t.stop());
+  stream=null;
+  $('v').srcObject=null;
+};
+addEventListener('pagehide',clearDownloads);
+addEventListener('unload',clearDownloads);
+const stopSensors=()=>{
+  navigator.geolocation?.clearWatch(watch);removeEventListener('devicemotion',onMotion);
+  window.__rec=false;
+};
+// One per recording: saves once, whether the button or the recorder itself ends it.
+const saveOnce=(recorder,chunks)=>{
+  let saved=false;
+  return ()=>{
+    if(saved)return;
+    saved=true;
+    stopSensors();
+    clearDownloads();
+    const id=new Date().toISOString().replace(/[:.]/g,'-');
+    window.__lastLog=lines.join('\n')+'\n';
+    addDownload(new Blob([window.__lastLog],{type:'application/jsonl'}),`obs-${id}.jsonl`,`Scarica log JSONL (obs-${id}.jsonl)`);
+    const mime=recorder.mimeType || chunks[0]?.type || 'video/webm';
+    const ext=mime.includes('mp4')?'mp4':'webm';
+    addDownload(new Blob(chunks,{type:mime}),`obs-${id}.${ext}`,`Scarica video (obs-${id}.${ext})`);
+    cleanupStream();
+    $('replay').disabled=false;
+    window.restoreReplayHud?.();
+    $('st').textContent=`Salvato: ${lines.length} eventi`;
+    const hadFocus=document.activeElement===$('stop')||(stopHadFocus&&document.activeElement===document.body);
+    stopHadFocus=false;
+    $('start').disabled=false;
+    if(hadFocus)$('start').focus();
+    $('stop').disabled=true;
+  };
+};
 $('start').onclick=async()=>{
   if(starting||window.__rec)return;
   starting=true;
   try {
-  if(typeof window.DeviceMotionEvent?.requestPermission==='function'){
-    try { await DeviceMotionEvent.requestPermission(); } catch { /* Optional motion data */ }
-  }
-  t0=performance.now();lines=[];chunks=[];
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:20}},audio:false});
-  $('v').srcObject=stream;
-  const s=stream.getVideoTracks()[0].getSettings();
-  log('meta',{format:1,ua:navigator.userAgent,width:s.width,height:s.height,fps:s.frameRate,
-    note:'intrinseche non note: calibrare (vedi doc)'});
-  rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.start(1000);window.__rec=true;
-  watch=navigator.geolocation?.watchPosition(p=>log('gps',{lat:p.coords.latitude,lon:p.coords.longitude,
-    speed:p.coords.speed,heading:p.coords.heading,acc:p.coords.accuracy,ts:p.timestamp}),
-    e=>log('gps',{error:e.message}),{enableHighAccuracy:true});
-  onMotion=e=>{const a=e.accelerationIncludingGravity||{},r=e.rotationRate||{};
-    log('imu',{ax:a.x,ay:a.y,az:a.z,gx:r.alpha,gy:r.beta,gz:r.gamma});};
-  addEventListener('devicemotion',onMotion);
-  const hadFocus=document.activeElement===$('start');
-  $('stop').disabled=false;
-  if(hadFocus)$('stop').focus();
-  $('start').disabled=true;
-  starting=false;
-  $('st').textContent='Registrazione in corso…';
+    if(typeof window.DeviceMotionEvent?.requestPermission==='function'){
+      try { await DeviceMotionEvent.requestPermission(); } catch { /* Optional motion data */ }
+    }
+    t0=performance.now();lines=[];
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:20}},audio:false});
+    $('v').srcObject=stream;
+    const s=stream.getVideoTracks()[0].getSettings();
+    log('meta',{format:1,ua:navigator.userAgent,width:s.width,height:s.height,fps:s.frameRate,
+      note:'intrinseche non note: calibrare (vedi doc)'});
+    const chunks=[];
+    rec=new MediaRecorder(stream);
+    save=saveOnce(rec,chunks);
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=save;
+    rec.start(1000);window.__rec=true;
+    watch=navigator.geolocation?.watchPosition(p=>log('gps',{lat:p.coords.latitude,lon:p.coords.longitude,
+      speed:p.coords.speed,heading:p.coords.heading,acc:p.coords.accuracy,ts:p.timestamp}),
+      e=>log('gps',{error:e.message}),{enableHighAccuracy:true});
+    onMotion=e=>{const a=e.accelerationIncludingGravity||{},r=e.rotationRate||{};
+      log('imu',{ax:a.x,ay:a.y,az:a.z,gx:r.alpha,gy:r.beta,gz:r.gamma});};
+    addEventListener('devicemotion',onMotion);
+    const hadFocus=document.activeElement===$('start');
+    $('stop').disabled=false;
+    if(hadFocus)$('stop').focus();
+    $('start').disabled=true;
+    starting=false;
+    $('st').textContent='Registrazione in corso…';
   } catch {
     starting=false;
     window.__rec=false;
-    stream?.getTracks().forEach(t=>t.stop());
+    cleanupStream();
     $('start').disabled=false;
+    $('stop').disabled=true;
     $('replay').disabled=false;
+    window.restoreReplayHud?.();
     if(document.activeElement===document.body)$('start').focus();
     $('st').textContent='Acquisizione non disponibile. Controlla HTTPS e permessi della fotocamera.';
   }
 };
-const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();};
 $('stop').onclick=()=>{
-  if(stopping||!rec||rec.state==='inactive')return;
-  stopping=true;
-  navigator.geolocation?.clearWatch(watch);removeEventListener('devicemotion',onMotion);
-  window.__rec=false;rec.onstop=()=>{const id=new Date().toISOString().replace(/[:.]/g,'-');
-    window.__lastLog=lines.join('\n')+'\n';
-    save(new Blob([window.__lastLog],{type:'application/jsonl'}),`obs-${id}.jsonl`);
-    const mime=rec.mimeType || chunks[0]?.type || 'video/webm';
-    save(new Blob(chunks,{type:mime}),`obs-${id}.${mime.includes('mp4')?'mp4':'webm'}`);
-    $('replay').disabled=false;
-    stream.getTracks().forEach(t=>t.stop());
-    $('st').textContent=`Salvato: ${lines.length} eventi`;
-    const hadFocus=document.activeElement===$('stop');
-    $('start').disabled=false;
-    if(hadFocus)$('start').focus();
-    $('stop').disabled=true;
-    stopping=false;};
-  rec.stop();
+  if($('stop').disabled)return;
+  stopHadFocus=document.activeElement===$('stop');
+  $('stop').disabled=true;
+  stopSensors();
+  try {
+    // Already stopped: its stop event saves. Should none be left to come, save shortly after.
+    if(rec.state==='inactive')setTimeout(save,250);
+    else rec.stop();
+  } catch {
+    save();
+  }
 };
-</script>
-<script src="replay.js"></script>
+</script><script src="replay.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   const status = document.getElementById('offline-status');
