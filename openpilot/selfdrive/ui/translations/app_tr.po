@@ -333,6 +333,10 @@ msgstr "Hata ayıklama için aracı joystick ile kontrol edin."
 msgid "Current Version"
 msgstr "Geçerli Sürüm"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "DERHAL DEVRE DIŞI BIRAKIN"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "İNDİR"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "İndir"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "Sürücü Dikkati Dağınık"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "Sürücü İzleme"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "Sürücü Tepkisiz"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Dikkat Edin"
 
@@ -1424,6 +1434,10 @@ msgstr "SIC."
 msgid "TRIAL"
 msgstr "DENEME"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "Çıkmak için herhangi bir yere dokunun"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "Seçenekler için dokunun ›"
@@ -1527,6 +1541,14 @@ msgstr "openpilot hakkında daha fazla bilgi için github.com/commaai/openpilot 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Seçenekler"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "Direksiyona Dokunun"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "Direksiyona Dokunun: Yüz Algılanmadı"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

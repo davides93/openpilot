@@ -333,6 +333,10 @@ msgstr "使用搖桿控制車輛以進行除錯。"
 msgid "Current Version"
 msgstr "目前版本"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "請立即接管"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "下載"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "下載"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "駕駛員分心"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "駕駛員監控"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "駕駛者無回應"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "請注意前方"
 
@@ -1424,6 +1434,10 @@ msgstr "溫度"
 msgid "TRIAL"
 msgstr "試用"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "點擊任意位置退出"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "點擊查看選項 ›"
@@ -1527,6 +1541,14 @@ msgstr "要進一步了解 openpilot，請造訪 github.com/commaai/openpilot �
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "切換"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "請輕觸方向盤"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "請輕觸方向盤：未偵測到人臉"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

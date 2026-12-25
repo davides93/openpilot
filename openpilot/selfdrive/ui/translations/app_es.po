@@ -333,6 +333,10 @@ msgstr "Controla el coche con un joystick para depuración."
 msgid "Current Version"
 msgstr "Versión actual"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "DESACTIVE INMEDIATAMENTE"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "DESCARGAR"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "Descargar"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "Conductor distraído"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "Monitoreo del conductor"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "Conductor no responde"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Presta atención"
 
@@ -1424,6 +1434,10 @@ msgstr "TEMP."
 msgid "TRIAL"
 msgstr "PRUEBA"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "Toca en cualquier lugar para salir"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "Toca para ver opciones ›"
@@ -1527,6 +1541,14 @@ msgstr "Para saber más, visita github.com/commaai/openpilot y únete a la comun
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Interruptores"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "Toque el volante"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "Toque el volante: No se detecta rostro"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

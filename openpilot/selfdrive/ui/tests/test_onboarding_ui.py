@@ -387,6 +387,40 @@ class TestMiciOnboarding(unittest.TestCase):
     assert "Help" in labels
     assert "Camera starting..." in labels
 
+  def test_dm_tutorial_forwards_hide_event_and_tears_down_on_transitions(self):
+    dm = self._make_dm_tutorial()
+    continued = []
+    dm._continue_callback = lambda: continued.append(True)
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavWidget.hide_event") as mock_super_hide:
+      dm.hide_event()
+      mock_super_hide.assert_called_once()
+      dm._dialog.hide_event.assert_called_once()
+
+    # Opening DMBadFaceDetected hides dialog before pushing bad face page
+    dm._dialog.hide_event.reset_mock()
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui:
+      dm._on_bad_face()
+      dm._dialog.hide_event.assert_called_once()
+      mock_gui.push_widget.assert_called_once_with(dm._bad_face_page)
+
+    # Advancing onboarding hides dialog before continuing
+    dm._dialog.hide_event.reset_mock()
+    dm._on_continue()
+    dm._dialog.hide_event.assert_called_once()
+    self.assertEqual(continued, [True])
+
+    # When not active widget, _update_state does not re-enable IsDriverViewEnabled
+    fake_ui_state = MagicMock()
+    fake_device = SimpleNamespace(awake=True)
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.NavWidget._update_state"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.ui_state", fake_ui_state), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.device", fake_device), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui:
+      mock_gui.get_active_widget.return_value = dm._bad_face_page
+      dm._update_state()
+      fake_ui_state.params.put_bool.assert_not_called()
+
 
 if __name__ == "__main__":
   unittest.main()

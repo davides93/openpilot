@@ -333,6 +333,10 @@ msgstr "디버깅을 위해 조이스틱으로 차량을 제어합니다."
 msgid "Current Version"
 msgstr "현재 버전"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "즉시 해제하세요"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "다운로드"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "다운로드"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "운전자 주의 산만"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "운전자 모니터링"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "운전자 응답 없음"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "전방 주시"
 
@@ -1424,6 +1434,10 @@ msgstr "온도"
 msgid "TRIAL"
 msgstr "체험판"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "종료하려면 아무 곳이나 탭하세요"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "옵션을 보려면 탭하세요 ›"
@@ -1527,6 +1541,14 @@ msgstr "openpilot에 대해 더 알아보려면 github.com/commaai/openpilot을 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "토글"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "핸들을 잡으세요"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "핸들을 잡으세요: 얼굴이 감지되지 않음"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

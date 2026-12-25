@@ -333,6 +333,10 @@ msgstr "Керування автомобілем за допомогою джо
 msgid "Current Version"
 msgstr "Поточна версія"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "НЕГАЙНО ВИМКНІТЬ"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "ВАНТАЖ"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "Завантажити"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "Водій відволікся"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "Моніторинг водія"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "Водій не реагує"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Будьте уважні"
 
@@ -1424,6 +1434,10 @@ msgstr "ТЕМПЕР."
 msgid "TRIAL"
 msgstr "ПРОБНИЙ"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "Торкніться будь-де, щоб вийти"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "Торкніться для опцій ›"
@@ -1527,6 +1541,14 @@ msgstr "Дізнайтеся більше про openpilot на github.com/comma
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Перемикачі"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "Торкніться керма"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "Торкніться керма: обличчя не виявлено"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

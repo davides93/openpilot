@@ -6,7 +6,13 @@ from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
 from openpilot.selfdrive.ui.ui_state import ui_state, device
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment
 from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets.label import gui_label
+
+EXIT_HINT_FONT_SIZE = 40
+EXIT_HINT_HEIGHT = 76
+EXIT_HINT_PADDING_X = 36
+EXIT_HINT_BOTTOM_MARGIN = 40
 
 
 class CabinCameraDialog(CameraView):
@@ -19,18 +25,23 @@ class CabinCameraDialog(CameraView):
     if gui_app.get_active_widget() is self:
       gui_app.pop_widget()
 
+  def _update_state(self):
+    if ui_state.ignition and gui_app.get_active_widget() is self:
+      gui_app.pop_widget()
+      return
+    super()._update_state()
+
   def show_event(self):
     super().show_event()
     device.add_interactive_timeout_callback(self._on_interactive_timeout)
 
   def hide_event(self):
     super().hide_event()
-    device.remove_interactive_timeout_callback(self._on_interactive_timeout)
-    ui_state.params.put_bool("IsDriverViewEnabled", False, block=True)
     self.close()
 
   def close(self):
     device.remove_interactive_timeout_callback(self._on_interactive_timeout)
+    ui_state.params.put_bool("IsDriverViewEnabled", False, block=True)
     super().close()
 
   def _handle_mouse_release(self, _):
@@ -39,6 +50,28 @@ class CabinCameraDialog(CameraView):
 
   def __del__(self):
     self.close()
+
+  def _draw_exit_hint(self, rect: rl.Rectangle) -> None:
+    hint_text = tr("Tap anywhere to exit")
+    font = gui_app.font(FontWeight.SEMI_BOLD)
+    text_size = measure_text_cached(font, hint_text, EXIT_HINT_FONT_SIZE)
+    pill_w = min(text_size.x + EXIT_HINT_PADDING_X * 2, rect.width - 80)
+    pill_h = EXIT_HINT_HEIGHT
+    pill_rect = rl.Rectangle(
+      rect.x + (rect.width - pill_w) / 2,
+      rect.y + rect.height - pill_h - EXIT_HINT_BOTTOM_MARGIN,
+      pill_w,
+      pill_h,
+    )
+    rl.draw_rectangle_rounded(pill_rect, 1.0, 12, rl.Color(0, 0, 0, 140))
+    gui_label(
+      pill_rect,
+      hint_text,
+      font_size=EXIT_HINT_FONT_SIZE,
+      color=rl.Color(255, 255, 255, 210),
+      font_weight=FontWeight.SEMI_BOLD,
+      alignment=TextAlignment.CENTER,
+    )
 
   def _render(self, rect):
     super()._render(rect)
@@ -51,10 +84,12 @@ class CabinCameraDialog(CameraView):
         font_weight=FontWeight.BOLD,
         alignment=TextAlignment.CENTER,
       )
+      self._draw_exit_hint(rect)
       return -1
 
     self._draw_face_detection(rect)
     self.driver_state_renderer.render(rect)
+    self._draw_exit_hint(rect)
 
     return -1
 

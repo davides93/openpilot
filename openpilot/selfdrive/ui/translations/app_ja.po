@@ -333,6 +333,10 @@ msgstr "デバッグ用にジョイスティックで車両を制御します。
 msgid "Current Version"
 msgstr "現在のバージョン"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "直ちに解除してください"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "ダウンロード"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "ダウンロード"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "ドライバーの注意散漫"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "ドライバー監視"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "ドライバーの応答がありません"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "前方に注意"
 
@@ -1424,6 +1434,10 @@ msgstr "温度"
 msgid "TRIAL"
 msgstr "トライアル"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "画面をタップして終了"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "タップしてオプションを表示 ›"
@@ -1527,6 +1541,14 @@ msgstr "openpilotの詳細はgithub.com/commaai/openpilotをご覧いただき�
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "トグル"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "ハンドルを握ってください"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "ハンドルを握ってください：顔が検出されません"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"

@@ -333,6 +333,10 @@ msgstr "ควบคุมรถด้วยจอยสติ๊กสำหร
 msgid "Current Version"
 msgstr "เวอร์ชันปัจจุบัน"
 
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "ปลดระบบทันที"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "ดาวน์โหลด"
@@ -468,12 +472,17 @@ msgid "Download"
 msgstr "ดาวน์โหลด"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "ผู้ขับขี่เสียสมาธิ"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Driver Monitoring"
 msgstr "การตรวจจับผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Driver Unresponsive"
+msgstr "ผู้ขับขี่ไม่ตอบสนอง"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
@@ -1072,6 +1081,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "ตั้งใจขับขี่"
 
@@ -1424,6 +1434,10 @@ msgstr "อุณหภูมิ"
 msgid "TRIAL"
 msgstr "ทดลองใช้"
 
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "Tap anywhere to exit"
+msgstr "แตะที่ใดก็ได้เพื่อออก"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "Tap for options ›"
 msgstr "แตะเพื่อดูตัวเลือก ›"
@@ -1527,6 +1541,14 @@ msgstr "อ่านเพิ่มเติมเกี่ยวกับ openp
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel"
+msgstr "แตะพวงมาลัย"
+
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "แตะพวงมาลัย: ไม่พบใบหน้า"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Try comma prime"
