@@ -314,6 +314,7 @@ class TestSoftwareUninstallAndTranslations(unittest.TestCase):
     with (
       patch("openpilot.selfdrive.ui.layouts.settings.software.ui_state", fake_ui_state),
       patch("openpilot.selfdrive.ui.layouts.settings.software.tr", side_effect=lambda s: f"[ES]{s}"),
+      patch("openpilot.selfdrive.ui.layouts.settings.common.tr", side_effect=lambda s: f"[ES]{s}"),
     ):
       layout = SoftwareLayout()
       layout._update_state()
@@ -347,6 +348,7 @@ class TestSoftwareUninstallAndTranslations(unittest.TestCase):
       fake_ui_state.software_params = SoftwareParamsSnapshot(updater_state="checking...")
       with (
         patch("openpilot.selfdrive.ui.mici.layouts.settings.software.tr", side_effect=lambda s: f"[FR]{s}"),
+        patch("openpilot.selfdrive.ui.layouts.settings.common.tr", side_effect=lambda s: f"[FR]{s}"),
         patch.object(rl, "get_time", return_value=10.0),
       ):
         btn._update_state()
