@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenPilot Observer</title>
+<meta name="theme-color" content="#10171d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./observer-192.png">
 <style>body{font:16px system-ui;margin:0;background:#111;color:#eee}video{width:100%;max-height:50vh;background:#000}
 button{font-size:18px;padding:12px 20px;margin:8px}#st{padding:8px;white-space:pre}
 body{max-width:760px;margin:0 auto;padding:18px;background:#10171d;color:#eef6fa}
@@ -13,6 +16,7 @@ button:disabled{opacity:.5}#play{background:#09695e}fieldset{border:1px solid #3
 <body>
 <main>
 <h1>OpenPilot Observer</h1><p>Solo simulazione · nessun comando al veicolo. Usa il replay da fermo.</p>
+<p id="offline-status" role="status" hidden></p>
 <div style="position:relative"><video id="v" aria-label="Anteprima video della fotocamera" autoplay playsinline muted></video>
 <div id="hud" style="position:absolute;left:0;right:0;bottom:0;padding:8px;background:#0008;display:flex;gap:16px;align-items:center">
 <svg id="wheel" aria-hidden="true" focusable="false" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
@@ -90,4 +94,21 @@ $('stop').onclick=()=>{
     $('st').textContent=`Salvato: ${lines.length} eventi`;$('start').disabled=false;$('stop').disabled=true;};
   rec.stop();
 };
-</script><script src="replay.js"></script></body></html>
+</script>
+<script src="replay.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  const status = document.getElementById('offline-status');
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      status.textContent = 'Replay disponibile anche offline su questo dispositivo.';
+      status.hidden = false;
+    })
+    .catch(() => {
+      status.textContent = 'Replay offline non disponibile su questo browser.';
+      status.hidden = false;
+    });
+}
+</script>
+</body></html>
