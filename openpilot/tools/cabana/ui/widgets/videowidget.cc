@@ -9,10 +9,6 @@
 #include <functional>
 #include <iterator>
 
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavutil/pixfmt.h>
-}
 #include <capnp/serialize.h>
 
 #include "tools/cabana/settings.h"
@@ -20,6 +16,7 @@ extern "C" {
 #include "tools/cabana/ui/util.h"
 #include "tools/cabana/utils/strings.h"
 #include "tools/cabana/utils/util.h"
+#include "tools/imgui_common/jpeg.h"
 
 const int MIN_VIDEO_HEIGHT = 100;
 const int THUMBNAIL_MARGIN = 3;
@@ -55,62 +52,6 @@ static std::string colorName(ImU32 c) {
 // the zoomed range, or the whole route
 static std::pair<double, double> displayedTimeRange() {
   return can->timeRange().value_or(std::make_pair(can->minSeconds(), can->maxSeconds()));
-}
-
-// decode with libavcodec, already linked for the replay video decoder
-static bool decodeJpeg(const uint8_t *data, size_t size, RgbImage *out) {
-  const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_MJPEG);
-  AVCodecContext *context = codec ? avcodec_alloc_context3(codec) : nullptr;
-  AVFrame *frame = av_frame_alloc();
-  AVPacket *packet = av_packet_alloc();
-  bool ok = false;
-  if (context && frame && packet && size > 0 && size <= (size_t)INT32_MAX && av_new_packet(packet, (int)size) >= 0) {
-    std::copy(data, data + size, packet->data);
-    ok = avcodec_open2(context, codec, nullptr) >= 0 && avcodec_send_packet(context, packet) >= 0 &&
-         avcodec_receive_frame(context, frame) >= 0 && frame->width > 0 && frame->height > 0;
-  }
-  int chroma_x_shift = 0, chroma_y_shift = 0;
-  if (ok) {
-    switch ((AVPixelFormat)frame->format) {
-      case AV_PIX_FMT_YUV420P: case AV_PIX_FMT_YUVJ420P: chroma_x_shift = chroma_y_shift = 1; break;
-      case AV_PIX_FMT_YUV422P: case AV_PIX_FMT_YUVJ422P: chroma_x_shift = 1; break;
-      case AV_PIX_FMT_YUV444P: case AV_PIX_FMT_YUVJ444P: break;
-      default: ok = false; break;
-    }
-  }
-  if (ok) {
-    out->resize(frame->width, frame->height);
-    const bool full_range = frame->color_range == AVCOL_RANGE_JPEG || frame->format == AV_PIX_FMT_YUVJ420P ||
-                            frame->format == AV_PIX_FMT_YUVJ422P || frame->format == AV_PIX_FMT_YUVJ444P;
-    const float y_scale = full_range ? 1.0f : 1.164383f;
-    const float y_offset = full_range ? 0.0f : 16.0f;
-    const float kr = full_range ? 1.402f : 1.596027f;
-    const float kgu = full_range ? 0.344136f : 0.391762f;
-    const float kgv = full_range ? 0.714136f : 0.812968f;
-    const float kb = full_range ? 1.772f : 2.017232f;
-    for (int y = 0; y < frame->height; ++y) {
-      const uint8_t *y_row = frame->data[0] + y * frame->linesize[0];
-      const uint8_t *u_row = frame->data[1] + (y >> chroma_y_shift) * frame->linesize[1];
-      const uint8_t *v_row = frame->data[2] + (y >> chroma_y_shift) * frame->linesize[2];
-      uint8_t *dst = out->data.data() + (size_t)y * out->bytesPerLine();
-      for (int x = 0; x < frame->width; ++x) {
-        const float luma = y_scale * ((float)y_row[x] - y_offset);
-        const float u = (float)u_row[x >> chroma_x_shift] - 128.0f;
-        const float v = (float)v_row[x >> chroma_x_shift] - 128.0f;
-        const float r = luma + kr * v;
-        const float g = luma - kgu * u - kgv * v;
-        const float b = luma + kb * u;
-        dst[x * 4 + 0] = (uint8_t)std::clamp(std::lround(r), 0L, 255L);
-        dst[x * 4 + 1] = (uint8_t)std::clamp(std::lround(g), 0L, 255L);
-        dst[x * 4 + 2] = (uint8_t)std::clamp(std::lround(b), 0L, 255L);
-        dst[x * 4 + 3] = 255;
-      }
-    }
-  }
-  av_packet_free(&packet);
-  av_frame_free(&frame);
-  avcodec_free_context(&context);
-  return ok;
 }
 
 VideoWidget::VideoWidget() {
@@ -480,7 +421,7 @@ void StreamCameraView::parseQLog(std::shared_ptr<LogReader> qlog) {
       capnp::FlatArrayMessageReader reader(e.data);
       auto thumb_data = reader.getRoot<cereal::Event>().getThumbnail();
       auto image_data = thumb_data.getThumbnail();
-      if (RgbImage thumb; decodeJpeg(image_data.begin(), image_data.size(), &thumb)) {
+      if (RgbImage thumb; imgui_common::decodeJpegToRgba(image_data.begin(), image_data.size(), &thumb.width, &thumb.height, &thumb.data)) {
         (*thumbnails)[thumb_data.getTimestampEof()] = std::move(thumb);
       }
     }

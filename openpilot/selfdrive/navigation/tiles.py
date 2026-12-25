@@ -6,24 +6,34 @@ import re
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import requests
 
-from openpilot.common.api import Api
+from openpilot.common.api import API_HOST, Api
 from openpilot.common.hardware import PC
 from openpilot.common.hardware.hw import Paths
 from openpilot.common.params import Params
+from openpilot.common.signed_url import (
+  create_signed_url_session,
+  is_redirect_status,
+  is_valid_signed_url,
+)
 from openpilot.selfdrive.navigation.pmtiles import HEADER_LENGTH, FetchCanceled
 
 CACHE_LIMIT = 64 * 1024 * 1024
 MERGE_GAP = 256 * 1024  # tiles this close together in the archive are fetched in one range request
 
 
+def is_valid_tile_url(url: Any) -> bool:
+  return is_valid_signed_url(url, extra_urls=(API_HOST,))
+
+
 class RemoteTiles:
   def __init__(self):
     self.cache = Path(Paths.comma_home() if PC else '/data') / 'navigation' / 'tiles'
     self.cache.mkdir(parents=True, exist_ok=True, mode=0o700)
-    self.session = requests.Session()
+    self.session = create_signed_url_session()
     self.api = Api(Params().get('DongleId'))
     self.url = ''
     self.expires = 0
@@ -52,13 +62,20 @@ class RemoteTiles:
         response = self.api.get(f'v1/{self.api.dongle_id}/nav/tiles', access_token=self.api.get_token(), timeout=10)
         response.raise_for_status()
         metadata = response.json()
-        self.url, self.expires = metadata['url'], metadata['expires']
+        url, expires = metadata['url'], metadata['expires']
+        if not is_valid_tile_url(url):
+          raise ValueError('disallowed tile url')
+        self.url, self.expires = url, expires
+      if not is_valid_tile_url(self.url):
+        raise ValueError('disallowed tile url')
       if canceled is not None and canceled():
         raise FetchCanceled()
       headers = {'Range': f'bytes={offset}-{offset + length - 1}', 'Accept-Encoding': 'identity'}
       if self.etag is not None:
         headers['If-Match'] = self.etag
-      with self.session.get(self.url, headers=headers, timeout=10, stream=True) as response:
+      with self.session.get(self.url, headers=headers, timeout=10, stream=True, allow_redirects=False) as response:
+        if is_redirect_status(response.status_code):
+          raise ValueError(f'tile redirect disallowed: {response.status_code}')
         if response.status_code != 206:
           raise OSError(f'Map tile range request failed ({response.status_code})')
         match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', response.headers.get('Content-Range', ''))

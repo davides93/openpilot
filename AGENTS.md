@@ -27,7 +27,7 @@ The `scripts/pre-commit` hook runs automatically before `git commit` records a c
 - **Automatic installation**: Installed by `tools/op.sh setup` on local machines (when `CI` is unset).
 - **Manual installation**: Run `tools/op.sh pre-commit` to install or refresh `.git/hooks/pre-commit`.
 - **Custom hook preservation**: If a non-openpilot `.git/hooks/pre-commit` script already exists, `tools/op.sh pre-commit` moves it to `.git/hooks/pre-commit.d/pre-commit` and invokes it before running openpilot's checks. `.git/hooks/pre-push` (managed by `lfs.py`) is never modified.
-- **What it checks**: Invokes `scripts/lint/lint.sh --staged`, which runs `ruff`, `ty`, `codespell`, `check_shell`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, and `check_nomerge_comments` on staged files, plus `check_dependencies` whenever `pyproject.toml` or `uv.lock` is staged.
+- **What it checks**: Invokes `scripts/lint/lint.sh --staged`, which runs `ruff`, `ty`, `codespell`, `check_shell`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, and `check_nomerge_comments` on staged files, plus `check_dependencies` whenever `pyproject.toml` or `uv.lock` is staged, `check_workflow_actions` whenever `.github/workflows/*.y*ml` or `.github/actions/**/action.y*ml` files are staged, and `check_workflow_permissions` whenever `.github/workflows/*.y*ml` files are staged.
 - **Legacy `post-commit` hook**: `tools/op.sh post-commit` (`scripts/post-commit`) remains available for backward compatibility but is deprecated in favor of `tools/op.sh pre-commit`, because `post-commit` runs after commit creation and uses `--fast` (which skips `ty` and `codespell`).
 
 ## Local Checks (CI Parity)
@@ -36,7 +36,7 @@ Run these commands locally before opening or updating a pull request to match th
 
 ### Static Analysis (`static_analysis` job)
 
-`scripts/lint/lint.sh` checks all tracked files in `openpilot/`, `scripts/`, `tools/`, `docs/`, and root Python files (`lfs.py`), while excluding git submodules (`msgq_repo`, `opendbc_repo`, `panda`, `rednose_repo`, `teleoprtc_repo`, `tinygrad_repo`).
+`scripts/lint/lint.sh` checks all tracked files in `openpilot/`, `scripts/`, `tools/`, `docs/`, `mobile_observer/`, and root Python files (`lfs.py`), while excluding git submodules (`msgq_repo`, `opendbc_repo`, `panda`, `rednose_repo`, `teleoprtc_repo`, `tinygrad_repo`).
 
 ```bash
 tools/op.sh lint
@@ -68,14 +68,16 @@ You can pass `scons` flags through, e.g. `tools/op.sh build -j$(nproc)`.
 RAYLIB_BACKEND=headless tools/op.sh test
 ```
 
-You can also pass specific test paths or pytest arguments to `tools/op.sh test`.
+You can also pass specific test paths or pytest arguments to `tools/op.sh test`. To run native C++ tests after `tools/op.sh build`, run `tools/op.sh test openpilot/test_native.py`.
 
 ### Mobile Observer Tests (`mobile-observer` workflow)
 
-`mobile_observer/tests/test_web.py` uses Playwright with headless Chromium (and skips locally if `playwright` is not installed, while failing when `CI` is set). To run the Mobile Observer suite locally with CI parity (without modifying `pyproject.toml` or `uv.lock`), install `playwright` and Chromium into your local Python environment:
+`mobile_observer/` maintains its own pinned CI requirements file (`mobile_observer/requirements-ci.txt`, including `playwright`) so its dependencies stay isolated from root `pyproject.toml` and `uv.lock`. `mobile_observer/tests/test_web.py` uses Playwright with headless Chromium (skipping locally if `playwright` is not installed, while failing when `CI` is set). To match the `model` job in `.github/workflows/mobile-observer.yml` locally without modifying the root `.venv`, install into a separate virtual environment and run `pytest`:
 
 ```bash
-pip install playwright
+python3 -m venv .venv-mobile-observer
+source .venv-mobile-observer/bin/activate
+pip install -r mobile_observer/requirements-ci.txt
 python3 -m playwright install chromium
 python3 -m pytest -q -s mobile_observer/tests
 ```

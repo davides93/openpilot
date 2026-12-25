@@ -6,12 +6,17 @@ on:
   push:
     tags: ['observer-v*']
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
   model:
     name: model tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -19,6 +24,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: mobile_observer/requirements-ci.txt
       - name: Scarica i pesi (con retry)
         run: |
           ok=0
@@ -27,7 +34,7 @@ jobs:
             echo "lfs pull fallito (tentativo $i), riprovo"; sleep $((i * 45))
           done
           [ "$ok" = 1 ]
-      - run: pip install onnxruntime numpy pytest zstandard setproctitle playwright
+      - run: pip install -r mobile_observer/requirements-ci.txt
       - run: python3 -m playwright install --with-deps chromium
       - run: python3 -m pytest -q -s mobile_observer/tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -39,7 +46,8 @@ jobs:
   android:
     name: build apk
     needs: model
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -74,7 +82,8 @@ jobs:
   image:
     name: image ghcr
     needs: [model, android]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -88,20 +97,29 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Nome immagine in minuscolo
+      - name: Nome immagine e tag
         id: name
         env:
           REPO: ${{ github.repository }}
-        run: echo "image=ghcr.io/${REPO,,}/observer-web" >> "$GITHUB_OUTPUT"
+          TAG: ${{ github.ref_name }}
+        run: |
+          image="ghcr.io/${REPO,,}/observer-web"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<TAGS_EOF"
+            echo "${image}:${TAG}"
+            if [[ "$TAG" =~ ^observer-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "${image}:latest"
+            fi
+            echo "TAGS_EOF"
+          } >> "$GITHUB_OUTPUT"
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: mobile_observer/docker/Dockerfile
           push: true
-          tags: |
-            ${{ steps.name.outputs.image }}:${{ github.ref_name }}
-            ${{ steps.name.outputs.image }}:latest
+          tags: ${{ steps.name.outputs.tags }}
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ steps.name.outputs.image }}
@@ -111,7 +129,8 @@ jobs:
   release:
     name: github release
     needs: [android, image]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
@@ -121,9 +140,13 @@ jobs:
         with:
           name: release-assets
           path: dist
+      - name: Verifica checksum degli asset
+        run: (cd dist && sha256sum -c SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*.apk
+          subject-path: |
+            dist/*.apk
+            dist/SHA256SUMS
       - name: Crea release
         env:
           GH_TOKEN: ${{ github.token }}

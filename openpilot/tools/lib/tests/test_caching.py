@@ -3,13 +3,14 @@ import os
 import re
 import shutil
 import socket
+import stat
 import tempfile
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.test.helpers import http_server_context
 from openpilot.common.hardware.hw import Paths
-from openpilot.tools.lib.url_file import CHUNK_SIZE, URLFile, hash_url, prune_cache
+from openpilot.tools.lib.url_file import CHUNK_SIZE, URLFile, ensure_cache_dir, hash_url, prune_cache
 import openpilot.tools.lib.url_file as url_file_module
 
 
@@ -311,3 +312,99 @@ class TestCache(OpenpilotTestCase):
       with open(tmpdir + "/manifest.txt") as f:
         entries = {line.split()[0] for line in f if line.strip()}
       assert entries == {"hash_a", "hash_b", "hash_c"}
+
+  def test_prune_cache_ignores_traversal_absolute_and_symlinks(self, monkeypatch):
+    with tempfile.TemporaryDirectory() as parent:
+      cache_dir = os.path.join(parent, "cache")
+      os.makedirs(cache_dir, mode=0o700)
+      monkeypatch.setattr(Paths, 'download_cache_root', staticmethod(lambda: cache_dir + "/"))
+      monkeypatch.setattr(url_file_module, 'CACHE_SIZE', CHUNK_SIZE + CHUNK_SIZE // 2)
+
+      canary_rel = os.path.join(parent, "canary_outside_cache.txt")
+      canary_abs = os.path.join(parent, "abs_canary.txt")
+      symlink_target = os.path.join(parent, "symlink_target.txt")
+      for path in (canary_rel, canary_abs, symlink_target):
+        with open(path, "w") as f:
+          f.write("preserve me")
+
+      symlink_in_cache = os.path.join(cache_dir, "evil_link")
+      os.symlink(symlink_target, symlink_in_cache)
+
+      for i in range(3):
+        with open(os.path.join(cache_dir, f"dummy_{i}"), "wb") as f:
+          f.truncate(100)
+
+      manifest_lines = [
+        "../canary_outside_cache.txt 1",
+        f"{canary_abs} 2",
+        "subdir/nested 3",
+        "manifest.txt 4",
+        "malformed_single_token",
+        "bad_timestamp notanint",
+        "evil_link 5",
+        "dummy_0 10",
+        "dummy_1 20",
+        "dummy_2 30",
+      ]
+      manifest_path = os.path.join(cache_dir, "manifest.txt")
+      with open(manifest_path, "w") as f:
+        f.write("\n".join(manifest_lines) + "\n")
+
+      prune_cache()
+
+      assert os.path.exists(canary_rel)
+      assert os.path.exists(canary_abs)
+      assert os.path.exists(symlink_target)
+      assert os.path.islink(symlink_in_cache)
+      assert os.path.exists(manifest_path)
+      assert not os.path.exists(os.path.join(cache_dir, "dummy_0"))
+      assert os.path.exists(os.path.join(cache_dir, "dummy_2"))
+
+      with open(manifest_path) as f:
+        remaining_keys = {line.split()[0] for line in f if line.strip()}
+      assert remaining_keys == {"dummy_2"}
+
+  def test_url_file_read_eviction_preserves_outside_canary(self, monkeypatch):
+    with tempfile.TemporaryDirectory() as parent:
+      cache_dir = os.path.join(parent, "cache")
+      os.makedirs(cache_dir, mode=0o700)
+      canary_path = os.path.join(parent, "canary_outside_cache.txt")
+      with open(canary_path, "w") as f:
+        f.write("do not delete")
+
+      monkeypatch.setattr(Paths, 'download_cache_root', staticmethod(lambda: cache_dir + "/"))
+      monkeypatch.setattr(url_file_module, 'CACHE_SIZE', 2 * CHUNK_SIZE)
+      os.environ.pop("DISABLE_FILEREADER_CACHE", None)
+
+      entries_needed = (url_file_module.CACHE_SIZE // CHUNK_SIZE) + 1
+      with open(os.path.join(cache_dir, "manifest.txt"), "w") as f:
+        f.write("../canary_outside_cache.txt 1\n")
+        for i in range(entries_needed):
+          f.write(f"dummy_{i} 1000\n")
+
+      payload = b"hello world" * 100
+      handler, _ = make_range_handler(payload)
+      with http_server_context(handler=handler) as (srv_host, srv_port):
+        with URLFile(f"http://{srv_host}:{srv_port}/test_segment.bin", cache=True) as uf:
+          assert uf.read() == payload
+
+      assert os.path.exists(canary_path)
+
+  def test_ensure_cache_dir_permissions_symlink_and_ownership(self, monkeypatch):
+    with tempfile.TemporaryDirectory() as parent:
+      new_cache = os.path.join(parent, "new_cache")
+      resolved = ensure_cache_dir(new_cache + "/")
+      assert resolved == new_cache + "/"
+      assert stat.S_IMODE(os.lstat(new_cache).st_mode) == 0o700
+
+      target_dir = os.path.join(parent, "real_dir")
+      os.makedirs(target_dir, mode=0o700)
+      symlink_dir = os.path.join(parent, "symlink_cache")
+      os.symlink(target_dir, symlink_dir)
+      with self.assertRaises(PermissionError):
+        ensure_cache_dir(symlink_dir + "/")
+
+      real_uid = os.geteuid()
+      monkeypatch.setattr(os, "geteuid", lambda: real_uid + 1)
+      with self.assertRaises(PermissionError):
+        ensure_cache_dir(new_cache + "/")
