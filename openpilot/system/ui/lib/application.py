@@ -267,6 +267,7 @@ class GuiApplication:
 
   def init_window(self, title: str, fps: int = _DEFAULT_FPS):
     with self._startup_profile_context():
+      self._window_close_requested = False
       def _close(sig, frame):
         # between frames: raylib can't draw once closed, and an exit raised inside one of its callbacks is dropped.
         # a second signal ends it anyway

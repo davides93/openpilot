@@ -72,6 +72,10 @@ msgstr "駕駛輔助系統不是自動駕駛汽車。"
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr "每當 openpilot 啟用時，螢幕周圍會出現綠色邊框。"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr "已存在名為「{}」的設定檔。"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr "已啟用"
@@ -109,6 +113,7 @@ msgid "Account"
 msgstr "帳戶"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "已啟用"
 
@@ -125,6 +130,7 @@ msgid "Advanced"
 msgstr "進階"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "積極"
 
@@ -189,6 +195,10 @@ msgstr "comma connect 中的行車記錄影片將包含音訊。"
 msgid "Auto"
 msgstr "自動"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr "自動亮度"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
@@ -237,6 +247,7 @@ msgid "Branch"
 msgstr "分支"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "亮"
 
@@ -272,6 +283,10 @@ msgstr "正在啟動攝影機..."
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "取消"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
+msgstr "無法刪除最後一個設定檔。"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Car Not Recognized (Dashcam Mode)"
@@ -393,6 +408,14 @@ msgstr "拒絕"
 msgid "Decline, uninstall openpilot"
 msgstr "拒絕並解除安裝 openpilot"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr "刪除"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr "確定要刪除設定檔「{}」嗎？"
+
 #: openpilot/system/ui/text.py
 msgid "Details"
 msgstr "詳細資料"
@@ -428,6 +451,10 @@ msgstr "無法取得裝置簽章金鑰。請重新開機或完成設定後再進
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dim"
 msgstr "暗"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
+msgstr "微暗亮度"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -527,6 +554,10 @@ msgstr "駕駛員分心"
 msgid "Driver Monitoring"
 msgstr "駕駛員監控"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr "駕駛設定檔"
+
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Unresponsive"
 msgstr "駕駛者無回應"
@@ -618,6 +649,14 @@ msgstr "輸入 APN"
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter SSID"
 msgstr "輸入 SSID"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr "請輸入駕駛設定檔名稱"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
+msgstr "請輸入「{}」的新名稱"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
@@ -1020,6 +1059,10 @@ msgstr "啟用 openpilot 時的最高速度。"
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "最大化上傳訓練資料，以改進 openpilot 的駕駛模型。"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr "已達 {} 個駕駛設定檔上限。"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "計費模式可防止在此 Wi-Fi 連線進行大量上傳。預設使用網路偵測到的設定。"
@@ -1060,6 +1103,10 @@ msgstr "網路"
 #: openpilot/system/ui/widgets/network.py
 msgid "Network not found"
 msgstr "找不到網路"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
+msgstr "新增設定檔"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
@@ -1274,6 +1321,28 @@ msgstr "預覽車內攝影機以檢查駕駛員監控視野。車輛必須處於
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "預覽車內攝影機以確保駕駛員監控視野良好。（車輛需熄火）"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr "找不到設定檔「{}」。"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr "行駛期間無法變更設定檔。"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr "設定檔名稱不可為空。"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr "設定檔名稱不可超過 {} 個字元。"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr "設定檔"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1289,6 +1358,14 @@ msgstr "無法顯示 QR 碼。請點選「重試」。"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
 msgstr "安靜模式"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr "安靜模式關閉"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
+msgstr "安靜模式開啟"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1378,6 +1455,7 @@ msgid "Regulatory"
 msgstr "法規"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "從容"
 
@@ -1401,11 +1479,20 @@ msgstr "若臉部被遮擋或駕駛員監控難以追蹤您的臉部，請重新
 msgid "Remove openpilot from this device."
 msgstr "從此裝置移除 openpilot。"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr "重新命名"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr "重新命名設定檔"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "要求逾時"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "重設"
 
@@ -1416,6 +1503,10 @@ msgstr "重設校正"
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
 msgstr "重置失敗。請重新啟動以重試。"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
+msgstr "要將設定檔「{}」重設為預設值嗎？"
 
 #: openpilot/system/ui/tici_reset.py
 msgid ""
@@ -1568,6 +1659,7 @@ msgid "Software"
 msgstr "軟體"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "標準"
 
@@ -1594,6 +1686,18 @@ msgstr "摘要"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Swipe left from the right edge while driving to save a clip."
 msgstr "駕駛時從右邊緣向左滑動即可儲存片段。"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr "切換"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr "切換駕駛設定檔"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
+msgstr "停車時可切換設定檔。變更會自動儲存至目前啟用的設定檔。"
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -2070,6 +2174,7 @@ msgstr "帳戶"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "已啟用"
 
@@ -2251,6 +2356,14 @@ msgstr ""
 msgid "default"
 msgstr "預設"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+"刪除\n"
+"設定檔"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr "已偵測 ECU (0)"
@@ -2402,6 +2515,10 @@ msgstr "輸入暱稱..."
 msgid "enter password..."
 msgstr "輸入密碼..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr "輸入設定檔名稱"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2511,6 +2628,7 @@ msgid "km"
 msgstr "公里"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2604,6 +2722,7 @@ msgstr "車型"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2624,6 +2743,10 @@ msgstr "網路用量"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "從不"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
+msgstr "新增設定檔"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "next"
@@ -2834,6 +2957,10 @@ msgstr "prime 讓您在 connect 中遠端查看即時影像與 GPS 位置。"
 msgid "prime lite"
 msgstr "prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr "設定檔"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr "安靜模式"
@@ -2891,6 +3018,14 @@ msgstr "輕鬆"
 msgid "release notes"
 msgstr "版本說明"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+"重新命名\n"
+"設定檔"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "必填"
@@ -2898,6 +3033,14 @@ msgstr "必填"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
 msgstr "重設"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
+msgstr ""
+"重設\n"
+"設定檔"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -2934,6 +3077,10 @@ msgid ""
 msgstr ""
 "重置將清除所有\n"
 "使用者內容與資料"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
+msgstr "恢復預設值"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -3012,6 +3159,14 @@ msgstr "序號"
 msgid "sim"
 msgstr "SIM 卡"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+"滑動以\n"
+"刪除"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
@@ -3037,6 +3192,14 @@ msgid ""
 msgstr ""
 "滑動以\n"
 "重新啟動"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
+msgstr ""
+"滑動以\n"
+"重設"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -3093,6 +3256,10 @@ msgstr "滑動查看 QR 碼"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "切換"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
+msgstr "點擊以切換"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "target branch"

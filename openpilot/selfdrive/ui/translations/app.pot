@@ -70,6 +70,10 @@ msgstr ""
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr ""
@@ -107,6 +111,7 @@ msgid "Account"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr ""
 
@@ -123,6 +128,7 @@ msgid "Advanced"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr ""
 
@@ -187,6 +193,10 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr ""
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
@@ -235,6 +245,7 @@ msgid "Branch"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr ""
 
@@ -269,6 +280,10 @@ msgstr ""
 #: openpilot/system/ui/widgets/network.py
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -391,6 +406,14 @@ msgstr ""
 msgid "Decline, uninstall openpilot"
 msgstr ""
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr ""
+
 #: openpilot/system/ui/text.py
 msgid "Details"
 msgstr ""
@@ -425,6 +448,10 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dim"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
@@ -525,6 +552,10 @@ msgstr ""
 msgid "Driver Monitoring"
 msgstr ""
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Unresponsive"
 msgstr ""
@@ -615,6 +646,14 @@ msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter SSID"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
@@ -1016,6 +1055,10 @@ msgstr ""
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr ""
@@ -1055,6 +1098,10 @@ msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Network not found"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
@@ -1270,6 +1317,28 @@ msgstr ""
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr ""
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1284,6 +1353,14 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
@@ -1374,6 +1451,7 @@ msgid "Regulatory"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr ""
 
@@ -1397,11 +1475,20 @@ msgstr ""
 msgid "Remove openpilot from this device."
 msgstr ""
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr ""
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr ""
 
@@ -1411,6 +1498,10 @@ msgstr ""
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
 msgstr ""
 
 #: openpilot/system/ui/tici_reset.py
@@ -1560,6 +1651,7 @@ msgid "Software"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr ""
 
@@ -1585,6 +1677,18 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Swipe left from the right edge while driving to save a clip."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
 msgstr ""
 
 #: openpilot/system/ui/mici_reset.py
@@ -2060,6 +2164,7 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr ""
 
@@ -2231,6 +2336,12 @@ msgstr ""
 msgid "default"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr ""
@@ -2372,6 +2483,10 @@ msgstr ""
 msgid "enter password..."
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr ""
@@ -2479,6 +2594,7 @@ msgid "km"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr ""
@@ -2570,6 +2686,7 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2589,6 +2706,10 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
@@ -2798,6 +2919,10 @@ msgstr ""
 msgid "prime lite"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr ""
@@ -2853,12 +2978,24 @@ msgstr ""
 msgid "release notes"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
 msgstr ""
 
 #: openpilot/system/ui/mici_reset.py
@@ -2889,6 +3026,10 @@ msgstr ""
 msgid ""
 "resetting erases\n"
 "all user content & data"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
@@ -2960,6 +3101,12 @@ msgstr ""
 msgid "sim"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
@@ -2977,6 +3124,12 @@ msgstr ""
 msgid ""
 "slide to\n"
 "reboot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
@@ -3029,6 +3182,10 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py

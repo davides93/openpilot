@@ -72,6 +72,10 @@ msgstr "ระบบช่วยขับขี่ไม่ใช่รถยน
 msgid "A green border will appear around the screen whenever openpilot is engaged."
 msgstr "ขอบสีเขียวจะปรากฏรอบหน้าจอทุกครั้งที่เปิดใช้งาน openpilot"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "A profile named '{}' already exists."
+msgstr "มีโปรไฟล์ชื่อ '{}' อยู่แล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "ACTIVE"
 msgstr "ทำงานอยู่"
@@ -109,6 +113,7 @@ msgid "Account"
 msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "ใช้งานอยู่"
 
@@ -125,6 +130,7 @@ msgid "Advanced"
 msgstr "ขั้นสูง"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "ก้าวร้าว"
 
@@ -189,6 +195,10 @@ msgstr "เสียงจะรวมอยู่ในวิดีโอกล
 msgid "Auto"
 msgstr "อัตโนมัติ"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Auto Brightness"
+msgstr "ความสว่างอัตโนมัติ"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
@@ -237,6 +247,7 @@ msgid "Branch"
 msgstr "สาขา"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "สว่าง"
 
@@ -272,6 +283,10 @@ msgstr "กำลังเปิดกล้อง..."
 #: openpilot/system/ui/widgets/option_dialog.py
 msgid "Cancel"
 msgstr "ยกเลิก"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Cannot delete the last remaining profile."
+msgstr "ไม่สามารถลบโปรไฟล์สุดท้ายที่เหลืออยู่ได้"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Car Not Recognized (Dashcam Mode)"
@@ -393,6 +408,14 @@ msgstr "ปฏิเสธ"
 msgid "Decline, uninstall openpilot"
 msgstr "ปฏิเสธ ถอนการติดตั้ง openpilot"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete"
+msgstr "ลบ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Delete profile '{}'?"
+msgstr "ลบโปรไฟล์ '{}' หรือไม่?"
+
 #: openpilot/system/ui/text.py
 msgid "Details"
 msgstr "รายละเอียด"
@@ -428,6 +451,10 @@ msgstr "ไม่พบคีย์ลงนามของอุปกรณ์
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dim"
 msgstr "มืด"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Dim Brightness"
+msgstr "ความสว่างแบบหรี่"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Disable to use your car's stock driver assistance."
@@ -527,6 +554,10 @@ msgstr "ผู้ขับขี่เสียสมาธิ"
 msgid "Driver Monitoring"
 msgstr "การตรวจจับผู้ขับขี่"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Driver Profiles"
+msgstr "โปรไฟล์ผู้ขับขี่"
+
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Unresponsive"
 msgstr "ผู้ขับขี่ไม่ตอบสนอง"
@@ -618,6 +649,14 @@ msgstr "ป้อน APN"
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter SSID"
 msgstr "ป้อน SSID"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a driver profile name"
+msgstr "ป้อนชื่อโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Enter a new name for '{}'"
+msgstr "ป้อนชื่อใหม่สำหรับ '{}'"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enter new tethering password"
@@ -1020,6 +1059,10 @@ msgstr "ความเร็วสูงสุดเมื่อเปิดใ
 msgid "Maximize your training data uploads to improve openpilot's driving models."
 msgstr "เพิ่มการอัปโหลดข้อมูลการฝึกของคุณให้สูงสุดเพื่อปรับปรุงโมเดลการขับขี่ของ Openpilot"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Maximum of {} driver profiles reached."
+msgstr "ถึงจำนวนโปรไฟล์ผู้ขับขี่สูงสุด {} รายการแล้ว"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "โหมดจำกัดข้อมูลจะป้องกันการอัปโหลดขนาดใหญ่บน Wi-Fi นี้ ค่าเริ่มต้นจะใช้การตั้งค่าที่ตรวจพบ"
@@ -1060,6 +1103,10 @@ msgstr "เครือข่าย"
 #: openpilot/system/ui/widgets/network.py
 msgid "Network not found"
 msgstr "ไม่พบเครือข่าย"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "New Profile"
+msgstr "โปรไฟล์ใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Next, we'll confirm comma four can see you."
@@ -1274,6 +1321,28 @@ msgstr "ดูตัวอย่างกล้องในห้องโดย
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "ดูตัวอย่างกล้องในห้องโดยสารเพื่อให้แน่ใจว่ามุมมองตรวจจับผู้ขับขี่ชัดเจน (รถต้องดับเครื่อง)"
 
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile '{}' not found."
+msgstr "ไม่พบโปรไฟล์ '{}'"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "Profile changes are unavailable while driving."
+msgstr "ไม่สามารถเปลี่ยนโปรไฟล์ขณะขับขี่ได้"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name cannot be empty."
+msgstr "ชื่อโปรไฟล์ต้องไม่เว้นว่าง"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Profile name must be {} characters or fewer."
+msgstr "ชื่อโปรไฟล์ต้องไม่เกิน {} ตัวอักษร"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/widgets/notification.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
@@ -1289,6 +1358,14 @@ msgstr "ไม่พร้อมแสดงคิวอาร์โค้ด �
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Quiet Mode"
 msgstr "โหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode Off"
+msgstr "ปิดโหมดเงียบ"
+
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
+msgid "Quiet Mode On"
+msgstr "เปิดโหมดเงียบ"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "REMOVE"
@@ -1378,6 +1455,7 @@ msgid "Regulatory"
 msgstr "กฎระเบียบ"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "ผ่อนคลาย"
 
@@ -1401,11 +1479,20 @@ msgstr "ติดตั้งใหม่หากใบหน้าถูกบ
 msgid "Remove openpilot from this device."
 msgstr "ลบ openpilot ออกจากอุปกรณ์นี้"
 
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename"
+msgstr "เปลี่ยนชื่อ"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Rename Profile"
+msgstr "เปลี่ยนชื่อโปรไฟล์"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "Request timed out"
 msgstr "คำขอหมดเวลา"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "รีเซ็ต"
 
@@ -1416,6 +1503,10 @@ msgstr "รีเซ็ตการปรับเทียบ"
 #: openpilot/system/ui/tici_reset.py
 msgid "Reset failed. Reboot to try again."
 msgstr "การรีเซ็ตล้มเหลว รีบูตเพื่อลองอีกครั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Reset profile '{}' to default settings?"
+msgstr "รีเซ็ตโปรไฟล์ '{}' เป็นค่าเริ่มต้นหรือไม่?"
 
 #: openpilot/system/ui/tici_reset.py
 msgid ""
@@ -1568,6 +1659,7 @@ msgid "Software"
 msgstr "ซอฟต์แวร์"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "มาตรฐาน"
 
@@ -1594,6 +1686,18 @@ msgstr "สรุป"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Swipe left from the right edge while driving to save a clip."
 msgstr "ปัดซ้ายจากขอบขวาขณะขับรถเพื่อบันทึกคลิป"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch"
+msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "Switch Driver Profile"
+msgstr "สลับโปรไฟล์ผู้ขับขี่"
+
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
+msgid "Switch profiles while parked. Changes save automatically to the active profile."
+msgstr "สลับโปรไฟล์ขณะจอดรถ การเปลี่ยนแปลงจะถูกบันทึกไปยังโปรไฟล์ที่ใช้งานอยู่โดยอัตโนมัติ"
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -2070,6 +2174,7 @@ msgstr "บัญชี"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "ทำงาน"
 
@@ -2251,6 +2356,14 @@ msgstr ""
 msgid "default"
 msgstr "ค่าเริ่มต้น"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"delete\n"
+"profile"
+msgstr ""
+"ลบ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "detected ECUs (0)"
 msgstr "ECU ที่พบ (0)"
@@ -2402,6 +2515,10 @@ msgstr "กรอกชื่อเล่น..."
 msgid "enter password..."
 msgstr "กรอกรหัสผ่าน..."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "enter profile name"
+msgstr "ป้อนชื่อโปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2511,6 +2628,7 @@ msgid "km"
 msgstr "กม."
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "กม./ชม"
@@ -2604,6 +2722,7 @@ msgstr "รุ่น"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2624,6 +2743,10 @@ msgstr "การใช้เครือข่าย"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "ไม่เคย"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "new profile"
+msgstr "โปรไฟล์ใหม่"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "next"
@@ -2834,6 +2957,10 @@ msgstr "prime ให้คุณดูวิดีโอสดและตำแ
 msgid "prime lite"
 msgstr "prime lite"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "profiles"
+msgstr "โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "quiet mode"
 msgstr "โหมดเงียบ"
@@ -2891,6 +3018,14 @@ msgstr "ผ่อนคลาย"
 msgid "release notes"
 msgstr "บันทึกการเปลี่ยนแปลง"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"rename\n"
+"profile"
+msgstr ""
+"เปลี่ยนชื่อ\n"
+"โปรไฟล์"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "จำเป็นต้องกรอก"
@@ -2898,6 +3033,14 @@ msgstr "จำเป็นต้องกรอก"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
 msgstr "รีเซ็ต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"reset\n"
+"profile"
+msgstr ""
+"รีเซ็ต\n"
+"โปรไฟล์"
 
 #: openpilot/system/ui/mici_reset.py
 msgid ""
@@ -2934,6 +3077,10 @@ msgid ""
 msgstr ""
 "การรีเซ็ตจะลบเนื้อหา\n"
 "และข้อมูลผู้ใช้ทั้งหมด"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "restore defaults"
+msgstr "คืนค่าเริ่มต้น"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "retry"
@@ -3012,6 +3159,14 @@ msgstr "ซีเรียล"
 msgid "sim"
 msgstr "ซิม"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"delete"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ลบ"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
@@ -3037,6 +3192,14 @@ msgid ""
 msgstr ""
 "เลื่อนเพื่อ\n"
 "รีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid ""
+"slide to\n"
+"reset"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"รีเซ็ต"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -3093,6 +3256,10 @@ msgstr "ปัดเพื่อดูคิวอาร์โค้ด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "สลับ"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
+msgid "tap to switch"
+msgstr "แตะเพื่อสลับ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "target branch"

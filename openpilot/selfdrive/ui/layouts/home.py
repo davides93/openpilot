@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from openpilot.common.params import Params
 from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.ui.lib.driver_profiles import DriverProfileManager
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.notification import NotificationWidget
 from openpilot.selfdrive.ui.widgets.offroad_alerts import OFFROAD_ALERT_KEYS, UpdateAlert, OffroadAlert
@@ -17,10 +18,11 @@ from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
 from openpilot.selfdrive.ui.widgets.trip_summary import TripSummaryWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
-from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment, TextAlignmentVertical
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets.label import gui_label
-from openpilot.system.ui.widgets import Widget
+from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
+from openpilot.system.ui.widgets import DialogResult, Widget
 
 if TYPE_CHECKING:
   from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
@@ -50,12 +52,17 @@ class _HomeParamsSnapshot:
   update_available: bool
   release_notes: bytes | str | None
   offroad_alerts: dict[str, dict | None]
+  active_profile_name: str = ""
 
 
 class HomeLayout(Widget):
   def __init__(self):
     super().__init__()
     self.params = Params()
+    self._profile_manager = DriverProfileManager(self.params)
+    self._open_settings_callback: Callable[[PanelType], None] | None = None
+    self._active_profile_name: str = ""
+    self._profile_switcher_dialog: MultiOptionDialog | None = None
 
     self.update_alert = UpdateAlert()
     self.offroad_alert = OffroadAlert()
@@ -79,6 +86,7 @@ class HomeLayout(Widget):
 
     self.update_notif_rect = rl.Rectangle(0, 0, UPDATE_PILL_MIN_WIDTH, PILL_HEIGHT)
     self.alert_notif_rect = rl.Rectangle(0, 0, ALERT_PILL_MIN_WIDTH, PILL_HEIGHT)
+    self.profile_pill_rect = rl.Rectangle(0, 0, ALERT_PILL_MIN_WIDTH, PILL_HEIGHT)
 
     self._notification_widget = NotificationWidget(on_dismiss=self._refresh_notifications)
     self._prime_widget = PrimeWidget()
@@ -105,6 +113,7 @@ class HomeLayout(Widget):
     self.offroad_alert.set_on_alert_dismissed_callback(self._request_refresh)
 
   def set_open_settings_callback(self, callback: Callable[[PanelType], None]):
+    self._open_settings_callback = callback
     self.offroad_alert.set_open_settings_callback(callback)
 
   def _set_state(self, state: HomeLayoutState):
@@ -183,6 +192,23 @@ class HomeLayout(Widget):
     )
     self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - self.alert_notif_rect.height) // 2
 
+    pill_x = self.alert_notif_rect.x + (self.alert_notif_rect.width + PILL_GAP if self.alert_count > 0 else 0)
+    if self._active_profile_name:
+      try:
+        font = gui_app.font(FontWeight.MEDIUM)
+        text_width = measure_text_cached(font, self._active_profile_name, 36).x
+      except (KeyError, TypeError):
+        text_width = len(self._active_profile_name) * 20.0
+      pill_width = min(max(text_width + 72, 180), 420)
+    else:
+      pill_width = 180
+    self.profile_pill_rect = rl.Rectangle(
+      pill_x,
+      self.header_rect.y + (self.header_rect.height - PILL_HEIGHT) // 2,
+      pill_width,
+      PILL_HEIGHT,
+    )
+
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
 
@@ -190,6 +216,38 @@ class HomeLayout(Widget):
       self._set_state(HomeLayoutState.UPDATE)
     elif self.alert_count > 0 and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self.alert_notif_rect):
       self._set_state(HomeLayoutState.ALERTS)
+    elif ui_state.is_offroad() and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self.profile_pill_rect):
+      self._on_profile_pill_clicked()
+
+  def _on_profile_pill_clicked(self):
+    if not ui_state.is_offroad():
+      return
+
+    profiles, active_name = self._profile_manager.ensure_initialized()
+    self._active_profile_name = active_name
+    if len(profiles) > 1:
+      options = [p.name for p in profiles]
+
+      def handle_selection(result: DialogResult):
+        dialog = self._profile_switcher_dialog
+        self._profile_switcher_dialog = None
+        if result == DialogResult.CONFIRM and dialog is not None and ui_state.is_offroad():
+          try:
+            self._profile_manager.switch_profile(dialog.selection)
+          except (ValueError, RuntimeError):
+            cloudlog.exception("Failed to switch driver profile")
+          self._active_profile_name = self._profile_manager.active_profile_name()
+
+      self._profile_switcher_dialog = MultiOptionDialog(
+        tr("Switch Driver Profile"),
+        options,
+        active_name,
+        callback=handle_selection,
+      )
+      gui_app.push_widget(self._profile_switcher_dialog)
+    elif self._open_settings_callback is not None:
+      from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+      self._open_settings_callback(PanelType.PROFILES)
 
   def _render_header(self):
     font = gui_app.font(FontWeight.MEDIUM)
@@ -218,9 +276,37 @@ class HomeLayout(Widget):
       text_y = self.alert_notif_rect.y + (self.alert_notif_rect.height - text_size.y) // 2
       rl.draw_text_ex(font, alert_text, rl.Vector2(int(text_x), int(text_y)), HEAD_BUTTON_FONT_SIZE, 0, rl.WHITE)
 
+    # Active driver profile quick-switch pill (offroad only)
+    show_profile_pill = ui_state.is_offroad() and bool(self._active_profile_name)
+    if show_profile_pill:
+      rl.draw_rectangle_rounded(self.profile_pill_rect, 1.0, 20, rl.Color(48, 48, 52, 255))
+      rl.draw_rectangle_rounded_lines_ex(self.profile_pill_rect, 1.0, 20, 2.0, rl.Color(92, 96, 110, 255))
+      dot_x = int(self.profile_pill_rect.x + 26)
+      dot_y = int(self.profile_pill_rect.y + self.profile_pill_rect.height / 2)
+      rl.draw_circle(dot_x, dot_y, 8, rl.Color(70, 91, 234, 255))
+      label_rect = rl.Rectangle(
+        self.profile_pill_rect.x + 44,
+        self.profile_pill_rect.y,
+        max(0.0, self.profile_pill_rect.width - 62),
+        self.profile_pill_rect.height,
+      )
+      gui_label(
+        label_rect,
+        self._active_profile_name,
+        36,
+        rl.WHITE,
+        font_weight=FontWeight.MEDIUM,
+        alignment=TextAlignment.LEFT,
+        alignment_vertical=TextAlignmentVertical.MIDDLE,
+        elide_right=True,
+      )
+
     # Version text (right aligned)
     header_right = self.header_rect.x + self.header_rect.width
-    if self.alert_count > 0:
+    if show_profile_pill:
+      version_x = self.profile_pill_rect.x + self.profile_pill_rect.width + SPACING * 1.5
+      version_text_width = max(0.0, header_right - version_x)
+    elif self.alert_count > 0:
       version_x = self.alert_notif_rect.x + self.alert_notif_rect.width + SPACING * 1.5
       version_text_width = max(0.0, header_right - version_x)
     elif self.update_available:
@@ -273,11 +359,13 @@ class HomeLayout(Widget):
     update_available = bool(self.params.get_bool("UpdateAvailable"))
     release_notes = self.params.get("UpdaterNewReleaseNotes") if update_available else None
     offroad_alerts = {key: self.params.get(key) for key in OFFROAD_ALERT_KEYS}
+    active_profile_name = self._profile_manager.active_profile_name()
     return _HomeParamsSnapshot(
       version_description=version_description,
       update_available=update_available,
       release_notes=release_notes,
       offroad_alerts=offroad_alerts,
+      active_profile_name=active_profile_name,
     )
 
   def _params_worker(self):
@@ -302,6 +390,7 @@ class HomeLayout(Widget):
 
   def _apply_snapshot(self, snapshot: _HomeParamsSnapshot):
     self._version_text = self._format_version_text(snapshot.version_description)
+    self._active_profile_name = snapshot.active_profile_name
     update_available = self.update_alert.refresh(
       update_available=snapshot.update_available,
       release_notes=snapshot.release_notes,
@@ -330,6 +419,7 @@ class HomeLayout(Widget):
 
   def _refresh(self):
     self._version_text = self._get_version_text()
+    self._active_profile_name = self._profile_manager.active_profile_name()
     update_available = self.update_alert.refresh()
     alert_count = self.offroad_alert.refresh()
     self._apply_refresh_result(update_available, alert_count)

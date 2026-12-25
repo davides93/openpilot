@@ -93,8 +93,8 @@ class DrivingLayoutMici(NavScroller):
 
     if ui_state.CP is not None:
       self._personality_toggle.set_visible(ui_state.has_longitudinal_control)
-    self._personality_toggle.refresh()
 
     # Refresh toggles from params to mirror external changes
+    self._personality_toggle.refresh()
     for key, item in self._refresh_toggles:
       item.set_checked(ui_state.params.get_bool(key))
