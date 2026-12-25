@@ -1,3 +1,4 @@
+import gc
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -56,6 +57,11 @@ def _make_tici_dialog():
 
 
 class TestMiciCabinCameraDialog(unittest.TestCase):
+  def tearDown(self):
+    with patch("openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog.ui_state"), \
+         patch("openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog.device"):
+      gc.collect()
+
   def test_show_event_creates_pubmaster_before_silencing_alert_sound(self):
     dialog = _make_mici_base_dialog()
     fake_pm = MagicMock()
@@ -222,6 +228,11 @@ class TestMiciCabinCameraDialog(unittest.TestCase):
 
 
 class TestTiciCabinCameraDialog(unittest.TestCase):
+  def tearDown(self):
+    with patch("openpilot.selfdrive.ui.onroad.cabin_camera_dialog.ui_state"), \
+         patch("openpilot.selfdrive.ui.onroad.cabin_camera_dialog.device"):
+      gc.collect()
+
   def test_close_clears_driver_view_enabled_and_removes_timeout_callback(self):
     dialog = _make_tici_dialog()
     with patch("openpilot.selfdrive.ui.onroad.cabin_camera_dialog.ui_state") as mock_ui_state, \
