@@ -81,7 +81,7 @@ _HR = re.compile(r"^(-{3,}|\*{3,}|_{3,})$")
 _ATTR_URL = re.compile(r"""(?P<pre>\b(?:href|src)=(?P<q>["']))(?P<url>.*?)(?P=q)""")
 _VOID = frozenset("br img hr meta link input".split())
 _URL = re.compile(r"https?://[^\s<>\[\]\"']+")
-_ADMONITION = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.I)
+_ADMONITION = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.IGNORECASE)
 
 
 def page_lang(rel: str) -> str:
@@ -136,7 +136,7 @@ def glossary_slug(label: str) -> str:
   return label.replace(" ", "-").replace("_", "-").lower()
 
 
-GLOSSARY_TERMS = [(glossary_slug(l), re.compile(rf"(?<!\w){re.escape(l)}(?!\w)", re.I), clean_tooltip(d)) for l, d in GLOSSARY_DESCRIPTIONS.items()]
+GLOSSARY_TERMS = [(glossary_slug(l), re.compile(rf"(?<!\w){re.escape(l)}(?!\w)", re.IGNORECASE), clean_tooltip(d)) for l, d in GLOSSARY_DESCRIPTIONS.items()]
 GLOSSARY_DEFINITIONS = "\n".join(f'* <span id="{glossary_slug(l)}"></span>**{l}**: {d}' for l, d in GLOSSARY_DESCRIPTIONS.items())
 
 

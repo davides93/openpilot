@@ -278,5 +278,4 @@ if __name__ == '__main__':
 
   with open(file_name, 'w') as f:
     f.write('<h1>MPC longitudinal tuning report</h1>')
-    for html in htmls:
-      f.write(html)
+    f.writelines(htmls)
