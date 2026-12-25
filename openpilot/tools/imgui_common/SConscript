@@ -29,6 +29,6 @@ imgui_common_env['CXXFLAGS'] += [
   "-DGLFW_INCLUDE_NONE",
   '-DBOOTSTRAP_ICONS_TTF=\'"%s"\'' % bootstrap_icons.TTF_PATH,
 ]
-imgui_common_lib = imgui_common_env.Library('imgui_common', ['runtime.cc', 'fonts.cc', 'texture.cc'])
+imgui_common_lib = imgui_common_env.Library('imgui_common', ['runtime.cc', 'fonts.cc', 'texture.cc', 'jpeg.cc'])
 
 Export('imgui_common_lib', 'configure_imgui_env')

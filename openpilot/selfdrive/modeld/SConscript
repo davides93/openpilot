@@ -1,6 +1,10 @@
 import ctypes.util
 import glob
 import os
+import subprocess
+import sys
+from pathlib import Path
+from SCons.Errors import UserError
 from SCons.Script import Action, Value
 from openpilot.common.transformations.camera import _ar_ox_fisheye, _os_fisheye
 from openpilot.common.transformations.model import MEDMODEL_INPUT_SIZE, DM_INPUT_SIZE
@@ -9,11 +13,59 @@ from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
 
 Import('env', 'arch')
 
-# TODO: add GCC support to tinygrad?
-# tinygrad's CPU:LLVM backend requires libLLVM, skip the build on PC if it's not available
-if arch not in ('comma_arm64', 'Darwin') and ctypes.util.find_library('LLVM') is None:
-  print("\033[93mmodeld: LLVM not found, skipping tinygrad model compilation. Install LLVM to compile models.\033[0m")
+
+def _has_usable_darwin_metal() -> bool:
+  probe = """
+import ctypes
+import sys
+
+metal = ctypes.CDLL('/System/Library/Frameworks/Metal.framework/Metal')
+metal.MTLCreateSystemDefaultDevice.argtypes = []
+metal.MTLCreateSystemDefaultDevice.restype = ctypes.c_void_p
+device = metal.MTLCreateSystemDefaultDevice()
+if not device:
+  sys.exit(1)
+
+objc = ctypes.CDLL('/usr/lib/libobjc.A.dylib')
+objc.sel_registerName.argtypes = [ctypes.c_char_p]
+objc.sel_registerName.restype = ctypes.c_void_p
+new_buffer = ctypes.cast(
+  objc.objc_msgSend,
+  ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t),
+)
+buf = new_buffer(device, objc.sel_registerName(b'newBufferWithLength:options:'), 16, 0)
+if not buf:
+  sys.exit(1)
+
+release = ctypes.cast(objc.objc_msgSend, ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p))
+release(buf, objc.sel_registerName(b'release'))
+release(device, objc.sel_registerName(b'release'))
+"""
+  try:
+    result = subprocess.run(
+      [sys.executable, '-c', probe],
+      stdout=subprocess.DEVNULL,
+      stderr=subprocess.DEVNULL,
+      check=False,
+      timeout=10,
+    )
+  except (OSError, subprocess.SubprocessError):
+    return False
+  return result.returncode == 0
+
+
+if GetOption('skip_model_build'):
+  if 'verify-model-artifacts' in COMMAND_LINE_TARGETS:
+    raise UserError("modeld: --skip-model-build cannot be used with verify-model-artifacts")
+  print("modeld: --skip-model-build set, skipping tinygrad model compilation.")
   Return()
+
+# The compiler backends are only needed when building, so cleaning works without them.
+if not GetOption('clean'):
+  if arch == 'Darwin' and not _has_usable_darwin_metal():
+    raise UserError("modeld: usable Metal GPU not found. Use --skip-model-build for a build without models.")
+  if arch not in ('Darwin', 'comma_arm64') and ctypes.util.find_library('LLVM') is None:
+    raise UserError("modeld: LLVM not found. Install LLVM or use --skip-model-build for a build without models.")
 
 lenv = env.Clone()
 lenv.PrependENVPath('PYTHONPATH', Dir('#tinygrad_repo').abspath)
@@ -70,3 +122,30 @@ for cam_w, cam_h in camera_configs:
          f'--frame {cam_w},{cam_h},{stride},{y_height},{uv_height},{frame_size} --warp-to {dm_w}x{dm_h} '
          f'--layout luma --border-fill 16 --transform-device NPY --output {dm_pkl_path}')
   lenv.Command(dm_pkl_path, tinygrad_files + warp_deps + [Value(cmd)], cmd)
+
+
+def verify_model_artifacts(target, source, env):
+  invalid = []
+  for node in source:
+    path = Path(node.abspath)
+    try:
+      with path.open('rb') as artifact:
+        header = artifact.read(64)
+    except OSError:
+      header = b''
+    if not header or header.startswith(b'version https://git-lfs.github.com/spec/v1'):
+      invalid.append(path.name)
+
+  if invalid:
+    print(f"modeld: missing or invalid model artifacts: {', '.join(invalid)}", file=sys.stderr)
+    return 1
+  print(f"modeld: verified {len(source)} model artifacts")
+  return 0
+
+
+model_artifacts = ['models/dmonitoring_model_tinygrad.pkl', 'models/driving_tinygrad.pkl']
+model_artifacts += [
+  f'models/{prefix}_warp_{cam_w}x{cam_h}_tinygrad.pkl'
+  for prefix in ('driving', 'dm') for cam_w, cam_h in camera_configs
+]
+AlwaysBuild(Alias('verify-model-artifacts', model_artifacts, verify_model_artifacts))
