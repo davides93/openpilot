@@ -117,6 +117,7 @@ msgid "Account"
 msgstr "帳戶"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "已啟用"
 
@@ -133,6 +134,7 @@ msgid "Advanced"
 msgstr "進階"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "積極"
 
@@ -192,7 +194,6 @@ msgstr "您確定要重置您的裝置嗎？"
 msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
 msgstr "確定要還原已儲存的設定嗎？目前的偏好設定將被覆寫。"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "確定要解除安裝嗎？"
@@ -301,6 +302,7 @@ msgid "Branch"
 msgstr "分支"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "亮"
 
@@ -329,6 +331,8 @@ msgstr "車內攝影機"
 msgid "Camera starting..."
 msgstr "正在啟動攝影機..."
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -383,6 +387,7 @@ msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "點選「add new device」，掃描右側 QR 碼"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "關閉"
 
@@ -519,10 +524,6 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "停用以使用車輛原廠駕駛輔助。"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "使用 USB 匯出模式前，請先從主 USB-C 連接埠中斷 Chestnut 連線。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
 msgstr "使用 USB 匯出模式前，請先從主 USB-C 連接埠拔除 USB 配件。"
 
@@ -550,7 +551,9 @@ msgstr "脫離以重新啟動"
 msgid "Disengage to Reset Calibration"
 msgstr "脫離以重設校正"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "退出以{}"
 
@@ -605,6 +608,7 @@ msgid "Download"
 msgstr "下載"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "駕駛員分心"
 
@@ -1021,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "搖桿除錯模式"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1117,6 +1122,7 @@ msgid "MAX"
 msgstr "最大"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1365,6 +1371,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "請注意前方"
 
@@ -1394,7 +1401,6 @@ msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
 msgstr "當靜止的前車駛離時，播放輕柔提示音並顯示提醒。"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
-#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "請連線至 Wi‑Fi 以完成初始化配對"
 
@@ -1507,6 +1513,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "詳情請見 docs.comma.ai/limitations。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "重新啟動"
@@ -1515,6 +1522,7 @@ msgstr "重新啟動"
 msgid "Reboot Device"
 msgstr "重新啟動裝置"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "重新啟動並更新"
@@ -1574,6 +1582,7 @@ msgid "Regulatory"
 msgstr "法規"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "從容"
 
@@ -1593,10 +1602,6 @@ msgstr "遠端擷圖"
 msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
 msgstr "若臉部被遮擋或駕駛員監控難以追蹤您的臉部，請重新安裝。"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Remove openpilot from this device."
-msgstr "從此裝置移除 openpilot。"
-
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Rename"
 msgstr "重新命名"
@@ -1614,6 +1619,7 @@ msgid "Requires blindspot monitoring and attentive driver monitoring."
 msgstr "需要盲區監測與專注的駕駛員監控。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "重設"
 
@@ -1669,6 +1675,7 @@ msgstr "恢復鍵可恢復先前的最高速度。"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "重試"
 
@@ -1827,6 +1834,7 @@ msgid "Speed control stays manual when cruise is inactive."
 msgstr "巡航未啟用時，車速仍由駕駛員手動控制。"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "標準"
 
@@ -2060,6 +2068,8 @@ msgid "UPGRADE"
 msgstr "升級"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USB 匯出模式"
@@ -2095,6 +2105,7 @@ msgstr "無法使用：您的車輛未回報支援盲區監測。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "解除安裝"
 
@@ -2192,6 +2203,7 @@ msgid "Vehicle & ECUs"
 msgstr "車輛與 ECU"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -2363,6 +2375,7 @@ msgstr "帳戶"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "已啟用"
 
@@ -2430,6 +2443,7 @@ msgstr ""
 "收藏\n"
 "精彩瞬間"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "分支"
@@ -2469,6 +2483,7 @@ msgstr ""
 msgid "check for update"
 msgstr "檢查更新"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "檢查中..."
@@ -2629,7 +2644,7 @@ msgstr "下"
 msgid "download update"
 msgstr "下載更新"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "下載中..."
 
@@ -2755,7 +2770,7 @@ msgstr "載入失敗"
 msgid "failed to update"
 msgstr "更新失敗"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "正在完成更新..."
 
@@ -2848,6 +2863,8 @@ msgid "km"
 msgstr "公里"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2893,7 +2910,9 @@ msgid "lifetime"
 msgstr "累計"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "載入中..."
 
@@ -2944,7 +2963,9 @@ msgid "model"
 msgstr "車型"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2962,7 +2983,7 @@ msgstr "網路"
 msgid "network usage"
 msgstr "網路用量"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "從不"
 
@@ -3031,7 +3052,7 @@ msgstr "未設定"
 msgid "not subscribed"
 msgstr "未訂閱"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "現在"
 
@@ -3468,6 +3489,7 @@ msgstr ""
 "解除安裝"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -3767,7 +3789,7 @@ msgid_plural "{} ALERTS"
 msgstr[0] "{} 則警示"
 msgstr[1] "{} 則警示"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} 天前"
@@ -3783,13 +3805,13 @@ msgid "{} drive"
 msgid_plural "{} drives"
 msgstr[0] "{} 次行程"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} 小時前"
 msgstr[1] "{} 小時前"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} 分鐘前"

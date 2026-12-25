@@ -117,6 +117,7 @@ msgid "Account"
 msgstr "アカウント"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "有効"
 
@@ -133,6 +134,7 @@ msgid "Advanced"
 msgstr "詳細設定"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "アグレッシブ"
 
@@ -192,7 +194,6 @@ msgstr "デバイスをリセットしてもよろしいですか？"
 msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
 msgstr "保存された設定を復元しますか？現在の設定は上書きされます。"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "本当にアンインストールしますか？"
@@ -301,6 +302,7 @@ msgid "Branch"
 msgstr "ブランチ"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "明るめ"
 
@@ -329,6 +331,8 @@ msgstr "車内カメラ"
 msgid "Camera starting..."
 msgstr "カメラを起動中..."
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -383,6 +387,7 @@ msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\"を押して右側のQRコードをスキャン"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "閉じる"
 
@@ -519,10 +524,6 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "無効にすると車両標準の運転支援を使用します。"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "USBエクスポートモードを使用する前に、プライマリUSB-CポートからChestnutを取り外してください。"
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
 msgstr "USBエクスポートモードを使用する前に、メインのUSB-CポートからUSBアクセサリを取り外してください。"
 
@@ -550,7 +551,9 @@ msgstr "解除して再起動"
 msgid "Disengage to Reset Calibration"
 msgstr "解除してキャリブレーションをリセット"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "解除して{}"
 
@@ -605,6 +608,7 @@ msgid "Download"
 msgstr "ダウンロード"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "ドライバーの注意散漫"
 
@@ -1021,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "ジョイスティックデバッグモード"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1117,6 +1122,7 @@ msgid "MAX"
 msgstr "最大"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1365,6 +1371,7 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "前方に注意"
 
@@ -1394,7 +1401,6 @@ msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
 msgstr "停止中の先行車が発進したときに、控えめなチャイムと通知を表示します。"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
-#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "初回ペアリングを完了するにはWi‑Fiに接続してください"
 
@@ -1507,6 +1513,7 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "詳細はdocs.comma.ai/limitationsをご覧ください。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "再起動"
@@ -1515,6 +1522,7 @@ msgstr "再起動"
 msgid "Reboot Device"
 msgstr "デバイスを再起動"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "再起動して更新"
@@ -1574,6 +1582,7 @@ msgid "Regulatory"
 msgstr "規制情報"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "リラックス"
 
@@ -1593,10 +1602,6 @@ msgstr "リモートスナップショット"
 msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
 msgstr "顔が隠れている場合やドライバー監視が顔を認識しにくい場合は取り付け直してください。"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
-msgid "Remove openpilot from this device."
-msgstr "このデバイスからopenpilotを削除します。"
-
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Rename"
 msgstr "名前を変更"
@@ -1614,6 +1619,7 @@ msgid "Requires blindspot monitoring and attentive driver monitoring."
 msgstr "ブラインドスポット監視と前方注視のドライバー監視が必要です。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "リセット"
 
@@ -1669,6 +1675,7 @@ msgstr "レジュームで前回の最高速度を復元します。"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "再試行"
 
@@ -1827,6 +1834,7 @@ msgid "Speed control stays manual when cruise is inactive."
 msgstr "クルーズ非作動時は速度制御が手動になります。"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "スタンダード"
 
@@ -2060,6 +2068,8 @@ msgid "UPGRADE"
 msgstr "アップグレード"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USBエクスポートモード"
@@ -2095,6 +2105,7 @@ msgstr "利用不可：車両がブラインドスポット監視に対応して
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "アンインストール"
 
@@ -2192,6 +2203,7 @@ msgid "Vehicle & ECUs"
 msgstr "車両とECU"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -2363,6 +2375,7 @@ msgstr "アカウント"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "有効"
 
@@ -2430,6 +2443,7 @@ msgstr ""
 "瞬間を\n"
 "ブックマーク"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "ブランチ"
@@ -2469,6 +2483,7 @@ msgstr ""
 msgid "check for update"
 msgstr "アップデート確認"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "チェック中..."
@@ -2629,7 +2644,7 @@ msgstr "下"
 msgid "download update"
 msgstr "更新をダウンロード"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "ダウンロード中..."
 
@@ -2755,7 +2770,7 @@ msgstr "読み込みに失敗しました"
 msgid "failed to update"
 msgstr "更新に失敗"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "アップデートを終了しています..."
 
@@ -2848,6 +2863,8 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2893,7 +2910,9 @@ msgid "lifetime"
 msgstr "累計"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "読み込み中..."
 
@@ -2944,7 +2963,9 @@ msgid "model"
 msgstr "車種"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2962,7 +2983,7 @@ msgstr "ネットワーク"
 msgid "network usage"
 msgstr "通信使用量"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "なし"
 
@@ -3031,7 +3052,7 @@ msgstr "未設定"
 msgid "not subscribed"
 msgstr "未契約"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "今"
 
@@ -3468,6 +3489,7 @@ msgstr ""
 "アンインストール"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -3764,7 +3786,7 @@ msgid "{} ALERT"
 msgid_plural "{} ALERTS"
 msgstr[0] "{}件のアラート"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{}日前"
@@ -3779,12 +3801,12 @@ msgid "{} drive"
 msgid_plural "{} drives"
 msgstr[0] "{}回の走行"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{}時間前"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{}分前"
