@@ -172,7 +172,7 @@ void test_active_tab_prioritization() {
   c0.name = "inactive_curve";
   c0.custom_python = CustomPythonSeries{
     .linked_source = "/sig/a",
-    .function_code = "acc = 0.0\nfor i in range(40000):\n    acc += i * 1e-9\nreturn value + acc",
+    .function_code = "acc = 0.0\nfor i in range(4000000):\n    acc += i * 1e-9\nreturn value + acc",
   };
   pane0.curves.push_back(c0);
   tab0.panes.push_back(pane0);
