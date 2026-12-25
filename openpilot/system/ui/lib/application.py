@@ -14,7 +14,7 @@ from collections.abc import Callable
 from collections import deque
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from importlib.resources import as_file, files
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import HARDWARE, PC
@@ -218,6 +218,7 @@ class GuiApplication:
     self._target_fps: int = _DEFAULT_FPS
     self._frame = 0
     self._window_close_requested = False
+    self._prev_signal_handlers: dict[int, Any] = {}
     self._nav_stack: list[Widget] = []
     self._nav_stack_ticks: list[Callable[[], None]] = []
     self._nav_stack_widgets_to_render = 1 if self.big_ui() else 2
@@ -270,8 +271,14 @@ class GuiApplication:
         # a second signal ends it anyway
         self.request_close()
         signal.signal(sig, signal.SIG_DFL)
-      signal.signal(signal.SIGINT, _close)
-      signal.signal(signal.SIGTERM, _close)
+      if not self._prev_signal_handlers:
+        self._prev_signal_handlers = {
+          signal.SIGINT: signal.signal(signal.SIGINT, _close),
+          signal.SIGTERM: signal.signal(signal.SIGTERM, _close),
+        }
+      else:
+        signal.signal(signal.SIGINT, _close)
+        signal.signal(signal.SIGTERM, _close)
       atexit.register(self.close)
 
       if ENABLE_VSYNC:
@@ -543,7 +550,18 @@ class GuiApplication:
         self._ffmpeg_proc.terminate()
         self._ffmpeg_proc.wait()
 
+  def _restore_signal_handlers(self):
+    if self._prev_signal_handlers and threading.current_thread() is threading.main_thread():
+      for sig, handler in self._prev_signal_handlers.items():
+        if handler is not None:
+          signal.signal(sig, handler)
+      self._prev_signal_handlers.clear()
+
   def close(self):
+    self._restore_signal_handlers()
+    atexit.unregister(self.close)
+    self._window_close_requested = False
+
     if not rl.is_window_ready():
       return
 
