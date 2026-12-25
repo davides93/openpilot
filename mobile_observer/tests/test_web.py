@@ -101,3 +101,62 @@ def test_live_regions_for_clock_and_recording_status():
 
     page.click("#play")
     b.close()
+
+
+def test_hud_layout_and_text_resize():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch()
+    page = b.new_page(viewport={"width": 320, "height": 568})
+    page.goto(INDEX.as_uri())
+    page.add_style_tag(content="html { font-size: 200%; }")
+    page.click("#sample")
+    metrics = page.evaluate(
+      """() => {
+        const video = document.getElementById('v').getBoundingClientRect();
+        const hudEl = document.getElementById('hud');
+        const hud = hudEl.getBoundingClientRect();
+        const wheel = document.getElementById('wheel').getBoundingClientRect();
+        const gaugeEl = document.getElementById('bar').parentElement;
+        const gauge = gaugeEl.getBoundingClientRect();
+        const fs = sel => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+        const hudStyle = getComputedStyle(hudEl);
+        const gaugeStyle = getComputedStyle(gaugeEl);
+        const fieldsetStyle = getComputedStyle(document.getElementById('replay'));
+        return {
+          bodyFontSize: fs('body'),
+          hsFontSize: fs('#hs'),
+          haFontSize: fs('#ha'),
+          hpFontSize: fs('#hp'),
+          buttonFontSize: fs('#sample'),
+          selectFontSize: fs('#scenario'),
+          inputFontSize: fs('#trace'),
+          videoBottom: video.bottom,
+          hudTop: hud.top,
+          hudPosition: hudStyle.position,
+          hudBackground: hudStyle.backgroundColor,
+          hudBorderColor: hudStyle.borderTopColor,
+          gaugeBackground: gaugeStyle.backgroundColor,
+          gaugeBorderColor: gaugeStyle.borderTopColor,
+          fieldsetBorderColor: fieldsetStyle.borderTopColor,
+          wheelWidth: wheel.width,
+          gaugeWidth: gauge.width,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      }"""
+    )
+    b.close()
+
+  for key in ("bodyFontSize", "hsFontSize", "haFontSize", "hpFontSize", "buttonFontSize", "selectFontSize", "inputFontSize"):
+    assert metrics[key] == pytest.approx(32.0, abs=0.5), f"{key}={metrics[key]}"
+
+  assert metrics["hudPosition"] != "absolute"
+  assert metrics["hudTop"] >= metrics["videoBottom"]
+  assert metrics["scrollWidth"] <= metrics["innerWidth"]
+  assert metrics["wheelWidth"] == pytest.approx(64.0, abs=0.5)
+  assert metrics["gaugeWidth"] == pytest.approx(18.0, abs=0.5)
+  assert metrics["hudBackground"] == "rgb(22, 34, 44)"
+  assert metrics["hudBorderColor"] == "rgb(110, 133, 148)"
+  assert metrics["gaugeBackground"] == "rgb(16, 23, 29)"
+  assert metrics["gaugeBorderColor"] == "rgb(138, 162, 178)"
+  assert metrics["fieldsetBorderColor"] == "rgb(110, 133, 148)"
