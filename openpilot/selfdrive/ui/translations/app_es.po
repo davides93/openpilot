@@ -152,6 +152,10 @@ msgstr "Incluye también la garantía extendida del dispositivo de commacare"
 msgid "Always-On Driver Monitoring"
 msgstr "Supervisión del conductor siempre activa"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to install the update and reboot?"
+msgstr "¿Seguro que quieres instalar la actualización y reiniciar?"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Are you sure you want to power off?"
 msgstr "¿Seguro que quieres apagar?"
@@ -439,6 +443,7 @@ msgstr "Desactivar para restablecer la calibración"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "Desactivar para {}"
 
@@ -837,8 +842,16 @@ msgid "Inspect vehicle recognition status, harness connection, detected ECUs, an
 msgstr "Inspeccione el estado de reconocimiento del vehículo, la conexión del arnés, las ECU detectadas y el código QR de soporte de comma."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install"
+msgstr "Instalar"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "Instalar actualización"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install {} and reboot?"
+msgstr "¿Instalar {} y reiniciar?"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "It can assist with steering, accelerating, and braking."
@@ -2014,6 +2027,7 @@ msgstr ""
 msgid "check for update"
 msgstr "buscar update"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "de cheques..."
@@ -2166,7 +2180,7 @@ msgstr "abajo"
 msgid "download update"
 msgstr "descargar update"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "descargando..."
 
@@ -2284,7 +2298,7 @@ msgstr "error al cargar"
 msgid "failed to update"
 msgstr "error al actualizar"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "finalizando actualización..."
 
@@ -2333,6 +2347,10 @@ msgid "initial max speed"
 msgstr "vel. máx. inicial"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install"
+msgstr "instalar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "install now"
 msgstr "instalar ahora"
 
@@ -2368,6 +2386,10 @@ msgstr "km/h"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "lane departure warnings"
 msgstr "alerta de carril"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "last checked {}"
+msgstr "comprobado {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
@@ -2449,7 +2471,7 @@ msgstr "red"
 msgid "network usage"
 msgstr "uso de red"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "nunca"
 
@@ -2510,7 +2532,7 @@ msgstr "sin definir"
 msgid "not subscribed"
 msgstr "sin suscripción"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "ahora"
 
@@ -2687,6 +2709,10 @@ msgstr "info regulatoria"
 msgid "relaxed"
 msgstr "relajado"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "release notes"
+msgstr "notas de la versión"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "obligatorio"
@@ -2803,6 +2829,24 @@ msgstr "serie"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "SIM"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install & reboot"
+msgstr ""
+"desliza para\n"
+"instalar y reiniciar"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install {}\n"
+"& reboot"
+msgstr ""
+"desliza para\n"
+"instalar {}\n"
+"y reiniciar"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2955,6 +2999,14 @@ msgstr "actualizado, última comprobación: nunca"
 msgid "up to date, last checked {}"
 msgstr "actualizado, última comprobación: {}"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"update\n"
+"release notes"
+msgstr ""
+"notas de la\n"
+"actualización"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
 msgstr "actualización disponible"
@@ -3083,19 +3135,19 @@ msgid_plural "{} ALERTS"
 msgstr[0] "{} ALERTA"
 msgstr[1] "{} ALERTAS"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "hace {} día"
 msgstr[1] "hace {} días"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "hace {} hora"
 msgstr[1] "hace {} horas"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "hace {} minuto"

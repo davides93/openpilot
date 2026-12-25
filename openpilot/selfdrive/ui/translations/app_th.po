@@ -152,6 +152,10 @@ msgstr "รวมการขยายประกันอุปกรณ์ co
 msgid "Always-On Driver Monitoring"
 msgstr "การตรวจสอบผู้ขับขี่ตลอดเวลา"
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to install the update and reboot?"
+msgstr "คุณแน่ใจหรือไม่ว่าต้องการติดตั้งการอัปเดตและรีบูต?"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Are you sure you want to power off?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการปิดเครื่อง?"
@@ -439,6 +443,7 @@ msgstr "ปลดเพื่อรีเซ็ตการปรับเที
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "ปลดระบบเพื่อ{}"
 
@@ -837,8 +842,16 @@ msgid "Inspect vehicle recognition status, harness connection, detected ECUs, an
 msgstr "ตรวจสอบสถานะการจดจำรถยนต์ การเชื่อมต่อชุดสายไฟ ECU ที่ตรวจพบ และคิวอาร์โค้ดฝ่ายสนับสนุน comma"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install"
+msgstr "ติดตั้ง"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
 msgstr "ติดตั้งอัปเดต"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install {} and reboot?"
+msgstr "ติดตั้ง {} และรีบูตหรือไม่?"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "It can assist with steering, accelerating, and braking."
@@ -2014,6 +2027,7 @@ msgstr ""
 msgid "check for update"
 msgstr "ตรวจสอบอัปเดต"
 
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "กำลังตรวจสอบ..."
@@ -2166,7 +2180,7 @@ msgstr "ลง"
 msgid "download update"
 msgstr "ดาวน์โหลดอัปเดต"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "downloading..."
 msgstr "กำลังดาวน์โหลด..."
 
@@ -2284,7 +2298,7 @@ msgstr "โหลดไม่สำเร็จ"
 msgid "failed to update"
 msgstr "อัปเดตล้มเหลว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "finalizing update..."
 msgstr "กำลังสรุปการอัปเดต..."
 
@@ -2333,6 +2347,10 @@ msgid "initial max speed"
 msgstr "ความเร็วสูงสุดเริ่มต้น"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "install"
+msgstr "ติดตั้ง"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "install now"
 msgstr "ติดตั้งเลย"
 
@@ -2368,6 +2386,10 @@ msgstr "กม./ชม."
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "lane departure warnings"
 msgstr "เตือนออกนอกเลน"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "last checked {}"
+msgstr "ตรวจสอบล่าสุด {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
@@ -2449,7 +2471,7 @@ msgstr "เครือข่าย"
 msgid "network usage"
 msgstr "การใช้เครือข่าย"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "never"
 msgstr "ไม่เคย"
 
@@ -2510,7 +2532,7 @@ msgstr "ยังไม่ตั้งค่า"
 msgid "not subscribed"
 msgstr "ยังไม่ได้สมัคร"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "now"
 msgstr "ตอนนี้"
 
@@ -2687,6 +2709,10 @@ msgstr "ข้อมูลข้อกำหนด"
 msgid "relaxed"
 msgstr "ผ่อนคลาย"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "release notes"
+msgstr "บันทึกการเปลี่ยนแปลง"
+
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "จำเป็นต้องกรอก"
@@ -2803,6 +2829,24 @@ msgstr "ซีเรียล"
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "ซิม"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install & reboot"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ติดตั้งและรีบูต"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"slide to\n"
+"install {}\n"
+"& reboot"
+msgstr ""
+"เลื่อนเพื่อ\n"
+"ติดตั้ง {}\n"
+"และรีบูต"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
@@ -2955,6 +2999,14 @@ msgstr "เป็นเวอร์ชันล่าสุด ตรวจส�
 msgid "up to date, last checked {}"
 msgstr "เป็นเวอร์ชันล่าสุด ตรวจสอบครั้งล่าสุดเมื่อ {}"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"update\n"
+"release notes"
+msgstr ""
+"บันทึกการ\n"
+"อัปเดต"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "update available"
 msgstr "มีอัปเดตใหม่"
@@ -3082,17 +3134,17 @@ msgid "{} ALERT"
 msgid_plural "{} ALERTS"
 msgstr[0] "การแจ้งเตือน {} รายการ"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} วันที่แล้ว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} ชั่วโมงที่แล้ว"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/layouts/settings/common.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} นาทีที่แล้ว"

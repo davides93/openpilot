@@ -1,17 +1,18 @@
 import time
-import datetime
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.selfdrive.ui.layouts.settings.common import (
   SoftwareParamsRefreshGuard,
   UPDATER_CHECK_SIGNAL,
   UPDATER_DOWNLOAD_SIGNAL,
   classify_update_exception,
+  format_updater_state,
   get_sorted_branches,
   signal_updater,
+  time_ago,
 )
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.system.ui.lib.multilang import tr, tr_noop, trn
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
 from openpilot.system.ui.widgets.list_view import button_item, text_item, ListItem
@@ -20,39 +21,6 @@ from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 # TODO: remove this. updater fails to respond on startup if time is not correct
 UPDATED_TIMEOUT = 10  # seconds to wait for updated to respond
-
-# Mapping updater internal states to translatable display strings
-STATE_TO_DISPLAY_TEXT = {
-  "checking...": tr_noop("checking..."),
-  "downloading...": tr_noop("downloading..."),
-  "finalizing update...": tr_noop("finalizing update..."),
-}
-
-
-def time_ago(date: datetime.datetime | None) -> str:
-  if not date:
-    return tr("never")
-
-  if not system_time_valid():
-    return date.strftime("%a %b %d %Y")
-
-  now = datetime.datetime.now(datetime.UTC)
-  if date.tzinfo is None:
-    date = date.replace(tzinfo=datetime.UTC)
-
-  diff_seconds = int((now - date).total_seconds())
-  if diff_seconds < 60:
-    return tr("now")
-  if diff_seconds < 3600:
-    m = diff_seconds // 60
-    return trn("{} minute ago", "{} minutes ago", m).format(m)
-  if diff_seconds < 86400:
-    h = diff_seconds // 3600
-    return trn("{} hour ago", "{} hours ago", h).format(h)
-  if diff_seconds < 604800:
-    d = diff_seconds // 86400
-    return trn("{} day ago", "{} days ago", d).format(d)
-  return date.strftime("%a %b %d %Y")
 
 
 class SoftwareLayout(Widget):
@@ -128,8 +96,8 @@ class SoftwareLayout(Widget):
       self._waiting_for_updater = False
       self._updater_timed_out = False
       self._download_btn.action_item.set_enabled(False)
-      # Use the mapping, with a fallback to the original state string
-      display_text = tr(STATE_TO_DISPLAY_TEXT[updater_state]) if updater_state in STATE_TO_DISPLAY_TEXT else updater_state
+      # Format updater state with translation support for live percentage strings
+      display_text = format_updater_state(updater_state)
       self._download_btn.action_item.set_value(display_text)
     else:
       # If we've been waiting too long without a state change, reset state and report timeout
@@ -138,7 +106,7 @@ class SoftwareLayout(Widget):
         self._updater_timed_out = True
 
       if self._waiting_for_updater:
-        display_text = tr(STATE_TO_DISPLAY_TEXT[self._waiting_state]) if self._waiting_state in STATE_TO_DISPLAY_TEXT else tr("checking...")
+        display_text = format_updater_state(self._waiting_state) if self._waiting_state else tr("checking...")
         self._download_btn.action_item.set_value(display_text)
       elif self._updater_timed_out:
         self._download_btn.action_item.set_value(tr("updater failed to respond"))
@@ -171,8 +139,7 @@ class SoftwareLayout(Widget):
       self._install_btn.action_item.set_text(tr("INSTALL"))
       self._install_btn.action_item.set_value(snapshot.updater_new_description)
       self._install_btn.set_description(snapshot.updater_new_release_notes)
-      # Enable install button for testing (like Qt showEvent)
-      self._install_btn.action_item.set_enabled(True)
+      self._install_btn.action_item.set_enabled(ui_state.is_offroad() and not ui_state.engaged)
     else:
       self._install_btn.set_visible(False)
 
@@ -189,12 +156,12 @@ class SoftwareLayout(Widget):
     if self._download_btn.action_item.text == tr("CHECK"):
       # Start checking for updates
       self._waiting_state = "checking..."
-      self._download_btn.action_item.set_value(tr(STATE_TO_DISPLAY_TEXT["checking..."]))
+      self._download_btn.action_item.set_value(format_updater_state("checking..."))
       signal_updater(UPDATER_CHECK_SIGNAL)
     else:
       # Start downloading
       self._waiting_state = "downloading..."
-      self._download_btn.action_item.set_value(tr(STATE_TO_DISPLAY_TEXT["downloading..."]))
+      self._download_btn.action_item.set_value(format_updater_state("downloading..."))
       signal_updater(UPDATER_DOWNLOAD_SIGNAL)
 
   def _on_uninstall(self):
@@ -210,9 +177,22 @@ class SoftwareLayout(Widget):
     gui_app.push_widget(dialog)
 
   def _on_install_update(self):
-    # Trigger reboot to install update
-    self._install_btn.action_item.set_enabled(False)
-    ui_state.params.put_bool("DoReboot", True, block=True)
+    if ui_state.is_onroad() or ui_state.engaged:
+      return
+
+    version = ui_state.software_params.updater_new_description
+    if version:
+      prompt = tr("Install {} and reboot?").format(version)
+    else:
+      prompt = tr("Are you sure you want to install the update and reboot?")
+
+    def handle_install_confirmation(result: DialogResult):
+      if result == DialogResult.CONFIRM and ui_state.is_offroad() and not ui_state.engaged:
+        self._install_btn.action_item.set_enabled(False)
+        ui_state.params.put_bool("DoReboot", True, block=True)
+
+    dialog = ConfirmDialog(prompt, tr("Install"), callback=handle_install_confirmation)
+    gui_app.push_widget(dialog)
 
   def _on_select_branch(self):
     # Get available branches and order
@@ -238,7 +218,7 @@ class SoftwareLayout(Widget):
         self._waiting_for_updater = True
         self._waiting_start_ts = time.monotonic()
         self._waiting_state = "checking..."
-        self._download_btn.action_item.set_value(tr(STATE_TO_DISPLAY_TEXT["checking..."]))
+        self._download_btn.action_item.set_value(format_updater_state("checking..."))
         signal_updater(UPDATER_CHECK_SIGNAL)
       self._branch_dialog = None
 
