@@ -305,8 +305,7 @@ def main() -> None:
     f.write(prefix_dat)
 
   with open(args.output_index_file, "wb") as f:
-    for ft, fp in frame_types:
-      f.write(struct.pack("<II", ft, fp))
+    f.writelines(struct.pack("<II", ft, fp) for ft, fp in frame_types)
     f.write(struct.pack("<II", 0xFFFFFFFF, dat_len))
 
 if __name__ == "__main__":

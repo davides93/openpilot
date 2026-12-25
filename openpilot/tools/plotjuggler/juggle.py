@@ -54,8 +54,7 @@ def install():
   with requests.get(url, stream=True, timeout=10) as r, tempfile.NamedTemporaryFile() as tmp:
     r.raise_for_status()
     with open(tmp.name, 'wb') as tmpf:
-      for chunk in r.iter_content(chunk_size=1024 * 1024):
-        tmpf.write(chunk)
+      tmpf.writelines(r.iter_content(chunk_size=1024 * 1024))
 
     with tarfile.open(tmp.name) as tar:
       tar.extractall(path=INSTALL_DIR, filter="data")

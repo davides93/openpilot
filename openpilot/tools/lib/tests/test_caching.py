@@ -379,8 +379,7 @@ class TestCache(OpenpilotTestCase):
       entries_needed = (url_file_module.CACHE_SIZE // CHUNK_SIZE) + 1
       with open(os.path.join(cache_dir, "manifest.txt"), "w") as f:
         f.write("../canary_outside_cache.txt 1\n")
-        for i in range(entries_needed):
-          f.write(f"dummy_{i} 1000\n")
+        f.writelines(f"dummy_{i} 1000\n" for i in range(entries_needed))
 
       payload = b"hello world" * 100
       handler, _ = make_range_handler(payload)

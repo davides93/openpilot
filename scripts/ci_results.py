@@ -53,8 +53,8 @@ def get_github_job_log(run_id, job_id):
 
 
 def format_duration(job):
-  start = datetime.fromisoformat(job["startedAt"].replace("Z", "+00:00"))
-  end = datetime.fromisoformat(job["completedAt"].replace("Z", "+00:00"))
+  start = datetime.fromisoformat(job["startedAt"])
+  end = datetime.fromisoformat(job["completedAt"])
   secs = int((end - start).total_seconds())
   return f"{secs // 60}m {secs % 60}s"
 

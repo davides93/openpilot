@@ -111,6 +111,5 @@ if __name__ == '__main__':
   htmls = generate_adversarial_tuning_report()
 
   with open(file_name, 'w') as f:
-    for chunk in htmls:
-      f.write(chunk)
+    f.writelines(htmls)
   print(f'Wrote {file_name}')

@@ -39,7 +39,7 @@ def get_irq_action(irq: int) -> list[str]:
 def get_irqs_for_action(action: str) -> list[str]:
   ret = []
   with open("/proc/interrupts") as f:
-    for l in f.readlines():
+    for l in f:
       irq = l.split(':')[0].strip()
       if irq.isdigit() and action in get_irq_action(irq):
         ret.append(irq)

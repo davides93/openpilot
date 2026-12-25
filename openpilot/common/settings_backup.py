@@ -360,7 +360,7 @@ def restore_settings_backup(
 def format_backup_timestamp(created_at: str) -> str:
   """Format an ISO-8601 backup timestamp for concise UI display."""
   try:
-    dt = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    dt = datetime.datetime.fromisoformat(created_at)
   except ValueError:
     return created_at
 
