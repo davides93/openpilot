@@ -93,8 +93,8 @@ class DeviceLayout(Widget):
     self._vehicle_diagnostics_btn.action_item.set_value(self._get_vehicle_diagnostics_summary)
 
     items = [
-      text_item(lambda: tr("Dongle ID"), self._params.get("DongleId") or (lambda: tr("N/A"))),
-      text_item(lambda: tr("Serial"), self._params.get("HardwareSerial") or (lambda: tr("N/A"))),
+      text_item(lambda: tr("Dongle ID"), lambda: self._params.get("DongleId") or tr("N/A")),
+      text_item(lambda: tr("Serial"), lambda: self._params.get("HardwareSerial") or tr("N/A")),
       self._brightness_setting,
       self._pair_device_btn,
       self._prime_account_btn,

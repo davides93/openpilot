@@ -12,6 +12,7 @@ from openpilot.selfdrive.ui.layouts.settings.common import (
   get_sorted_branches,
   signal_updater,
 )
+from openpilot.selfdrive.ui.layouts.settings.software import STATE_TO_DISPLAY_TEXT
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import EngagedConfirmationButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
@@ -66,6 +67,7 @@ class CheckUpdateButton(BigButton):
     self._waiting_for_updater_t: float | None = None
     self._hide_value_t: float | None = None
     self._state: UpdaterState = UpdaterState.IDLE
+    self._last_updater_state: str = ""
 
     ui_state.add_offroad_transition_callback(self.offroad_transition)
 
@@ -76,7 +78,7 @@ class CheckUpdateButton(BigButton):
   def _handle_mouse_release(self, mouse_pos: MousePos):
     super()._handle_mouse_release(mouse_pos)
 
-    if not system_time_valid():
+    if not system_time_valid() or ui_state.sm["deviceState"].networkType == 0:
       dlg = BigDialog("", tr("Please connect to Wi-Fi to update."))
       gui_app.push_widget(dlg)
       return
@@ -90,6 +92,7 @@ class CheckUpdateButton(BigButton):
     self.set_enabled(False)
     self._state = UpdaterState.WAITING_FOR_UPDATER
     self._hide_value_t = None
+    self._last_updater_state = ""
     self.set_value("")
     self.set_icon(self._txt_update_icon)
     signal_updater(sig)
@@ -133,8 +136,10 @@ class CheckUpdateButton(BigButton):
         self._state = UpdaterState.IDLE
         self._hide_value_t = rl.get_time()
       else:
-        if self.get_value() != updater_state:
-          self.set_value(updater_state)
+        self._last_updater_state = updater_state
+        display_text = tr(STATE_TO_DISPLAY_TEXT[updater_state]) if updater_state in STATE_TO_DISPLAY_TEXT else updater_state
+        if self.get_value() != display_text:
+          self.set_value(display_text)
 
     elif self._state == UpdaterState.IDLE:
       self.set_rotate_icon(False)
@@ -151,13 +156,15 @@ class CheckUpdateButton(BigButton):
 
       elif self._hide_value_t is not None:
         self.set_enabled(True)
-        if self.get_value() == "checking...":
+        if self._last_updater_state == "checking...":
+          self._last_updater_state = ""
           self.set_value(tr("up to date"))
           self.set_icon(self._txt_up_to_date_icon)
 
         # Hide previous text after short amount of time (up to date or failed)
         if rl.get_time() - self._hide_value_t > 3.0:
           self._hide_value_t = None
+          self._last_updater_state = ""
           self.set_value("")
           self.set_icon(self._txt_update_icon)
       else:
