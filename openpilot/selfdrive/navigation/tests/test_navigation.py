@@ -19,6 +19,7 @@ import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log as cereal_log
 from openpilot.common.constants import CV
 from openpilot.common.prefix import OpenpilotPrefix
+from openpilot.selfdrive.navigation import helpers, navd
 from openpilot.selfdrive.navigation.mapsd import RETRY_SECONDS, MapsD
 from openpilot.selfdrive.navigation.navd import (
   REROUTE_COUNTER_MIN,
@@ -805,6 +806,36 @@ class TestRouteEngine(unittest.TestCase):
     nav = self.last_message('navInstruction').navInstruction
     self.assertAlmostEqual(nav.speedLimit, 80 * CV.KPH_TO_MS, places=4)
     self.assertEqual(nav.speedLimitSign, cereal_log.NavInstruction.SpeedLimitSign.vienna)
+
+  def test_speed_limit_expires_without_gps(self):
+    self.response = mapbox_response(self.response.json()['routes'][0]['legs'][0]['steps'],
+                                    maxspeed=[{'speed': 55, 'unit': 'mph'}] * 3)
+    self.load_route()
+    start = time.monotonic()
+    clock = SimpleNamespace(now=start)
+
+    def update(seconds, gps):
+      clock.now = start + seconds
+      self.sm.valid = dict.fromkeys(('gpsLocation', 'gpsLocationExternal'), gps)
+      self.sm.recv_time = dict.fromkeys(self.sm.valid, clock.now if gps else start)
+      self.engine.update()
+      message = self.last_message('navInstruction')
+      self.assertTrue(message.valid)
+      return message.navInstruction.to_dict()
+
+    fake_time = SimpleNamespace(monotonic=lambda: clock.now)  # one clock for GPS freshness and for navd
+    with patch.object(helpers, 'time', fake_time), patch.object(navd, 'time', fake_time, create=True):
+      self.sm.recv_time = dict.fromkeys(self.sm.valid, start)
+      self.engine.update()
+      with_gps = self.last_message('navInstruction').navInstruction.to_dict()
+      self.assertAlmostEqual(with_gps['speedLimit'], 55 * CV.MPH_TO_MS, places=4)
+
+      self.assertEqual(update(4, gps=False), with_gps)  # a short dropout keeps the limit
+
+      for seconds in (6, 120):  # a tunnel drops the limit, not the directions
+        self.assertEqual(update(seconds, gps=False), {**with_gps, 'speedLimit': 0.0})
+
+      self.assertEqual(update(121, gps=True), with_gps)
 
   def test_banner_selection(self):
     banners = [{'distanceAlongGeometry': 100, 'primary': {'text': 'Turn right', 'type': 'turn', 'modifier': 'right'}},

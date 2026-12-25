@@ -26,6 +26,7 @@ A_FORCE_DECEL_MIN = -1.2  # unresponsive driver, soft disable
 CONTROL_N_T_IDX = ModelConstants.T_IDXS[:CONTROL_N]
 SPEED_LIMIT_OFFSET_FIXED = 0
 SPEED_LIMIT_OFFSET_PERCENTAGE = 1
+SPEED_LIMIT_TARGET_MIN = 0.01  # m/s, above the Float32 rounding left when an offset cancels the limit
 
 
 def compute_speed_limit_target(speed_limit_ms: float, offset_type: int, offset: int, is_metric: bool) -> float:
@@ -37,7 +38,8 @@ def compute_speed_limit_target(speed_limit_ms: float, offset_type: int, offset: 
   else:
     unit_to_ms = CV.KPH_TO_MS if is_metric else CV.MPH_TO_MS
     target = speed_limit_ms + offset * unit_to_ms
-  return max(0.0, float(target))
+  # an offset that leaves nothing must not remove the limit
+  return float(target) if target > SPEED_LIMIT_TARGET_MIN else float(speed_limit_ms)
 
 
 def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_CRUISE_MIN):

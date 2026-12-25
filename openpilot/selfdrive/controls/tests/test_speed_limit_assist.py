@@ -123,7 +123,23 @@ class TestSpeedLimitTargetMath(unittest.TestCase):
     self.assertEqual(compute_speed_limit_target(0.0, SPEED_LIMIT_OFFSET_FIXED, 5, is_metric=False), 0.0)
     self.assertEqual(compute_speed_limit_target(-10.0, SPEED_LIMIT_OFFSET_FIXED, 5, is_metric=False), 0.0)
     self.assertEqual(compute_speed_limit_target(float('nan'), SPEED_LIMIT_OFFSET_FIXED, 5, is_metric=False), 0.0)
-    self.assertEqual(compute_speed_limit_target(2.0, SPEED_LIMIT_OFFSET_FIXED, -15, is_metric=False), 0.0)
+
+  def test_offset_never_removes_the_limit(self):
+    self.assertEqual(compute_speed_limit_target(2.0, SPEED_LIMIT_OFFSET_FIXED, -15, is_metric=False), 2.0)
+    self.assertEqual(compute_speed_limit_target(2.0, SPEED_LIMIT_OFFSET_PERCENTAGE, -100, is_metric=False), 2.0)
+
+    # as the planner reads it: navInstruction.speedLimit is a Float32, so offset == -limit is not exactly zero
+    for is_metric, unit_to_ms in ((False, CV.MPH_TO_MS), (True, CV.KPH_TO_MS)):
+      for limit in range(1, 16):
+        msg = messaging.new_message('navInstruction')
+        msg.navInstruction.speedLimit = limit * unit_to_ms
+        posted = msg.as_reader().navInstruction.speedLimit
+        for offset in range(-15, -limit + 1):
+          with self.subTest(is_metric=is_metric, limit=limit, offset=offset):
+            self.assertEqual(compute_speed_limit_target(posted, SPEED_LIMIT_OFFSET_FIXED, offset, is_metric), posted)
+
+        # a small but real positive result is still applied
+        self.assertAlmostEqual(compute_speed_limit_target(posted, SPEED_LIMIT_OFFSET_FIXED, 1 - limit, is_metric), unit_to_ms, places=4)
 
 
 class TestLongitudinalPlannerSpeedLimitAssist(unittest.TestCase):
@@ -159,6 +175,20 @@ class TestLongitudinalPlannerSpeedLimitAssist(unittest.TestCase):
         accels.append(a)
 
       self.assertLess(accels[-1], -0.4)
+
+  def test_low_limit_still_caps_cruise_with_large_negative_offset(self):
+    self.params.put_bool("SpeedLimitAssistEnabled", True, block=True)
+    self.params.put_bool("IsMetric", False, block=True)
+    self.params.put("SpeedLimitOffsetType", SPEED_LIMIT_OFFSET_FIXED, block=True)
+    self.params.put("SpeedLimitOffset", -15, block=True)
+
+    v_ego = 30.0 * CV.MPH_TO_MS
+    with OpenpilotPrefix():
+      planner = LongitudinalPlanner(_make_cp(op_long=True), init_v=v_ego, init_a=0.0, params=self.params)
+      sm = _make_sm(v_ego=v_ego, v_cruise_kph=30.0 * CV.MPH_TO_KPH, speed_limit_ms=10.0 * CV.MPH_TO_MS)
+      for _ in range(40):
+        planner.update(sm)
+      self.assertLess(planner.a_cruise, -0.4)
 
   def test_percentage_offset_caps_cruise(self):
     self.params.put_bool("SpeedLimitAssistEnabled", True, block=True)

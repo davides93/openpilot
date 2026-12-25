@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import os
 import threading
+import time
 from typing import Any
 
 import numpy as np
@@ -24,6 +25,8 @@ MANEUVER_TRANSITION_THRESHOLD = 10
 REROUTE_COUNTER_MIN = 3
 ROUTE_RESEND_PERIOD = 10  # updates (seconds); a restarted mapsd gets the route within this
 RECOMPUTE_HOLD = 10  # updates (seconds) between route requests
+# rides out an overpass or a few lost fixes; after this the last position no longer says which limit applies
+GPS_SPEED_LIMIT_TIMEOUT = 5.0  # seconds since the last usable fix
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ class RouteEngine:
 
     self.last_position: tuple[float, float] | None = None  # (longitude, latitude)
     self.last_bearing: float | None = None
+    self.last_fix_time: float | None = None  # monotonic
 
     self.nav_destination: tuple[float, float] | None = None
     self.step_idx: int | None = None
@@ -275,6 +279,7 @@ class RouteEngine:
     if source is not None:
       gps = self.sm[source]
       self.last_position, self.last_bearing = (gps.longitude, gps.latitude), gps.bearingDeg
+      self.last_fix_time = self.sm.recv_time[source]
     route = self.route
     try:
       self._poll_route_result()
@@ -392,7 +397,9 @@ class RouteEngine:
       maxspeed_idx = self.step_segment_offsets[self.step_idx] + segment_idx
       if 0 <= maxspeed_idx < len(self.route_maxspeed):
         speed_limit, speed_limit_sign = self.route_maxspeed[maxspeed_idx]
-    msg.navInstruction.speedLimit = speed_limit
+    # directions keep going from the last position (tunnels), but its speed limit goes stale
+    gps_lost = self.last_fix_time is not None and time.monotonic() - self.last_fix_time > GPS_SPEED_LIMIT_TIMEOUT
+    msg.navInstruction.speedLimit = 0.0 if gps_lost else speed_limit
     msg.navInstruction.speedLimitSign = speed_limit_sign
 
     # Total remaining distance and time: the rest of this step, then every step after it
