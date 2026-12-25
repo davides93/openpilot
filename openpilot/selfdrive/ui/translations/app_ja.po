@@ -289,6 +289,10 @@ msgstr "車線が空いていることを確認してください。開始する
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "connect.comma.ai で comma prime の30日間無料トライアルを利用する"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "履歴を消去"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\"を押して右側のQRコードをスキャン"
@@ -429,6 +433,10 @@ msgstr "解除してキャリブレーションをリセット"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "解除して{}"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "解除、起動拒否、および重要な警告がここに自動的に表示されます。"
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -983,6 +991,10 @@ msgstr "いいえ"
 msgid "No ECU firmware responses recorded."
 msgstr "ECUファームウェアの応答が記録されていません。"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "最近の警告はありません"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "ユーザー'{}'のSSH鍵が見つかりません"
@@ -1204,6 +1216,10 @@ msgstr "デバイスを再起動"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "再起動して更新"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "最近の警告 ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1711,6 +1727,10 @@ msgstr "表示"
 msgid "Vehicle"
 msgstr "車両"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "車両とECU"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1876,6 +1896,10 @@ msgstr "プロファイル追加"
 msgid "aggressive"
 msgstr "アグレッシブ"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "警告 {} / {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
 msgstr "データアップロード許可"
@@ -1963,6 +1987,10 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime試用を申請"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "履歴を消去"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2046,6 +2074,14 @@ msgstr "デバイスID"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "dim"
 msgstr "暗め"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"解除と警告が\n"
+"ここに表示されます"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
@@ -2562,6 +2598,14 @@ msgstr ""
 #: openpilot/system/ui/mici_reset.py
 msgid "reboot to try again"
 msgstr "再起動してやり直してください"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "最近の警告 (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "最近の警告 ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py

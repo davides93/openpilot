@@ -289,6 +289,10 @@ msgstr "Переконайтеся, що смуга вільна. Після п�
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "Активуйте 30-денний безкоштовний пробний період comma prime на connect.comma.ai"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "Очистити історію"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Натисніть «add new device» і відскануйте QR-код праворуч."
@@ -429,6 +433,10 @@ msgstr "Деактивуйте для скидання калібрування"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "Вимкніть, щоб {}"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "Вимкнення, відмови ввімкнення та важливі попередження з'являться тут автоматично."
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -983,6 +991,10 @@ msgstr "Ні"
 msgid "No ECU firmware responses recorded."
 msgstr "Відповідей прошивки ECU не зафіксовано."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "Немає останніх сповіщень"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "Користувач '{}' не має ключів на GitHub"
@@ -1204,6 +1216,10 @@ msgstr "Перезавантажте пристрій"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Перезавантажити та оновити"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "Останні сповіщення ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1711,6 +1727,10 @@ msgstr "ДИВИСЬ"
 msgid "Vehicle"
 msgstr "Автомобіль"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "Авто та ЕБУ"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1876,6 +1896,10 @@ msgstr "додати профіль"
 msgid "aggressive"
 msgstr "агресивний"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "сповіщення {} з {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
 msgstr "дозволити завантаження"
@@ -1963,6 +1987,10 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "отримати пробний prime"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "очистити історію"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2046,6 +2074,14 @@ msgstr "ID пристрою"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "dim"
 msgstr "тьмяний"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"вимкнення та попередження\n"
+"з'являться тут"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
@@ -2560,6 +2596,14 @@ msgstr ""
 #: openpilot/system/ui/mici_reset.py
 msgid "reboot to try again"
 msgstr "перезавантажте, щоб спробувати знову"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "останні сповіщення (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "останні сповіщення ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py

@@ -289,6 +289,10 @@ msgstr "Şeridin boş olduğunu kontrol edin. Başladıktan sonra openpilot diğ
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "connect.comma.ai üzerinde comma prime için 30 günlük ücretsiz deneme sürenizi etkinleştirin"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "Geçmişi Temizle"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\" düğmesine tıklayın ve sağdaki QR kodunu tarayın"
@@ -429,6 +433,10 @@ msgstr "Kalibrasyonu Sıfırlamak için Devreden Çıkın"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "{} için devre dışı bırakın"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "Devreden çıkmalar, devreye alma redleri ve yüksek öncelikli uyarılar burada otomatik olarak görünür."
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -983,6 +991,10 @@ msgstr "Hayır"
 msgid "No ECU firmware responses recorded."
 msgstr "Kaydedilen ECU yazılım yanıtı yok."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "Son Uyarı Yok"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "'{}' kullanıcısı için SSH anahtarı bulunamadı"
@@ -1204,6 +1216,10 @@ msgstr "Cihazı Yeniden Başlat"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Yeniden Başlat ve Güncelle"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "Son Uyarılar ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1711,6 +1727,10 @@ msgstr "GÖRÜNTÜLE"
 msgid "Vehicle"
 msgstr "Araç"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "Araç ve ECU'lar"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1876,6 +1896,10 @@ msgstr "profil ekle"
 msgid "aggressive"
 msgstr "agresif"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "uyarı {} / {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
 msgstr "veri yüklemeye izin ver"
@@ -1963,6 +1987,10 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime deneme al"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "geçmişi temizle"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2046,6 +2074,14 @@ msgstr "cihaz kimliği"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "dim"
 msgstr "loş"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"devreden çıkmalar ve\n"
+"uyarılar burada görünür"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
@@ -2562,6 +2598,14 @@ msgstr ""
 #: openpilot/system/ui/mici_reset.py
 msgid "reboot to try again"
 msgstr "tekrar denemek için yeniden başlatın"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "son uyarılar (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "son uyarılar ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py

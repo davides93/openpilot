@@ -289,6 +289,10 @@ msgstr "Prüfe, ob die Spur frei ist. Nach dem Start hält openpilot nicht für 
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "Sichere dir deine 30-tägige kostenlose Testphase von comma prime auf connect.comma.ai"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "Verlauf löschen"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Klicken Sie auf \"add new device\" und scannen Sie den QR‑Code rechts"
@@ -429,6 +433,10 @@ msgstr "Zum Zurücksetzen der Kalibrierung deaktivieren"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "Zum {} deaktivieren"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "Deaktivierungen, Aktivierungsverweigerungen und wichtige Warnungen erscheinen hier automatisch."
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -983,6 +991,10 @@ msgstr "Nein"
 msgid "No ECU firmware responses recorded."
 msgstr "Keine ECU-Firmware-Antworten aufgezeichnet."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "Keine aktuellen Warnungen"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "Keine SSH‑Schlüssel für Benutzer '{}' gefunden"
@@ -1204,6 +1216,10 @@ msgstr "Gerät neu starten"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Neustarten und aktualisieren"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "Letzte Warnungen ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1711,6 +1727,10 @@ msgstr "ANSEHEN"
 msgid "Vehicle"
 msgstr "Fahrzeug"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "Fahrzeug & Steuergeräte"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1876,6 +1896,10 @@ msgstr "Profil hinzufügen"
 msgid "aggressive"
 msgstr "aggressiv"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "Warnung {} von {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
 msgstr "Upload erlauben"
@@ -1963,6 +1987,10 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime-Test starten"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "Verlauf löschen"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2046,6 +2074,14 @@ msgstr "Geräte-ID"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "dim"
 msgstr "gedimmt"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"Deaktivierungen &\n"
+"Warnungen erscheinen hier"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
@@ -2562,6 +2598,14 @@ msgstr ""
 #: openpilot/system/ui/mici_reset.py
 msgid "reboot to try again"
 msgstr "Zum erneuten Versuch neu starten"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "letzte Warnungen (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "letzte Warnungen ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py

@@ -289,6 +289,10 @@ msgstr "차선이 비어 있는지 확인하세요. 시작되면 openpilot은 �
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
 msgstr "connect.comma.ai에서 comma prime 30일 무료 체험을 받으세요"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Clear History"
+msgstr "기록 지우기"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\"를 눌러 오른쪽의 QR 코드를 스캔하세요"
@@ -429,6 +433,10 @@ msgstr "해제 후 캘리브레이션 재설정"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Disengage to {}"
 msgstr "해제하여 {}"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Disengagements, engagement refusals, and high-priority warnings will appear here automatically."
+msgstr "주행 해제, 활성화 거부 및 주요 경고가 여기에 자동으로 표시됩니다."
 
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Dismiss"
@@ -983,6 +991,10 @@ msgstr "아니요"
 msgid "No ECU firmware responses recorded."
 msgstr "기록된 ECU 펌웨어 응답이 없습니다."
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "No Recent Alerts"
+msgstr "최근 알림 없음"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "No SSH keys found for user '{}'"
 msgstr "사용자 '{}'의 SSH 키를 찾을 수 없습니다"
@@ -1204,6 +1216,10 @@ msgstr "장치 재시작"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "재시작 및 업데이트"
+
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Recent Alerts ({})"
+msgstr "최근 알림 ({})"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1711,6 +1727,10 @@ msgstr "보기"
 msgid "Vehicle"
 msgstr "차량"
 
+#: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
+msgid "Vehicle & ECUs"
+msgstr "차량 및 ECU"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
@@ -1876,6 +1896,10 @@ msgstr "프로필 추가"
 msgid "aggressive"
 msgstr "공격적"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "alert {} of {}"
+msgstr "알림 {} / {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "allow data uploading"
 msgstr "데이터 업로드 허용"
@@ -1963,6 +1987,10 @@ msgstr ""
 msgid "claim prime trial"
 msgstr "prime 체험 신청"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr "기록 지우기"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2046,6 +2074,14 @@ msgstr "장치 ID"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "dim"
 msgstr "어둡게"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"disengagements and\n"
+"warnings appear here"
+msgstr ""
+"주행 해제 및 경고가\n"
+"여기에 표시됩니다"
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "dismiss"
@@ -2562,6 +2598,14 @@ msgstr ""
 #: openpilot/system/ui/mici_reset.py
 msgid "reboot to try again"
 msgstr "다시 시도하려면 재부팅하세요"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts (0)"
+msgstr "최근 알림 (0)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "recent alerts ({})"
+msgstr "최근 알림 ({})"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
