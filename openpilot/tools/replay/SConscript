@@ -18,3 +18,4 @@ if GetOption('extras'):
   replay_env.Program("tests/test_logreader", ["tests/test_logreader.cc"], LIBS=replay_libs, FRAMEWORKS=base_frameworks)
   replay_env.Program("tests/test_route", ["tests/test_route.cc"], LIBS=replay_libs, FRAMEWORKS=base_frameworks)
   replay_env.Program("tests/test_timeline", ["tests/test_timeline.cc"], LIBS=replay_libs + ['zstd'], FRAMEWORKS=base_frameworks)
+  replay_env.Program("tests/test_py_tools", ["tests/test_py_tools.cc"], LIBS=replay_libs + ['zstd'], FRAMEWORKS=base_frameworks)

@@ -20,6 +20,7 @@ NATIVE_TESTS = (
   "openpilot/tools/replay/tests/test_logreader",
   "openpilot/tools/replay/tests/test_route",
   "openpilot/tools/replay/tests/test_timeline",
+  "openpilot/tools/replay/tests/test_py_tools",
 )
 
 EXTERNAL_NATIVE_TESTS = {
@@ -39,6 +40,7 @@ DESKTOP_ONLY_TESTS = {
   "openpilot/tools/replay/tests/test_logreader",
   "openpilot/tools/replay/tests/test_route",
   "openpilot/tools/replay/tests/test_timeline",
+  "openpilot/tools/replay/tests/test_py_tools",
 }
 
 

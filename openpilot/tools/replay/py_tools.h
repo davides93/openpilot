@@ -39,6 +39,12 @@ std::string download(const std::string &url, bool use_cache = true, std::atomic<
 // Decompresses a local log file and returns the temporary output path.
 std::string decompress(const std::string &path, std::atomic<bool> *abort = nullptr);
 
+// Terminates the shared persistent download/decompress worker if running (restarts lazily on next request).
+void shutdownWorker();
+
+// Returns the PID of the shared persistent worker if running, or -1 if not started.
+int64_t workerPid();
+
 // Returns JSON string of route files (same format as /v1/route/.../files API)
 std::string getRouteFiles(const std::string &route);
 
