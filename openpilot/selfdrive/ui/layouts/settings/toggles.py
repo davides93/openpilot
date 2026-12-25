@@ -17,6 +17,10 @@ DESCRIPTIONS = {
     "Use the openpilot system for adaptive cruise control and lane keep driver assistance. " +
     "Your attention is required at all times to use this feature."
   ),
+  "AlwaysOnLateral": tr_noop(
+    "Keep lane centering active while modulating speed manually with cruise main armed. " +
+    "Speed control stays manual when cruise is inactive."
+  ),
   "DisengageOnAccelerator": tr_noop("When enabled, pressing the accelerator pedal will disengage openpilot."),
   "QuietMode": tr_noop("Reduce volume of routine engage and disengage chimes. Critical safety warnings remain at full volume."),
   "LeadDepartureChime": tr_noop("Play a subtle chime and alert when a stopped lead vehicle moves away."),
@@ -51,6 +55,12 @@ class TogglesLayout(Widget):
         DESCRIPTIONS["OpenpilotEnabledToggle"],
         "chffr_wheel.png",
         True,
+      ),
+      "AlwaysOnLateral": (
+        lambda: tr("Always-On Lateral"),
+        DESCRIPTIONS["AlwaysOnLateral"],
+        "chffr_wheel.png",
+        False,
       ),
       "DisengageOnAccelerator": (
         lambda: tr("Disengage on Accelerator Pedal"),
@@ -238,10 +248,11 @@ class TogglesLayout(Widget):
     for param in self._toggle_defs:
       self._toggles[param].action_item.set_state(self._params.get_bool(param))
 
-    # these toggles need restart, block while engaged
+    # block toggles that require restart or must not change while driving engaged
+    engaged_or_lateral = ui_state.engaged or ui_state.lateral_only
     for toggle_def in self._toggle_defs:
-      if self._toggle_defs[toggle_def][3] and toggle_def not in self._locked_toggles:
-        self._toggles[toggle_def].action_item.set_enabled(not ui_state.engaged)
+      if (self._toggle_defs[toggle_def][3] or toggle_def == "AlwaysOnLateral") and toggle_def not in self._locked_toggles:
+        self._toggles[toggle_def].action_item.set_enabled(not engaged_or_lateral)
 
   def _render(self, rect):
     self._scroller.render(rect)

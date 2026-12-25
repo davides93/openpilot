@@ -164,6 +164,10 @@ msgstr "commacare genişletilmiş cihaz garantisini de içerir"
 msgid "Always-On Driver Monitoring"
 msgstr "Sürekli Sürücü İzleme"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "Her Zaman Aktif Şerit Takibi"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "Güncellemeyi yüklemek ve yeniden başlatmak istediğinizden emin misiniz?"
@@ -1017,7 +1021,6 @@ msgid "Joystick Debug Mode"
 msgstr "Joystick Hata Ayıklama Modu"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/s"
 
@@ -1028,6 +1031,10 @@ msgstr "Şerit değiştirmenin güvenli olup olmadığını kontrol edemediğini
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "openpilot'un inşaat alanları, ani araya girmeler veya yayalar gibi bazı durumları tanımayacağını unutmayın."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "Hız sabitleyici hazır durumdayken hızı manuel olarak kontrol ederken şerit ortalamayı aktif tutar."
 
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -1110,7 +1117,6 @@ msgid "MAX"
 msgstr "MAKS"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1816,6 +1822,10 @@ msgstr "Hız Sınırı Asistanı"
 msgid "Speed Offset"
 msgstr "Hız Sapması"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "Hız sabitleyici devre dışı olduğunda hız kontrolü manuel kalır."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
 msgstr "Standart"
@@ -1831,6 +1841,10 @@ msgstr "Durum"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "Yalnızca Direksiyon · Manuel Hız"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2376,6 +2390,10 @@ msgstr "alfa boylamsal"
 msgid "always-on driver monitor"
 msgstr "sürekli sürücü izleme"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "her zaman aktif şerit takibi"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "APN ayarları"
@@ -2830,7 +2848,6 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2927,7 +2944,6 @@ msgid "model"
 msgstr "model"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py

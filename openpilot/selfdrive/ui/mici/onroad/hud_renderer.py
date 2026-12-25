@@ -28,6 +28,7 @@ PERSONALITY_NAMES = ("aggressive", "standard", "relaxed")
 WHEEL_SIZE = 52
 WHEEL_WHITE = rl.Color(255, 255, 255, 255)
 WHEEL_GREEN = rl.Color(0, 255, 64, 255)
+WHEEL_CYAN = rl.Color(56, 189, 248, 255)
 WHEEL_ORANGE = rl.Color(255, 115, 0, 255)
 SPEED_LIMIT_ASSIST_GREEN = rl.Color(52, 211, 153, 255)
 SPEED_LIMIT_ASSIST_BORDER = rl.Color(52, 211, 153, 160)
@@ -278,8 +279,15 @@ class HudRenderer(Widget):
 
   def _draw_steering_wheel(self, rect: rl.Rectangle) -> None:
     engaged = self._status.weight(UIStatus.ENGAGED)
-    critical = self._wheel_critical_filter.update(self._show_wheel_critical) * engaged
-    status_color = self._status.color({UIStatus.ENGAGED: WHEEL_GREEN, UIStatus.OVERRIDE: WHEEL_WHITE, UIStatus.DISENGAGED: WHEEL_WHITE})
+    lateral_only = self._status.weight(UIStatus.LATERAL_ONLY)
+    active_lat = engaged + lateral_only
+    critical = self._wheel_critical_filter.update(self._show_wheel_critical) * active_lat
+    status_color = self._status.color({
+      UIStatus.ENGAGED: WHEEL_GREEN,
+      UIStatus.LATERAL_ONLY: WHEEL_CYAN,
+      UIStatus.OVERRIDE: WHEEL_WHITE,
+      UIStatus.DISENGAGED: WHEEL_WHITE,
+    })
     wheel_color = lerp_color(status_color, WHEEL_ORANGE, critical)
     wheel_txt = self._txt_wheel
 
@@ -297,12 +305,12 @@ class HudRenderer(Widget):
                         rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation, rl.Color(wheel_color.r, wheel_color.g, wheel_color.b, int(alpha)))
     rl.draw_texture_pro(self._txt_wheel_highlight, rl.Rectangle(0, 0, wheel_txt.width, wheel_txt.height),
                         rl.Rectangle(pos_x, pos_y, wheel_txt.width, wheel_txt.height),
-                        rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation, rl.Color(255, 255, 255, int(alpha * engaged)))
+                        rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation, rl.Color(255, 255, 255, int(alpha * active_lat)))
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""
     visible = 0 < rl.get_time() - self._set_speed_changed_time < SET_SPEED_PERSISTENCE and self._can_draw_top_icons
-    engaged = 1 - self._status.weight(UIStatus.DISENGAGED)
+    engaged = max(0.0, 1 - self._status.weight(UIStatus.DISENGAGED) - self._status.weight(UIStatus.LATERAL_ONLY))
     alpha = self._set_speed_alpha_filter.update(visible and self.is_cruise_set and not self._show_personality) * engaged
     personality_alpha = self._personality_alpha_filter.update(visible and self._show_personality)
     self._set_speed_alpha = max(alpha, personality_alpha)

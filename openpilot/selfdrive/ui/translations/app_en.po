@@ -164,6 +164,10 @@ msgstr "Also includes commacare extended device warranty"
 msgid "Always-On Driver Monitoring"
 msgstr "Always-On Driver Monitoring"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "Always-On Lateral"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "Are you sure you want to install the update and reboot?"
@@ -1017,7 +1021,6 @@ msgid "Joystick Debug Mode"
 msgstr "Joystick Debug Mode"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "KPH"
 
@@ -1028,6 +1031,10 @@ msgstr "Keep in mind that it is not capable of checking if a lane change is safe
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "Keep lane centering active while modulating speed manually with cruise main armed."
 
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -1110,7 +1117,6 @@ msgid "MAX"
 msgstr "MAX"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "MPH"
 
@@ -1816,6 +1822,10 @@ msgstr "Speed Limit Assist"
 msgid "Speed Offset"
 msgstr "Speed Offset"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "Speed control stays manual when cruise is inactive."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
 msgstr "Standard"
@@ -1831,6 +1841,10 @@ msgstr "Status"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "Stay engaged while the driver is distracted."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "Steering Only · Manual Speed"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2376,6 +2390,10 @@ msgstr "alpha longitudinal"
 msgid "always-on driver monitor"
 msgstr "always-on driver monitor"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "always-on lateral"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "apn settings"
@@ -2830,7 +2848,6 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2927,7 +2944,6 @@ msgid "model"
 msgstr "model"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py

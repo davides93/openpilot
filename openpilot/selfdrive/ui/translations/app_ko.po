@@ -164,6 +164,10 @@ msgstr "commacare 기기 연장 보증도 포함됩니다"
 msgid "Always-On Driver Monitoring"
 msgstr "운전자 모니터링 항상 켜짐"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "상시 조향 유지"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "업데이트를 설치하고 재부팅하시겠습니까?"
@@ -1017,7 +1021,6 @@ msgid "Joystick Debug Mode"
 msgstr "조이스틱 디버그 모드"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1028,6 +1031,10 @@ msgstr "차선 변경이 안전한지 확인할 수 없다는 점을 기억하�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "openpilot은 공사 구간, 근거리 끼어들기, 보행자 등 특정 상황을 인식하지 못한다는 점을 기억하세요."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "크루즈 메인이 켜진 상태에서 속도를 수동으로 조절하는 동안에도 차로 중앙 유지를 활성화합니다."
 
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -1110,7 +1117,6 @@ msgid "MAX"
 msgstr "최대"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1816,6 +1822,10 @@ msgstr "속도 제한 어시스트"
 msgid "Speed Offset"
 msgstr "속도 오프셋"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "크루즈가 비활성 상태일 때는 속도 제어가 수동으로 유지됩니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
 msgstr "표준"
@@ -1831,6 +1841,10 @@ msgstr "상태"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "운전자가 주의 산만한 상태에서 작동을 유지하는 것."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "조향만 활성 · 수동 속도"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2376,6 +2390,10 @@ msgstr "알파 종방향 제어"
 msgid "always-on driver monitor"
 msgstr "상시 운전자 모니터링"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "상시 조향 유지"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "APN 설정"
@@ -2830,7 +2848,6 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2927,7 +2944,6 @@ msgid "model"
 msgstr "모델"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py

@@ -58,6 +58,13 @@ class DrivingLayoutMici(NavScroller):
         tr("Requires blindspot monitoring and attentive driver monitoring."),
       ]),
     )
+    always_on_lateral_toggle = BigParamControl(
+      tr("always-on lateral"), "AlwaysOnLateral",
+      description="\n".join([
+        tr("Keep lane centering active while modulating speed manually with cruise main armed."),
+        tr("Speed control stays manual when cruise is inactive."),
+      ]),
+    )
     always_on_dm_toggle = BigParamControl(tr("always-on driver monitor"), "AlwaysOnDM",
                                           description=tr("Monitor the driver even when openpilot is not engaged."))
     quiet_mode_toggle = BigParamControl(
@@ -82,6 +89,7 @@ class DrivingLayoutMici(NavScroller):
       self._speed_limit_assist_toggle,
       self._speed_limit_offset_type,
       self._speed_limit_offset,
+      always_on_lateral_toggle,
       quiet_mode_toggle,
       lead_departure_chime_toggle,
       always_on_dm_toggle,
@@ -93,6 +101,7 @@ class DrivingLayoutMici(NavScroller):
     # Toggle lists
     self._refresh_toggles = (
       ("SpeedLimitAssistEnabled", self._speed_limit_assist_toggle),
+      ("AlwaysOnLateral", always_on_lateral_toggle),
       ("QuietMode", quiet_mode_toggle),
       ("LeadDepartureChime", lead_departure_chime_toggle),
       ("IsLdwEnabled", ldw_toggle),
@@ -101,7 +110,8 @@ class DrivingLayoutMici(NavScroller):
       ("OpenpilotEnabledToggle", enable_openpilot),
     )
 
-    enable_openpilot.set_enabled(lambda: not ui_state.engaged)
+    enable_openpilot.set_enabled(lambda: not ui_state.engaged and not ui_state.lateral_only)
+    always_on_lateral_toggle.set_enabled(lambda: not ui_state.engaged and not ui_state.lateral_only)
     always_on_dm_toggle.set_enabled(not ui_state.params.get_bool("AlwaysOnDMLock"))
     self._update_auto_lane_change_state()
 

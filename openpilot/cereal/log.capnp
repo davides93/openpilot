@@ -104,6 +104,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     fcw @65;
     sleepWarning @106;
     leadDeparture @107;
+    steeringOnlyDriverLockout @108;
     steerSaturated @66;
     belowEngageSpeed @67;
     noGps @68;
@@ -865,6 +866,7 @@ struct SelfdriveState {
     enabled @2;
     softDisabling @3;
     overriding @4;  # superset of overriding with steering or accelerator
+    lateralOnly @5;
   }
 
   enum AlertStatus @0xa0d0dcd113193c62 {

@@ -19,6 +19,7 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.hardware import HARDWARE, PC
 from openpilot.common.hardware.usb import cable_connected, get_usb_state, is_chestnut_usb_id, usb_host_connected
 from openpilot.selfdrive.modeld.helpers import chestnut_compiled
+from openpilot.selfdrive.selfdrived.engagement import is_lateral_only, is_steering_engaged
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
@@ -56,6 +57,7 @@ class UIStatus(Enum):
   DISENGAGED = "disengaged"
   ENGAGED = "engaged"
   OVERRIDE = "override"
+  LATERAL_ONLY = "lateral_only"
 
 
 class ChestnutState(Enum):
@@ -239,7 +241,17 @@ class UIState:
 
   @property
   def engaged(self) -> bool:
-    return self.started and self.sm["selfdriveState"].enabled
+    if not self.started:
+      return False
+    ss = self.sm["selfdriveState"]
+    return is_steering_engaged(ss.enabled, ss.active, ss.state)
+
+  @property
+  def lateral_only(self) -> bool:
+    if not self.started:
+      return False
+    ss = self.sm["selfdriveState"]
+    return is_lateral_only(ss.enabled, ss.active, ss.state)
 
   @property
   def engageable(self) -> bool:
@@ -403,7 +415,9 @@ class UIState:
       ss = self.sm["selfdriveState"]
       state = ss.state
 
-      if state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
+      if is_lateral_only(ss.enabled, ss.active, state):
+        self.status = UIStatus.LATERAL_ONLY
+      elif state in (log.SelfdriveState.OpenpilotState.preEnabled, log.SelfdriveState.OpenpilotState.overriding):
         self.status = UIStatus.OVERRIDE
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
@@ -411,10 +425,11 @@ class UIState:
     self._update_engageable()
 
     # Check for engagement state changes
-    if self.engaged != self._engaged_prev:
+    active_control = self.engaged or self.lateral_only
+    if active_control != self._engaged_prev:
       for callback in self._engaged_transition_callbacks:
         callback()
-      self._engaged_prev = self.engaged
+      self._engaged_prev = active_control
 
     # Handle onroad/offroad transition
     now = time.monotonic()

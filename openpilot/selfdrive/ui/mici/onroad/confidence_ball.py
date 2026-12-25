@@ -138,10 +138,13 @@ class ConfidenceBall(Widget):
       engaged = (rl.Color(255, 200, 0, 255), rl.Color(255, 115, 0, 255))
     else:
       engaged = (rl.Color(255, 0, 21, 255), rl.Color(255, 0, 89, 255))
+    lateral_only = (rl.Color(142, 213, 255, 255), rl.Color(56, 189, 248, 255))
     override = (rl.Color(255, 255, 255, 255), rl.Color(82, 82, 82, 255))
     disengaged = (rl.Color(102, 102, 102, 255), rl.Color(26, 26, 26, 255))
-    top_dot_color, bottom_dot_color = (self._status.color({UIStatus.ENGAGED: e, UIStatus.OVERRIDE: o, UIStatus.DISENGAGED: d})
-                                       for e, o, d in zip(engaged, override, disengaged, strict=True))
+    top_dot_color, bottom_dot_color = (
+      self._status.color({UIStatus.ENGAGED: e, UIStatus.LATERAL_ONLY: l, UIStatus.OVERRIDE: o, UIStatus.DISENGAGED: d})
+      for e, l, o, d in zip(engaged, lateral_only, override, disengaged, strict=True)
+    )
 
     draw_circle_gradient(dot_x, dot_height, status_dot_radius,
                          top_dot_color, bottom_dot_color, alpha)

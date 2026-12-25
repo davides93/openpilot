@@ -6,6 +6,7 @@ import raylib_nb as rl
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.common.hardware import COMMA_HARDWARE
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE, TextAlignment, TextAlignmentVertical
@@ -103,7 +104,7 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
     if COMMA_HARDWARE and not waiting_for_startup:
       ss_missing = time.monotonic() - sm.recv_time['selfdriveState']
       if ss_missing > SELFDRIVE_STATE_TIMEOUT:
-        if ss.enabled and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < SELFDRIVE_UNRESPONSIVE_TIMEOUT:
+        if is_steering_engaged(ss.enabled, ss.active, ss.state) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < SELFDRIVE_UNRESPONSIVE_TIMEOUT:
           return _translate_alert(ALERT_CRITICAL_TIMEOUT)
         return _translate_alert(ALERT_CRITICAL_REBOOT)
 

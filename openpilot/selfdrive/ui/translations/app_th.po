@@ -164,6 +164,10 @@ msgstr "รวมการขยายประกันอุปกรณ์ co
 msgid "Always-On Driver Monitoring"
 msgstr "การตรวจสอบผู้ขับขี่ตลอดเวลา"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการติดตั้งการอัปเดตและรีบูต?"
@@ -1017,7 +1021,6 @@ msgid "Joystick Debug Mode"
 msgstr "โหมดดีบักจอยสติ๊ก"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "กม./ชม."
 
@@ -1028,6 +1031,10 @@ msgstr "โปรดจำไว้ว่าระบบไม่สามาร
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "โปรดจำไว้ว่า openpilot จะไม่รู้จักบางสถานการณ์ เช่น เขตก่อสร้าง รถตัดหน้ากระชั้นชิด หรือคนเดินเท้า"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "คงการควบคุมให้อยู่กลางเลนขณะควบคุมความเร็วด้วยตนเองเมื่อเปิดระบบครูซหลักไว้"
 
 #: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -1110,7 +1117,6 @@ msgid "MAX"
 msgstr "สูงสุด"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "ไมล์/ชม."
 
@@ -1816,6 +1822,10 @@ msgstr "ระบบช่วยจำกัดความเร็ว"
 msgid "Speed Offset"
 msgstr "ค่าชดเชยความเร็ว"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "การควบคุมความเร็วจะยังคงเป็นแบบควบคุมเองเมื่อระบบครูซไม่ทำงาน"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
 msgstr "มาตรฐาน"
@@ -1831,6 +1841,10 @@ msgstr "สถานะ"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "ทำงานต่อขณะผู้ขับขี่เสียสมาธิ"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "บังคับเลี้ยวเท่านั้น · ควบคุมความเร็วเอง"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2376,6 +2390,10 @@ msgstr "คุมความเร็วอัลฟา"
 msgid "always-on driver monitor"
 msgstr "ตรวจจับผู้ขับตลอดเวลา"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
 msgstr "ตั้งค่า APN"
@@ -2830,7 +2848,6 @@ msgid "km"
 msgstr "กม."
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "กม./ชม"
@@ -2927,7 +2944,6 @@ msgid "model"
 msgstr "รุ่น"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
