@@ -201,6 +201,7 @@ class VehicleDiagnosticsBigButton(BigButton):
       description=tr("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
     )
     self.set_click_callback(lambda: gui_app.push_widget(VehicleDiagnosticsMici()))
+    self.set_enabled(lambda: ui_state.is_offroad())
 
   def _update_state(self):
     super()._update_state()

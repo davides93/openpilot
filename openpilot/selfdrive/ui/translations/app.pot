@@ -324,6 +324,66 @@ msgstr ""
 msgid "Device signing key is unavailable. Please reboot or complete setup to pair."
 msgstr ""
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Not Connected"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "White Panda"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Grey Panda"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Black Panda"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Pedal"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma two"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda V2"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3X"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma four"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Normal Orientation"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Flipped Orientation"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Connected"
+msgstr ""
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "{} (Connected)"
+msgstr ""
+
 #: openpilot/selfdrive/ui/widgets/notification.py
 msgid "Notification"
 msgstr ""
@@ -353,11 +413,13 @@ msgid "Close"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr ""
@@ -2335,6 +2397,7 @@ msgstr ""
 msgid "version"
 msgstr ""
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr ""
@@ -2607,6 +2670,16 @@ msgid "connect lets you review recent driving footage and bookmark events."
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "comma support"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid ""
+"scan QR code for\n"
+"comma support"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "vehicle"
 msgstr ""
 
@@ -2635,24 +2708,6 @@ msgid "last route"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "comma support"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid ""
-"scan QR code for\n"
-"comma support"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "dashcam mode"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "not connected yet"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid ""
 "waiting for first\n"
 "vehicle connection"
@@ -2665,15 +2720,11 @@ msgid ""
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "clear history"
+msgid "dashcam mode"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "dismiss alert"
-msgstr ""
-
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
-msgid "detected ECUs (0)"
+msgid "not connected yet"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
@@ -2684,6 +2735,18 @@ msgstr ""
 msgid ""
 "disengagements and\n"
 "warnings appear here"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "detected ECUs (0)"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "clear history"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
+msgid "dismiss alert"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py

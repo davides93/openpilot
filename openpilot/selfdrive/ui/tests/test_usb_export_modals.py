@@ -94,9 +94,9 @@ class TestUsbExportDialog(unittest.TestCase):
       dialog._update_state()
       assert dialog.active is True
       assert dialog.ready is True
-      assert dialog._summary.segment_count == 14
-      assert dialog._summary.bookmarked_count == 4
-      assert dialog._summary.file_count == 32
+      assert dialog._session.summary.segment_count == 14
+      assert dialog._session.summary.bookmarked_count == 4
+      assert dialog._session.summary.file_count == 32
 
   def test_ignition_on_does_not_dismiss_on_frame_one_and_auto_starts_when_off(self):
     state = _FakeUIState(offroad=True, ignition=True)

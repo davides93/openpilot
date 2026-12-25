@@ -208,6 +208,10 @@ msgstr "Înainte de a continua, confirmați următoarele:"
 msgid "Begin Training"
 msgstr "Începeți instruirea"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Black Panda"
+msgstr "Black Panda"
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "Adaugă connect.comma.ai pe ecranul principal pentru a-l folosi ca pe o aplicație"
@@ -316,6 +320,10 @@ msgstr "Conectați-l la un adaptor USB-C bun și la Wi-Fi."
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Connect to a vehicle and start ignition to inspect ECUs."
 msgstr "Conectați la un vehicul și porniți contactul pentru a inspecta ECU-urile."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Connected"
+msgstr "Conectat"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Connected to computer (Read-Only)"
@@ -663,6 +671,10 @@ msgstr "Modul Firehose poate funcționa și în timpul condusului dacă sunteți
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "Modul Firehose maximizează încărcarea datelor de antrenare pentru a îmbunătăți openpilot."
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Flipped Orientation"
+msgstr "Orientare inversată"
+
 #: openpilot/system/ui/mici_reset.py
 msgid ""
 "For a deeper reset, go to\n"
@@ -702,6 +714,10 @@ msgstr "Accesează https://connect.comma.ai de pe telefon"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
 msgstr "Acordați acces SSH tuturor cheilor publice din setările GitHub. Introduceți doar numele dvs. de utilizator."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Grey Panda"
+msgstr "Grey Panda"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
@@ -1011,6 +1027,14 @@ msgstr "Nicio rută activă"
 msgid "No release notes available."
 msgstr "Nu există note de lansare."
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Normal Orientation"
+msgstr "Orientare normală"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Not Connected"
+msgstr "Neconectat"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Not active"
 msgstr "Inactiv"
@@ -1109,6 +1133,10 @@ msgstr "Panda"
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Fiți atent"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Pedal"
+msgstr "Pedal"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1213,6 +1241,7 @@ msgstr "Repornește"
 msgid "Reboot Device"
 msgstr "Repornește dispozitivul"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Repornește și actualizează"
@@ -1241,6 +1270,14 @@ msgstr "Înregistrează și stochează sunetul microfonului în timpul condusulu
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Record microphone audio while driving."
 msgstr "Înregistrați sunetul microfonului în timpul condusului."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda"
+msgstr "Red Panda"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "Red Panda V2"
+msgstr "Red Panda V2"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
@@ -1732,6 +1769,7 @@ msgid "Vehicle & ECUs"
 msgstr "Vehicul și ECU"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -1814,6 +1852,10 @@ msgstr "Cât timp openpilot este activat, dezactivați oricând apăsând frâna
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
 msgstr "Cât timp openpilot este activat, puteți prelua accelerația și direcția în orice moment."
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "White Panda"
+msgstr "White Panda"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Wi-Fi"
@@ -1932,6 +1974,7 @@ msgstr ""
 "salvare\n"
 "momente"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "ramură"
@@ -1991,6 +2034,18 @@ msgstr "revendică prime gratis"
 msgid "clear history"
 msgstr "șterge istoricul"
 
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3"
+msgstr "comma 3"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma 3X"
+msgstr "comma 3X"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma four"
+msgstr "comma four"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "comma prime"
@@ -2003,6 +2058,10 @@ msgstr "comma prime lite"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "comma support"
 msgstr "suport comma"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "comma two"
+msgstr "comma two"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "commacare"
@@ -3013,6 +3072,10 @@ msgstr "parolă greșită"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "yes"
 msgstr "da"
+
+#: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
+msgid "{} (Connected)"
+msgstr "{} (Conectat)"
 
 #: openpilot/selfdrive/ui/layouts/home.py
 msgid "{} ALERT"

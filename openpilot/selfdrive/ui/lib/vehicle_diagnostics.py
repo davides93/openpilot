@@ -4,10 +4,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 import json
+import time
 from typing import Any
 
 from openpilot.cereal import log
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 
 COMMA_SUPPORT_URL = "https://comma.ai/support"
 RECENT_DRIVING_ALERTS_KEY = "RecentDrivingAlerts"
@@ -16,6 +18,8 @@ MAX_RECENT_DRIVING_ALERTS = 50
 _ALERT_STATUS_NAMES: dict[int, str] = {
   v: k for k, v in log.SelfdriveState.AlertStatus.schema.enumerants.items()
 }
+PARAMS_CACHE_TTL = 1.0  # seconds
+_MAX_PARAMS_CACHE_ENTRIES = 8
 
 
 class RecognitionStatus(Enum):
@@ -67,24 +71,40 @@ class VehicleDiagnosticsSnapshot:
   recent_alerts: tuple[DrivingAlertRecord, ...] = ()
 
 
+@dataclass(frozen=True)
+class _ParamsDiagnostics:
+  dongle_id: str | None
+  branch: str | None
+  last_route: str | None
+  unrecognized_alert_active: bool
+  recent_alerts: tuple[DrivingAlertRecord, ...]
+
+
+_params_cache: list[tuple[Any, float, _ParamsDiagnostics]] = []
+
+
+def invalidate_vehicle_diagnostics_cache() -> None:
+  _params_cache.clear()
+
+
 PANDA_TYPE_NAMES: dict[int, str] = {
-  int(log.PandaState.PandaType.unknown): "Not Connected",
-  int(log.PandaState.PandaType.whitePanda): "White Panda",
-  int(log.PandaState.PandaType.greyPanda): "Grey Panda",
-  int(log.PandaState.PandaType.blackPanda): "Black Panda",
-  int(log.PandaState.PandaType.pedal): "Pedal",
-  int(log.PandaState.PandaType.uno): "comma two",
-  int(log.PandaState.PandaType.dos): "comma 3",
-  int(log.PandaState.PandaType.redPanda): "Red Panda",
-  int(log.PandaState.PandaType.redPandaV2): "Red Panda V2",
-  int(log.PandaState.PandaType.tres): "comma 3X",
-  int(log.PandaState.PandaType.cuatro): "comma four",
+  int(log.PandaState.PandaType.unknown): tr_noop("Not Connected"),
+  int(log.PandaState.PandaType.whitePanda): tr_noop("White Panda"),
+  int(log.PandaState.PandaType.greyPanda): tr_noop("Grey Panda"),
+  int(log.PandaState.PandaType.blackPanda): tr_noop("Black Panda"),
+  int(log.PandaState.PandaType.pedal): tr_noop("Pedal"),
+  int(log.PandaState.PandaType.uno): tr_noop("comma two"),
+  int(log.PandaState.PandaType.dos): tr_noop("comma 3"),
+  int(log.PandaState.PandaType.redPanda): tr_noop("Red Panda"),
+  int(log.PandaState.PandaType.redPandaV2): tr_noop("Red Panda V2"),
+  int(log.PandaState.PandaType.tres): tr_noop("comma 3X"),
+  int(log.PandaState.PandaType.cuatro): tr_noop("comma four"),
 }
 
 HARNESS_STATUS_NAMES: dict[int, str] = {
-  int(log.PandaState.HarnessStatus.notConnected): "Not Connected",
-  int(log.PandaState.HarnessStatus.normal): "Normal Orientation",
-  int(log.PandaState.HarnessStatus.flipped): "Flipped Orientation",
+  int(log.PandaState.HarnessStatus.notConnected): tr_noop("Not Connected"),
+  int(log.PandaState.HarnessStatus.normal): tr_noop("Normal Orientation"),
+  int(log.PandaState.HarnessStatus.flipped): tr_noop("Flipped Orientation"),
 }
 
 ECU_DISPLAY_NAMES: dict[str, str] = {
@@ -141,8 +161,10 @@ def format_panda_type(panda_type: Any) -> tuple[str, bool]:
   except (TypeError, ValueError):
     raw = int(log.PandaState.PandaType.unknown)
   connected = raw != int(log.PandaState.PandaType.unknown)
-  name = PANDA_TYPE_NAMES.get(raw, "Connected" if connected else "Not Connected")
-  return (f"{name} (Connected)" if connected else name), connected
+  if connected:
+    name = tr(PANDA_TYPE_NAMES.get(raw, tr_noop("Connected")))
+    return tr("{} (Connected)").format(name), True
+  return tr(PANDA_TYPE_NAMES[int(log.PandaState.PandaType.unknown)]), False
 
 
 def format_harness_status(harness_status: Any) -> str:
@@ -150,7 +172,7 @@ def format_harness_status(harness_status: Any) -> str:
     raw = int(harness_status.raw) if hasattr(harness_status, "raw") else int(harness_status)
   except (TypeError, ValueError):
     raw = int(log.PandaState.HarnessStatus.notConnected)
-  return HARNESS_STATUS_NAMES.get(raw, "Not Connected")
+  return tr(HARNESS_STATUS_NAMES.get(raw, tr_noop("Not Connected")))
 
 
 def get_last_route(params: Any) -> str | None:
@@ -176,6 +198,7 @@ def dismiss_car_unrecognized_alert(params: Any, is_offroad: bool) -> bool:
   if not is_offroad:
     return False
   params.remove("Offroad_CarUnrecognized")
+  invalidate_vehicle_diagnostics_cache()
   return True
 
 
@@ -201,6 +224,7 @@ def clear_recent_driving_alerts(params: Any, is_offroad: bool) -> bool:
   if not is_offroad:
     return False
   params.remove(RECENT_DRIVING_ALERTS_KEY)
+  invalidate_vehicle_diagnostics_cache()
   return True
 
 
@@ -301,8 +325,50 @@ def format_alert_route(route: str | None) -> str:
   return f"Route {cleaned}"
 
 
-def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnosticsSnapshot:
-  recognition = get_vehicle_recognition_summary(ui_state)
+def _read_params_diagnostics(params: Any, *, force_refresh: bool = False) -> _ParamsDiagnostics:
+  now = time.monotonic()
+  if not force_refresh:
+    for idx, (cached_params, cached_at, cached_data) in enumerate(_params_cache):
+      if cached_params is params:
+        if now - cached_at < PARAMS_CACHE_TTL:
+          return cached_data
+        _params_cache.pop(idx)
+        break
+  else:
+    for idx, (cached_params, _, _) in enumerate(_params_cache):
+      if cached_params is params:
+        _params_cache.pop(idx)
+        break
+
+  raw_dongle_id = params.get("DongleId")
+  dongle_id = raw_dongle_id.strip() if isinstance(raw_dongle_id, str) and raw_dongle_id.strip() else None
+
+  raw_branch = params.get("GitBranch")
+  branch = raw_branch.strip() if isinstance(raw_branch, str) and raw_branch.strip() else None
+
+  last_route = get_last_route(params)
+  unrecognized_alert_active = params.get("Offroad_CarUnrecognized") is not None
+
+  try:
+    raw_recent_alerts = params.get(RECENT_DRIVING_ALERTS_KEY)
+  except Exception:
+    raw_recent_alerts = None
+
+  data = _ParamsDiagnostics(
+    dongle_id=dongle_id,
+    branch=branch,
+    last_route=last_route,
+    unrecognized_alert_active=unrecognized_alert_active,
+    recent_alerts=parse_recent_driving_alerts(raw_recent_alerts),
+  )
+  _params_cache.append((params, now, data))
+  if len(_params_cache) > _MAX_PARAMS_CACHE_ENTRIES:
+    _params_cache.pop(0)
+  return data
+
+
+def collect_vehicle_diagnostics(ui_state: Any, params: Any, *, force_refresh: bool = False) -> VehicleDiagnosticsSnapshot:
+  summary = get_vehicle_recognition_summary(ui_state)
   cp = getattr(ui_state, "CP", None)
   if cp is None:
     ecus: tuple[EcuInfo, ...] = ()
@@ -332,37 +398,24 @@ def collect_vehicle_diagnostics(ui_state: Any, params: Any) -> VehicleDiagnostic
     ignition_on = any(bool(s.ignitionLine or s.ignitionCan) for s in panda_states)
   else:
     panda_type_label, panda_connected = format_panda_type(getattr(ui_state, "panda_type", log.PandaState.PandaType.unknown))
-    harness_status_label = HARNESS_STATUS_NAMES[int(log.PandaState.HarnessStatus.notConnected)]
+    harness_status_label = format_harness_status(log.PandaState.HarnessStatus.notConnected)
     ignition_on = bool(getattr(ui_state, "ignition", False))
 
-  raw_dongle_id = params.get("DongleId")
-  dongle_id = raw_dongle_id.strip() if isinstance(raw_dongle_id, str) and raw_dongle_id.strip() else None
-
-  raw_branch = params.get("GitBranch")
-  branch = raw_branch.strip() if isinstance(raw_branch, str) and raw_branch.strip() else None
-
-  last_route = get_last_route(params)
-  unrecognized_alert_active = params.get("Offroad_CarUnrecognized") is not None
-
-  try:
-    raw_recent_alerts = params.get(RECENT_DRIVING_ALERTS_KEY)
-  except Exception:
-    raw_recent_alerts = None
-  recent_alerts = parse_recent_driving_alerts(raw_recent_alerts)
+  params_data = _read_params_diagnostics(params, force_refresh=force_refresh)
 
   return VehicleDiagnosticsSnapshot(
-    status=recognition.status,
-    brand=recognition.brand,
-    car_fingerprint=recognition.car_fingerprint,
+    status=summary.status,
+    brand=summary.brand,
+    car_fingerprint=summary.car_fingerprint,
     panda_type=panda_type_label,
     panda_connected=panda_connected,
     harness_status=harness_status_label,
     ignition_on=ignition_on,
     ecus=ecus,
-    dongle_id=dongle_id,
-    last_route=last_route,
-    branch=branch,
-    unrecognized_alert_active=unrecognized_alert_active,
-    support_url=build_support_url(dongle_id),
-    recent_alerts=recent_alerts,
+    dongle_id=params_data.dongle_id,
+    last_route=params_data.last_route,
+    branch=params_data.branch,
+    unrecognized_alert_active=params_data.unrecognized_alert_active,
+    support_url=build_support_url(params_data.dongle_id),
+    recent_alerts=params_data.recent_alerts,
   )
