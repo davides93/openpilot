@@ -2,9 +2,9 @@ import itertools
 import re
 
 from openpilot.common.test import OpenpilotTestCase
-from openpilot.selfdrive.car.docs import CARS_MD_TEMPLATE, STAR_ALT_TEXT, _star_icon, generate_cars_md
+from openpilot.selfdrive.car.docs import CARS_MD_TEMPLATE, STAR_ALT_TEXT, _format_hardware_cell, _star_icon, generate_cars_md
 from opendbc.car.docs import get_all_car_docs, get_all_footnotes
-from opendbc.car.docs_definitions import Star
+from opendbc.car.docs_definitions import Star, SupportType
 
 
 class TestCarDocs(OpenpilotTestCase):
@@ -65,4 +65,44 @@ class TestCarDocs(OpenpilotTestCase):
 
     for star, expected_alt in STAR_ALT_TEXT.items():
       assert _star_icon(star).format(star.value) == f'![{expected_alt}](assets/icon-star-{star.value}.svg)'
+
+    assert '>Buy Here</a>' not in generated, "Hardware purchase links must include the vehicle name"
+    assert '<summary>Parts</summary>' not in generated, "Parts disclosures must include a vehicle-specific aria-label"
+    assert '<summary>Tools</summary>' not in generated, "Tools disclosures must include a vehicle-specific aria-label"
+
+    upstream_cars = [c for c in self.all_cars if c.support_type == SupportType.UPSTREAM]
+    expected_hardware_cars = [c for c in upstream_cars if c.car_parts.parts]
+    buy_links = re.findall(r'<a href="https://comma\.ai/shop/[^"]+">Buy Here for ([^<]+)</a>', generated)
+    assert len(buy_links) == len(expected_hardware_cars)
+
+    parts_summaries = re.findall(r'<summary aria-label="Parts for ([^"]+)">Parts</summary>', generated)
+    assert len(parts_summaries) == len(expected_hardware_cars)
+
+    summary_tags = re.findall(r'<summary\b[^>]*>.*?</summary>', generated)
+    assert summary_tags, "Expected <summary> disclosures in generated CARS.md"
+    for tag in summary_tags:
+      assert re.match(r'^<summary aria-label="(?:Parts|Tools) for [^"]+">(?:Parts|Tools)</summary>$', tag), (
+        f"Unexpected summary tag format: {tag}"
+      )
+
+    comma_body_lines = [line for line in generated.splitlines() if line.startswith('|comma|body|')]
+    assert len(comma_body_lines) == 1
+    assert comma_body_lines[0].split('|')[9] == 'None'
+
+  def test_format_hardware_cell_escaping_and_passthrough(self):
+    assert _format_hardware_cell('None', 'comma body') == 'None'
+
+    raw = (
+      '<details><summary>Parts</summary><sub>- 1 harness<br>' +
+      '<a href="https://comma.ai/shop/comma-3x?harness=test">Buy Here</a></sub></details>' +
+      '<details><summary>Tools</summary><sub>- 1 Pry Tool</sub></details>'
+    )
+    formatted = _format_hardware_cell(raw, 'Make "Model" & <Trim> \'26')
+    escaped = 'Make &quot;Model&quot; &amp; &lt;Trim&gt; &#x27;26'
+    assert f'<summary aria-label="Parts for {escaped}">Parts</summary>' in formatted
+    assert f'<summary aria-label="Tools for {escaped}">Tools</summary>' in formatted
+    assert f'>Buy Here for {escaped}</a>' in formatted
+    assert '>Buy Here</a>' not in formatted
+    assert '<summary>Parts</summary>' not in formatted
+    assert '<summary>Tools</summary>' not in formatted
 

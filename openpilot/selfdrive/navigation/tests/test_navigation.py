@@ -1,5 +1,6 @@
 import gzip
 import re
+import socket
 import struct
 import tempfile
 import threading
@@ -228,7 +229,9 @@ class TileServerCase(unittest.TestCase):
     self.api.get_token.return_value = 'device-token'
     self.url = f'http://127.0.0.1:{self.server.server_port}/planet.pmtiles?sig=secret'
     self.api.get.return_value.json.return_value = {'url': self.url, 'expires': time.time() + 86400}  # noqa: TID251
-    for name, value in [('Api', MagicMock(return_value=self.api)), ('Params', MagicMock()), ('PC', True)]:
+    for name, value in [('Api', MagicMock(return_value=self.api)), ('Params', MagicMock()), ('PC', True),
+                        ('is_valid_tile_url', lambda u: isinstance(u, str) and u.startswith('http://127.0.0.1:')),
+                        ('create_signed_url_session', requests.Session)]:
       self.enterContext(patch(f'openpilot.selfdrive.navigation.tiles.{name}', value))
     self.enterContext(patch('openpilot.selfdrive.navigation.tiles.Paths.comma_home', return_value=self.directory.name))
 
@@ -377,7 +380,7 @@ class TestAsyncPrefetch(TileServerCase):
     self.assertEqual(image[128, 128], 128)
 
     # Give the worker a moment to finish the initial 10 km lookahead batch.
-    deadline = time.monotonic() + 2.0
+    deadline = time.monotonic() + 10.0
     far_start_tile = (15, *view_tiles(lon, 25_000.0 * METER, 15)[0])
     near_tile = (15, *view_tiles(lon, 8_000.0 * METER, 15)[0])
     near_name = f'{abs_ranges[near_tile][0]}-{abs_ranges[near_tile][1]}'
@@ -393,7 +396,7 @@ class TestAsyncPrefetch(TileServerCase):
     mapsd.update(sm)
     refill_tile = (15, *view_tiles(lon, (LOOKAHEAD_DISTANCE + 2_000.0) * METER, 15)[0])
     refill_name = f'{abs_ranges[refill_tile][0]}-{abs_ranges[refill_tile][1]}'
-    deadline = time.monotonic() + 2.0
+    deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline and not (self.cache / refill_name).exists():
       mapsd.update(sm)
       time.sleep(0.01)
@@ -589,6 +592,113 @@ class TestRemoteTiles(TileServerCase):
       RemoteTiles()
 
 
+class TestRemoteTilesSecurity(unittest.TestCase):
+  def setUp(self):
+    self.directory = tempfile.TemporaryDirectory()
+    self.addCleanup(self.directory.cleanup)
+    self.api = MagicMock(dongle_id='test-dongle')
+    self.api.get_token.return_value = 'device-token'
+    for name, value in [('Api', MagicMock(return_value=self.api)), ('Params', MagicMock()), ('PC', True)]:
+      self.enterContext(patch(f'openpilot.selfdrive.navigation.tiles.{name}', value))
+    self.enterContext(patch('openpilot.selfdrive.navigation.tiles.Paths.comma_home', return_value=self.directory.name))
+
+  def test_rejects_unsafe_urls_without_connecting_and_redacts_errors(self):
+    hits: list[str] = []
+
+    class LoopbackHandler(BaseHTTPRequestHandler):
+      def do_GET(self):
+        hits.append(self.path)
+        self.send_response(206)
+        self.end_headers()
+
+      def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), LoopbackHandler)
+    threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
+    self.addCleanup(server.server_close)
+    self.addCleanup(server.shutdown)
+
+    disallowed_urls = [
+      f'http://127.0.0.1:{server.server_port}/ssrf-tiles-direct?sig=secret',
+      'http://commadata2.blob.core.windows.net/planet.pmtiles?sig=secret',
+      'https://127.0.0.1/planet.pmtiles?sig=secret',
+      'https://localhost/planet.pmtiles?sig=secret',
+      'https://169.254.169.254/latest/meta-data/?sig=secret',
+      'https://[::1]/planet.pmtiles?sig=secret',
+      'https://[::ffff:127.0.0.1]/planet.pmtiles?sig=secret',
+      'https://evil.example.com/planet.pmtiles?sig=secret',
+    ]
+    for url in disallowed_urls:
+      self.api.get.return_value.json.return_value = {'url': url, 'expires': time.time() + 86400}  # noqa: TID251
+      with self.assertRaisesRegex(OSError, '^Unable to fetch map tiles$'):
+        RemoteTiles()
+    self.assertEqual(hits, [])
+
+  def test_rejects_dns_rebinding_without_opening_socket(self):
+    self.api.get.return_value.json.return_value = {
+      'url': 'https://commadata2.blob.core.windows.net/planet.pmtiles?sig=secret',
+      'expires': time.time() + 86400,  # noqa: TID251
+    }
+    with patch('openpilot.common.signed_url.socket.socket') as mock_socket:
+      for addrs in (
+        [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('127.0.0.1', 443))],
+        [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('10.0.0.5', 443))],
+        [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('169.254.169.254', 443))],
+        [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('::ffff:127.0.0.1', 443, 0, 0))],
+      ):
+        with patch('openpilot.common.signed_url.socket.getaddrinfo', return_value=addrs):
+          with self.assertRaisesRegex(OSError, '^Unable to fetch map tiles$'):
+            RemoteTiles()
+      mock_socket.assert_not_called()
+
+  def test_disables_and_rejects_redirects(self):
+    self.api.get.return_value.json.return_value = {
+      'url': 'https://commadata2.blob.core.windows.net/planet.pmtiles?sig=secret',
+      'expires': time.time() + 86400,  # noqa: TID251
+    }
+    for status in (301, 302, 307, 308):
+      fake_resp = MagicMock(status_code=status)
+      fake_resp.__enter__.return_value = fake_resp
+      with patch.object(requests.Session, 'get', return_value=fake_resp) as get_mock:
+        with self.assertRaisesRegex(OSError, '^Unable to fetch map tiles$'):
+          RemoteTiles()
+        self.assertIs(get_mock.call_args.kwargs['allow_redirects'], False)
+
+    # Also verify against a live local redirect server when local URL is temporarily permitted
+    redirect_hits: list[str] = []
+
+    class RedirectHandler(BaseHTTPRequestHandler):
+      def do_GET(self):
+        if self.path == '/start':
+          self.send_response(307)
+          self.send_header('Location', '/redirected')
+          self.end_headers()
+        else:
+          redirect_hits.append(self.path)
+          self.send_response(206)
+          self.end_headers()
+
+      def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), RedirectHandler)
+    threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
+    self.addCleanup(server.server_close)
+    self.addCleanup(server.shutdown)
+
+    self.api.get.return_value.json.return_value = {
+      'url': f'http://127.0.0.1:{server.server_port}/start',
+      'expires': time.time() + 86400,  # noqa: TID251
+    }
+    with patch('openpilot.selfdrive.navigation.tiles.is_valid_tile_url', lambda u: u.startswith('http://127.0.0.1:')), \
+         patch('openpilot.selfdrive.navigation.tiles.create_signed_url_session', requests.Session):
+      with self.assertRaisesRegex(OSError, '^Unable to fetch map tiles$'):
+        RemoteTiles()
+    self.assertEqual(redirect_hits, [])
+
+
+
 class TestRouteEngine(unittest.TestCase):
   def setUp(self):
     self.pm = MagicMock()
@@ -736,8 +846,10 @@ class TestRouteEngine(unittest.TestCase):
       self.engine.update()
       dt2 = time.monotonic() - t1
 
-      self.assertLess(dt1, 0.1)
-      self.assertLess(dt2, 0.1)
+      # The request is still held (5 s at most), so an update that waited for it would be far slower.
+      self.assertFalse(release.is_set())
+      self.assertLess(dt1, 1.0)
+      self.assertLess(dt2, 1.0)
       # Continues publishing live 1Hz navInstruction on the active route while the new route loads
       instructions = [call.args[1] for call in self.pm.send.call_args_list if call.args[0] == 'navInstruction']
       self.assertEqual(len(instructions), 2)

@@ -30,14 +30,13 @@ env:
   VARIANTS: "mici:mici_ui_replay:openpilot_master_ui_mici_raylib big:tizi_ui_replay:openpilot_master_ui_big_raylib"
 
 jobs:
-  preview:
+  prepare_diff:
     if: github.repository == 'commaai/openpilot'
-    name: preview
+    name: prepare diff
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
       actions: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,6 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Waiting for ui generation to end
         uses: lewagon/wait-on-check-action@1d57e2c51a58d812d2765e036a028b6bdb5a6154
@@ -82,58 +82,63 @@ jobs:
           name: ui-report-1-${{ env.REPORT_NAME }}
           path: ${{ github.workspace }}/pr_ui
 
-      - name: Validate proposed ui artifacts
+      - name: Validate proposed ui
         run: |
           for variant in $VARIANTS; do
             IFS=':' read -r _ video _ <<< "$variant"
-            path="${{ github.workspace }}/pr_ui/${video}.mp4"
-            if [ ! -f "$path" ] || [ -L "$path" ]; then
-              echo "Invalid or missing artifact file: $path" >&2
-              exit 1
+            src="${{ github.workspace }}/pr_ui/${video}.mp4"
+            if [ -f "$src" ] && [ ! -L "$src" ]; then
+              continue
             fi
+            echo "Expected regular non-symlink file: $src" >&2
+            exit 1
           done
 
-      - name: Getting mici master ui
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: commaai/ci-artifacts
-          ssh-key: ${{ secrets.CI_ARTIFACTS_DEPLOY_KEY }}
-          path: ${{ github.workspace }}/master_mici
-          ref: openpilot_master_ui_mici_raylib
-
-      - name: Getting big master ui
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: commaai/ci-artifacts
-          ssh-key: ${{ secrets.CI_ARTIFACTS_DEPLOY_KEY }}
-          path: ${{ github.workspace }}/master_big
-          ref: openpilot_master_ui_big_raylib
-
-      - name: Saving new master ui
+      - name: Stage new master ui
         if: github.ref == 'refs/heads/master' && github.event_name == 'push'
         run: |
+          mkdir -p "${{ github.workspace }}/staged_ui"
           for variant in $VARIANTS; do
-            IFS=':' read -r name video branch <<< "$variant"
+            IFS=':' read -r _ video _ <<< "$variant"
             src="${{ github.workspace }}/pr_ui/${video}.mp4"
-            if [ ! -f "$src" ] || [ -L "$src" ]; then
-              echo "Invalid or missing artifact file: $src" >&2
+            if [ -f "$src" ] && [ ! -L "$src" ]; then
+              cp "$src" "${{ github.workspace }}/staged_ui/${video}.mp4"
+            else
+              echo "Expected regular non-symlink file: $src" >&2
               exit 1
             fi
-            master_dir="${{ github.workspace }}/master_${name}"
-            cd "$master_dir"
-            git checkout --orphan=new_branch
-            git rm -rf *
-            git branch -D "$branch"
-            git branch -m "$branch"
-            git config user.name "GitHub Actions Bot"
-            git config user.email "<>"
-            cp -- "$src" .
-            git add .
-            git commit -m "${name} video for commit ${{ env.SHA }}"
-            git push origin "$branch" --force
           done
 
+      - name: Upload sanitized master UI artifact
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ui-preview-sanitized-${{ env.REPORT_NAME }}
+          if-no-files-found: error
+          path: |
+            staged_ui/mici_ui_replay.mp4
+            staged_ui/tizi_ui_replay.mp4
+
+      - name: Getting mici master ui
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: commaai/ci-artifacts
+          path: ${{ github.workspace }}/master_mici
+          ref: openpilot_master_ui_mici_raylib
+          persist-credentials: false
+
+      - name: Getting big master ui
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: commaai/ci-artifacts
+          path: ${{ github.workspace }}/master_big
+          ref: openpilot_master_ui_big_raylib
+          persist-credentials: false
+
       - name: Setup FFmpeg
+        if: github.event_name == 'pull_request_target'
         uses: AnimMouse/setup-ffmpeg@178e0b4a408f06ce40d896c3cd79f50fa6f8b0c3
 
       - name: Finding diffs
@@ -142,23 +147,35 @@ jobs:
         run: |
           export PYTHONPATH=${{ github.workspace }}
           baseurl="https://github.com/commaai/ci-artifacts/raw/refs/heads/${{ env.BRANCH_NAME }}"
+          mkdir -p "${{ github.workspace }}/staged_ui"
 
           BODY="" DIFFS=()
           for variant in $VARIANTS; do
             IFS=':' read -r name video _ <<< "$variant"
             diff_name="${name}_diff"
+            pr_video="${{ github.workspace }}/pr_ui/${video}.mp4"
+            master_video="${{ github.workspace }}/master_${name}/${video}.mp4"
 
-            mv "${{ github.workspace }}/pr_ui/${video}.mp4" "${{ github.workspace }}/pr_ui/${video}_proposed.mp4"
-            cp "${{ github.workspace }}/master_${name}/${video}.mp4" "${{ github.workspace }}/pr_ui/${video}_master.mp4"
+            if ! { [ -f "$pr_video" ] && [ ! -L "$pr_video" ]; }; then
+              echo "Expected regular non-symlink file: $pr_video" >&2
+              exit 1
+            fi
+            if ! { [ -f "$master_video" ] && [ ! -L "$master_video" ]; }; then
+              echo "Expected regular non-symlink file: $master_video" >&2
+              exit 1
+            fi
+
+            cp "$pr_video" "${{ github.workspace }}/staged_ui/${video}_proposed.mp4"
+            cp "$master_video" "${{ github.workspace }}/staged_ui/${video}_master.mp4"
 
             diff_exit_code=0
             python3 ${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/diff.py \
-              "${{ github.workspace }}/pr_ui/${video}_master.mp4" \
-              "${{ github.workspace }}/pr_ui/${video}_proposed.mp4" \
+              "${{ github.workspace }}/staged_ui/${video}_master.mp4" \
+              "${{ github.workspace }}/staged_ui/${video}_proposed.mp4" \
               "${diff_name}.html" --basedir "$baseurl" --no-open || diff_exit_code=$?
 
-            cp "${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/report/${diff_name}.html" "${{ github.workspace }}/pr_ui/"
-            cp "${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/report/${diff_name}.mp4" "${{ github.workspace }}/pr_ui/"
+            cp "${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/report/${diff_name}.html" "${{ github.workspace }}/staged_ui/${diff_name}.html"
+            cp "${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/report/${diff_name}.mp4" "${{ github.workspace }}/staged_ui/${diff_name}.mp4"
 
             REPORT_URL="https://commaai.github.io/ci-artifacts/${diff_name}_pr_${{ github.event.number }}.html"
             if [ $diff_exit_code -eq 0 ]; then
@@ -175,7 +192,115 @@ jobs:
             status=diff summary="${DIFFS[*]} changed"
           fi
           jq -n --arg status "$status" --arg summary "$summary" --arg body "$BODY" --arg sha "$SHA" \
-            '{key: "ui_preview", title: "UI preview", $status, $summary, $body, $sha}' > "${{ github.workspace }}/ui_preview.json"
+            '{key: "ui_preview", title: "UI preview", $status, $summary, $body, $sha}' > "${{ github.workspace }}/staged_ui/ui_preview.json"
+
+      - name: Upload sanitized PR diff artifact
+        if: github.event_name == 'pull_request_target'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ui-preview-sanitized-${{ env.REPORT_NAME }}
+          if-no-files-found: error
+          path: |
+            staged_ui/mici_ui_replay_master.mp4
+            staged_ui/mici_ui_replay_proposed.mp4
+            staged_ui/mici_diff.mp4
+            staged_ui/mici_diff.html
+            staged_ui/tizi_ui_replay_master.mp4
+            staged_ui/tizi_ui_replay_proposed.mp4
+            staged_ui/big_diff.mp4
+            staged_ui/big_diff.html
+            staged_ui/ui_preview.json
+
+  publish:
+    needs: prepare_diff
+    if: github.repository == 'commaai/openpilot' && (github.event_name == 'pull_request_target' || (github.ref == 'refs/heads/master' && github.event_name == 'push'))
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout pr_comment.py
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: openpilot/tools/lib/pr_comment.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Download sanitized UI artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: ui-preview-sanitized-${{ env.REPORT_NAME }}
+          path: ${{ github.workspace }}/staged_ui
+
+      - name: Validate sanitized artifact
+        run: |
+          verify_file() {
+            if [ -f "$1" ] && [ ! -L "$1" ]; then
+              return 0
+            fi
+            echo "Expected regular non-symlink file: $1" >&2
+            exit 1
+          }
+
+          if [ "${{ github.ref }}" = "refs/heads/master" ] && [ "${{ github.event_name }}" = "push" ]; then
+            for variant in $VARIANTS; do
+              IFS=':' read -r _ video _ <<< "$variant"
+              verify_file "${{ github.workspace }}/staged_ui/${video}.mp4"
+            done
+          elif [ "${{ github.event_name }}" = "pull_request_target" ]; then
+            for variant in $VARIANTS; do
+              IFS=':' read -r name video _ <<< "$variant"
+              diff_name="${name}_diff"
+              verify_file "${{ github.workspace }}/staged_ui/${video}_master.mp4"
+              verify_file "${{ github.workspace }}/staged_ui/${video}_proposed.mp4"
+              verify_file "${{ github.workspace }}/staged_ui/${diff_name}.mp4"
+              verify_file "${{ github.workspace }}/staged_ui/${diff_name}.html"
+            done
+            verify_file "${{ github.workspace }}/staged_ui/ui_preview.json"
+            jq empty "${{ github.workspace }}/staged_ui/ui_preview.json"
+          fi
+
+      - name: Checkout ci-artifacts mici branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: commaai/ci-artifacts
+          ssh-key: ${{ secrets.CI_ARTIFACTS_DEPLOY_KEY }}
+          path: ${{ github.workspace }}/master_mici
+          ref: openpilot_master_ui_mici_raylib
+
+      - name: Checkout ci-artifacts big branch
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: commaai/ci-artifacts
+          ssh-key: ${{ secrets.CI_ARTIFACTS_DEPLOY_KEY }}
+          path: ${{ github.workspace }}/master_big
+          ref: openpilot_master_ui_big_raylib
+
+      - name: Saving new master ui
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: |
+          for variant in $VARIANTS; do
+            IFS=':' read -r name video branch <<< "$variant"
+            master_dir="${{ github.workspace }}/master_${name}"
+            cd "$master_dir"
+            git checkout --orphan=new_branch
+            git rm -rf --ignore-unmatch .
+            git branch -D "$branch"
+            git branch -m "$branch"
+            git config user.name "GitHub Actions Bot"
+            git config user.email "<>"
+            cp "${{ github.workspace }}/staged_ui/${video}.mp4" "./${video}.mp4"
+            git add -- "${video}.mp4"
+            git commit -m "${name} video for commit ${{ env.SHA }}"
+            git push origin "$branch" --force
+          done
 
       - name: Saving proposed ui
         if: github.event_name == 'pull_request_target'
@@ -183,36 +308,52 @@ jobs:
         run: |
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git checkout --orphan=${{ env.BRANCH_NAME }}
-          git rm -rf *
+          git checkout --orphan="${{ env.BRANCH_NAME }}"
+          git rm -rf --ignore-unmatch .
           for variant in $VARIANTS; do
             IFS=':' read -r name video _ <<< "$variant"
             diff_name="${name}_diff"
-            for file in "${video}_master.mp4" "${video}_proposed.mp4" "${diff_name}.mp4" "${diff_name}.html"; do
-              src="${{ github.workspace }}/pr_ui/${file}"
-              if [ ! -f "$src" ] || [ -L "$src" ]; then
-                echo "Invalid or missing artifact file: $src" >&2
-                exit 1
-              fi
-              cp -- "$src" .
+            for f in "${video}_master.mp4" "${video}_proposed.mp4" "${diff_name}.mp4" "${diff_name}.html"; do
+              cp -- "${{ github.workspace }}/staged_ui/${f}" "./${f}"
+              git add -- "${f}"
             done
           done
-          git add .
           git commit -m "ui videos for PR #${{ github.event.number }}"
-          git push origin ${{ env.BRANCH_NAME }} --force
+          git push origin "${{ env.BRANCH_NAME }}" --force
 
-          # Append diff reports to report files branch
-          git fetch origin ${{ env.REPORT_FILES_BRANCH_NAME }}
-          git checkout ${{ env.REPORT_FILES_BRANCH_NAME }}
+          # Append diff reports to report files branch with bounded fetch/rebase retries
+          git fetch origin "${{ env.REPORT_FILES_BRANCH_NAME }}"
+          git checkout -B "${{ env.REPORT_FILES_BRANCH_NAME }}" "origin/${{ env.REPORT_FILES_BRANCH_NAME }}"
           for variant in $VARIANTS; do
             IFS=':' read -r name _ _ <<< "$variant"
             diff_name="${name}_diff"
-            cp "${{ github.workspace }}/openpilot/selfdrive/ui/tests/diff/report/${diff_name}.html" "${diff_name}_pr_${{ github.event.number }}.html"
-            git add "${diff_name}_pr_${{ github.event.number }}.html"
+            cp "${{ github.workspace }}/staged_ui/${diff_name}.html" "./${diff_name}_pr_${{ github.event.number }}.html"
+            git add -- "${diff_name}_pr_${{ github.event.number }}.html"
           done
-          git commit -m "ui diff reports for PR #${{ github.event.number }}" || echo "No changes to commit"
-          git push origin ${{ env.REPORT_FILES_BRANCH_NAME }}
+          if ! git diff --cached --quiet; then
+            git commit -m "ui diff reports for PR #${{ github.event.number }}"
+            max_attempts=5
+            pushed=0
+            for attempt in $(seq 1 "$max_attempts"); do
+              if git push origin "${{ env.REPORT_FILES_BRANCH_NAME }}"; then
+                pushed=1
+                break
+              fi
+              if [ "$attempt" -lt "$max_attempts" ]; then
+                echo "Push to ${{ env.REPORT_FILES_BRANCH_NAME }} failed (attempt ${attempt}/${max_attempts}), fetching and rebasing..." >&2
+                sleep "$attempt"
+                git fetch origin "${{ env.REPORT_FILES_BRANCH_NAME }}"
+                git rebase "origin/${{ env.REPORT_FILES_BRANCH_NAME }}"
+              fi
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "Failed to push to ${{ env.REPORT_FILES_BRANCH_NAME }} after ${max_attempts} attempts" >&2
+              exit 1
+            fi
+          else
+            echo "No changes to commit"
+          fi
 
       - name: Comment on PR
         if: github.event_name == 'pull_request_target'
-        run: python3 openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} ui_preview.json
+        run: python3 openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} "${{ github.workspace }}/staged_ui/ui_preview.json"
