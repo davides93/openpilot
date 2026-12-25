@@ -113,7 +113,6 @@ msgid "Account"
 msgstr "Обліковий запис"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "Активно"
 
@@ -130,7 +129,6 @@ msgid "Advanced"
 msgstr "Розширені"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "Агресивн."
 
@@ -182,10 +180,18 @@ msgstr "Ви впевнені, що хочете скинути калібрув
 msgid "Are you sure you want to reset your device?"
 msgstr "Ви впевнені, що хочете скинути пристрій?"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
+msgstr "Ви впевнені, що хочете відновити збережені налаштування? Поточні параметри буде перезаписано."
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "Ви впевнені, що хочете видалити?"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."
+msgstr "Ви впевнені, що хочете видалити? Видалення очистить /data, включно з усіма збереженими налаштуваннями, APN та SSH-ключами."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
@@ -213,6 +219,30 @@ msgstr "Уникати будівельних огорож, конусів чи 
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "Назад"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up Now"
+msgstr "Зберегти копію"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up and Uninstall"
+msgstr "Зберегти копію і видалити"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "Back up or restore preferences to persistent storage. (vehicle must be off)"
+msgstr "Зберегти або відновити налаштування у постійне сховище. (авто вимкнене)"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup saved ({} settings)."
+msgstr "Резервну копію збережено ({} налаштувань)."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."
+msgstr "Резервні копії зберігаються після видалення та скидання до заводських налаштувань. Для відновлення автомобіль має бути вимкнений."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
@@ -247,7 +277,6 @@ msgid "Branch"
 msgstr "Гілка"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "Яскравий"
 
@@ -276,7 +305,7 @@ msgstr "Камера салону"
 msgid "Camera starting..."
 msgstr "Запуск камери..."
 
-#: openpilot/system/ui/text.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -326,6 +355,7 @@ msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Натисніть «add new device» і відскануйте QR-код праворуч."
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "Закрити"
 
@@ -462,6 +492,10 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "Вимкніть, щоб використовувати штатну систему допомоги водієві."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "Від’єднайте Chestnut від основного порту USB-C перед використанням режиму USB-експорту."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
 msgstr "Від'єднайте USB-аксесуар від основного порту USB-C перед використанням режиму експорту USB."
 
@@ -489,9 +523,7 @@ msgstr "Вимкніть openpilot, щоб перезавантажити"
 msgid "Disengage to Reset Calibration"
 msgstr "Деактивуйте для скидання калібрування"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "Вимкніть, щоб {}"
 
@@ -546,7 +578,6 @@ msgid "Download"
 msgstr "Завантажити"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "Водій відволікся"
 
@@ -908,6 +939,11 @@ msgstr "Запалювання"
 msgid "Improve Driver Monitoring"
 msgstr "Покращити моніторинг водія"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Included as Settings/settings_backup.json"
+msgstr "Включено як Settings/settings_backup.json"
+
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
 msgstr "Включає цілодобовий LTE-зв'язок, 1 рік зберігання поїздок і віддалений доступ"
@@ -976,6 +1012,11 @@ msgstr "Остання поїздка"
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "Останній маршрут"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Last local backup"
+msgstr "Остання локальна копія"
 
 #: openpilot/selfdrive/ui/lib/trip_stats.py
 msgid "Last: {} · {} · {}"
@@ -1136,6 +1177,13 @@ msgstr "Мереж Wi-Fi не знайдено"
 msgid "No active route"
 msgstr "Немає активного маршруту"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "No backup"
+msgstr "Немає копії"
+
 #: openpilot/selfdrive/ui/widgets/trip_summary.py
 msgid "No drives recorded yet"
 msgstr "Поїздок ще не записано"
@@ -1255,7 +1303,6 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "Будьте уважні"
 
@@ -1276,6 +1323,7 @@ msgid "Personality"
 msgstr "Стиль"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Будь ласка, підключіться до Wi-Fi, щоб завершити початкове сполучення."
 
@@ -1388,7 +1436,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Детальніше на docs.comma.ai/limitations."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Перезавантажити"
@@ -1397,7 +1444,6 @@ msgstr "Перезавантажити"
 msgid "Reboot Device"
 msgstr "Перезавантажте пристрій"
 
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "Перезавантажити та оновити"
@@ -1457,7 +1503,6 @@ msgid "Regulatory"
 msgstr "Нормативні документи"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "Спокійний"
 
@@ -1494,7 +1539,6 @@ msgid "Request timed out"
 msgstr "Час запиту вичерпано"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "Скинути"
 
@@ -1526,13 +1570,30 @@ msgstr "Скидання стирає весь вміст і дані корис
 msgid "Restart"
 msgstr "Перезапустити"
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore"
+msgstr "Відновити"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore Backup"
+msgstr "Відновити копію"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings ({} skipped)."
+msgstr "Відновлено {} налаштувань ({} пропущено)."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings."
+msgstr "Відновлено {} налаштувань."
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "Кнопка Resume відновлює попередню максимальну швидкість."
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "Повторити"
 
@@ -1641,6 +1702,19 @@ msgstr "Серійний номер"
 msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
 msgstr "Вкажіть ім'я точки доступу (APN) вашого оператора. Залиште порожнім для автоналаштування."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings Backup"
+msgstr "Резервна копія налаштувань"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings backup failed: {}"
+msgstr "Помилка резервного копіювання налаштувань: {}"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Share the device's internet connection through a Wi-Fi hotspot."
 msgstr "Поділіться інтернетом пристрою через точку доступу Wi-Fi."
@@ -1662,7 +1736,6 @@ msgid "Software"
 msgstr "Програма"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "Стандарт"
 
@@ -1892,6 +1965,8 @@ msgid "UPGRADE"
 msgstr "ОНОВИТИ"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "Режим USB-експорту"
@@ -1923,7 +1998,6 @@ msgstr "Недоступно"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "Видалити"
 
@@ -1938,6 +2012,14 @@ msgstr "Видалити та скинути?"
 #: openpilot/system/ui/text.py
 msgid "Uninstall / Reset"
 msgstr "Видалити / Скинути"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall Without Backup"
+msgstr "Видалити без копії"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall openpilot"
+msgstr "Видалити openpilot"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -2013,7 +2095,6 @@ msgid "Vehicle & ECUs"
 msgstr "Авто та ЕБУ"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -2030,6 +2111,12 @@ msgstr "Авто розпізнано"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Vehicle must be off to preview driver camera."
 msgstr "Автомобіль має бути вимкнений для попереднього перегляду камери водія."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Vehicle must be off."
+msgstr "Автомобіль має бути вимкнений."
 
 #: openpilot/system/ui/text.py
 msgid "Visit {}"
@@ -2179,7 +2266,6 @@ msgstr "акаунт"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "активно"
 
@@ -2219,6 +2305,22 @@ msgstr "авто"
 msgid "back"
 msgstr "назад"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"back up\n"
+"now"
+msgstr ""
+"зберегти\n"
+"копію"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"back up &\n"
+"uninstall"
+msgstr ""
+"копія та\n"
+"видалення"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid ""
 "bookmarking\n"
@@ -2227,7 +2329,6 @@ msgstr ""
 "збереження\n"
 "моментів"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "гілка"
@@ -2267,7 +2368,6 @@ msgstr ""
 msgid "check for update"
 msgstr "перевірити оновлення"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "перевіряю..."
@@ -2428,7 +2528,7 @@ msgstr "вниз"
 msgid "download update"
 msgstr "завантажити оновлення"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "завантажую..."
 
@@ -2526,6 +2626,10 @@ msgstr "введіть пароль..."
 msgid "enter profile name"
 msgstr "введіть назву профілю"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "erases /data"
+msgstr "очищає /data"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2550,7 +2654,7 @@ msgstr "помилка завантаження"
 msgid "failed to update"
 msgstr "помилка оновлення"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "завершую..."
 
@@ -2633,7 +2737,6 @@ msgid "km"
 msgstr "км"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "км/год"
@@ -2675,9 +2778,7 @@ msgid "lifetime"
 msgstr "усього"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "завантаження..."
 
@@ -2729,7 +2830,6 @@ msgstr "модель"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2747,7 +2847,7 @@ msgstr "мережа"
 msgid "network usage"
 msgstr "трафік мережі"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "ніколи"
 
@@ -2816,7 +2916,7 @@ msgstr "не задано"
 msgid "not subscribed"
 msgstr "без підписки"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "зараз"
 
@@ -3085,6 +3185,14 @@ msgstr ""
 "скидання стирає всі\n"
 "дані користувача"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"restore\n"
+"backup"
+msgstr ""
+"відновити\n"
+"копію"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "restore defaults"
 msgstr "відновити стандартні"
@@ -3162,6 +3270,14 @@ msgstr "с"
 msgid "serial"
 msgstr "серійний"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"settings\n"
+"backup"
+msgstr ""
+"копія\n"
+"налаштувань"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "SIM"
@@ -3208,6 +3324,14 @@ msgstr ""
 "проведіть для\n"
 "скидання"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"slide to\n"
+"restore"
+msgstr ""
+"проведіть для\n"
+"відновлення"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
@@ -3217,6 +3341,7 @@ msgstr ""
 "видалення"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -3312,6 +3437,14 @@ msgstr "налагодження UI"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall"
 msgstr "видалити"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"uninstall\n"
+"without backup"
+msgstr ""
+"видалити\n"
+"без копії"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
@@ -3485,6 +3618,11 @@ msgstr "так"
 msgid "{} (Connected)"
 msgstr "{} (Підключено)"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "{} ({} settings)"
+msgstr "{} ({} налаштувань)"
+
 #: openpilot/system/ui/text.py
 msgid "{} - Technical Details"
 msgstr "{} — Технічні деталі"
@@ -3496,7 +3634,7 @@ msgstr[0] "{} СПОВІЩЕННЯ"
 msgstr[1] "{} СПОВІЩЕННЯ"
 msgstr[2] "{} СПОВІЩЕНЬ"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} день тому"
@@ -3517,14 +3655,14 @@ msgstr[0] "{} поїздка"
 msgstr[1] "{} поїздки"
 msgstr[2] "{} поїздок"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} годину тому"
 msgstr[1] "{} години тому"
 msgstr[2] "{} годин тому"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} хвилину тому"
@@ -3534,6 +3672,10 @@ msgstr[2] "{} хвилин тому"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} сегментів ({} у закладках) • {} відеофайлів • Лише читання"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "{} settings"
+msgstr "{} налаштувань"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"

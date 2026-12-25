@@ -113,7 +113,6 @@ msgid "Account"
 msgstr "账户"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "已激活"
 
@@ -130,7 +129,6 @@ msgid "Advanced"
 msgstr "高级"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "激进"
 
@@ -182,10 +180,18 @@ msgstr "确定要重置校准吗？"
 msgid "Are you sure you want to reset your device?"
 msgstr "您确定要重置您的设备吗？"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
+msgstr "确定要恢复已保存的设置吗？当前偏好设置将被覆盖。"
+
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "确定要卸载吗？"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."
+msgstr "确定要卸载吗？卸载将清除 /data，包括所有已保存的设置、蜂窝 APN 和 SSH 密钥。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Audio is included in dashcam videos in comma connect."
@@ -213,6 +219,30 @@ msgstr "避开施工护栏、锥桶或行人。"
 #: openpilot/system/ui/widgets/network.py
 msgid "Back"
 msgstr "返回"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up Now"
+msgstr "立即备份"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Back Up and Uninstall"
+msgstr "备份并卸载"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "Back up or restore preferences to persistent storage. (vehicle must be off)"
+msgstr "将偏好设置备份到持久存储或从中恢复。（车辆必须熄火）"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup saved ({} settings)."
+msgstr "备份已保存（{} 项设置）。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."
+msgstr "备份在卸载和恢复出厂设置后仍会保留。恢复时车辆必须熄火。"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
@@ -247,7 +277,6 @@ msgid "Branch"
 msgstr "分支"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "亮"
 
@@ -276,7 +305,7 @@ msgstr "车内摄像头"
 msgid "Camera starting..."
 msgstr "正在启动摄像头..."
 
-#: openpilot/system/ui/text.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -326,6 +355,7 @@ msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "点击“add new device”，扫描右侧二维码"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "关闭"
 
@@ -462,6 +492,10 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "禁用以使用车辆原厂驾驶辅助。"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "使用 USB 导出模式前，请先从主 USB-C 接口断开 Chestnut。"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
 msgstr "使用 USB 导出模式前，请先从主 USB-C 接口拔除 USB 配件。"
 
@@ -489,9 +523,7 @@ msgstr "脱离以重启"
 msgid "Disengage to Reset Calibration"
 msgstr "脱离以重置校准"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "退出以{}"
 
@@ -546,7 +578,6 @@ msgid "Download"
 msgstr "下载"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "驾驶员分心"
 
@@ -908,6 +939,11 @@ msgstr "点火开关"
 msgid "Improve Driver Monitoring"
 msgstr "改进驾驶员监控"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Included as Settings/settings_backup.json"
+msgstr "已包含为 Settings/settings_backup.json"
+
 #: openpilot/selfdrive/ui/widgets/prime_dialog.py
 msgid "Includes 24/7 LTE connectivity, 1 year of drive storage, and remote access"
 msgstr "包含 24/7 LTE 连接、1 年行车数据存储和远程访问"
@@ -976,6 +1012,11 @@ msgstr "上次行程"
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "最近行程"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Last local backup"
+msgstr "上次本地备份"
 
 #: openpilot/selfdrive/ui/lib/trip_stats.py
 msgid "Last: {} · {} · {}"
@@ -1136,6 +1177,13 @@ msgstr "未找到 Wi-Fi 网络"
 msgid "No active route"
 msgstr "无活动路线"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "No backup"
+msgstr "无备份"
+
 #: openpilot/selfdrive/ui/widgets/trip_summary.py
 msgid "No drives recorded yet"
 msgstr "暂无行程记录"
@@ -1255,7 +1303,6 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "请注意前方"
 
@@ -1276,6 +1323,7 @@ msgid "Personality"
 msgstr "风格"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "请连接 Wi‑Fi 以完成初始配对"
 
@@ -1388,7 +1436,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "详情请访问 docs.comma.ai/limitations。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "重启"
@@ -1397,7 +1444,6 @@ msgstr "重启"
 msgid "Reboot Device"
 msgstr "重启设备"
 
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "重启并更新"
@@ -1457,7 +1503,6 @@ msgid "Regulatory"
 msgstr "法规"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "从容"
 
@@ -1494,7 +1539,6 @@ msgid "Request timed out"
 msgstr "请求超时"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "重置"
 
@@ -1526,13 +1570,30 @@ msgstr "重置将清除所有用户内容与数据。"
 msgid "Restart"
 msgstr "重启"
 
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore"
+msgstr "恢复"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restore Backup"
+msgstr "恢复备份"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings ({} skipped)."
+msgstr "已恢复 {} 项设置（跳过 {} 项）。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Restored {} settings."
+msgstr "已恢复 {} 项设置。"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Resume restores the previous max speed."
 msgstr "恢复键可恢复之前的最高速度。"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "重试"
 
@@ -1641,6 +1702,19 @@ msgstr "序列号"
 msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
 msgstr "设置移动运营商要求的接入点名称（APN）。留空以自动配置。"
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings Backup"
+msgstr "设置备份"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Settings backup failed: {}"
+msgstr "设置备份失败：{}"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Share the device's internet connection through a Wi-Fi hotspot."
 msgstr "通过 Wi-Fi 热点共享设备的网络连接。"
@@ -1662,7 +1736,6 @@ msgid "Software"
 msgstr "软件"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "标准"
 
@@ -1892,6 +1965,8 @@ msgid "UPGRADE"
 msgstr "升级"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USB 导出模式"
@@ -1923,7 +1998,6 @@ msgstr "不可用"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "卸载"
 
@@ -1938,6 +2012,14 @@ msgstr "卸载并重置？"
 #: openpilot/system/ui/text.py
 msgid "Uninstall / Reset"
 msgstr "卸载 / 重置"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall Without Backup"
+msgstr "不备份直接卸载"
+
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Uninstall openpilot"
+msgstr "卸载 openpilot"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Uninstalling openpilot..."
@@ -2013,7 +2095,6 @@ msgid "Vehicle & ECUs"
 msgstr "车辆与 ECU"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -2030,6 +2111,12 @@ msgstr "已识别车辆"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Vehicle must be off to preview driver camera."
 msgstr "车辆必须熄火才能预览驾驶员监控摄像头。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Vehicle must be off."
+msgstr "车辆必须熄火。"
 
 #: openpilot/system/ui/text.py
 msgid "Visit {}"
@@ -2179,7 +2266,6 @@ msgstr "账户"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "已激活"
 
@@ -2219,6 +2305,22 @@ msgstr "自动"
 msgid "back"
 msgstr "返回"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"back up\n"
+"now"
+msgstr ""
+"立即\n"
+"备份"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"back up &\n"
+"uninstall"
+msgstr ""
+"备份并\n"
+"卸载"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid ""
 "bookmarking\n"
@@ -2227,7 +2329,6 @@ msgstr ""
 "收藏\n"
 "精彩瞬间"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "分支"
@@ -2267,7 +2368,6 @@ msgstr ""
 msgid "check for update"
 msgstr "检查更新"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "检查中..."
@@ -2428,7 +2528,7 @@ msgstr "下"
 msgid "download update"
 msgstr "下载更新"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "下载中..."
 
@@ -2526,6 +2626,10 @@ msgstr "输入密码..."
 msgid "enter profile name"
 msgstr "输入配置文件名称"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "erases /data"
+msgstr "将清除 /data"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "esim"
 msgstr "eSIM"
@@ -2550,7 +2654,7 @@ msgstr "加载失败"
 msgid "failed to update"
 msgstr "更新失败"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "正在完成更新..."
 
@@ -2635,7 +2739,6 @@ msgid "km"
 msgstr "公里"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2677,9 +2780,7 @@ msgid "lifetime"
 msgstr "累计"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "加载中..."
 
@@ -2731,7 +2832,6 @@ msgstr "车型"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2749,7 +2849,7 @@ msgstr "网络"
 msgid "network usage"
 msgstr "网络用量"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "从不"
 
@@ -2818,7 +2918,7 @@ msgstr "未设置"
 msgid "not subscribed"
 msgstr "未订阅"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "现在"
 
@@ -3087,6 +3187,14 @@ msgstr ""
 "重置将清除所有\n"
 "用户内容与数据"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"restore\n"
+"backup"
+msgstr ""
+"恢复\n"
+"备份"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "restore defaults"
 msgstr "恢复默认设置"
@@ -3164,6 +3272,14 @@ msgstr "秒"
 msgid "serial"
 msgstr "序列号"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+msgid ""
+"settings\n"
+"backup"
+msgstr ""
+"设置\n"
+"备份"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "sim"
 msgstr "SIM 卡"
@@ -3210,6 +3326,14 @@ msgstr ""
 "滑动以\n"
 "重置"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid ""
+"slide to\n"
+"restore"
+msgstr ""
+"滑动以\n"
+"恢复"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid ""
 "slide to\n"
@@ -3219,6 +3343,7 @@ msgstr ""
 "卸载"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -3314,6 +3439,14 @@ msgstr "UI 调试模式"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall"
 msgstr "卸载"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid ""
+"uninstall\n"
+"without backup"
+msgstr ""
+"不备份\n"
+"直接卸载"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "uninstall openpilot"
@@ -3487,6 +3620,11 @@ msgstr "是"
 msgid "{} (Connected)"
 msgstr "{}（已连接）"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "{} ({} settings)"
+msgstr "{} ({} 项设置)"
+
 #: openpilot/system/ui/text.py
 msgid "{} - Technical Details"
 msgstr "{} - 技术详情"
@@ -3497,7 +3635,7 @@ msgid_plural "{} ALERTS"
 msgstr[0] "{} 条警报"
 msgstr[1] "{} 条警报"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} 天前"
@@ -3513,13 +3651,13 @@ msgid "{} drive"
 msgid_plural "{} drives"
 msgstr[0] "{} 次行程"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{} 小时前"
 msgstr[1] "{} 小时前"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{} 分钟前"
@@ -3528,6 +3666,10 @@ msgstr[1] "{} 分钟前"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "{} segments ({} bookmarked) • {} video files • Read-Only"
 msgstr "{} 个片段（{} 个已收藏）• {} 个视频文件 • 只读"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+msgid "{} settings"
+msgstr "{} 项设置"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"

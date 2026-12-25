@@ -11,10 +11,11 @@ from openpilot.selfdrive.ui.layouts.settings.common import (
   time_ago,
 )
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.widgets.settings_backup_dialog import UninstallConfirmDialog
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget, DialogResult
-from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
+from openpilot.system.ui.widgets.confirm_dialog import alert_dialog
 from openpilot.system.ui.widgets.list_view import button_item, text_item, ListItem
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
@@ -169,12 +170,7 @@ class SoftwareLayout(Widget):
       gui_app.push_widget(alert_dialog(tr("Disengage to {}").format(tr("Uninstall"))))
       return
 
-    def handle_uninstall_confirmation(result: DialogResult):
-      if not ui_state.engaged and result == DialogResult.CONFIRM:
-        ui_state.params.put_bool("DoUninstall", True, block=True)
-
-    dialog = ConfirmDialog(tr("Are you sure you want to uninstall?"), tr("Uninstall"), callback=handle_uninstall_confirmation)
-    gui_app.push_widget(dialog)
+    gui_app.push_widget(UninstallConfirmDialog())
 
   def _on_install_update(self):
     if ui_state.is_onroad() or ui_state.engaged:

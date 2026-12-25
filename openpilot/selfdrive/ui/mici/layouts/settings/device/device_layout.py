@@ -4,9 +4,11 @@ from collections.abc import Callable
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.common.settings_backup import format_backup_timestamp, read_backup_metadata
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
+from openpilot.selfdrive.ui.mici.layouts.settings.device.settings_backup import SettingsBackupScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
@@ -215,6 +217,26 @@ class VehicleDiagnosticsBigButton(BigButton):
       self.set_value(tr("waiting for vehicle"))
 
 
+class SettingsBackupBigButton(BigButton):
+  def __init__(self):
+    super().__init__(
+      tr("settings\nbackup"),
+      "",
+      gui_app.texture("icons_mici/settings/device/up_to_date.png", 64, 64),
+      description=tr("Back up or restore preferences to persistent storage. (vehicle must be off)"),
+    )
+    self.set_enabled(lambda: ui_state.is_offroad())
+    self.set_click_callback(lambda: gui_app.push_widget(SettingsBackupScroller(on_change=self.refresh_summary)))
+    self.refresh_summary()
+
+  def refresh_summary(self):
+    metadata = read_backup_metadata()
+    if metadata is None:
+      self.set_value(tr("No backup"))
+    else:
+      self.set_value(format_backup_timestamp(metadata.created_at))
+
+
 class DeviceLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
@@ -222,6 +244,7 @@ class DeviceLayoutMici(NavScroller):
     self._fcc_dialog: MiciFccModal | None = None
     self._pairing_button = PairBigButton()
     self._vehicle_diagnostics_btn = VehicleDiagnosticsBigButton()
+    self._settings_backup_btn = SettingsBackupBigButton()
     self._pending_pairing_grow_animation = False
 
     def power_off_callback():
@@ -306,6 +329,7 @@ class DeviceLayoutMici(NavScroller):
       review_training_guide_btn,
       cabin_cam_btn,
       usb_export_btn,
+      self._settings_backup_btn,
       terms_btn,
       regulatory_btn,
       reset_calibration_btn,
@@ -342,6 +366,7 @@ class DeviceLayoutMici(NavScroller):
   def show_event(self):
     super().show_event()
     self._update_toggles()
+    self._settings_backup_btn.refresh_summary()
     ui_state.prime_state.start_onroad_fetch_window()
     if not ui_state.prime_state.is_paired():
       self.set_shown_callback(self._pairing_button.trigger_grow_animation)

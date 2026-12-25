@@ -2,6 +2,7 @@ import raylib_nb as rl
 from enum import IntEnum
 from collections.abc import Callable
 
+from openpilot.common.settings_backup import SettingsBackupError, create_settings_backup
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.selfdrive.ui.layouts.settings.common import (
   SoftwareParamsRefreshGuard,
@@ -13,9 +14,8 @@ from openpilot.selfdrive.ui.layouts.settings.common import (
   signal_updater,
   time_ago,
 )
-from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import EngagedConfirmationButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, GreyBigButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, MousePos
@@ -311,19 +311,93 @@ class TargetBranchButton(BigButton):
     self._check_update_btn.check_for_update()
 
 
+class UninstallOptionsScroller(NavScroller):
+  """Warns that uninstalling erases /data and offers Back Up and Uninstall alongside Uninstall Without Backup."""
+
+  def __init__(self):
+    super().__init__()
+    uninstall_icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
+    backup_icon = gui_app.texture("icons_mici/settings/device/up_to_date.png", 64, 64)
+    reset_icon = gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64)
+
+    warning_card = GreyBigButton(
+      tr("erases /data"),
+      tr("Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."),
+      reset_icon,
+    )
+
+    backup_and_uninstall_btn = BigButton(
+      tr("back up &\nuninstall"),
+      "",
+      backup_icon,
+    )
+    backup_and_uninstall_btn.set_click_callback(self._on_backup_and_uninstall)
+    backup_and_uninstall_btn.set_enabled(lambda: ui_state.is_offroad())
+
+    uninstall_without_backup_btn = BigButton(
+      tr("uninstall\nwithout backup"),
+      "",
+      uninstall_icon,
+    )
+    uninstall_without_backup_btn.set_click_callback(self._on_uninstall_without_backup)
+    uninstall_without_backup_btn.set_enabled(lambda: ui_state.is_offroad())
+
+    self._scroller.add_widgets([
+      warning_card,
+      backup_and_uninstall_btn,
+      uninstall_without_backup_btn,
+    ])
+
+  def _on_backup_and_uninstall(self) -> None:
+    if not ui_state.is_offroad():
+      gui_app.push_widget(BigDialog("", tr("Vehicle must be off.")))
+      return
+
+    uninstall_icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
+
+    def confirm_callback() -> None:
+      if not ui_state.is_offroad():
+        gui_app.push_widget(BigDialog("", tr("Vehicle must be off.")))
+        return
+      try:
+        create_settings_backup(ui_state.params)
+      except SettingsBackupError as e:
+        gui_app.push_widget(BigDialog(tr("Settings Backup"), tr("Settings backup failed: {}").format(str(e))))
+        return
+      ui_state.params.put_bool("DoUninstall", True, block=True)
+
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\n{}").format(tr("back up &\nuninstall")), uninstall_icon, confirm_callback, exit_on_confirm=False))
+
+  def _on_uninstall_without_backup(self) -> None:
+    if not ui_state.is_offroad():
+      gui_app.push_widget(BigDialog("", tr("Vehicle must be off.")))
+      return
+
+    uninstall_icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
+
+    def confirm_callback() -> None:
+      if not ui_state.is_offroad():
+        gui_app.push_widget(BigDialog("", tr("Vehicle must be off.")))
+        return
+      ui_state.params.put_bool("DoUninstall", True, block=True)
+
+    gui_app.push_widget(BigConfirmationDialog(tr("slide to\n{}").format(tr("uninstall")), uninstall_icon, confirm_callback, exit_on_confirm=False, red=True))
+
+
 class SoftwareLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
     self._software_params_guard = SoftwareParamsRefreshGuard()
 
-    def uninstall_openpilot_callback():
-      ui_state.params.put_bool("DoUninstall", True, block=True)
-
-    uninstall_openpilot_btn = EngagedConfirmationButton(tr("uninstall openpilot"), tr("uninstall"),
-                                                        gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64),
-                                                        uninstall_openpilot_callback, exit_on_confirm=False,
-                                                        description=tr("Remove openpilot from this device."),
-                                                        description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64))
+    uninstall_openpilot_btn = BigButton(
+      tr("uninstall openpilot"),
+      "",
+      gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64),
+      description=tr("Are you sure you want to uninstall? Uninstalling erases /data, including all saved settings, cellular APN, and SSH keys."),
+      description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64),
+    )
+    uninstall_openpilot_btn.set_click_callback(self._on_uninstall_click)
+    uninstall_openpilot_btn.set_enabled(lambda: ui_state.is_offroad())
 
     check_update_btn = CheckUpdateButton()
     new_release_notes_btn = ReleaseNotesButton(
@@ -345,6 +419,12 @@ class SoftwareLayoutMici(NavScroller):
       current_release_notes_btn,
       uninstall_openpilot_btn,
     ])
+
+  def _on_uninstall_click(self) -> None:
+    if not ui_state.is_offroad():
+      gui_app.push_widget(BigDialog("", tr("Vehicle must be off.")))
+      return
+    gui_app.push_widget(UninstallOptionsScroller())
 
   def show_event(self):
     super().show_event()

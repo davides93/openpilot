@@ -5,6 +5,7 @@ import math
 from openpilot.cereal import messaging, log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.common.settings_backup import format_backup_timestamp, read_backup_metadata
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
@@ -13,6 +14,7 @@ from openpilot.selfdrive.ui.ui_state import parse_display_brightness_mode, ui_st
 from openpilot.selfdrive.ui.layouts.training_guide import TrainingGuide
 from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
 from openpilot.selfdrive.ui.widgets.prime_dialog import PrimeDialog
+from openpilot.selfdrive.ui.widgets.settings_backup_dialog import SettingsBackupDialog
 from openpilot.selfdrive.ui.widgets.usb_export_dialog import UsbExportDialog
 from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDiagnosticsDialog
 from openpilot.system.ui.lib.application import FontWeight, gui_app
@@ -37,6 +39,7 @@ DESCRIPTIONS = {
   'vehicle_diagnostics': tr_noop("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
   'cabin_camera': tr_noop("Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"),
   'usb_export': tr_noop("Access recorded dashcam footage over USB-C as a read-only drive on Windows, macOS, or Linux. (vehicle must be off)"),
+  'settings_backup': tr_noop("Back up or restore preferences to persistent storage. (vehicle must be off)"),
   'reset_calibration': tr_noop("openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."),
   'review_guide': tr_noop("Review the rules, features, and limitations of openpilot"),
 }
@@ -50,6 +53,8 @@ class DeviceLayout(Widget):
     self._select_language_dialog: MultiOptionDialog | None = None
     self._fcc_dialog: HtmlModal | None = None
     self._training_guide: TrainingGuide | None = None
+    self._settings_backup_summary = ""
+    self._refresh_settings_backup_summary()
 
     items = self._initialize_items()
     self._scroller = Scroller(items, line_separator=True, spacing=0)
@@ -92,6 +97,15 @@ class DeviceLayout(Widget):
     )
     self._vehicle_diagnostics_btn.action_item.set_value(self._get_vehicle_diagnostics_summary)
 
+    self._settings_backup_btn = button_item(
+      lambda: tr("Settings Backup"),
+      lambda: tr("MANAGE"),
+      lambda: tr(DESCRIPTIONS['settings_backup']),
+      callback=self._show_settings_backup,
+      enabled=ui_state.is_offroad,
+    )
+    self._settings_backup_btn.action_item.set_value(lambda: self._settings_backup_summary)
+
     items = [
       text_item(lambda: tr("Dongle ID"), lambda: self._params.get("DongleId") or tr("N/A")),
       text_item(lambda: tr("Serial"), lambda: self._params.get("HardwareSerial") or tr("N/A")),
@@ -103,6 +117,7 @@ class DeviceLayout(Widget):
                   callback=lambda: gui_app.push_widget(CabinCameraDialog()), enabled=ui_state.is_offroad),
       button_item(lambda: tr("USB Export Mode"), lambda: tr("OPEN"), lambda: tr(DESCRIPTIONS['usb_export']),
                   callback=lambda: gui_app.push_widget(UsbExportDialog()), enabled=ui_state.is_offroad),
+      self._settings_backup_btn,
       self._reset_calib_btn,
       button_item(lambda: tr("Review Training Guide"), lambda: tr("REVIEW"), lambda: tr(DESCRIPTIONS['review_guide']),
                   self._on_review_training_guide, enabled=ui_state.is_offroad),
@@ -118,9 +133,20 @@ class DeviceLayout(Widget):
   def show_event(self):
     super().show_event()
     self._scroller.show_event()
+    self._refresh_settings_backup_summary()
     mode = parse_display_brightness_mode(self._params.get("DisplayBrightnessMode", return_default=True))
     self._brightness_setting.action_item.set_selected_button(int(mode))
     ui_state.prime_state.start_onroad_fetch_window()
+
+  def _refresh_settings_backup_summary(self):
+    metadata = read_backup_metadata()
+    if metadata is None:
+      self._settings_backup_summary = tr("No backup")
+    else:
+      self._settings_backup_summary = format_backup_timestamp(metadata.created_at)
+
+  def _show_settings_backup(self):
+    gui_app.push_widget(SettingsBackupDialog(on_change=self._refresh_settings_backup_summary))
 
   def _set_display_brightness(self, button_index: int):
     mode = parse_display_brightness_mode(button_index)
