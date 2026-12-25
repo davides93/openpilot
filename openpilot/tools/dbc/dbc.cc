@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
@@ -63,7 +64,7 @@ uint32_t parseUint32Base10(const std::string &token, const std::string &filename
   } catch (const std::exception &) {
     parseError(filename, line_number, message, line);
   }
-  if (idx != token.size()) {
+  if (idx != token.size() || value > std::numeric_limits<uint32_t>::max()) {
     parseError(filename, line_number, message, line);
   }
   return static_cast<uint32_t>(value);
@@ -236,10 +237,14 @@ void Database::parseBo(const std::string &line, int line_number, Message **curre
   if (messages_.find(address) != messages_.end()) {
     parseError(filename_, line_number, "Duplicate message address", line);
   }
+  const uint32_t size = parseUint32Base10(match[3].str(), filename_, line_number, "Invalid BO_ message size", line);
+  if (size > MAX_MESSAGE_SIZE) {
+    parseError(filename_, line_number, "BO_ message size exceeds maximum (" + std::to_string(MAX_MESSAGE_SIZE) + ")", line);
+  }
   Message &message = messages_[address];
   message.address = address;
   message.name = match[2].str();
-  message.size = parseUint32Base10(match[3].str(), filename_, line_number, "Invalid BO_ message size", line);
+  message.size = size;
   message.transmitter = match[4].str();
   message.signals.clear();
   message.multiplexor_index = -1;

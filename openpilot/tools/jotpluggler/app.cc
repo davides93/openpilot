@@ -904,11 +904,7 @@ void draw_sidebar(AppSession *session, const UiMetrics &ui, UiState *state, bool
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6.0f, 2.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 3.0f));
     if (ImGui::BeginChild("##timeseries_browser", ImVec2(0.0f, browser_height), ImGuiChildFlags_Borders)) {
-      const std::string filter = lowercase_copy(state->browser_filter);
-      std::vector<std::string> visible_paths;
-      for (const BrowserNode &node : session->browser_nodes) {
-        collect_visible_leaf_paths(node, filter, &visible_paths);
-      }
+      const std::vector<std::string> &visible_paths = update_browser_filter_cache(session, state);
       for (const SpecialItemSpec &spec : kSpecialItemSpecs) {
         draw_browser_special_item(spec.id, spec.label);
       }
@@ -916,7 +912,7 @@ void draw_sidebar(AppSession *session, const UiMetrics &ui, UiState *state, bool
       ImGui::Separator();
       ImGui::Dummy(ImVec2(0.0f, 2.0f));
       for (const BrowserNode &node : session->browser_nodes) {
-        draw_browser_node(session, node, state, filter, visible_paths);
+        draw_browser_node(session, node, state, visible_paths);
       }
     }
     ImGui::EndChild();
