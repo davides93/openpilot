@@ -14,7 +14,7 @@ from collections.abc import Callable
 from collections import deque
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from importlib.resources import as_file, files
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import HARDWARE, PC
@@ -218,6 +218,8 @@ class GuiApplication:
     self._target_fps: int = _DEFAULT_FPS
     self._frame = 0
     self._window_close_requested = False
+    self._signal_handler: Any = None
+    self._prev_signal_handlers: dict[int, Any] = {}
     self._nav_stack: list[Widget] = []
     self._nav_stack_ticks: list[Callable[[], None]] = []
     self._nav_stack_widgets_to_render = 1 if self.big_ui() else 2
@@ -265,13 +267,17 @@ class GuiApplication:
 
   def init_window(self, title: str, fps: int = _DEFAULT_FPS):
     with self._startup_profile_context():
+      self._window_close_requested = False
       def _close(sig, frame):
         # between frames: raylib can't draw once closed, and an exit raised inside one of its callbacks is dropped.
         # a second signal ends it anyway
         self.request_close()
         signal.signal(sig, signal.SIG_DFL)
-      signal.signal(signal.SIGINT, _close)
-      signal.signal(signal.SIGTERM, _close)
+      self._signal_handler = _close
+      self._prev_signal_handlers = {
+        sig: signal.signal(sig, _close)
+        for sig in (signal.SIGINT, signal.SIGTERM)
+      }
       atexit.register(self.close)
 
       if ENABLE_VSYNC:
@@ -543,27 +549,38 @@ class GuiApplication:
         self._ffmpeg_proc.terminate()
         self._ffmpeg_proc.wait()
 
+  def _restore_signal_handlers(self):
+    for sig, prev_handler in self._prev_signal_handlers.items():
+      if signal.getsignal(sig) is self._signal_handler:
+        signal.signal(sig, prev_handler)
+    self._prev_signal_handlers = {}
+    self._signal_handler = None
+
   def close(self):
-    if not rl.is_window_ready():
-      return
+    atexit.unregister(self.close)
+    try:
+      if not rl.is_window_ready():
+        return
 
-    for texture in self._textures.values():
-      rl.unload_texture(texture)
-    self._textures = {}
+      for texture in self._textures.values():
+        rl.unload_texture(texture)
+      self._textures = {}
 
-    for font in self._fonts.values():
-      rl.unload_font(font)
-    self._fonts = {}
-    for font in self._fallback_fonts.values():
-      rl.unload_font(font)
-    self._fallback_fonts = {}
+      for font in self._fonts.values():
+        rl.unload_font(font)
+      self._fonts = {}
+      for font in self._fallback_fonts.values():
+        rl.unload_font(font)
+      self._fallback_fonts = {}
 
-    if not PC:
-      self._mouse.stop()
+      if not PC:
+        self._mouse.stop()
 
-    self.close_ffmpeg()
+      self.close_ffmpeg()
 
-    rl.close_window()
+      rl.close_window()
+    finally:
+      self._restore_signal_handlers()
 
   @property
   def mouse_events(self) -> list[MouseEvent]:
