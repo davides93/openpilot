@@ -92,6 +92,10 @@ msgstr "เพิ่ม"
 msgid "APN Setting"
 msgstr "การตั้งค่า APN"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ช่วยคุม"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "ที่ความเร็วเกิน 20 mph (32 กม./ชม.) เปิดไฟเลี้ยวแล้วขยับพวงมาลัยเบาๆ เพื่อเริ่ม"
@@ -162,6 +166,10 @@ msgstr "รวมการขยายประกันอุปกรณ์ co
 msgid "Always-On Driver Monitoring"
 msgstr "การตรวจสอบผู้ขับขี่ตลอดเวลา"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "คุณแน่ใจหรือไม่ว่าต้องการติดตั้งการอัปเดตและรีบูต?"
@@ -211,6 +219,14 @@ msgstr "ความสว่างอัตโนมัติ"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "หรี่แสงอัตโนมัติต่ำกว่า 30% ในเวลากลางคืน เลือก มืด สำหรับห้องโดยสารที่มืด หรือ สว่าง สำหรับวันแดดจ้า"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph เมื่อจุดอับสายตาว่างและคุณกำลังตั้งใจขับขี่"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "เริ่มเปลี่ยนเลนอัตโนมัติ 1 วินาทีหลังจากเปิดไฟเลี้ยวที่ความเร็วเกิน 20 mph"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -352,6 +368,11 @@ msgstr "การเปลี่ยนการตั้งค่านี้จ
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "ตรวจสอบว่าเลนว่าง เมื่อเริ่มแล้ว openpilot จะไม่หยุดเพื่อรถคันอื่น"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "เลือกว่าระบบช่วยจำกัดความเร็วจะใช้ค่าชดเชยแบบคงที่หรือแบบเปอร์เซ็นต์"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -793,6 +814,10 @@ msgstr "โหมด Firehose ทำงานขณะขับรถได้�
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "โหมด Firehose อัปโหลดข้อมูลฝึกสอนสูงสุดเพื่อพัฒนา openpilot"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "คงที่"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "ทิศทางกลับด้าน"
@@ -844,6 +869,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "สูง"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -996,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "โหมดดีบักจอยสติ๊ก"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "กม./ชม."
 
@@ -1006,6 +1036,15 @@ msgstr "โปรดจำไว้ว่าระบบไม่สามาร
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "โปรดจำไว้ว่า openpilot จะไม่รู้จักบางสถานการณ์ เช่น เขตก่อสร้าง รถตัดหน้ากระชั้นชิด หรือคนเดินเท้า"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "คงการควบคุมให้อยู่กลางเลนขณะควบคุมความเร็วด้วยตนเองเมื่อเปิดระบบครูซหลักไว้"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "จำกัด"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1035,6 +1074,10 @@ msgstr "ล่าสุด: {} · {} · {}"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "โหมดทดสอบการเลี้ยว"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "เสียงเตือนรถคันหน้าออกตัว"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -1079,6 +1122,7 @@ msgid "MAX"
 msgstr "สูงสุด"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "ไมล์/ชม."
 
@@ -1101,6 +1145,11 @@ msgstr "จัดการการสมัครสมาชิก การ�
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "เฟรมแผนที่"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "ปรับความเร็วครูซสูงสุดให้ตรงกับความเร็วจำกัดบนถนน"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1247,6 +1296,15 @@ msgstr "เปิด"
 msgid "Off"
 msgstr "ปิด"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "โหมดค่าชดเชย"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "ค่าชดเชยที่เพิ่มจากความเร็วจำกัดเมื่อระบบช่วยจำกัดความเร็วทำงาน"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "เปิด"
@@ -1321,6 +1379,10 @@ msgstr "ตั้งใจขับขี่"
 msgid "Pedal"
 msgstr "Pedal"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "เปอร์เซ็นต์"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
 msgstr "ดำเนินการเปลี่ยนเลน"
@@ -1332,6 +1394,11 @@ msgstr "ไม่ได้รับอนุญาตขณะลบพาร์
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "Personality"
 msgstr "บุคลิกภาพ"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "เล่นเสียงเตือนเบาๆ และแสดงการแจ้งเตือนเมื่อรถคันหน้าที่หยุดนิ่งเริ่มเคลื่อนที่ออกไป"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1547,6 +1614,10 @@ msgstr "เปลี่ยนชื่อโปรไฟล์"
 msgid "Request timed out"
 msgstr "คำขอหมดเวลา"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตาและการตรวจจับความตั้งใจของผู้ขับขี่"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
@@ -1631,6 +1702,10 @@ msgstr "รันการทดสอบแนวยาวเพื่อทด
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
 msgstr "เลือก"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "ความเร็ว"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
@@ -1747,6 +1822,18 @@ msgid "Software"
 msgstr "ซอฟต์แวร์"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "ระบบช่วยจำกัดความเร็ว"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "ค่าชดเชยความเร็ว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "การควบคุมความเร็วจะยังคงเป็นแบบควบคุมเองเมื่อระบบครูซไม่ทำงาน"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "มาตรฐาน"
@@ -1762,6 +1849,10 @@ msgstr "สถานะ"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "ทำงานต่อขณะผู้ขับขี่เสียสมาธิ"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "บังคับเลี้ยวเท่านั้น · ควบคุมความเร็วเอง"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2007,6 +2098,10 @@ msgstr "ไม่สามารถแสดงคิวอาร์โค้ด
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "ไม่พร้อมใช้งาน"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "ไม่พร้อมใช้งาน: รถของคุณไม่รองรับการตรวจจับจุดอับสายตา"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2307,6 +2402,10 @@ msgstr "คุมความเร็วอัลฟา"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "always-on driver monitor"
 msgstr "ตรวจจับผู้ขับตลอดเวลา"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "ช่วยบังคับพวงมาลัยตลอดเวลา"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
@@ -2687,6 +2786,10 @@ msgstr "firehose"
 msgid "firehose mode"
 msgstr "โหมด firehose"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "คงที่"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "สำหรับ \"{}\""
@@ -2698,6 +2801,10 @@ msgstr "กำลังลบ..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "generate pairing QR code"
 msgstr "สร้างคิวอาร์โค้ดสำหรับจับคู่"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "เปลี่ยนเลนแบบแฮนด์ฟรี"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
@@ -2756,6 +2863,7 @@ msgid "km"
 msgstr "กม."
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2784,6 +2892,10 @@ msgstr "เส้นทางล่าสุด"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "โหมดทดสอบการเลี้ยว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "เสียงเตือนรถคันหน้าออกตัว"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2851,6 +2963,7 @@ msgid "model"
 msgstr "รุ่น"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
@@ -2950,6 +3063,10 @@ msgstr "กำลังรับ IP..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "ออฟไลน์"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "โหมดค่าชดเชย"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3059,6 +3176,10 @@ msgstr "จับคู่แล้ว"
 msgid "panda"
 msgstr "panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "เปอร์เซ็นต์"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "โปรดรอสักครู่"
@@ -3159,6 +3280,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "จำเป็นต้องกรอก"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "ต้องมีระบบตรวจจับจุดอับสายตา"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -3383,6 +3508,14 @@ msgstr "เลื่อนเพื่อลืม"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "ซอฟต์แวร์"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "ระบบช่วยจำกัดความเร็ว"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "ค่าชดเชยความเร็ว"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

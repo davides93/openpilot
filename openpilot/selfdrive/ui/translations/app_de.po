@@ -92,6 +92,10 @@ msgstr "HINZUFÜGEN"
 msgid "APN Setting"
 msgstr "APN‑Einstellung"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ASSIST"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "Über 32 km/h (20 mph) blinken und Lenkrad leicht antippen."
@@ -162,6 +166,10 @@ msgstr "Enthält außerdem die erweiterte Gerätegarantie von commacare"
 msgid "Always-On Driver Monitoring"
 msgstr "Immer aktive Fahrerüberwachung"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "Immer aktive Lenkung"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "Möchten Sie das Update wirklich installieren und neu starten?"
@@ -211,6 +219,14 @@ msgstr "Auto-Helligkeit"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "Dimmt nachts automatisch unter 30 % Hintergrundbeleuchtung. Wählen Sie Gedimmt für dunkle Fahrzeuginnenräume oder Hell für sonnige Fahrten."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "Startet 1 Sekunde nach Aktivierung des Blinkers über 32 km/h automatisch einen Spurwechsel, wenn der tote Winkel frei ist und Sie aufmerksam sind."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "Startet 1 Sekunde nach Aktivierung des Blinkers über 32 km/h automatisch einen Spurwechsel."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -352,6 +368,11 @@ msgstr " Durch Ändern dieser Einstellung wird openpilot neu gestartet, wenn das
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Prüfe, ob die Spur frei ist. Nach dem Start hält openpilot nicht für andere Fahrzeuge an."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "Wählen Sie, ob der Tempolimit-Assistent einen festen Geschwindigkeitsversatz oder einen prozentualen Versatz anwendet."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -793,6 +814,10 @@ msgstr "Der Firehose-Modus funktioniert auch während der Fahrt über Hotspot od
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "Der Firehose-Modus maximiert deine Trainingsdaten-Uploads zur Verbesserung von openpilot."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "Fest"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "Umgekehrte Ausrichtung"
@@ -844,6 +869,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "HOCH"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "Freihändiger Spurwechsel"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -996,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "Joystick‑Debugmodus"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "KM/H"
 
@@ -1006,6 +1036,15 @@ msgstr "Beachte, dass es nicht prüfen kann, ob ein Spurwechsel sicher ist. Das 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "Beachte, dass openpilot bestimmte Situationen wie Baustellen, enge Einscherer oder Fußgänger nicht erkennt."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "Spurführung aktiv halten, während die Geschwindigkeit bei aktiviertem Tempomat manuell geregelt wird."
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "LIMIT"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1035,6 +1074,10 @@ msgstr "Letzte: {} · {} · {}"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "Quermanöver-Modus"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "Anfahrhinweis-Ton"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -1079,6 +1122,7 @@ msgid "MAX"
 msgstr "MAX."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "MPH"
 
@@ -1101,6 +1145,11 @@ msgstr "Verwalte dein Abo, die Abrechnung und commacare"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "Kartenbilder"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "Maximale Reisegeschwindigkeit an geltende Tempolimits anpassen."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1247,6 +1296,15 @@ msgstr "ÖFFNEN"
 msgid "Off"
 msgstr "Aus"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "Versatz-Modus"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "Versatz zum geltenden Tempolimit bei aktivem Tempolimit-Assistenten."
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "Ein"
@@ -1321,6 +1379,10 @@ msgstr "Aufmerksam bleiben"
 msgid "Pedal"
 msgstr "Pedal"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "Prozentual"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
 msgstr "Spurwechsel durchführen"
@@ -1332,6 +1394,11 @@ msgstr "Zugriff beim Löschen der Datenpartition verweigert."
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "Personality"
 msgstr "Fahrstil"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "Spielt einen dezenten Ton und Hinweis ab, wenn das vorausfahrende Fahrzeug anfährt."
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1547,6 +1614,10 @@ msgstr "Profil umbenennen"
 msgid "Request timed out"
 msgstr "Zeitüberschreitung bei der Anfrage"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "Erfordert Totwinkelüberwachung und aufmerksame Fahrerüberwachung."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
@@ -1631,6 +1702,10 @@ msgstr "Längsmanöver zum Testen von Gas- und Bremsregelung ausführen."
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
 msgstr "WÄHLEN"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "TEMPO"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
@@ -1747,6 +1822,18 @@ msgid "Software"
 msgstr "Softwarebereich"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "Tempolimit-Assistent"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "Geschwindigkeitsversatz"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "Die Geschwindigkeitsregelung bleibt manuell, wenn der Tempomat inaktiv ist."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "Standard"
@@ -1762,6 +1849,10 @@ msgstr "Status"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "Aktiv bleiben, während der Fahrer abgelenkt ist."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "Nur Lenkung · Manuelle Geschw."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2007,6 +2098,10 @@ msgstr "Kopplungs-QR-Code konnte nicht angezeigt werden. Tippe auf Erneut versuc
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "Nicht verfügbar"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "Nicht verfügbar: Ihr Fahrzeug meldet keine Totwinkelüberwachung."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2307,6 +2402,10 @@ msgstr "Alpha-Längsregelung"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "always-on driver monitor"
 msgstr "Dauer-Fahrerüberw."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "immer aktive lenkung"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
@@ -2687,6 +2786,10 @@ msgstr "Firehose"
 msgid "firehose mode"
 msgstr "Firehose-Modus"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "fest"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "für „{}“"
@@ -2698,6 +2801,10 @@ msgstr "entferne..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "generate pairing QR code"
 msgstr "Kopplungs-QR-Code erstellen"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "freihändiger spurwechsel"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
@@ -2756,6 +2863,7 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2784,6 +2892,10 @@ msgstr "letzte Route"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "Quermanöver-Modus"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "anfahrhinweis-ton"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2851,6 +2963,7 @@ msgid "model"
 msgstr "Modell"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
@@ -2950,6 +3063,10 @@ msgstr "IP wird bezogen..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "offline"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "versatz-modus"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3059,6 +3176,10 @@ msgstr "gekoppelt"
 msgid "panda"
 msgstr "Panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "prozentual"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "bitte warten"
@@ -3159,6 +3280,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "erforderlich"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "erfordert totwinkelüberwachung"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -3383,6 +3508,14 @@ msgstr "wischen zum Entfernen"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "Software"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "tempolimit-assistent"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "geschwindigkeitsversatz"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

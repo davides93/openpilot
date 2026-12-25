@@ -92,6 +92,10 @@ msgstr "추가"
 msgid "APN Setting"
 msgstr "APN 설정"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "어시스트"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "20 mph (32 km/h) 이상에서 방향지시등을 켜고 핸들을 살짝 밀어 시작합니다."
@@ -162,6 +166,10 @@ msgstr "commacare 기기 연장 보증도 포함됩니다"
 msgid "Always-On Driver Monitoring"
 msgstr "운전자 모니터링 항상 켜짐"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "상시 조향 유지"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "업데이트를 설치하고 재부팅하시겠습니까?"
@@ -211,6 +219,14 @@ msgstr "자동 밝기"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "야간에는 자동으로 백라이트 30% 이하로 어둡게 조절합니다. 어두운 실내에서는 어둡게, 맑은 낮에는 밝게를 선택하세요."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "20 mph 이상에서 방향지시등을 켠 후 1초 뒤에 사각지대가 비어 있고 운전자가 주시하고 있으면 자동으로 차선 변경을 시작합니다."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "20 mph 이상에서 방향지시등을 켠 후 1초 뒤에 자동으로 차선 변경을 시작합니다."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -352,6 +368,11 @@ msgstr "차량 전원이 켜져 있으면 이 설정을 변경할 때 openpilot�
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "차선이 비어 있는지 확인하세요. 시작되면 openpilot은 다른 차량을 위해 멈추지 않습니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "속도 제한 어시스트에 고정 오프셋 또는 비율 오프셋을 적용할지 선택합니다."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -793,6 +814,10 @@ msgstr "핫스팟이나 무제한 SIM 카드에 연결되어 있으면 주행 �
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "파이어호스 모드는 openpilot 개선을 위해 학습 데이터 업로드를 최대화합니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "고정"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "반전 방향"
@@ -844,6 +869,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "높음"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "핸즈프리 차선 변경"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -996,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "조이스틱 디버그 모드"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1006,6 +1036,15 @@ msgstr "차선 변경이 안전한지 확인할 수 없다는 점을 기억하�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "openpilot은 공사 구간, 근거리 끼어들기, 보행자 등 특정 상황을 인식하지 못한다는 점을 기억하세요."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "크루즈 메인이 켜진 상태에서 속도를 수동으로 조절하는 동안에도 차로 중앙 유지를 활성화합니다."
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "제한"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1035,6 +1074,10 @@ msgstr "최근: {} · {} · {}"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "횡방향 기동 모드"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "앞차 출발 알림음"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -1079,6 +1122,7 @@ msgid "MAX"
 msgstr "최대"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1101,6 +1145,11 @@ msgstr "구독, 결제 및 commacare 관리"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "지도 프레임"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "최대 크루즈 속도를 도로 제한 속도에 맞춥니다."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1247,6 +1296,15 @@ msgstr "열기"
 msgid "Off"
 msgstr "꺼짐"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "오프셋 모드"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "속도 제한 어시스트 활성화 시 제한 속도에 더해지는 오프셋입니다."
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "켜짐"
@@ -1321,6 +1379,10 @@ msgstr "전방 주시"
 msgid "Pedal"
 msgstr "Pedal"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "비율"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
 msgstr "차선 변경 수행"
@@ -1332,6 +1394,11 @@ msgstr "데이터 파티션을 삭제하는 중 권한이 거부되었습니다.
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "Personality"
 msgstr "성향"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "정차 중 앞차가 출발하면 부드러운 알림음과 안내를 표시합니다."
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1547,6 +1614,10 @@ msgstr "프로필 이름 변경"
 msgid "Request timed out"
 msgstr "요청 시간이 초과되었습니다"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "사각지대 모니터링 및 운전자 주시 모니터링이 필요합니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
@@ -1631,6 +1702,10 @@ msgstr "가감속 제어 테스트를 위한 종방향 기동을 실행합니다
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
 msgstr "선택"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "속도"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
@@ -1747,6 +1822,18 @@ msgid "Software"
 msgstr "소프트웨어"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "속도 제한 어시스트"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "속도 오프셋"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "크루즈가 비활성 상태일 때는 속도 제어가 수동으로 유지됩니다."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "표준"
@@ -1762,6 +1849,10 @@ msgstr "상태"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "운전자가 주의 산만한 상태에서 작동을 유지하는 것."
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "조향만 활성 · 수동 속도"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2007,6 +2098,10 @@ msgstr "페어링 QR 코드를 표시할 수 없습니다. 다시 시도를 탭�
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "사용 불가"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "사용 불가: 차량이 사각지대 모니터링을 지원하지 않습니다."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2307,6 +2402,10 @@ msgstr "알파 종방향 제어"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "always-on driver monitor"
 msgstr "상시 운전자 모니터링"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "상시 조향 유지"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
@@ -2687,6 +2786,10 @@ msgstr "파이어호스"
 msgid "firehose mode"
 msgstr "파이어호스 모드"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "고정"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "\"{}\"용"
@@ -2698,6 +2801,10 @@ msgstr "삭제 중..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "generate pairing QR code"
 msgstr "페어링 QR 코드 생성"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "핸즈프리 차선 변경"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
@@ -2756,6 +2863,7 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2784,6 +2892,10 @@ msgstr "최근 경로"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "횡방향 기동 모드"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "앞차 출발 알림음"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2851,6 +2963,7 @@ msgid "model"
 msgstr "모델"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
@@ -2950,6 +3063,10 @@ msgstr "IP 가져오는 중..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "오프라인"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "오프셋 모드"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3059,6 +3176,10 @@ msgstr "페어링됨"
 msgid "panda"
 msgstr "panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "비율"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "잠시 기다려 주세요"
@@ -3159,6 +3280,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "필수"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "사각지대 모니터링 필요"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -3383,6 +3508,14 @@ msgstr "밀어서 지우기"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "소프트웨어"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "속도 제한 어시스트"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "속도 오프셋"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

@@ -17,9 +17,11 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.gps import get_gps_location_service
 
 from openpilot.selfdrive.car.car_events import CarEvents
+from openpilot.selfdrive.controls.lib.desire_helper import AutoLaneChangeLatch
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
-from openpilot.selfdrive.selfdrived.events import Events, ET
-from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType
+from openpilot.selfdrive.selfdrived.events import Events, ET, EVENT_NAME
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
+from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType, LeadDepartureDetector
 from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, append_recent_driving_alerts, set_offroad_alert
 
@@ -69,6 +71,7 @@ class SelfdriveD:
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
     self.excessive_actuation_check = ExcessiveActuationCheck()
+    self.lead_departure_detector = LeadDepartureDetector()
     self.excessive_actuation = self.params.get("Offroad_ExcessiveActuation") is not None
     self.big_model_loading = False
     self.big_model_active = False
@@ -104,7 +107,11 @@ class SelfdriveD:
     # read params
     self.is_metric = self.params.get_bool("IsMetric")
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
+    self.lead_departure_chime = self.params.get_bool("LeadDepartureChime")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+    self.auto_lane_change_enabled = self.params.get_bool("AutoLaneChangeEnabled")
+    self.auto_lane_change_latch = AutoLaneChangeLatch()
+    self.always_on_lateral = self.params.get_bool("AlwaysOnLateral")
     self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
     self.chestnut_active = self.params.get("ChestnutActive")
@@ -136,6 +143,8 @@ class SelfdriveD:
     self.startup_cruise_checked = False
     self.dm_lockout_set = False
     self.dm_uncertain_alerted = False
+    self.lateral_lockout = False
+    self.driver_disable_timer = 0
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
@@ -184,7 +193,7 @@ class SelfdriveD:
     # soft disable if the big model fails
     if big_active:
       self.big_model_active = True
-    if not self.enabled and not model_unavailable:
+    if not is_steering_engaged(self.enabled, self.active, self.state_machine.state) and not model_unavailable:
       self.big_model_active = False
 
     if self.sm.recv_frame['lateralManeuverPlan'] > 0:
@@ -305,6 +314,11 @@ class SelfdriveD:
       if self.sm['driverAssistance'].leftLaneDeparture or self.sm['driverAssistance'].rightLaneDeparture:
         self.events.add(EventName.ldw)
 
+    # Lead vehicle departure chime
+    radar_valid = self.sm.seen['radarState'] and self.sm.valid['radarState'] and self.sm.alive['radarState']
+    if not self.CP.notCar and self.lead_departure_detector.update(CS, self.sm['radarState'], radar_valid, self.lead_departure_chime):
+      self.events.add(EventName.leadDeparture)
+
     # ******************************************************************************************
     #  NOTE: To fork maintainers.
     #  Disabling or nerfing safety features will get you and your users banned from our servers.
@@ -327,6 +341,9 @@ class SelfdriveD:
     # ******************************************************************************************
 
     # Handle lane change
+    # modeld allows one automatic change per blinker activation, the prompt has to follow the same rule
+    self.auto_lane_change_latch.observe_blinker(CS)
+    self.auto_lane_change_latch.observe_state(self.sm['modelV2'].meta.laneChangeState)
     if self.sm['modelV2'].meta.laneChangeState == LaneChangeState.preLaneChange:
       direction = self.sm['modelV2'].meta.laneChangeDirection
       if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
@@ -480,6 +497,35 @@ class SelfdriveD:
         self.params.put('LongitudinalPersonality', self.personality)
         self.events.add(EventName.personalityChanged)
 
+    # last, it reads the events added above
+    self._update_steering_only_exits(CS)
+
+  def _update_steering_only_exits(self, CS):
+    """Steering only has no enabled state to disengage from, so warn when it is about to end or ends."""
+    # the panda removes controls on these, pandaStates shows it shortly after
+    driver_disabled = EventName.pedalPressed in self.events.names or EventName.buttonCancel in self.events.names or \
+                      (self.CS_prev.cruiseState.enabled and not CS.cruiseState.enabled)
+    self.driver_disable_timer = int(1. / DT_CTRL) if driver_disabled else max(0, self.driver_disable_timer - 1)
+
+    steering_only = self.state_machine.lateral_only_steering
+    panda_allows = self._panda_allows_controls()
+
+    # controls are already gone, warn at once
+    if steering_only and CS.cruiseState.available and not panda_allows:
+      if not self.driver_disable_timer:
+        if EventName.controlsMismatch not in self.events.names:
+          self.events.add(EventName.controlsMismatch)
+      elif not self.events.contains(ET.USER_DISABLE):
+        # the brake or cancel of the driver removed them: the usual disengage sound
+        self.events.add(EventName.pcmDisable)
+
+    # driver monitoring lockout soft disables, and stays until steering only is over or the panda ends it at once
+    dm_state = self.sm['driverMonitoringState']
+    dm_locked = dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names
+    self.lateral_lockout = steering_only and panda_allows and (self.lateral_lockout or (dm_locked and CS.cruiseState.available))
+    if self.lateral_lockout:
+      self.events.add(EventName.steeringOnlyDriverLockout)
+
   def data_sample(self):
     _car_state = messaging.recv_one(self.car_state_sock)
     CS = _car_state.carState if _car_state else self.CS_prev
@@ -517,11 +563,12 @@ class SelfdriveD:
     # we want to disengage openpilot. However the status from the panda goes through
     # another socket other than the CAN messages and one can arrive earlier than the other.
     # Therefore we allow a mismatch for two samples, then we trigger the disengagement.
-    if not self.enabled:
+    steering_engaged = is_steering_engaged(self.enabled, self.active, self.state_machine.state)
+    if not steering_engaged:
       self.mismatch_counter = 0
 
-    # All pandas not in silent mode must have controlsAllowed when openpilot is enabled
-    if self.enabled and any(not ps.controlsAllowed for ps in self.sm['pandaStates']
+    # All pandas not in silent mode must have controlsAllowed when openpilot is enabled or steering
+    if steering_engaged and any(not ps.controlsAllowed for ps in self.sm['pandaStates']
            if ps.safetyModel not in IGNORED_SAFETY_MODES):
       self.mismatch_counter += 1
 
@@ -535,10 +582,15 @@ class SelfdriveD:
       clear_event_types.add(ET.NO_ENTRY)
 
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
+    auto_lane_change = (self.auto_lane_change_enabled and not self.auto_lane_change_latch.used and
+                        self.sm.alive['driverMonitoringState'] and self.sm.valid['driverMonitoringState'])
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
                                                                                 self.state_machine.soft_disable_timer, pers,
-                                                                                self.show_debug_info])
+                                                                                self.show_debug_info, auto_lane_change])
     self.AM.add_many(self.sm.frame, alerts)
+    lead_departure_alert_type = f"{EVENT_NAME[EventName.leadDeparture]}/{ET.PERMANENT}"
+    if (CS.gasPressed or not CS.standstill or not self.lead_departure_chime) and lead_departure_alert_type in self.AM.alerts:
+      self.AM.alerts[lead_departure_alert_type].end_frame = -1
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
   def publish_selfdriveState(self, CS):
@@ -570,11 +622,26 @@ class SelfdriveD:
       self.pm.send('onroadEvents', ce_send)
     self.events_prev = self.events.names.copy()
 
+  def _allow_lateral_only(self, CS) -> bool:
+    if not self.always_on_lateral or self.CP.notCar or not CS.cruiseState.available:
+      return False
+
+    dm_state = self.sm['driverMonitoringState']
+    if dm_state.lockout or dm_state.alwaysOnLockout or EventName.tooDistracted in self.events.names:
+      return False
+
+    return self._panda_allows_controls()
+
+  def _panda_allows_controls(self) -> bool:
+    active_pandas = [ps for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES]
+    return bool(active_pandas) and all(ps.controlsAllowed for ps in active_pandas)
+
   def step(self):
     CS = self.data_sample()
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
-      self.enabled, self.active = self.state_machine.update(self.events)
+      allow_lateral_only = self._allow_lateral_only(CS)
+      self.enabled, self.active = self.state_machine.update(self.events, allow_lateral_only=allow_lateral_only)
     self.update_alerts(CS)
 
     self.publish_selfdriveState(CS)
@@ -598,7 +665,10 @@ class SelfdriveD:
       self.chestnut_active = self.params.get("ChestnutActive")
       self.is_metric = self.params.get_bool("IsMetric")
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
+      self.lead_departure_chime = self.params.get_bool("LeadDepartureChime")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
+      self.auto_lane_change_enabled = self.params.get_bool("AutoLaneChangeEnabled")
+      self.always_on_lateral = self.params.get_bool("AlwaysOnLateral")
       self.show_debug_info = self.params.get_bool("ShowDebugInfo")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:

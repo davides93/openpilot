@@ -15,6 +15,7 @@ from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout, UPD
 from openpilot.selfdrive.ui.mici.layouts.settings.software import CheckUpdateButton, UpdaterState
 from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot
 from openpilot.selfdrive.ui.widgets.ssh_key import SshKeyAction, SshKeyActionState, SshKeyFetcher
+from openpilot.system.ui.lib.application import MousePos
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 
@@ -26,8 +27,8 @@ class _FakeParams:
   def get(self, key: str, return_default: bool = False):
     return self._store.get(key)
 
-  def get_bool(self, key: str) -> bool:
-    return bool(self._store.get(key, False))
+  def get_bool(self, key: str, default: bool = False) -> bool:
+    return bool(self._store.get(key, default))
 
   def put(self, key: str, value, block: bool = False):
     self._store[key] = value
@@ -420,3 +421,93 @@ class TestCheckUpdateButtonMici(unittest.TestCase):
     with patch("openpilot.selfdrive.ui.mici.layouts.settings.software.ui_state", fake_ui_state):
       btn._update_state()
     assert btn.get_value() == "failed to update"
+
+
+class TestAutoLaneChangeSettingsToggles(unittest.TestCase):
+  def test_param_default_is_off(self):
+    params = Params()
+    params.remove("AutoLaneChangeEnabled")
+    self.assertFalse(params.get("AutoLaneChangeEnabled", return_default=True))
+    self.assertFalse(params.get_bool("AutoLaneChangeEnabled"))
+
+  def test_tici_toggles_layout_auto_lane_change_and_bsm_gating(self):
+    from openpilot.selfdrive.ui.layouts.settings.toggles import TogglesLayout
+
+    params = _FakeParams({"LongitudinalPersonality": 1, "SpeedLimitOffsetType": 0})
+    fake_ui_state = _make_fake_ui_state(params)
+    fake_ui_state.CP = types.SimpleNamespace(enableBsm=True, pcmCruise=True)
+    fake_ui_state.has_longitudinal_control = True
+    fake_ui_state.engaged = False
+    fake_ui_state.started = False
+    fake_ui_state.is_metric = False
+    fake_ui_state.initial_cruise_speed = 40
+    fake_ui_state.personality_param = 1
+
+    with (
+      patch("openpilot.selfdrive.ui.layouts.settings.toggles.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.layouts.settings.toggles.ui_state", fake_ui_state),
+      patch("openpilot.selfdrive.ui.layouts.settings.initial_cruise_speed.ui_state", fake_ui_state),
+      patch("openpilot.system.ui.lib.application.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.system.ui.lib.application.gui_app.texture", side_effect=_fake_texture),
+      patch("openpilot.system.ui.widgets.list_view.measure_text_cached", return_value=types.SimpleNamespace(x=100, y=50)),
+    ):
+      layout = TogglesLayout()
+      layout._update_toggles()
+
+      item = layout._toggles["AutoLaneChangeEnabled"]
+      self.assertTrue(item.action_item.enabled)
+      self.assertFalse(item.action_item.get_state())
+      self.assertNotIn("does not report blindspot monitoring", item.description)
+
+      # Toggle on and off cleanly
+      layout._toggle_callback(True, "AutoLaneChangeEnabled")
+      self.assertTrue(params.get_bool("AutoLaneChangeEnabled"))
+      layout._update_toggles()
+      self.assertTrue(item.action_item.get_state())
+
+      layout._toggle_callback(False, "AutoLaneChangeEnabled")
+      self.assertFalse(params.get_bool("AutoLaneChangeEnabled"))
+
+      # Disable with explanatory note when BSM is unsupported
+      fake_ui_state.CP = types.SimpleNamespace(enableBsm=False, pcmCruise=True)
+      layout._update_toggles()
+      self.assertFalse(item.action_item.enabled)
+      assert "blindspot monitoring" in item.description.lower()
+
+  def test_mici_driving_layout_auto_lane_change_and_bsm_gating(self):
+    from openpilot.selfdrive.ui.mici.layouts.settings.driving import DrivingLayoutMici
+
+    params = _FakeParams({"LongitudinalPersonality": 1})
+    fake_ui_state = _make_fake_ui_state(params)
+    fake_ui_state.CP = types.SimpleNamespace(enableBsm=True, pcmCruise=True)
+    fake_ui_state.has_longitudinal_control = True
+    fake_ui_state.engaged = False
+    fake_ui_state.started = False
+    fake_ui_state.is_metric = False
+    fake_ui_state.initial_cruise_speed = 40
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.driving.ui_state", fake_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed.ui_state", fake_ui_state),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.Params", return_value=params),
+      patch("openpilot.system.ui.lib.application.gui_app.font", return_value=MagicMock()),
+      patch("openpilot.system.ui.lib.application.gui_app.texture", side_effect=_fake_texture),
+    ):
+      layout = DrivingLayoutMici()
+      layout._update_toggles()
+
+      toggle = layout._auto_lane_change_toggle
+      self.assertTrue(toggle.enabled)
+      self.assertEqual(toggle.get_value(), "")
+      self.assertFalse(toggle._checked)
+
+      # Simulate toggle click
+      toggle._handle_mouse_release(MousePos(0, 0))
+      self.assertTrue(params.get_bool("AutoLaneChangeEnabled"))
+      self.assertTrue(toggle._checked)
+
+      # Disable with explanatory note when BSM is unsupported
+      fake_ui_state.CP = types.SimpleNamespace(enableBsm=False, pcmCruise=True)
+      layout._update_toggles()
+      self.assertFalse(toggle.enabled)
+      assert "blindspot monitoring" in toggle.get_value().lower()

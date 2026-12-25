@@ -248,7 +248,7 @@ class TestUIStateTripIntegration(unittest.TestCase):
     self.ui.sm.recv_frame = {"carState": 3, "selfdriveState": 3}
 
     car_state = MagicMock(vEgo=20.0, brakePressed=False)
-    selfdrive_state = MagicMock(enabled=True, engageable=True)
+    selfdrive_state = MagicMock(enabled=True, active=True, engageable=True)
     device_state = MagicMock(chestnutPresent=False)
     self.ui.sm.__getitem__.side_effect = lambda key: {
       "carState": car_state,
@@ -268,6 +268,7 @@ class TestUIStateTripIntegration(unittest.TestCase):
 
       # Disengage for 5 seconds at 10 m/s (50 m)
       selfdrive_state.enabled = False
+      selfdrive_state.active = False
       car_state.vEgo = 10.0
       for _ in range(5):
         now[0] += 1.0

@@ -92,6 +92,10 @@ msgstr "添加"
 msgid "APN Setting"
 msgstr "APN 设置"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "辅助"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "车速高于 20 mph（32 km/h）时，打转向灯并轻推方向盘即可启动。"
@@ -162,6 +166,10 @@ msgstr "还包含 commacare 设备延长保修"
 msgid "Always-On Driver Monitoring"
 msgstr "始终启用驾驶员监控"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Lateral"
+msgstr "始终保持车道居中"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Are you sure you want to install the update and reboot?"
 msgstr "您确定要安装更新并重启吗？"
@@ -211,6 +219,14 @@ msgstr "自动亮度"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Automatically dims below 30% backlight at night. Choose Dim for dark cabins or Bright for sunny drives."
 msgstr "夜间会自动调暗至低于 30% 背光。昏暗车厢请选择“暗”，晴天驾驶请选择“亮”。"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph when the blindspot is clear and you are paying attention."
+msgstr "在车速高于 20 mph 时开启转向灯 1 秒后，若盲区无车且驾驶员注意力集中，则自动开始变道。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Automatically start a lane change 1 second after activating your turn signal above 20 mph."
+msgstr "在车速高于 20 mph 时开启转向灯 1 秒后自动开始变道。"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
@@ -352,6 +368,11 @@ msgstr "若车辆通电，更改此设置将重启 openpilot。"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "确认车道安全畅通。一旦启动，openpilot 不会为其他车辆停止变道。"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "选择限速辅助使用固定速度偏移还是百分比偏移。"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -793,6 +814,10 @@ msgstr "如果连接到热点或不限量 SIM 卡，消防水管模式也可以�
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "消防水管模式会最大化上传训练数据以改进 openpilot。"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "固定"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "反向安装"
@@ -844,6 +869,10 @@ msgstr "Grey Panda"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "高"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Hands-Free Lane Change"
+msgstr "免手扶变道"
 
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Hardware & Harness"
@@ -996,6 +1025,7 @@ msgid "Joystick Debug Mode"
 msgstr "摇杆调试模式"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1006,6 +1036,15 @@ msgstr "请注意，系统无法检查变道是否安全，这完全是您的责
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "请注意，openpilot 无法识别某些场景，包括施工区域、近距离加塞或行人。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Keep lane centering active while modulating speed manually with cruise main armed."
+msgstr "在巡航主开关开启时，手动控制车速期间保持车道居中辅助激活。"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "限速"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1035,6 +1074,10 @@ msgstr "上次：{} · {} · {}"
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "横向机动模式"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "前车起步提示音"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
@@ -1079,6 +1122,7 @@ msgid "MAX"
 msgstr "最大"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1101,6 +1145,11 @@ msgstr "管理您的订阅、账单和 commacare"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "地图帧"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "将最高巡航速度与道路限速匹配。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1247,6 +1296,15 @@ msgstr "打开"
 msgid "Off"
 msgstr "关闭"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "偏移模式"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "限速辅助启用时在道路限速基础上增加的偏移量。"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "开启"
@@ -1321,6 +1379,10 @@ msgstr "请注意前方"
 msgid "Pedal"
 msgstr "Pedal"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "百分比"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
 msgstr "执行变道"
@@ -1332,6 +1394,11 @@ msgstr "清除数据分区时权限被拒绝。"
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "Personality"
 msgstr "风格"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "当静止的前车驶离时，播放轻柔提示音并显示提醒。"
 
 #: openpilot/selfdrive/ui/lib/pairing.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1547,6 +1614,10 @@ msgstr "重命名配置文件"
 msgid "Request timed out"
 msgstr "请求超时"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Requires blindspot monitoring and attentive driver monitoring."
+msgstr "需要盲区监测和专注的驾驶员监控。"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
@@ -1631,6 +1702,10 @@ msgstr "运行纵向机动以测试油门和制动控制。"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "SELECT"
 msgstr "选择"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "速度"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
@@ -1747,6 +1822,18 @@ msgid "Software"
 msgstr "软件"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "限速辅助"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "速度偏移"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Speed control stays manual when cruise is inactive."
+msgstr "巡航未激活时，车速仍由驾驶员手动控制。"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "标准"
@@ -1762,6 +1849,10 @@ msgstr "状态"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Stay engaged while the driver is distracted."
 msgstr "在驾驶员分心时保持启用状态。"
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Steering Only · Manual Speed"
+msgstr "仅转向辅助 · 手动车速"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Subscription"
@@ -2007,6 +2098,10 @@ msgstr "无法显示配对二维码。请点击“重试”再试一次。"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Unavailable"
 msgstr "不可用"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Unavailable: your vehicle does not report blindspot monitoring support."
+msgstr "不可用：您的车辆不支持盲区监测。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
@@ -2307,6 +2402,10 @@ msgstr "Alpha 纵向控制"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "always-on driver monitor"
 msgstr "始终开启驾驶员监控"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "always-on lateral"
+msgstr "始终保持车道居中"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "apn settings"
@@ -2687,6 +2786,10 @@ msgstr "消防水管"
 msgid "firehose mode"
 msgstr "消防水管模式"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "固定"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "用于“{}”"
@@ -2698,6 +2801,10 @@ msgstr "正在忘记..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/prime.py
 msgid "generate pairing QR code"
 msgstr "生成配对二维码"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "hands-free lane change"
+msgstr "免手扶变道"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "harness"
@@ -2756,6 +2863,7 @@ msgid "km"
 msgstr "公里"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2784,6 +2892,10 @@ msgstr "最近行程"
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "lateral maneuver mode"
 msgstr "横向机动模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "前车起步提示音"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
@@ -2851,6 +2963,7 @@ msgid "model"
 msgstr "车型"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
@@ -2950,6 +3063,10 @@ msgstr "正在获取 IP..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "离线"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "偏移模式"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3059,6 +3176,10 @@ msgstr "已配对"
 msgid "panda"
 msgstr "panda"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "百分比"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
 msgstr "请稍候"
@@ -3159,6 +3280,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "required"
 msgstr "必填"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "requires blindspot monitoring"
+msgstr "需要盲区监测"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"
@@ -3383,6 +3508,14 @@ msgstr "滑动以忘记"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "软件"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "限速辅助"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "速度偏移"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

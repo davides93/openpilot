@@ -16,9 +16,18 @@ import numpy as np
 import requests
 
 import openpilot.cereal.messaging as messaging
+from openpilot.cereal import log as cereal_log
+from openpilot.common.constants import CV
 from openpilot.common.prefix import OpenpilotPrefix
+from openpilot.selfdrive.navigation import helpers, navd
 from openpilot.selfdrive.navigation.mapsd import RETRY_SECONDS, MapsD
-from openpilot.selfdrive.navigation.navd import REROUTE_COUNTER_MIN, ROUTE_RESEND_PERIOD, RouteEngine, set_banner
+from openpilot.selfdrive.navigation.navd import (
+  REROUTE_COUNTER_MIN,
+  ROUTE_RESEND_PERIOD,
+  RouteEngine,
+  parse_maxspeed_annotation,
+  set_banner,
+)
 from openpilot.selfdrive.navigation.pmtiles import PMTiles, decode_directory, tile_id
 from openpilot.selfdrive.navigation.renderer import (
   LOOKAHEAD_DISTANCE,
@@ -99,9 +108,12 @@ def local_archive(data):
     yield archive
 
 
-def mapbox_response(steps):
+def mapbox_response(steps, maxspeed=None):
   response = MagicMock(status_code=200)
-  response.json.return_value = {'routes': [{'legs': [{'steps': steps}]}]}
+  leg: dict[str, object] = {'steps': steps}
+  if maxspeed is not None:
+    leg['annotation'] = {'maxspeed': maxspeed}
+  response.json.return_value = {'routes': [{'legs': [leg]}]}
   return response
 
 
@@ -731,19 +743,99 @@ class TestRouteEngine(unittest.TestCase):
     get = self.load_route()
     self.assertEqual(get.call_args.args[0], 'https://api.commadotai.com/v1/nav/directions/v5/mapbox/driving-traffic/0,0;0.002,0')
     options = get.call_args.kwargs['params']
-    self.assertEqual((options['access_token'], options['bearings'], options['language']), ('test-token', '90,90;', 'en'))
+    self.assertEqual((options['access_token'], options['bearings'], options['language'], options['annotations']),
+                     ('test-token', '90,90;', 'en', 'maxspeed'))
     self.assertEqual(len(self.last_message('navRoute').navRoute.coordinates), 5)
     self.engine.send_instruction()
     message = self.last_message('navInstruction')
     self.assertTrue(message.valid)
     instruction = message.navInstruction.to_dict()
     self.assertEqual((instruction['maneuverPrimaryText'], instruction['maneuverModifier'], instruction['timeRemaining']), ('Turn right', 'right', 20))
+    self.assertEqual(message.navInstruction.speedLimit, 0.0)
     self.engine.last_position = (0.0007, 0)  # on the step's second segment
     self.engine.send_instruction()
     self.assertAlmostEqual(self.last_message('navInstruction').navInstruction.timeRemaining, 13, delta=0.05)
     self.engine.last_position = (0.001, 0)  # at the maneuver
     self.engine.send_instruction()
     self.assertAlmostEqual(self.last_message('navInstruction').navInstruction.maneuverDistance, 0, delta=0.01)
+
+  def test_maxspeed_annotation_parsing_and_publishing(self):
+    # Direct unit tests for parse_maxspeed_annotation
+    limit_ms, sign = parse_maxspeed_annotation({'speed': 55, 'unit': 'mph'})
+    self.assertAlmostEqual(limit_ms, 55 * CV.MPH_TO_MS, places=5)
+    self.assertEqual(sign, cereal_log.NavInstruction.SpeedLimitSign.mutcd)
+
+    limit_ms, sign = parse_maxspeed_annotation({'speed': 80, 'unit': 'km/h'})
+    self.assertAlmostEqual(limit_ms, 80 * CV.KPH_TO_MS, places=5)
+    self.assertEqual(sign, cereal_log.NavInstruction.SpeedLimitSign.vienna)
+
+    for entry in ({'unknown': True}, {'none': True}, {}, None, {'speed': 0, 'unit': 'mph'}, {'speed': 50, 'unit': 'knots'}):
+      self.assertEqual(parse_maxspeed_annotation(entry), (0.0, cereal_log.NavInstruction.SpeedLimitSign.mutcd))
+
+    # Multi-segment / multi-step route with mixed mph, unknown, and km/h annotations
+    distance = 111.195
+    steps = [
+      {'geometry': {'coordinates': [[0, 0], [0.0005, 0], [0.001, 0]]}, 'distance': distance, 'duration': 10, 'bannerInstructions': []},
+      {'geometry': {'coordinates': [[0.001, 0], [0.002, 0]]}, 'distance': distance, 'duration': 10, 'bannerInstructions': []},
+    ]
+    maxspeed = [
+      {'speed': 55, 'unit': 'mph'},
+      {'unknown': True},
+      {'speed': 80, 'unit': 'km/h'},
+    ]
+    with patch('requests.get', return_value=mapbox_response(steps, maxspeed=maxspeed)):
+      self.engine.calculate_route((0.002, 0))
+
+    # Step 0, segment 0 -> 55 mph MUTCD
+    self.engine.last_position = (0.0002, 0)
+    self.engine.send_instruction()
+    nav = self.last_message('navInstruction').navInstruction
+    self.assertAlmostEqual(nav.speedLimit, 55 * CV.MPH_TO_MS, places=4)
+    self.assertEqual(nav.speedLimitSign, cereal_log.NavInstruction.SpeedLimitSign.mutcd)
+
+    # Step 0, segment 1 -> unknown -> 0.0 fallback
+    self.engine.last_position = (0.0007, 0)
+    self.engine.send_instruction()
+    nav = self.last_message('navInstruction').navInstruction
+    self.assertEqual(nav.speedLimit, 0.0)
+
+    # Advance to Step 1, segment 0 -> 80 km/h Vienna
+    self.engine.step_idx = 1
+    self.engine.last_position = (0.0015, 0)
+    self.engine.send_instruction()
+    nav = self.last_message('navInstruction').navInstruction
+    self.assertAlmostEqual(nav.speedLimit, 80 * CV.KPH_TO_MS, places=4)
+    self.assertEqual(nav.speedLimitSign, cereal_log.NavInstruction.SpeedLimitSign.vienna)
+
+  def test_speed_limit_expires_without_gps(self):
+    self.response = mapbox_response(self.response.json()['routes'][0]['legs'][0]['steps'],
+                                    maxspeed=[{'speed': 55, 'unit': 'mph'}] * 3)
+    self.load_route()
+    start = time.monotonic()
+    clock = SimpleNamespace(now=start)
+
+    def update(seconds, gps):
+      clock.now = start + seconds
+      self.sm.valid = dict.fromkeys(('gpsLocation', 'gpsLocationExternal'), gps)
+      self.sm.recv_time = dict.fromkeys(self.sm.valid, clock.now if gps else start)
+      self.engine.update()
+      message = self.last_message('navInstruction')
+      self.assertTrue(message.valid)
+      return message.navInstruction.to_dict()
+
+    fake_time = SimpleNamespace(monotonic=lambda: clock.now)  # one clock for GPS freshness and for navd
+    with patch.object(helpers, 'time', fake_time), patch.object(navd, 'time', fake_time, create=True):
+      self.sm.recv_time = dict.fromkeys(self.sm.valid, start)
+      self.engine.update()
+      with_gps = self.last_message('navInstruction').navInstruction.to_dict()
+      self.assertAlmostEqual(with_gps['speedLimit'], 55 * CV.MPH_TO_MS, places=4)
+
+      self.assertEqual(update(4, gps=False), with_gps)  # a short dropout keeps the limit
+
+      for seconds in (6, 120):  # a tunnel drops the limit, not the directions
+        self.assertEqual(update(seconds, gps=False), {**with_gps, 'speedLimit': 0.0})
+
+      self.assertEqual(update(121, gps=True), with_gps)
 
   def test_banner_selection(self):
     banners = [{'distanceAlongGeometry': 100, 'primary': {'text': 'Turn right', 'type': 'turn', 'modifier': 'right'}},

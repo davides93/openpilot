@@ -11,6 +11,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.selfdrived.engagement import is_steering_engaged
 
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
@@ -50,6 +51,7 @@ sound_list: dict[int, tuple[str, int | None, float]] = {
   AudibleAlert.promptDistracted: ("dm_warning.wav", None, MAX_VOLUME),
 
   AudibleAlert.preAlert: ("pre_alert.wav", 1, MAX_VOLUME),
+  AudibleAlert.leadDeparture: ("pre_alert.wav", 1, MAX_VOLUME),
 
   AudibleAlert.warningSoft: ("critical.wav", None, MAX_VOLUME),
   AudibleAlert.warningImmediateSystem: ("critical.wav", None, MAX_VOLUME),
@@ -64,6 +66,7 @@ quiet_mode_sounds = {
   AudibleAlert.disengage,
   AudibleAlert.refuse,
   AudibleAlert.preAlert,
+  AudibleAlert.leadDeparture,
   AudibleAlert.prompt,
   AudibleAlert.promptRepeat,
 }
@@ -79,7 +82,8 @@ def check_selfdrive_timeout_alert(sm):
   ss_missing = time.monotonic() - sm.recv_time['selfdriveState']
 
   if ss_missing > SELFDRIVE_STATE_TIMEOUT:
-    if sm['selfdriveState'].enabled and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
+    ss = sm['selfdriveState']
+    if is_steering_engaged(ss.enabled, ss.active, ss.state) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
       return True
 
   return False

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+import math
+import os
 import numpy as np
 
 import openpilot.cereal.messaging as messaging
 from opendbc.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.common.constants import CV
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
@@ -21,6 +24,22 @@ J_CRUISE_BP = [0., 10.0, 25., 40.]
 A_CRUISE_MIN = -0.5
 A_FORCE_DECEL_MIN = -1.2  # unresponsive driver, soft disable
 CONTROL_N_T_IDX = ModelConstants.T_IDXS[:CONTROL_N]
+SPEED_LIMIT_OFFSET_FIXED = 0
+SPEED_LIMIT_OFFSET_PERCENTAGE = 1
+SPEED_LIMIT_TARGET_MIN = 0.01  # m/s, above the Float32 rounding left when an offset cancels the limit
+
+
+def compute_speed_limit_target(speed_limit_ms: float, offset_type: int, offset: int, is_metric: bool) -> float:
+  """Compute target speed limit in m/s from posted limit (m/s) and configured fixed/percentage offset."""
+  if not math.isfinite(speed_limit_ms) or speed_limit_ms <= 0.0:
+    return 0.0
+  if offset_type == SPEED_LIMIT_OFFSET_PERCENTAGE:
+    target = speed_limit_ms * (1.0 + offset / 100.0)
+  else:
+    unit_to_ms = CV.KPH_TO_MS if is_metric else CV.MPH_TO_MS
+    target = speed_limit_ms + offset * unit_to_ms
+  # an offset that leaves nothing must not remove the limit
+  return float(target) if target > SPEED_LIMIT_TARGET_MIN else float(speed_limit_ms)
 
 
 def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_CRUISE_MIN):
@@ -32,13 +51,21 @@ def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_
 
 
 class LongitudinalPlanner:
-  def __init__(self, CP, init_v=0.0, init_a=0.0, dt=DT_MDL):
+  def __init__(self, CP, init_v=0.0, init_a=0.0, dt=DT_MDL, params=None):
     self.CP = CP
     self.mpc = LongitudinalMpc(dt=dt)
     self.fcw = False
     self.dt = dt
     self.accel_boost = AccelBoost()
     self.curve_speed = CurveSpeed(dt)
+    self.params = params if params is not None else Params()
+    self._params_dir: str | None = self.params.get_param_path() if hasattr(self.params, 'get_param_path') else None
+    self._params_dir_stat: tuple[int, int] | None = None
+    self.speed_limit_assist_enabled: bool = False
+    self.speed_limit_offset_type: int = SPEED_LIMIT_OFFSET_FIXED
+    self.speed_limit_offset: int = 0
+    self.is_metric: bool = False
+    self._update_speed_limit_params()
 
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
     self.a_cruise = init_a
@@ -49,7 +76,27 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
 
+  def _update_speed_limit_params(self) -> None:
+    if self._params_dir is not None:
+      try:
+        st = os.stat(self._params_dir)
+        dir_stat: tuple[int, int] | None = (st.st_mtime_ns, st.st_ino)
+      except OSError:
+        dir_stat = None
+        self._params_dir_stat = None
+      if dir_stat is not None and dir_stat == self._params_dir_stat:
+        return
+      self._params_dir_stat = dir_stat
+
+    self.speed_limit_assist_enabled = bool(self.params.get_bool("SpeedLimitAssistEnabled"))
+    offset_type = self.params.get("SpeedLimitOffsetType", return_default=True)
+    self.speed_limit_offset_type = int(offset_type) if isinstance(offset_type, int) and not isinstance(offset_type, bool) else SPEED_LIMIT_OFFSET_FIXED
+    offset = self.params.get("SpeedLimitOffset", return_default=True)
+    self.speed_limit_offset = int(offset) if isinstance(offset, int) and not isinstance(offset, bool) else 0
+    self.is_metric = bool(self.params.get_bool("IsMetric"))
+
   def update(self, sm):
+    self._update_speed_limit_params()
     v_ego = sm['carState'].vEgo
     personality = sm['selfdriveState'].personality
     v_cruise_kph = min(sm['carState'].vCruise, V_CRUISE_MAX)
@@ -58,6 +105,21 @@ class LongitudinalPlanner:
     if sm['controlsState'].forceDecel:
       v_cruise = 0.0
       a_cruise_min = A_FORCE_DECEL_MIN
+    elif (
+      self.CP.openpilotLongitudinalControl
+      and self.speed_limit_assist_enabled
+      and 'navInstruction' in getattr(sm, 'alive', {})
+      and sm.alive['navInstruction']
+      and sm.valid['navInstruction']
+    ):
+      v_limit_target = compute_speed_limit_target(
+        sm['navInstruction'].speedLimit,
+        self.speed_limit_offset_type,
+        self.speed_limit_offset,
+        self.is_metric,
+      )
+      if v_limit_target > 0.0:
+        v_cruise = min(v_cruise, v_limit_target)
 
     long_control_off = sm['controlsState'].longControlState == LongCtrlState.off
 

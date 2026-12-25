@@ -79,7 +79,7 @@ class TestFallbackAlertTranslations(unittest.TestCase):
       self.assertEqual(de_startup.text2, "Warten auf Start")
 
     # 2. ALERT_CRITICAL_TIMEOUT
-    ss_enabled = types.SimpleNamespace(enabled=True, alertSize=0)
+    ss_enabled = types.SimpleNamespace(enabled=True, active=True, state=0, alertSize=0)
     sm_timeout = cast(Any, _FakeSM(selfdrive_state=ss_enabled, updated_ss=False, recv_time_ss=10.0))
     with (
       patch.object(tici_alert_mod, 'COMMA_HARDWARE', True),
@@ -99,7 +99,7 @@ class TestFallbackAlertTranslations(unittest.TestCase):
       self.assertEqual(en_timeout.text2, "System Unresponsive")
 
     # 3. ALERT_CRITICAL_REBOOT
-    ss_disabled = types.SimpleNamespace(enabled=False, alertSize=0)
+    ss_disabled = types.SimpleNamespace(enabled=False, active=False, state=0, alertSize=0)
     sm_reboot = cast(Any, _FakeSM(selfdrive_state=ss_disabled, updated_ss=False, recv_time_ss=10.0))
     with (
       patch.object(tici_alert_mod, 'COMMA_HARDWARE', True),
@@ -208,6 +208,129 @@ class TestTiciAlertWrapping(unittest.TestCase):
           title_bottom = max(ln[2] + ln[4] for ln in title_lines)
           sub_top = min(ln[2] for ln in sub_lines)
           self.assertGreater(sub_top, title_bottom)
+
+
+class TestTiciLaneChangeAlertIcons(unittest.TestCase):
+  def _render_with_icons(self, renderer: tici_alert_mod.AlertRenderer, alert: tici_alert_mod.Alert,
+                         left_blinker: bool = False, right_blinker: bool = False):
+    drawn_lines: list[tuple[str, float, float, float, float, int]] = []
+    drawn_textures: list[tuple[Any, float, float, int]] = []
+
+    def _fake_texture(path, w, h, flip_x=False, **_kwargs):
+      return types.SimpleNamespace(path=path, width=w, height=h, flip_x=flip_x)
+
+    def _capture_draw_text_ex(font, text, pos, font_size, spacing, _color):
+      size = _fake_measure_text(font, text, font_size, spacing)
+      drawn_lines.append((text, pos.x, pos.y, size.x, size.y, font_size))
+
+    def _capture_draw_texture_ex(texture, pos, _rot, _scale, color):
+      drawn_textures.append((texture, pos.x, pos.y, color.a))
+
+    fake_font = MagicMock()
+    sm = _FakeSM(car_state=types.SimpleNamespace(leftBlinker=left_blinker, rightBlinker=right_blinker))
+    content_rect = rl.Rectangle(30, 30, 2100, 1020)
+
+    with (
+      patch.object(tici_alert_mod.gui_app, 'texture', side_effect=_fake_texture),
+      patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font),
+      patch('openpilot.system.ui.widgets.label.replace_emoji', side_effect=lambda t, _: (t, {})),
+      patch('openpilot.system.ui.widgets.label.measure_text_cached', side_effect=_fake_measure_text),
+      patch('openpilot.system.ui.lib.wrap_text.measure_text_cached', side_effect=_fake_measure_text),
+      patch.object(tici_alert_mod, 'get_alert', return_value=alert),
+      patch.object(tici_alert_mod.ui_state, 'sm', sm),
+      patch.object(rl, 'draw_rectangle_rounded'),
+      patch.object(rl, 'draw_rectangle_rec'),
+      patch.object(rl, 'draw_text_ex', side_effect=_capture_draw_text_ex),
+      patch.object(rl, 'draw_texture_ex', side_effect=_capture_draw_texture_ex),
+    ):
+      alert_rect = renderer._get_alert_rect(content_rect, alert.size)
+      renderer._render(content_rect)
+
+    return alert_rect, drawn_lines, drawn_textures
+
+  def _assert_no_clipping_or_icon_overlap(self, alert_rect, lines, textures):
+    self.assertEqual(len(textures), 1)
+    tex, icon_x, icon_y, _alpha = textures[0]
+    icon_left, icon_right = icon_x, icon_x + tex.width
+    self.assertGreaterEqual(icon_left, alert_rect.x)
+    self.assertLessEqual(icon_right, alert_rect.x + alert_rect.width)
+    self.assertGreaterEqual(icon_y, alert_rect.y)
+    self.assertLessEqual(icon_y + tex.height, alert_rect.y + alert_rect.height)
+
+    self.assertTrue(lines)
+    for text, x, y, w, h, _ in lines:
+      self.assertGreaterEqual(x, alert_rect.x, f"clipped left for {text!r}")
+      self.assertLessEqual(x + w, alert_rect.x + alert_rect.width, f"clipped right for {text!r}")
+      self.assertGreaterEqual(y, alert_rect.y, f"overflowed top for {text!r}")
+      self.assertLessEqual(y + h, alert_rect.y + alert_rect.height + 0.5, f"overflowed bottom for {text!r}")
+      # Text horizontal span must not overlap icon horizontal span
+      overlaps_icon = not (x + w <= icon_left or x >= icon_right)
+      self.assertFalse(overlaps_icon, f"text {text!r} ({x}..{x + w}) overlaps icon ({icon_left}..{icon_right})")
+
+  def test_pre_lane_change_left_right_lane_change_and_blocked_icons(self):
+    with patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=MagicMock()):
+      renderer = tici_alert_mod.AlertRenderer()
+
+    # 1. preLaneChangeLeft (mid alert with hands-free copy)
+    alert_left = tici_alert_mod.Alert(
+      text1="Auto Lane Change Left",
+      text2="Hands-Free Active · Cancel with Turn Signal",
+      size=AlertSize.mid,
+      status=AlertStatus.normal,
+      alert_type="preLaneChangeLeft/warning",
+    )
+    rect, lines, textures = self._render_with_icons(renderer, alert_left, left_blinker=True)
+    self._assert_no_clipping_or_icon_overlap(rect, lines, textures)
+    self.assertEqual(textures[0][0].path, 'icons_mici/onroad/turn_signal_left.png')
+    self.assertFalse(textures[0][0].flip_x)
+    self.assertLess(textures[0][1], rect.x + rect.width / 2)
+
+    # 2. laneChange continues with left icon from previous side
+    alert_changing = tici_alert_mod.Alert(
+      text1="Changing Lanes",
+      text2="",
+      size=AlertSize.small,
+      status=AlertStatus.normal,
+      alert_type="laneChange/warning",
+    )
+    rect, lines, textures = self._render_with_icons(renderer, alert_changing)
+    self._assert_no_clipping_or_icon_overlap(rect, lines, textures)
+    self.assertEqual(textures[0][0].path, 'icons_mici/onroad/turn_signal_left.png')
+    self.assertFalse(textures[0][0].flip_x)
+
+    # 3. preLaneChangeRight uses horizontally flipped turn signal on the right side
+    alert_right = tici_alert_mod.Alert(
+      text1="Steer Right to Start Lane Change Once Safe",
+      text2="",
+      size=AlertSize.small,
+      status=AlertStatus.normal,
+      alert_type="preLaneChangeRight/warning",
+    )
+    rect, lines, textures = self._render_with_icons(renderer, alert_right, right_blinker=True)
+    self._assert_no_clipping_or_icon_overlap(rect, lines, textures)
+    self.assertEqual(textures[0][0].path, 'icons_mici/onroad/turn_signal_left.png')
+    self.assertTrue(textures[0][0].flip_x)
+    self.assertGreater(textures[0][1], rect.x + rect.width / 2)
+
+    # 4. laneChangeBlocked renders blindspot icon on active blinker side (left and right)
+    alert_blocked = tici_alert_mod.Alert(
+      text1="Car Detected in Blindspot",
+      text2="",
+      size=AlertSize.small,
+      status=AlertStatus.userPrompt,
+      alert_type="laneChangeBlocked/warning",
+    )
+    rect, lines, textures = self._render_with_icons(renderer, alert_blocked, left_blinker=True)
+    self._assert_no_clipping_or_icon_overlap(rect, lines, textures)
+    self.assertEqual(textures[0][0].path, 'icons_mici/onroad/blind_spot_left.png')
+    self.assertFalse(textures[0][0].flip_x)
+    self.assertEqual(textures[0][3], 255)
+
+    rect, lines, textures = self._render_with_icons(renderer, alert_blocked, right_blinker=True)
+    self._assert_no_clipping_or_icon_overlap(rect, lines, textures)
+    self.assertEqual(textures[0][0].path, 'icons_mici/onroad/blind_spot_left.png')
+    self.assertTrue(textures[0][0].flip_x)
+    self.assertEqual(textures[0][3], 255)
 
 
 class TestMiciAlertIconSpacing(unittest.TestCase):
@@ -349,6 +472,84 @@ class TestMiciHudToastAlpha(unittest.TestCase):
 
     self.assertLess(hud._set_speed_alpha, 0.01)
     self.assertFalse(hud.drawing_top_icons())
+
+
+class TestLeadDepartureAlertRendering(unittest.TestCase):
+  def test_tici_renders_lead_departure_banner_engaged_and_disengaged(self):
+    fake_font = MagicMock()
+    with patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font):
+      renderer = tici_alert_mod.AlertRenderer()
+
+    rect = rl.Rectangle(0, 0, 2160, 1080)
+    for enabled in (False, True):
+      ss = types.SimpleNamespace(
+        enabled=enabled,
+        alertSize=types.SimpleNamespace(raw=int(AlertSize.small)),
+        alertStatus=types.SimpleNamespace(raw=int(AlertStatus.normal)),
+        alertText1="Lead Vehicle Departed",
+        alertText2="",
+        alertHudVisual=0,
+        alertType="leadDeparture/permanent",
+        personality="standard",
+      )
+      sm = cast(Any, _FakeSM(selfdrive_state=ss, updated_ss=True))
+      drawn: list[str] = []
+
+      with (
+        patch.object(tici_alert_mod.ui_state, 'sm', sm),
+        patch.object(tici_alert_mod.ui_state, 'received_since_started', return_value=True),
+        patch('openpilot.system.ui.widgets.label.replace_emoji', side_effect=lambda text, _chars: (text, {})),
+        patch('openpilot.system.ui.lib.text_measure.rl.measure_text_ex', side_effect=_fake_measure_text),
+        patch.object(rl, 'draw_rectangle_rounded'),
+        patch('openpilot.system.ui.widgets.label.rl.draw_text_ex',
+              side_effect=lambda _font, text, *_args, out=drawn: out.append(text)),
+      ):
+        renderer.render(rect)
+
+      assert "Lead Vehicle Departed" in drawn
+
+  def test_mici_renders_lead_departure_banner_engaged_and_disengaged(self):
+    def _fake_texture(path, w, h, **_kwargs):
+      return types.SimpleNamespace(path=path, width=w, height=h)
+
+    fake_font = MagicMock()
+    for enabled in (False, True):
+      ss = types.SimpleNamespace(
+        enabled=enabled,
+        alertSize=types.SimpleNamespace(raw=int(AlertSize.small)),
+        alertStatus=types.SimpleNamespace(raw=int(AlertStatus.normal)),
+        alertText1="Lead Departed",
+        alertText2="",
+        alertHudVisual=0,
+        alertType="leadDeparture/permanent",
+        personality="standard",
+      )
+      sm = cast(Any, _FakeSM(selfdrive_state=ss, updated_ss=True))
+      with (
+        patch.object(mici_alert_mod.gui_app, 'texture', side_effect=_fake_texture),
+        patch.object(mici_alert_mod.gui_app, 'font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font),
+      ):
+        renderer = mici_alert_mod.AlertRenderer(alert_source=lambda sm=sm: tici_alert_mod.get_alert(sm))
+
+      rect = rl.Rectangle(100, 0, 436, 240)
+      drawn: list[str] = []
+      with (
+        patch.object(tici_alert_mod.ui_state, 'received_since_started', return_value=True),
+        patch.object(mici_alert_mod.ui_state, 'sm', sm),
+        patch.object(mici_alert_mod.gui_app, 'font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.gui_app.font', return_value=fake_font),
+        patch('openpilot.system.ui.widgets.label.replace_emoji', side_effect=lambda text, _chars: (text, {})),
+        patch('openpilot.system.ui.lib.text_measure.rl.measure_text_ex', side_effect=_fake_measure_text),
+        patch.object(rl, 'draw_rectangle'),
+        patch.object(rl, 'draw_rectangle_gradient_v'),
+        patch('openpilot.system.ui.widgets.label.rl.draw_text_ex',
+              side_effect=lambda _font, text, *_args, out=drawn: out.append(text)),
+      ):
+        rendered = renderer.render(rect)
+
+      self.assertTrue(rendered)
+      assert "lead departed" in " ".join(drawn)
 
 
 if __name__ == '__main__':

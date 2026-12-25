@@ -2,13 +2,14 @@ import random
 import numpy as np
 import time
 import unittest
+from unittest import mock
 
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.common.parameterized import parameterized
 from openpilot.cereal import messaging, log
 from opendbc.car.structs import car
 from openpilot.selfdrive.locationd.lagd import LateralLagEstimator, retrieve_initial_lag, masked_normalized_cross_correlation, \
-                                               BLOCK_NUM_NEEDED, BLOCK_SIZE, MIN_OKAY_WINDOW_SEC, VERSION, MIN_LAG, MAX_LAG
+                                               BLOCK_NUM_NEEDED, BLOCK_SIZE, MIN_LAT_ACCEL_RANGE, MIN_OKAY_WINDOW_SEC, VERSION, MIN_LAG, MAX_LAG
 from openpilot.common.params import Params
 from openpilot.common.hardware import PC
 
@@ -138,17 +139,104 @@ class TestLagd(OpenpilotTestCase):
     assert np.allclose(msg.lateralDelay.lateralDelayEstimateStd, 0.0, atol=0.01)
     assert msg.lateralDelay.calPerc == 100
 
-  @unittest.skipIf(PC, "only on device")
-  def test_estimator_performance(self):
+  def test_update_estimate_early_return_insufficient_valid_points(self):
     mocked_CP = car.CarParams(steerActuatorDelay=0.5)
     estimator = LateralLagEstimator(mocked_CP, DT)
 
-    ds = []
+    min_valid_points = int(MIN_OKAY_WINDOW_SEC / DT)
+    for i in range(min_valid_points - 1):
+      t = (i + 1) * DT
+      val = float(np.cos(10 * t) * 0.5)
+      estimator.points.update(t, val, val, True)
+
+    assert not estimator.points_valid()
+    with mock.patch.object(estimator.points, "get", wraps=estimator.points.get) as mock_get, \
+         mock.patch("openpilot.selfdrive.locationd.lagd.masked_symmetric_moving_average") as mock_smooth, \
+         mock.patch.object(LateralLagEstimator, "actuator_delay") as mock_delay:
+      estimator.update_estimate()
+      mock_get.assert_not_called()
+      mock_smooth.assert_not_called()
+      mock_delay.assert_not_called()
+
+  def test_update_estimate_early_return_low_lat_accel_range(self):
+    mocked_CP = car.CarParams(steerActuatorDelay=0.5)
+    estimator = LateralLagEstimator(mocked_CP, DT)
+
+    min_valid_points = int(MIN_OKAY_WINDOW_SEC / DT)
+    low_amp = MIN_LAT_ACCEL_RANGE * 0.25
+    for i in range(min_valid_points):
+      t = (i + 1) * DT
+      val = float(np.cos(10 * t) * low_amp)
+      estimator.points.update(t, val, val, True)
+
+    assert estimator.points_valid()
+    with mock.patch("openpilot.selfdrive.locationd.lagd.masked_symmetric_moving_average") as mock_smooth, \
+         mock.patch.object(LateralLagEstimator, "actuator_delay") as mock_delay:
+      estimator.update_estimate()
+      mock_smooth.assert_not_called()
+      mock_delay.assert_not_called()
+
+  def test_update_estimate_early_return_no_new_valid_points(self):
+    mocked_CP = car.CarParams(steerActuatorDelay=0.5)
+    estimator = LateralLagEstimator(mocked_CP, DT)
+
+    min_valid_points = int(MIN_OKAY_WINDOW_SEC / DT)
+    for i in range(min_valid_points):
+      t = (i + 1) * DT
+      val = float(np.cos(10 * t) * 0.5)
+      estimator.points.update(t, val, val, True)
+
+    estimator.last_estimate_t = estimator.points.times[-1]
+
+    with mock.patch("openpilot.selfdrive.locationd.lagd.masked_symmetric_moving_average") as mock_smooth, \
+         mock.patch.object(LateralLagEstimator, "actuator_delay") as mock_delay:
+      # No newer timestamps since last_estimate_t (new_values_start_idx == 0)
+      estimator.update_estimate()
+      mock_smooth.assert_not_called()
+      mock_delay.assert_not_called()
+
+      # Newer timestamps exist, but none are marked okay
+      for i in range(5):
+        t = estimator.last_estimate_t + (i + 1) * DT
+        val = float(np.cos(10 * t) * 0.5)
+        estimator.points.update(t, val, val, False)
+      estimator.update_estimate()
+      mock_smooth.assert_not_called()
+      mock_delay.assert_not_called()
+
+  @unittest.skipIf(PC, "only on device")
+  def test_estimator_performance(self):
+    mocked_CP = car.CarParams(steerActuatorDelay=0.5)
+
+    # Benchmark invalid-window fast path
+    invalid_estimator = LateralLagEstimator(mocked_CP, DT)
+    ds_invalid = []
     for _ in range(1000):
       st = time.perf_counter()
-      estimator.update_points()
-      estimator.update_estimate()
-      d = time.perf_counter() - st
-      ds.append(d)
+      invalid_estimator.update_points()
+      invalid_estimator.update_estimate()
+      ds_invalid.append(time.perf_counter() - st)
+    assert np.mean(ds_invalid) < DT
 
-    assert np.mean(ds) < DT
+    # Benchmark valid-window DSP path (smoothing + cross-correlation FFTs)
+    valid_estimator = LateralLagEstimator(mocked_CP, DT, min_recovery_buffer_sec=0.0, min_yr=0.0)
+    lag_frames = (LAGD_MIN_LAG_FRAMES + LAGD_MAX_LAG_FRAMES) // 2
+    vego = 25.0
+    warmup_frames = int(MIN_OKAY_WINDOW_SEC / DT)
+    process_messages(valid_estimator, lag_frames, warmup_frames, vego=vego)
+
+    ds_valid = []
+    for i in range(warmup_frames, warmup_frames + 1000):
+      t = i * DT
+      desired_la = np.cos(10 * t) * 0.3
+      actual_la = np.cos(10 * (t - lag_frames * DT)) * 0.3
+      valid_estimator.t = t
+      valid_estimator.desired_curvature = float(desired_la / (vego ** 2))
+      valid_estimator.yaw_rate = float(actual_la / vego)
+      st = time.perf_counter()
+      valid_estimator.update_points()
+      valid_estimator.update_estimate()
+      ds_valid.append(time.perf_counter() - st)
+
+    assert valid_estimator.last_estimate_t > 0
+    assert np.mean(ds_valid) < DT

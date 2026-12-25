@@ -2,24 +2,31 @@
 from dataclasses import dataclass
 import os
 import threading
+import time
 from typing import Any
 
 import numpy as np
 import requests
 
 import openpilot.cereal.messaging as messaging
+from openpilot.cereal import log
 from openpilot.common.api import API_HOST, Api
+from openpilot.common.constants import CV
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.navigation.helpers import latest_gps_source
-from openpilot.selfdrive.navigation.route import along_path, local_meters
+from openpilot.selfdrive.navigation.route import along_path, along_path_with_segment, local_meters
+
+SpeedLimitSign = log.NavInstruction.SpeedLimitSign
 
 REROUTE_DISTANCE = 25
 MANEUVER_TRANSITION_THRESHOLD = 10
 REROUTE_COUNTER_MIN = 3
 ROUTE_RESEND_PERIOD = 10  # updates (seconds); a restarted mapsd gets the route within this
 RECOMPUTE_HOLD = 10  # updates (seconds) between route requests
+# rides out an overpass or a few lost fixes; after this the last position no longer says which limit applies
+GPS_SPEED_LIMIT_TIMEOUT = 5.0  # seconds since the last usable fix
 
 
 @dataclass(frozen=True)
@@ -36,11 +43,30 @@ class RouteResult:
   destination: tuple[float, float]
   route: list[dict[str, Any]] | None = None
   route_geometry: list[np.ndarray] | None = None
+  route_maxspeed: list[tuple[float, Any]] | None = None
   status_code: int | None = None
   response_text: str | None = None
   request_exception: requests.exceptions.RequestException | None = None
   unexpected_exception: Exception | None = None
   empty: bool = False
+
+
+def parse_maxspeed_annotation(entry: Any) -> tuple[float, Any]:
+  """Parse a single Mapbox maxspeed annotation entry into (speed_limit_ms, SpeedLimitSign)."""
+  if not isinstance(entry, dict) or entry.get('unknown') or entry.get('none'):
+    return 0.0, SpeedLimitSign.mutcd
+
+  speed = entry.get('speed')
+  unit = entry.get('unit')
+  if not isinstance(speed, (int, float)) or isinstance(speed, bool) or speed <= 0 or not isinstance(unit, str):
+    return 0.0, SpeedLimitSign.mutcd
+
+  unit_lower = unit.lower()
+  if unit_lower == 'mph':
+    return float(speed * CV.MPH_TO_MS), SpeedLimitSign.mutcd
+  if unit_lower == 'km/h':
+    return float(speed * CV.KPH_TO_MS), SpeedLimitSign.vienna
+  return 0.0, SpeedLimitSign.mutcd
 
 
 def set_banner(instruction, banners, distance_to_maneuver):
@@ -65,11 +91,14 @@ class RouteEngine:
 
     self.last_position: tuple[float, float] | None = None  # (longitude, latitude)
     self.last_bearing: float | None = None
+    self.last_fix_time: float | None = None  # monotonic
 
     self.nav_destination: tuple[float, float] | None = None
     self.step_idx: int | None = None
     self.route: list[dict[str, Any]] | None = None
     self.route_geometry: list[np.ndarray] | None = None  # an (n, 2) array of (longitude, latitude) per step
+    self.route_maxspeed: list[tuple[float, Any]] | None = None
+    self.step_segment_offsets: list[int] | None = None
 
     self.recompute_hold = 0
     self.reroute_counter = 0
@@ -162,13 +191,17 @@ class RouteEngine:
 
       r = resp.json()
       if len(r['routes']):
-        route = r['routes'][0]['legs'][0]['steps']
+        leg = r['routes'][0]['legs'][0]
+        route = leg['steps']
         route_geometry = [np.array(step['geometry']['coordinates'], dtype=np.float64).reshape((-1, 2)) for step in route]
+        raw_maxspeed = (leg.get('annotation') or {}).get('maxspeed') or []
+        route_maxspeed = [parse_maxspeed_annotation(entry) for entry in raw_maxspeed]
         return RouteResult(
           generation=req.generation,
           destination=req.destination,
           route=route,
           route_geometry=route_geometry,
+          route_maxspeed=route_maxspeed,
           status_code=status_code,
           response_text=response_text,
         )
@@ -230,6 +263,12 @@ class RouteEngine:
     else:
       self.route = result.route
       self.route_geometry = result.route_geometry
+      self.route_maxspeed = result.route_maxspeed
+      self.step_segment_offsets = []
+      offset = 0
+      for geom in (self.route_geometry or []):
+        self.step_segment_offsets.append(offset)
+        offset += max(len(geom) - 1, 0)
       self.step_idx = 0
       self.nav_destination = result.destination
 
@@ -240,6 +279,7 @@ class RouteEngine:
     if source is not None:
       gps = self.sm[source]
       self.last_position, self.last_bearing = (gps.longitude, gps.latitude), gps.bearingDeg
+      self.last_fix_time = self.sm.recv_time[source]
     route = self.route
     try:
       self._poll_route_result()
@@ -300,6 +340,7 @@ class RouteEngine:
       'steps': 'true',
       'banner_instructions': 'true',
       'alternatives': 'false',
+      'annotations': 'maxspeed',
       'language': lang,
     }
     if self.last_bearing is not None:
@@ -338,7 +379,7 @@ class RouteEngine:
 
     assert self.route is not None and self.route_geometry is not None and self.last_position is not None and self.nav_destination is not None
     step = self.route[self.step_idx]
-    along_geometry, _ = along_path(self.route_geometry[self.step_idx], self.last_position)
+    along_geometry, _, segment_idx = along_path_with_segment(self.route_geometry[self.step_idx], self.last_position)
     distance_to_maneuver_along_geometry = step['distance'] - along_geometry
 
     # Banner instructions are for the following maneuver step, don't use empty last step
@@ -349,6 +390,17 @@ class RouteEngine:
     # Current instruction
     msg.navInstruction.maneuverDistance = distance_to_maneuver_along_geometry
     set_banner(msg.navInstruction, banner_step['bannerInstructions'], distance_to_maneuver_along_geometry)
+
+    # Current speed limit from Mapbox leg maxspeed annotations
+    speed_limit, speed_limit_sign = 0.0, SpeedLimitSign.mutcd
+    if self.route_maxspeed and self.step_segment_offsets is not None and self.step_idx < len(self.step_segment_offsets):
+      maxspeed_idx = self.step_segment_offsets[self.step_idx] + segment_idx
+      if 0 <= maxspeed_idx < len(self.route_maxspeed):
+        speed_limit, speed_limit_sign = self.route_maxspeed[maxspeed_idx]
+    # directions keep going from the last position (tunnels), but its speed limit goes stale
+    gps_lost = self.last_fix_time is not None and time.monotonic() - self.last_fix_time > GPS_SPEED_LIMIT_TIMEOUT
+    msg.navInstruction.speedLimit = 0.0 if gps_lost else speed_limit
+    msg.navInstruction.speedLimitSign = speed_limit_sign
 
     # Total remaining distance and time: the rest of this step, then every step after it
     remaining = 1.0 - along_geometry / max(step['distance'], 1)
@@ -380,6 +432,8 @@ class RouteEngine:
   def clear_route(self):
     self.route = None
     self.route_geometry = None
+    self.route_maxspeed = None
+    self.step_segment_offsets = None
     self.step_idx = None
     self.nav_destination = None
     self._invalidate_pending_requests()
