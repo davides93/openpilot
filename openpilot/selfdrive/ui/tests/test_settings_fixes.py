@@ -26,10 +26,10 @@ from openpilot.selfdrive.ui.mici.layouts.settings.network.network_layout import 
 from openpilot.selfdrive.ui.mici.layouts.settings.software import CheckUpdateButton, UpdaterState
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
 from openpilot.selfdrive.ui.ui_state import SoftwareParamsSnapshot
+from openpilot.selfdrive.ui.widgets.settings_backup_dialog import UninstallConfirmDialog
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 from openpilot.system.ui.lib.application import MousePos, gui_app
 from openpilot.system.ui.lib.wifi_manager import MeteredType
-from openpilot.system.ui.widgets import DialogResult
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 
 
@@ -290,17 +290,24 @@ class TestSoftwareUninstallAndTranslations(unittest.TestCase):
       fake_ui_state.engaged = False
       assert layout._uninstall_btn.action_item.enabled
 
-      # Engaging while ConfirmDialog is open prevents DoUninstall on confirm
-      with patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget") as mock_push:
+      # Going onroad while the uninstall dialog is open prevents DoUninstall on confirm
+      with (
+        patch("openpilot.selfdrive.ui.widgets.settings_backup_dialog.ui_state", fake_ui_state),
+        patch("openpilot.selfdrive.ui.layouts.settings.software.gui_app.push_widget") as mock_push,
+        patch("openpilot.selfdrive.ui.widgets.settings_backup_dialog.gui_app.pop_widget"),
+      ):
         layout._on_uninstall()
         confirm_dlg = mock_push.call_args[0][0]
+        assert isinstance(confirm_dlg, UninstallConfirmDialog)
+        fake_ui_state.is_offroad.return_value = False
         fake_ui_state.engaged = True
-        confirm_dlg._callback(DialogResult.CONFIRM)
+        confirm_dlg._on_uninstall_without_backup()
         assert not fake_params.get_bool("DoUninstall")
 
-        # Disengaged confirm writes DoUninstall
+        # Offroad confirm writes DoUninstall
+        fake_ui_state.is_offroad.return_value = True
         fake_ui_state.engaged = False
-        confirm_dlg._callback(DialogResult.CONFIRM)
+        confirm_dlg._on_uninstall_without_backup()
         assert fake_params.get_bool("DoUninstall")
 
   def test_tici_software_state_translates_dynamically(self):
