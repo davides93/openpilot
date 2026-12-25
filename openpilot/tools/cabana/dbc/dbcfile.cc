@@ -51,7 +51,7 @@ void DBCFile::updateMsg(const MessageId &id, const std::string &name, uint32_t s
   auto &m = msgs[id.address];
   m.address = id.address;
   m.name = name;
-  m.size = size;
+  m.size = std::min<uint32_t>(size, CAN_MAX_DATA_BYTES);
   m.transmitter = node.empty() ? DEFAULT_NODE_NAME : node;
   m.comment = comment;
 }

@@ -32,9 +32,11 @@ For doing development work on device, it's recommended to use [SSH agent forward
 
 ## ADB
 
-In order to use ADB on your device, you'll need to perform the following steps using the image below for reference:
+In order to use ADB on your device, you'll need to perform the following steps using the rear port diagram and port locations below for reference:
 
-![comma 3/3x back](../assets/three-back.svg)
+![Rear view of the comma 3 and 3X showing USB-C port 1 and port 2 locations, described in the text below](../assets/three-back.svg)
+
+Facing the back of the comma 3 or 3X with the mounting bracket at the top, **port 2** (constant power) is the vertically oriented recessed USB-C port in the upper-middle center-left below the left side of the top mounting bracket, with a horizontal cable groove to its left. **Port 1** (PC connection) is the horizontally oriented recessed USB-C port in the lower-left near the bottom edge, below and slightly left of port 2.
 
 * Plug your device into constant power using port 2, letting the device boot up
 * Enable ADB in your device's settings

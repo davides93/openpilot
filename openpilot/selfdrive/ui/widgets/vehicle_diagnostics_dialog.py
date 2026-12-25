@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import time
 import raylib_nb as rl
 
 from openpilot.common.params import Params
@@ -40,6 +41,7 @@ GREEN_TEXT = rl.Color(70, 211, 105, 255)
 GREEN_BORDER = rl.Color(70, 211, 105, 115)
 
 ECU_ROW_HEIGHT = 58
+SNAPSHOT_REFRESH_INTERVAL_S = 1.0
 
 
 class _TouchButton(Widget):
@@ -105,7 +107,19 @@ class VehicleDiagnosticsDialog(Widget):
     self._dismiss_btn = _TouchButton(self._dismiss_button_text, font_size=36, click_callback=self._on_dismiss_alert)
     self._done_btn = _TouchButton(lambda: tr("Done"), primary=True, font_size=36, click_callback=gui_app.pop_widget)
 
-    self._snapshot: VehicleDiagnosticsSnapshot = collect_vehicle_diagnostics(ui_state, self._params)
+    self._last_snapshot_time: float = 0.0
+    self._last_cp: object = None
+    self._snapshot: VehicleDiagnosticsSnapshot = self._refresh_snapshot()
+
+  def _refresh_snapshot(self, now: float | None = None) -> VehicleDiagnosticsSnapshot:
+    self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
+    self._last_snapshot_time = time.monotonic() if now is None else now
+    self._last_cp = getattr(ui_state, "CP", None)
+    return self._snapshot
+
+  def show_event(self) -> None:
+    super().show_event()
+    self._refresh_snapshot()
 
   def _dismiss_button_text(self) -> str:
     if self._dismissed_in_session:
@@ -115,7 +129,7 @@ class VehicleDiagnosticsDialog(Widget):
   def _on_dismiss_alert(self) -> None:
     if dismiss_car_unrecognized_alert(self._params, ui_state.is_offroad()):
       self._dismissed_in_session = True
-      self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
+      self._refresh_snapshot()
       if self._on_alert_dismissed is not None:
         self._on_alert_dismissed()
 
@@ -132,7 +146,10 @@ class VehicleDiagnosticsDialog(Widget):
       self.qr_texture = None
 
   def _update_state(self) -> None:
-    self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
+    now = time.monotonic()
+    current_cp = getattr(ui_state, "CP", None)
+    if current_cp is not self._last_cp or (now - self._last_snapshot_time) >= SNAPSHOT_REFRESH_INTERVAL_S:
+      self._refresh_snapshot(now)
     self._dismiss_btn.set_enabled(self._snapshot.unrecognized_alert_active and ui_state.is_offroad())
 
   def _handle_mouse_release(self, mouse_pos: MousePos) -> None:

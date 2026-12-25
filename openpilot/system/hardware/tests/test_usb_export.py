@@ -1,6 +1,7 @@
 import os
 import struct
 import tempfile
+import tracemalloc
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,6 +19,10 @@ from openpilot.system.hardware.usb_export import (
   PRESERVE_ATTR_VALUE,
   RESERVED_SECTORS,
   SECTOR_SIZE,
+  DashcamFile,
+  DashcamSegment,
+  ExportDirNode,
+  ExportFileNode,
   UsbExportController,
   UsbMassStorageGadget,
   VirtualFat32Image,
@@ -221,6 +226,131 @@ class TestUsbExportScannerAndFat32(unittest.TestCase):
       assert "2026-03-14--09-15-00--3" in all_segs
       assert "2026-03-14--09-15-00--4" in all_segs
       assert _read_fat_entry(img, qcam_cluster) == FAT32_EOC
+
+      # Bookmarked/ and Routes/ must use distinct, non-cross-linked cluster chains
+      routes_bm_files = _parse_directory(img, all_segs["2026-03-14--09-15-00--3"][1])
+      routes_fcam_cluster = routes_bm_files["fcamera.hevc"][1]
+      assert routes_fcam_cluster != fcam_cluster
+
+  def test_read_fat_slice_parity_boundaries_and_unaligned_reads(self):
+    # Build a tree with a multi-cluster directory (>100 long-name entries) and multi-cluster files
+    ts = 1773480000.0
+    root = ExportDirNode(name="", mtime=ts)
+    big_dir = root.get_or_create_dir("ManySegments", mtime=ts)
+    for i in range(60):
+      big_dir.files.append(ExportFileNode(
+        name=f"2026-03-14--09-15-00--{i:03d}_fcamera.hevc",
+        size=CLUSTER_SIZE * 3 + 17 if i == 0 else (CLUSTER_SIZE if i % 2 == 0 else 512),
+        mtime=ts,
+        data=b"A" * 512 if i != 0 else None,
+      ))
+    img = VirtualFat32Image(root)
+
+    # Materialize reference FAT32 table from the recorded chains
+    boot = img.read(0, SECTOR_SIZE)
+    fat_sectors = struct.unpack_from("<I", boot, 36)[0]
+    fat_byte_len = fat_sectors * SECTOR_SIZE
+    ref_entries = [0x0FFFFFF8, 0x0FFFFFFF]
+    for start, end in zip(img._chain_starts, img._chain_ends, strict=True):
+      assert start == len(ref_entries)
+      for c in range(start, end):
+        ref_entries.append(c + 1)
+      ref_entries.append(FAT32_EOC)
+    ref_fat = struct.pack(f"<{len(ref_entries)}I", *ref_entries)
+    ref_fat += b"\x00" * (fat_byte_len - len(ref_fat))
+
+    # Reserved clusters 0 & 1
+    assert _read_fat_entry(img, 0) == 0x0FFFFFF8
+    assert _read_fat_entry(img, 1) == 0x0FFFFFFF
+
+    # Multi-cluster directory chain
+    root_cluster = struct.unpack_from("<I", boot, 44)[0]
+    root_entries = _parse_directory(img, root_cluster)
+    big_dir_cluster = root_entries["ManySegments"][1]
+    assert _read_fat_entry(img, big_dir_cluster) == big_dir_cluster + 1
+    big_dir_entries = _parse_directory(img, big_dir_cluster)
+    assert len(big_dir_entries) == 60 + 2  # 60 files + "." and ".."
+
+    # Multi-cluster file chain (4 clusters)
+    file0_cluster = big_dir_entries["2026-03-14--09-15-00--000_fcamera.hevc"][1]
+    assert _read_fat_entry(img, file0_cluster) == file0_cluster + 1
+    assert _read_fat_entry(img, file0_cluster + 1) == file0_cluster + 2
+    assert _read_fat_entry(img, file0_cluster + 2) == file0_cluster + 3
+    assert _read_fat_entry(img, file0_cluster + 3) == FAT32_EOC
+
+    # FAT1 and FAT2 full byte-for-byte parity with reference table
+    fat1_start = RESERVED_SECTORS * SECTOR_SIZE
+    fat2_start = fat1_start + fat_byte_len
+    fat1 = img.read(fat1_start, fat_byte_len)
+    fat2 = img.read(fat2_start, fat_byte_len)
+    assert fat1 == ref_fat
+    assert fat2 == ref_fat
+
+    # Unallocated tail zeros
+    tail_off = img._next_cluster * 4
+    assert img._read_fat_slice(tail_off, 4096) == b"\x00" * 4096
+    assert img._read_fat_slice(tail_off + 1000, 13) == b"\x00" * 13
+
+    # Unaligned byte offsets and lengths across reserved, chains, boundaries, and tail
+    test_windows = [
+      (0, 1),
+      (1, 2),
+      (3, 3),
+      (5, 7),
+      (big_dir_cluster * 4 - 1, 10),
+      (file0_cluster * 4 + 2, 17),
+      (tail_off - 3, 10),
+      (tail_off - 1, 1),
+      (tail_off - 2, 4096),
+      (0, tail_off + 25),
+    ]
+    for off, length in test_windows:
+      assert img._read_fat_slice(off, length) == ref_fat[off : off + length], f"mismatch at ({off}, {length})"
+
+    # Read straddling the FAT1 -> FAT2 boundary
+    cross_off = fat2_start - 11
+    assert img.read(cross_off, 29) == ref_fat[-11:] + ref_fat[:18]
+
+  def test_large_virtual_image_does_not_materialize_fat(self):
+    # 256 x 64 MiB = 16 GiB of virtual video metadata
+    seg_bytes = 64 * 1024 * 1024
+    segs = []
+    for i in range(256):
+      route = f"2026-03-14--09-{i // 60:02d}-00"
+      name = f"{route}--{i % 60}"
+      p = Path(f"/fake/{name}")
+      segs.append(DashcamSegment(
+        name=name,
+        route=route,
+        segment_num=i % 60,
+        date="2026-03-14",
+        path=p,
+        bookmarked=False,
+        files=(DashcamFile(name="fcamera.hevc", path=p / "fcamera.hevc", size=seg_bytes, mtime=1773480000.0),),
+      ))
+
+    tracemalloc.start()
+    try:
+      tree = build_export_tree(segs, now=1773480000.0)
+      img = VirtualFat32Image(tree)
+      _, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+      tracemalloc.stop()
+
+    assert not hasattr(img, "_fat_entries")
+    assert not hasattr(img, "_fat_bytes")
+    assert peak_bytes < 10 * 1024 * 1024, f"peak RAM too high: {peak_bytes / (1024 * 1024):.2f} MiB"
+
+    # Spot-check a 64 MiB (16,384-cluster) file chain
+    first_file_ext = img._extents[-1]
+    assert first_file_ext.cluster_count == seg_bytes // CLUSTER_SIZE
+    start = first_file_ext.start_cluster
+    mid = start + first_file_ext.cluster_count // 2
+    end = start + first_file_ext.cluster_count - 1
+    assert _read_fat_entry(img, start) == start + 1
+    assert _read_fat_entry(img, mid) == mid + 1
+    assert _read_fat_entry(img, end) == FAT32_EOC
+    assert _read_fat_entry(img, end + 1) == 0
 
 
 class TestUsbGadgetAndController(unittest.TestCase):
