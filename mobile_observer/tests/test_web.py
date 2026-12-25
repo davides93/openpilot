@@ -481,7 +481,6 @@ def test_mobile_capture_stop_error_downloads_and_url_revocation():
     b.close()
 
 
-
 def _log_and_video(pair):
   # The browser may report the two downloads in either order: tell them apart by extension
   by_ext = {Path(d.suggested_filename).suffix: d for d in pair}
@@ -498,7 +497,7 @@ def test_mobile_capture_stop_saves_both_files_without_extra_taps():
     ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
     page = ctx.new_page()
     downloads = []
-    page.on("download", downloads.append)
+    page.on("download", lambda d: downloads.append(d))
     page.goto(INDEX.as_uri())
 
     # Two recordings in a row: each one is saved by "Stop e salva" alone, so the second cannot lose the first
@@ -531,8 +530,8 @@ def test_mobile_capture_is_saved_once_however_the_recorder_ends(ending):
     ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
     page = ctx.new_page()
     downloads, errors = [], []
-    page.on("download", downloads.append)
-    page.on("pageerror", errors.append)
+    page.on("download", lambda d: downloads.append(d))
+    page.on("pageerror", lambda e: errors.append(e))
     page.goto(INDEX.as_uri())
     page.click("#start")
     page.wait_for_function("!document.getElementById('stop').disabled")
@@ -571,7 +570,7 @@ def test_mobile_capture_stop_right_as_the_recorder_stops_saves_once():
     ctx = b.new_context(geolocation={"latitude": 45.46, "longitude": 9.19}, permissions=["geolocation", "camera"])
     page = ctx.new_page()
     downloads = []
-    page.on("download", downloads.append)
+    page.on("download", lambda d: downloads.append(d))
     page.goto(INDEX.as_uri())
     page.click("#start")
     page.wait_for_function("!document.getElementById('stop').disabled")
