@@ -398,8 +398,8 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "비활성화하면 차량 기본 운전자 보조 기능을 사용합니다."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 Chestnut을 분리하세요."
+msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 USB 액세서리를 분리하세요."
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -487,10 +487,6 @@ msgstr "운전자 응답 없음"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "주행 성향"
-
-#: openpilot/selfdrive/ui/onroad/hud_renderer.py
-msgid "Personality"
-msgstr "성향"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -587,6 +583,10 @@ msgstr "오류"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Exit USB Export Mode"
 msgstr "USB 내보내기 모드 종료"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Export Failed"
+msgstr "내보내기 실패"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -1093,6 +1093,10 @@ msgstr "차선 변경 수행"
 msgid "Permission denied while erasing data partition."
 msgstr "데이터 파티션을 삭제하는 중 권한이 거부되었습니다."
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "성향"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1111,6 +1115,10 @@ msgstr "업데이트하려면 Wi-Fi에 연결하세요."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "전원 끄기"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Preparing USB Export Mode..."
+msgstr "USB 내보내기 모드 준비 중..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
@@ -1277,6 +1285,7 @@ msgstr "재개를 누르면 이전 최고 속도로 복원됩니다."
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "다시 시도"
 
@@ -1335,6 +1344,10 @@ msgstr "스캔하여 약관 읽기"
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "Wi‑Fi 네트워크 검색 중..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Scanning recorded clips in the background..."
+msgstr "백그라운드에서 녹화된 클립을 스캔하는 중..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
@@ -1582,6 +1595,10 @@ msgstr "업그레이드"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USB 내보내기 모드"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr "USB 내보내기 모드를 시작하지 못했습니다. USB 연결을 확인하고 다시 시도하세요."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode is only available while the vehicle is off."

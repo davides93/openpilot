@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from openpilot.common.hardware import usb
+from openpilot.system.hardware import usb_exportd
 from openpilot.system.hardware.usb_export import (
   ATTR_DIRECTORY,
   ATTR_LFN,
@@ -19,26 +20,45 @@ from openpilot.system.hardware.usb_export import (
   PRESERVE_ATTR_VALUE,
   RESERVED_SECTORS,
   SECTOR_SIZE,
+  USB_EXPORT_STATUS_PARAM,
+  USB_EXPORT_STATUS_STARTING,
   DashcamFile,
   DashcamSegment,
   ExportDirNode,
   ExportFileNode,
+  ExportSummary,
   UsbExportController,
   UsbMassStorageGadget,
   VirtualFat32Image,
   build_export_tree,
+  format_usb_export_error_status,
+  format_usb_export_ready_status,
+  parse_usb_export_status,
   scan_dashcam_segments,
 )
 
 
 class FakeParams:
-  def __init__(self, initial: dict[str, bool] | None = None):
-    self.data: dict[str, bool] = dict(initial or {})
+  def __init__(self, initial: dict[str, object] | None = None):
+    self.data: dict[str, object] = dict(initial or {})
+    self.events: list[tuple[str, object]] = []
+
+  def get(self, key: str, block: bool = False):
+    return self.data.get(key)
+
+  def put(self, key: str, dat: object, block: bool = False) -> None:
+    self.events.append((key, dat))
+    self.data[key] = dat
+
+  def remove(self, key: str) -> None:
+    self.events.append((key, None))
+    self.data.pop(key, None)
 
   def get_bool(self, key: str, block: bool = False) -> bool:
     return bool(self.data.get(key, False))
 
   def put_bool(self, key: str, val: bool, block: bool = False) -> None:
+    self.events.append((key, bool(val)))
     self.data[key] = bool(val)
 
 
@@ -395,6 +415,9 @@ class TestUsbGadgetAndController(unittest.TestCase):
         ctrl.start()
       assert params.get_bool("AdbEnabled") is True
       assert params.get_bool("UsbExportMode") is False
+      status = parse_usb_export_status(params.get(USB_EXPORT_STATUS_PARAM))
+      assert status.state == "error"
+      assert status.error is not None and "offroad" in status.error
 
       params.put_bool("IsOffroad", True)
       ctrl_chestnut = UsbExportController(
@@ -404,10 +427,15 @@ class TestUsbGadgetAndController(unittest.TestCase):
         is_chestnut_on_primary_fn=lambda: True,
         backing_factory=FakeBackingDevice,
       )
-      with self.assertRaisesRegex(RuntimeError, "Chestnut"):
+      with self.assertRaisesRegex(RuntimeError, "USB accessory"):
         ctrl_chestnut.start()
+      assert ctrl_chestnut.error is not None
+      assert "Chestnut" not in ctrl_chestnut.error
       assert params.get_bool("AdbEnabled") is True
       assert params.get_bool("UsbExportMode") is False
+      status = parse_usb_export_status(params.get(USB_EXPORT_STATUS_PARAM))
+      assert status.state == "error"
+      assert status.error is not None and "USB accessory" in status.error
 
   def test_controller_suspends_and_restores_adb(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -426,12 +454,14 @@ class TestUsbGadgetAndController(unittest.TestCase):
       assert ctrl.host_connected is True
       assert params.get_bool("UsbExportMode") is True
       assert params.get_bool("AdbEnabled") is False
+      assert params.get(USB_EXPORT_STATUS_PARAM) == "ready:0:0:0"
       gadget.start.assert_called_once()
 
       ctrl.stop()
       assert ctrl.active is False
       assert params.get_bool("UsbExportMode") is False
       assert params.get_bool("AdbEnabled") is True
+      assert params.get(USB_EXPORT_STATUS_PARAM) is None
       gadget.stop.assert_called_once()
 
   def test_controller_rollback_restores_adb_on_gadget_error(self):
@@ -451,6 +481,52 @@ class TestUsbGadgetAndController(unittest.TestCase):
       assert ctrl.active is False
       assert params.get_bool("UsbExportMode") is False
       assert params.get_bool("AdbEnabled") is True
+      assert params.get(USB_EXPORT_STATUS_PARAM) == "error:UDC busy"
+
+  def test_status_formatting_and_parsing(self):
+    summary = ExportSummary(segment_count=12, bookmarked_count=3, file_count=28, total_bytes=1024)
+    ready_raw = format_usb_export_ready_status(summary)
+    assert ready_raw == "ready:12:3:28"
+    parsed_ready = parse_usb_export_status(ready_raw)
+    assert parsed_ready.state == "ready"
+    assert parsed_ready.summary is not None
+    assert parsed_ready.summary.segment_count == 12
+    assert parsed_ready.summary.bookmarked_count == 3
+    assert parsed_ready.summary.file_count == 28
+
+    err_raw = format_usb_export_error_status("line 1\nline 2")
+    assert err_raw == "error:line 1 line 2"
+    parsed_err = parse_usb_export_status(err_raw)
+    assert parsed_err.state == "error"
+    assert parsed_err.error == "line 1 line 2"
+
+    assert parse_usb_export_status(USB_EXPORT_STATUS_STARTING).state == "starting"
+    assert parse_usb_export_status(None).state == "idle"
+    assert parse_usb_export_status("").state == "idle"
+
+  def test_usb_exportd_publishes_error_before_clearing_mode(self):
+    params = FakeParams({"IsOffroad": True, "UsbExportMode": True})
+
+    fake_gadget = mock.MagicMock()
+    fake_gadget.start.side_effect = RuntimeError("NBD init failed")
+
+    with (
+      tempfile.TemporaryDirectory() as tmp,
+      mock.patch.object(usb_exportd, "Params", return_value=params),
+      mock.patch.object(usb_exportd.Paths, "log_root", return_value=tmp),
+      mock.patch.object(usb_exportd, "UsbMassStorageGadget", return_value=fake_gadget),
+      mock.patch.object(usb_exportd.signal, "signal"),
+      mock.patch("openpilot.system.hardware.usb_export.chestnut_on_primary_usb", return_value=False),
+      mock.patch("openpilot.system.hardware.usb_export.NbdBackingDevice.start", return_value=Path("/dev/nbd0")),
+      mock.patch("openpilot.system.hardware.usb_export.NbdBackingDevice.stop"),
+    ):
+      usb_exportd.main()
+
+    assert params.get_bool("UsbExportMode") is False
+    assert params.get(USB_EXPORT_STATUS_PARAM) == "error:NBD init failed"
+    err_idx = params.events.index((USB_EXPORT_STATUS_PARAM, "error:NBD init failed"))
+    clear_idx = params.events.index(("UsbExportMode", False))
+    assert err_idx < clear_idx
 
 
 class TestUsbHelpers(unittest.TestCase):
@@ -485,12 +561,14 @@ class TestParamsKeysAndBookmarkCopy(unittest.TestCase):
   def test_usb_export_param_is_transient_and_cleared_on_boot_and_onroad(self):
     repo_root = Path(__file__).resolve().parents[4]
     params_keys_h = (repo_root / "openpilot" / "common" / "params_keys.h").read_text()
-    assert '"UsbExportMode"' in params_keys_h
-    line = next(l for l in params_keys_h.splitlines() if '"UsbExportMode"' in l)
-    assert "CLEAR_ON_MANAGER_START" in line
-    assert "CLEAR_ON_ONROAD_TRANSITION" in line
-    assert "CLEAR_ON_IGNITION_ON" in line
-    assert "PERSISTENT" not in line
+    for key, expected_type in (("UsbExportMode", "BOOL"), ("UsbExportStatus", "STRING")):
+      assert f'"{key}"' in params_keys_h
+      line = next(l for l in params_keys_h.splitlines() if f'"{key}"' in l)
+      assert "CLEAR_ON_MANAGER_START" in line
+      assert "CLEAR_ON_ONROAD_TRANSITION" in line
+      assert "CLEAR_ON_IGNITION_ON" in line
+      assert expected_type in line
+      assert "PERSISTENT" not in line
 
   def test_unpaired_bookmark_event_references_usb_export(self):
     repo_root = Path(__file__).resolve().parents[4]

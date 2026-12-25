@@ -398,8 +398,8 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "ปิดเพื่อใช้ระบบช่วยขับขี่เดิมของรถ"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "ถอด Chestnut ออกจากพอร์ต USB-C หลักก่อนใช้งานโหมดส่งออก USB"
+msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+msgstr "ถอดอุปกรณ์เสริม USB ออกจากพอร์ต USB-C หลักก่อนใช้โหมดส่งออก USB"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -487,10 +487,6 @@ msgstr "ผู้ขับขี่ไม่ตอบสนอง"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "บุคลิกภาพในการขับขี่"
-
-#: openpilot/selfdrive/ui/onroad/hud_renderer.py
-msgid "Personality"
-msgstr "บุคลิกภาพ"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -587,6 +583,10 @@ msgstr "ข้อผิดพลาด"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Exit USB Export Mode"
 msgstr "ออกจากโหมดส่งออก USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Export Failed"
+msgstr "การส่งออกล้มเหลว"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -1093,6 +1093,10 @@ msgstr "ดำเนินการเปลี่ยนเลน"
 msgid "Permission denied while erasing data partition."
 msgstr "ไม่ได้รับอนุญาตขณะลบพาร์ติชันข้อมูล"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "บุคลิกภาพ"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1111,6 +1115,10 @@ msgstr "โปรดเชื่อมต่อ Wi-Fi เพื่ออัป�
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "ปิดเครื่อง"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Preparing USB Export Mode..."
+msgstr "กำลังเตรียมโหมดส่งออก USB..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
@@ -1277,6 +1285,7 @@ msgstr "ปุ่ม Resume จะคืนค่าความเร็วส�
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "ลองใหม่"
 
@@ -1335,6 +1344,10 @@ msgstr "สแกนเพื่ออ่านข้อกำหนด"
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "กำลังสแกนเครือข่าย Wi-Fi..."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Scanning recorded clips in the background..."
+msgstr "กำลังสแกนคลิปที่บันทึกไว้ในพื้นหลัง..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
@@ -1582,6 +1595,10 @@ msgstr "อัปเกรด"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "โหมดส่งออก USB"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr "ไม่สามารถเริ่มโหมดส่งออก USB ได้ โปรดตรวจสอบการเชื่อมต่อ USB แล้วลองอีกครั้ง"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode is only available while the vehicle is off."

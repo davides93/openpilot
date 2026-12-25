@@ -398,8 +398,8 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "禁用以使用车辆原厂驾驶辅助。"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
-msgstr "使用 USB 导出模式前，请先从主 USB-C 接口断开 Chestnut。"
+msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+msgstr "使用 USB 导出模式前，请先从主 USB-C 接口拔除 USB 配件。"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Disengage at any time by pressing the brake or your car's cancel button."
@@ -487,10 +487,6 @@ msgstr "驾驶员无响应"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "驾驶风格"
-
-#: openpilot/selfdrive/ui/onroad/hud_renderer.py
-msgid "Personality"
-msgstr "风格"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -587,6 +583,10 @@ msgstr "错误"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Exit USB Export Mode"
 msgstr "退出 USB 导出模式"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Export Failed"
+msgstr "导出失败"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
@@ -1093,6 +1093,10 @@ msgstr "执行变道"
 msgid "Permission denied while erasing data partition."
 msgstr "清除数据分区时权限被拒绝。"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "风格"
+
 #: openpilot/selfdrive/ui/lib/pairing.py
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
@@ -1111,6 +1115,10 @@ msgstr "请连接 Wi-Fi 以进行更新。"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "关机"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Preparing USB Export Mode..."
+msgstr "正在准备 USB 导出模式..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
@@ -1277,6 +1285,7 @@ msgstr "恢复键可恢复之前的最高速度。"
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "重试"
 
@@ -1335,6 +1344,10 @@ msgstr "扫码阅读条款"
 #: openpilot/system/ui/widgets/network.py
 msgid "Scanning Wi-Fi networks..."
 msgstr "正在扫描 Wi‑Fi 网络…"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Scanning recorded clips in the background..."
+msgstr "正在后台扫描已录制的片段..."
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
@@ -1582,6 +1595,10 @@ msgstr "升级"
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USB 导出模式"
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr "无法启动 USB 导出模式。请检查 USB 连接后重试。"
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode is only available while the vehicle is off."
