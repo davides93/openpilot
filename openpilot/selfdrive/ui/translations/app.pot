@@ -73,10 +73,95 @@ msgid ""
 "tapping the screen"
 msgstr ""
 
-#: openpilot/system/ui/tici_reset.py
-msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
+#: openpilot/system/ui/text.py
+msgid "openpilot recovery"
 msgstr ""
 
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered an error during startup."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "No technical details were captured."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to build"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "openpilot failed to start"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "openpilot encountered a startup error. Try rebooting, or uninstall and reset the device if this keeps happening."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+#: openpilot/system/ui/text.py
+msgid "Uninstall"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Reset"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Exit"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
+#: openpilot/system/ui/tici_reset.py
+msgid "Reboot"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Tap Details to inspect technical logs, or Uninstall / Reset to restore your device."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Recovery Help"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Technical Details"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Recovery & Support"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset Device?"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall & Reset?"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Uninstall / Reset"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Confirm Uninstall"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Details"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Help QR"
+msgstr ""
+
+#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -85,13 +170,50 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: openpilot/system/ui/tici_reset.py
-msgid "Confirm"
+#: openpilot/system/ui/text.py
+msgid "Summary"
 msgstr ""
 
-#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/system/ui/text.py
+msgid "This will reboot into the factory reset screen so you can erase and reinstall openpilot. Saved routes and settings may be erased."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Reboot into factory reset to erase & reinstall openpilot?"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Visit {}"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "{} - Technical Details"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "Scan the QR code with your phone or visit {} for recovery and reflash instructions."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid ""
+"Scan QR or visit:\n"
+"{}"
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "PC mode: closes without modifying host files."
+msgstr ""
+
+#: openpilot/system/ui/text.py
+msgid "(PC mode: closes without modifying host files.)"
+msgstr ""
+
 #: openpilot/system/ui/tici_reset.py
-msgid "Reboot"
+msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
+msgstr ""
+
+#: openpilot/system/ui/tici_reset.py
+msgid "Confirm"
 msgstr ""
 
 #: openpilot/system/ui/tici_reset.py
@@ -378,11 +500,6 @@ msgstr ""
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
-msgstr ""
-
-#: openpilot/selfdrive/ui/layouts/settings/software.py
-#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-msgid "Uninstall"
 msgstr ""
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
