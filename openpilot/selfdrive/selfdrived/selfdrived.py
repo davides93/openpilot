@@ -21,7 +21,7 @@ from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from openpilot.selfdrive.selfdrived.events import Events, ET
 from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType
 from openpilot.selfdrive.selfdrived.state import StateMachine
-from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroad_alert
+from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, append_recent_driving_alerts, set_offroad_alert
 
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
@@ -581,6 +581,16 @@ class SelfdriveD:
 
     self.CS_prev = CS
 
+  def _flush_alert_history(self) -> None:
+    pending = self.AM.drain_history_queue()
+    if not pending:
+      return
+    try:
+      current_route = self.params.get("CurrentRoute")
+      append_recent_driving_alerts(self.params, pending, current_route=current_route)
+    except Exception:
+      cloudlog.exception("failed to persist recent driving alerts")
+
   # file reads can block for 100+ ms when the disk is busy, so keep them off the 100 Hz loop
   def params_thread(self, evt):
     while not evt.is_set():
@@ -593,7 +603,9 @@ class SelfdriveD:
       personality = self.params.get("LongitudinalPersonality", return_default=True)
       if personality != self._personality_param:
         self.personality = self._personality_param = personality
+      self._flush_alert_history()
       time.sleep(0.1)
+    self._flush_alert_history()
 
   def run(self):
     e = threading.Event()

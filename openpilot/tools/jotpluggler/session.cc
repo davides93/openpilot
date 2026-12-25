@@ -49,6 +49,9 @@ void apply_route_data(AppSession *session, UiState *state, RouteData route_data)
 }
 
 bool restore_undo_layout(AppSession *session, UiState *state, const SketchLayout &layout, const char *status_text) {
+  if (session->custom_series_evaluator) {
+    session->custom_series_evaluator->invalidateRefresh();
+  }
   session->layout = layout;
   ++session->data_generation;
   cancel_rename_tab(state);

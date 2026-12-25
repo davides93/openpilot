@@ -17,13 +17,22 @@ from openpilot.selfdrive.ui.widgets.usb_export_dialog import (
   STATUS_WAITING_COLOR,
   UsbExportDialog,
 )
-from openpilot.system.hardware.usb_export import DashcamFile, DashcamSegment
+from openpilot.system.hardware.usb_export import USB_EXPORT_STATUS_PARAM, USB_EXPORT_STATUS_STARTING
 
 
 class FakeParams:
-  def __init__(self, initial: dict[str, bool] | None = None):
-    self.data: dict[str, bool] = dict(initial or {})
+  def __init__(self, initial: dict[str, object] | None = None):
+    self.data: dict[str, object] = dict(initial or {})
     self.put_calls: list[tuple[str, bool, bool]] = []
+
+  def get(self, key: str, block: bool = False):
+    return self.data.get(key)
+
+  def put(self, key: str, dat: object, block: bool = False) -> None:
+    self.data[key] = dat
+
+  def remove(self, key: str) -> None:
+    self.data.pop(key, None)
 
   def get_bool(self, key: str, block: bool = False) -> bool:
     return bool(self.data.get(key, False))
@@ -62,32 +71,6 @@ class FakeDevice:
     self.timeout_calls.append(timeout)
 
 
-def _sample_segments() -> list[DashcamSegment]:
-  return [
-    DashcamSegment(
-      name="2026-01-01--00-00-00--0",
-      route="2026-01-01--00-00-00",
-      segment_num=0,
-      date="2026-01-01",
-      path=Path("/data/media/0/realdata/2026-01-01--00-00-00--0"),
-      bookmarked=True,
-      files=(
-        DashcamFile("fcamera.hevc", Path("/tmp/f0"), 1024, 1.0),
-        DashcamFile("qcamera.ts", Path("/tmp/q0"), 256, 1.0),
-      ),
-    ),
-    DashcamSegment(
-      name="2026-01-01--00-00-00--1",
-      route="2026-01-01--00-00-00",
-      segment_num=1,
-      date="2026-01-01",
-      path=Path("/data/media/0/realdata/2026-01-01--00-00-00--1"),
-      bookmarked=False,
-      files=(DashcamFile("fcamera.hevc", Path("/tmp/f1"), 2048, 2.0),),
-    ),
-  ]
-
-
 class TestUsbExportSession(unittest.TestCase):
   def test_module_has_zero_raylib_imports(self):
     module_path = Path(__file__).resolve().parents[1] / "lib" / "usb_export.py"
@@ -105,14 +88,11 @@ class TestUsbExportSession(unittest.TestCase):
     for offroad, ignition in ((False, False), (True, True), (False, True)):
       ui_state = FakeUIState(offroad=offroad, ignition=ignition)
       device = FakeDevice()
-      scan_mock = MagicMock()
       session = UsbExportSession(
         ui_state=ui_state,
         device=device,
         chestnut_on_primary_usb=lambda: False,
         usb_host_connected=lambda: False,
-        scan_dashcam_segments=scan_mock,
-        log_root_provider=lambda: "/tmp/logs",
         clock=lambda: 10.0,
       )
 
@@ -121,7 +101,6 @@ class TestUsbExportSession(unittest.TestCase):
       assert not session.active
       assert session.blocked_reason == UsbExportBlockReason.NOT_OFFROAD
       assert ui_state.params.put_calls == []
-      scan_mock.assert_not_called()
 
   def test_start_blocked_when_chestnut_present(self):
     # Case 1: ui_state.chestnut_present is True (short-circuits primary USB probe)
@@ -133,8 +112,6 @@ class TestUsbExportSession(unittest.TestCase):
       device=device,
       chestnut_on_primary_usb=chestnut_probe,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 10.0,
     )
 
@@ -153,8 +130,6 @@ class TestUsbExportSession(unittest.TestCase):
       device=device2,
       chestnut_on_primary_usb=lambda: True,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 10.0,
     )
 
@@ -164,37 +139,32 @@ class TestUsbExportSession(unittest.TestCase):
     assert session2.blocked_reason == UsbExportBlockReason.CHESTNUT_PRESENT
     assert ui_state2.params.put_calls == []
 
-  def test_start_snapshots_adb_scans_segments_and_enables_export(self):
+  def test_start_snapshots_adb_and_enables_export_without_scanning(self):
     for adb_enabled in (False, True):
       params = FakeParams({"AdbEnabled": adb_enabled})
       ui_state = FakeUIState(offroad=True, ignition=False, params=params)
       device = FakeDevice()
-      scan_mock = MagicMock(return_value=_sample_segments())
       session = UsbExportSession(
         ui_state=ui_state,
         device=device,
         chestnut_on_primary_usb=lambda: False,
         usb_host_connected=lambda: True,
-        scan_dashcam_segments=scan_mock,
-        log_root_provider=lambda: "/custom/log/root",
         clock=lambda: 42.0,
       )
 
       assert session.start() is True
       assert device.timeout_calls == [300]
       assert session.active is True
+      assert session.ready is False
       assert session.blocked_reason is None
       assert session.adb_was_enabled is adb_enabled
       assert session.host_connected is True
-      assert session.summary.segment_count == 2
-      assert session.summary.bookmarked_count == 1
-      assert session.summary.file_count == 3
-      assert session.summary.total_bytes == 3328
-      scan_mock.assert_called_once_with("/custom/log/root")
+      assert not session.ready
+      assert params.get(USB_EXPORT_STATUS_PARAM) == USB_EXPORT_STATUS_STARTING
       assert params.put_calls == [("UsbExportMode", True, True)]
 
   def test_stop_teardown_behavior_and_timeout_reset(self):
-    # Active session -> clears UsbExportMode with block=True and resets timeout to None
+    # Active session -> clears UsbExportMode with block=True, removes UsbExportStatus, and resets timeout to None
     params = FakeParams()
     ui_state = FakeUIState(params=params)
     device = FakeDevice()
@@ -203,13 +173,12 @@ class TestUsbExportSession(unittest.TestCase):
       device=device,
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 1.0,
     )
     assert session.start() is True
     session.stop()
     assert session.active is False
+    assert params.get(USB_EXPORT_STATUS_PARAM) is None
     assert params.put_calls == [
       ("UsbExportMode", True, True),
       ("UsbExportMode", False, True),
@@ -230,15 +199,13 @@ class TestUsbExportSession(unittest.TestCase):
       device=stale_device,
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 1.0,
     )
     stale_session.stop()
     assert stale_params.put_calls == [("UsbExportMode", False, True)]
     assert stale_device.timeout_calls == [None]
 
-  def test_update_dismisses_and_disables_on_ignition_or_onroad(self):
+  def test_update_dismisses_active_session_on_ignition_or_onroad_and_keeps_blocked_open(self):
     for trigger in ("ignition", "onroad"):
       params = FakeParams()
       ui_state = FakeUIState(params=params)
@@ -248,8 +215,6 @@ class TestUsbExportSession(unittest.TestCase):
         device=device,
         chestnut_on_primary_usb=lambda: False,
         usb_host_connected=lambda: False,
-        scan_dashcam_segments=lambda _root: [],
-        log_root_provider=lambda: "/tmp/logs",
         clock=lambda: 5.0,
       )
       assert session.start() is True
@@ -267,20 +232,20 @@ class TestUsbExportSession(unittest.TestCase):
         ("UsbExportMode", False, True),
       ]
 
-    # Blocked (inactive) session also signals dismiss when ignition turns on
+    # A session that never started stays open and explains why
     blocked_ui_state = FakeUIState(chestnut_present=True)
     blocked_session = UsbExportSession(
       ui_state=blocked_ui_state,
       device=FakeDevice(),
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 5.0,
     )
     assert blocked_session.start() is False
     blocked_ui_state.ignition = True
-    assert blocked_session.update() == UsbExportUpdateResult(should_dismiss=True, state_changed=False)
+    assert blocked_session.update() == UsbExportUpdateResult(should_dismiss=False, state_changed=True)
+    assert blocked_session.blocked_reason == UsbExportBlockReason.NOT_OFFROAD
+    assert not blocked_session.active
 
   def test_update_aborts_on_mid_session_chestnut(self):
     for source in ("ui_state", "primary_usb"):
@@ -296,8 +261,6 @@ class TestUsbExportSession(unittest.TestCase):
         device=device,
         chestnut_on_primary_usb=lambda c=chestnut_usb: c[0],
         usb_host_connected=host_probe,
-        scan_dashcam_segments=lambda _root: [],
-        log_root_provider=lambda: "/tmp/logs",
         clock=lambda n=now: n[0],
       )
       assert session.start() is True
@@ -307,6 +270,7 @@ class TestUsbExportSession(unittest.TestCase):
         ui_state.chestnut_present = True
       else:
         chestnut_usb[0] = True
+        now[0] += 0.25  # the primary USB port is probed at the poll interval
 
       result = session.update()
       assert result == UsbExportUpdateResult(should_dismiss=False, state_changed=True)
@@ -317,7 +281,7 @@ class TestUsbExportSession(unittest.TestCase):
         ("UsbExportMode", False, True),
       ]
 
-      # Once inactive, subsequent updates do not poll USB host
+      # Once inactive, subsequent updates do not poll USB host while still blocked
       now[0] += 1.0
       assert session.update() == UsbExportUpdateResult(should_dismiss=False, state_changed=False)
       assert host_probe.call_count == 1
@@ -335,8 +299,6 @@ class TestUsbExportSession(unittest.TestCase):
       device=device,
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=host_probe,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: now[0],
     )
     assert session.start() is True
@@ -392,32 +354,37 @@ class TestUsbExportDialog(unittest.TestCase):
       device=device,
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: host_connected[0],
-      scan_dashcam_segments=lambda _root: _sample_segments(),
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: now[0],
     )
     dialog = self._build_dialog(session)
 
     dialog.show_event()
     assert dialog.active is True
+    assert dialog.ready is False
     assert dialog.host_connected is False
     assert dialog.blocked_reason is None
     assert dialog._status_text_and_color()[1] == STATUS_WAITING_COLOR
 
+    params.put(USB_EXPORT_STATUS_PARAM, "ready:2:1:3")
     host_connected[0] = True
     now[0] += 0.25
     dialog._update_state()
+    assert dialog.ready is True
     assert dialog.host_connected is True
     assert dialog._status_text_and_color()[1] == STATUS_CONNECTED_COLOR
 
-    # Mid-session Chestnut abort maps to comma 3X copy and blocked status color
+    # Mid-session accessory abort maps to comma 3X plain-language copy and blocked status color
     ui_state.chestnut_present = True
     dialog._update_state()
     assert dialog.active is False
-    assert dialog.blocked_reason == "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+    assert dialog.blocked_reason == "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
     assert dialog._status_text_and_color()[1] == STATUS_BLOCKED_COLOR
 
-    # Ignition dismisses dialog and stops session
+    # Accessory unplugged: the export resumes, then ignition dismisses the dialog and stops the session
+    ui_state.chestnut_present = False
+    now[0] += 0.25
+    dialog._update_state()
+    assert dialog.active is True
     ui_state.ignition = True
     with patch("openpilot.selfdrive.ui.widgets.usb_export_dialog.gui_app.pop_widget") as mock_pop:
       dialog._update_state()
@@ -434,8 +401,6 @@ class TestUsbExportDialog(unittest.TestCase):
       device=FakeDevice(),
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 0.0,
     )
     dialog = self._build_dialog(session)
@@ -468,20 +433,25 @@ class TestUsbExportScroller(unittest.TestCase):
       device=device,
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: host_connected[0],
-      scan_dashcam_segments=lambda _root: _sample_segments(),
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: now[0],
     )
     scroller = self._build_scroller(session)
 
     scroller.show_event()
     assert scroller.active is True
+    assert scroller.ready is False
     assert scroller.host_connected is False
     assert scroller.blocked_reason is None
     assert scroller._clips_card.is_visible
     assert scroller._eject_card.is_visible
-    assert scroller._status_card.get_value() == "connect USB-C to PC\n(read-only drive)"
+    assert scroller._status_card.get_value() == "preparing drive...\nscanning clips"
     assert scroller._eject_card.get_value() == "eject OPENPILOT drive first. ADB resumes on exit."
+
+    # Daemon publishes the clip counts
+    params.put(USB_EXPORT_STATUS_PARAM, "ready:2:1:3")
+    now[0] += 0.25
+    scroller._update_state()
+    assert scroller._status_card.get_value() == "connect USB-C to PC\n(read-only drive)"
 
     # Host connection change refreshes cards
     host_connected[0] = True
@@ -489,6 +459,7 @@ class TestUsbExportScroller(unittest.TestCase):
     with patch.object(scroller, "_refresh_cards", wraps=scroller._refresh_cards) as mock_refresh:
       scroller._update_state()
     mock_refresh.assert_called_once()
+    assert scroller.ready is True
     assert scroller.host_connected is True
     assert scroller._status_card.get_value() == "connected (read-only)\nswipe down to exit"
 
@@ -498,16 +469,20 @@ class TestUsbExportScroller(unittest.TestCase):
       scroller._update_state()
     mock_refresh.assert_not_called()
 
-    # Mid-session Chestnut abort refreshes cards with compact blocked message and hides clips/eject cards
+    # Mid-session accessory abort refreshes cards with compact blocked message and hides clips/eject cards
     ui_state.chestnut_present = True
     scroller._update_state()
     assert scroller.active is False
-    assert scroller.blocked_reason == "disconnect chestnut\nfrom primary USB"
-    assert scroller._status_card.get_value() == "disconnect chestnut\nfrom primary USB"
+    assert scroller.blocked_reason == "disconnect USB accessory\nfrom primary USB-C port"
+    assert scroller._status_card.get_value() == "disconnect USB accessory\nfrom primary USB-C port"
     assert not scroller._clips_card.is_visible
     assert not scroller._eject_card.is_visible
 
-    # Ignition dismisses scroller
+    # Accessory unplugged: the export resumes, then ignition dismisses the scroller
+    ui_state.chestnut_present = False
+    now[0] += 0.25
+    scroller._update_state()
+    assert scroller.active is True
     ui_state.ignition = True
     with patch.object(scroller, "dismiss") as mock_dismiss:
       scroller._update_state()
@@ -523,8 +498,6 @@ class TestUsbExportScroller(unittest.TestCase):
       device=FakeDevice(),
       chestnut_on_primary_usb=lambda: False,
       usb_host_connected=lambda: False,
-      scan_dashcam_segments=lambda _root: [],
-      log_root_provider=lambda: "/tmp/logs",
       clock=lambda: 0.0,
     )
     scroller = self._build_scroller(session)

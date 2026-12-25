@@ -14,6 +14,7 @@ from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.prime_state import PrimeState
 from openpilot.selfdrive.ui.lib.notifications import Notifications
+from openpilot.selfdrive.ui.lib.trip_stats import TripStatsTracker
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.hardware import HARDWARE, PC
 from openpilot.common.hardware.usb import cable_connected, get_usb_state, is_chestnut_usb_id, usb_host_connected
@@ -146,6 +147,7 @@ class UIState:
 
     self.prime_state = PrimeState()
     self.notifications = Notifications()
+    self.trip_stats = TripStatsTracker(self.params)
 
     # UI Status tracking
     self.status: UIStatus = UIStatus.DISENGAGED
@@ -412,19 +414,31 @@ class UIState:
       self._engaged_prev = self.engaged
 
     # Handle onroad/offroad transition
+    now = time.monotonic()
+    trip_stats = getattr(self, "trip_stats", None)
     if self.started != self._started_prev or self.sm.frame == 1:
       self.status = UIStatus.DISENGAGED
       self._reset_engageable()
+      if trip_stats is not None:
+        if self.started and not self._started_prev:
+          trip_stats.on_drive_start(now)
+        elif not self.started and self._started_prev:
+          trip_stats.on_drive_end(now)
+
       self._pending_personality = None
       if self.started:
         self._started_frame = self.sm.frame
-        self.started_time = time.monotonic()
+        self.started_time = now
         self.chestnut_present = self.sm["deviceState"].chestnutPresent or (self.chestnut_compiled and self.usb_connected and not usb_host_connected())
 
       for callback in list(self._offroad_transition_callbacks):
         callback()
 
       self._started_prev = self.started
+
+    if self.started and trip_stats is not None:
+      v_ego = self.sm["carState"].vEgo if self.received_since_started("carState") else 0.0
+      trip_stats.update(now, v_ego, self.engaged)
 
   def _reset_engageable(self) -> None:
     self._engageable = False

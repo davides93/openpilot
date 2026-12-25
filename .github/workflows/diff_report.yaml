@@ -66,9 +66,23 @@ jobs:
     - name: Comment on PR
       if: steps.wait.outcome == 'success'
       run: |
-        if [ -f diff-artifact/diff_report.json ] && [ ! -L diff-artifact/diff_report.json ]; then
-          jq --arg sha "$SHA" '.sha = $sha' diff-artifact/diff_report.json > section.json
-        else
+        if [ ! -f diff-artifact/diff_report.json ] || [ -L diff-artifact/diff_report.json ] || ! jq -se --arg sha "$SHA" '
+          if (length == 1) and (.[0] | type == "object") then .[0] else error("invalid diff_report.json") end
+          | if (.status | type == "string" and IN("ok", "diff", "error"))
+               and (.summary | type == "string")
+               and ((has("body") | not) or (.body | type == "string"))
+               and (((if has("body") then .body else "" end) | (contains("<!-- begin") or contains("<!-- end -->"))) | not)
+            then {
+              key: "process_replay",
+              title: "Process replay",
+              status: .status,
+              summary: .summary,
+              body: (if has("body") then .body else "" end),
+              sha: $sha
+            }
+            else error("invalid diff_report.json")
+            end
+        ' diff-artifact/diff_report.json > section.json; then
           jq -n --arg sha "$SHA" '{key: "process_replay", title: "Process replay", status: "error", summary: "no report, see the process replay logs", $sha}' > section.json
         fi
-        python3 openpilot-base/openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} section.json
+        python3 openpilot-base/openpilot/tools/lib/pr_comment.py --pr ${{ github.event.number }} --expected-key process_replay section.json

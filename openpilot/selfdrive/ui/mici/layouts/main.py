@@ -3,7 +3,9 @@ import raylib_nb as rl
 import openpilot.cereal.messaging as messaging
 from openpilot.selfdrive.selfdrived.offroad_alert_actions import OffroadAlertActionId
 from openpilot.selfdrive.ui.mici.layouts.home import MiciHomeLayout
+from openpilot.selfdrive.ui.mici.layouts.settings.profiles import MiciProfileSwitcherDialog
 from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsLayout
+from openpilot.selfdrive.ui.lib.driver_profiles import DriverProfileManager
 from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
 from openpilot.selfdrive.ui.mici.onroad.augmented_road_view import AugmentedRoadView
 from openpilot.selfdrive.ui.ui_state import device, ui_state
@@ -79,12 +81,23 @@ class MiciMainLayout(Scroller):
       on_alerts=lambda: gui_app.push_widget(self._alerts_layout),
       alert_count_callback=self._alerts_layout.active_alerts,
       alert_icon_callback=self._alerts_layout.highest_severity_icon,
+      on_profile=self._on_profile_clicked,
     )
     for layout in (self._car_onroad_layout, self._body_onroad_layout):
       layout.set_click_callback(lambda: self._scroll_to(self._home_layout))
 
     device.add_interactive_timeout_callback(self._on_interactive_timeout)
     ui_state.add_on_body_changed_callbacks(self._on_body_changed)
+
+  def _on_profile_clicked(self):
+    if not ui_state.is_offroad():
+      return
+    manager = DriverProfileManager()
+    profiles = manager.list_profiles()
+    if len(profiles) > 1:
+      gui_app.push_widget(MiciProfileSwitcherDialog(manager, on_switched=self._home_layout.refresh_profile))
+    else:
+      self._settings_layout.show_profiles()
 
   def _handle_alert_action(self, action_id: OffroadAlertActionId):
     if action_id == OffroadAlertActionId.SNOOZE_UPDATE:

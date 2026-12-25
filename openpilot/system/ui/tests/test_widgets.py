@@ -1,3 +1,4 @@
+import signal
 import unittest
 from types import SimpleNamespace
 from typing import Any, cast
@@ -5,7 +6,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 
 import raylib_nb as rl
 
-from openpilot.system.ui.lib.application import MouseEvent, MousePos, gui_app
+from openpilot.system.ui.lib.application import GuiApplication, MouseEvent, MousePos, gui_app
 from openpilot.system.ui.widgets.button import (
   BUTTON_BACKGROUND_COLORS,
   BUTTON_PRESSED_BACKGROUND_COLORS,
@@ -345,3 +346,39 @@ class TestToggleSnap(_HeadlessWidgetTestCase):
     with patch("openpilot.system.ui.widgets.toggle.rl.get_frame_time", return_value=0.016):
       toggle.update()
     self.assertEqual(toggle._progress, 0.0)
+
+
+class TestGuiApplicationSignalCleanup(unittest.TestCase):
+  def test_close_restores_signal_handlers(self):
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
+    try:
+      with (
+        patch.object(GuiApplication, "_set_log_callback"),
+        patch.object(GuiApplication, "_load_fonts"),
+        patch("openpilot.system.ui.lib.application.rl.init_window"),
+        patch("openpilot.system.ui.lib.application.rl.set_trace_log_level"),
+        patch("openpilot.system.ui.lib.application.rl.set_target_fps"),
+        patch("openpilot.system.ui.lib.application.rl.is_window_ready", return_value=True),
+        patch("openpilot.system.ui.lib.application.rl.close_window"),
+      ):
+        app = GuiApplication(width=536, height=240)
+        with patch.object(app._mouse, "start"), patch.object(app._mouse, "stop"):
+          app.init_window("test-signal-cleanup")
+          self.assertIs(signal.getsignal(signal.SIGINT), app._signal_handler)
+          self.assertIs(signal.getsignal(signal.SIGTERM), app._signal_handler)
+
+          app.close()
+          self.assertEqual(signal.getsignal(signal.SIGINT), prev_sigint)
+          self.assertEqual(signal.getsignal(signal.SIGTERM), prev_sigterm)
+
+          # Also restores handlers if window was never ready when close() is called
+          app.init_window("test-signal-cleanup-not-ready")
+          self.assertIs(signal.getsignal(signal.SIGTERM), app._signal_handler)
+          with patch("openpilot.system.ui.lib.application.rl.is_window_ready", return_value=False):
+            app.close()
+          self.assertEqual(signal.getsignal(signal.SIGINT), prev_sigint)
+          self.assertEqual(signal.getsignal(signal.SIGTERM), prev_sigterm)
+    finally:
+      signal.signal(signal.SIGINT, prev_sigint)
+      signal.signal(signal.SIGTERM, prev_sigterm)

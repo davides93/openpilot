@@ -12,9 +12,17 @@ import struct
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 from openpilot.common.hardware.usb import UDC_PATH, chestnut_on_primary_usb, get_udc_name, usb_host_connected
+from openpilot.common.settings_backup import (
+  BACKUP_FILENAME,
+  MAX_BACKUP_BYTES,
+  USB_EXPORT_SETTINGS_DIR,
+  SettingsBackupError,
+  get_backup_path,
+  validate_backup_bytes,
+)
 from openpilot.system.loggerd.xattr_cache import getxattr
 
 logger = logging.getLogger(__name__)
@@ -76,10 +84,67 @@ NBD_CMD_TRIM = 4
 
 _DATE_PREFIX_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})--")
 
+USB_EXPORT_STATUS_PARAM = "UsbExportStatus"
+USB_EXPORT_STATUS_STARTING = "starting"
+USB_EXPORT_STATUS_READY_PREFIX = "ready:"
+USB_EXPORT_STATUS_ERROR_PREFIX = "error:"
+USB_ACCESSORY_BLOCKED_MSG = "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
+
 
 class ParamsLike(Protocol):
+  def get(self, key: str, block: bool = False) -> Any: ...
+  def put(self, key: str, dat: Any, block: bool = False) -> None: ...
+  def remove(self, key: str) -> None: ...
   def get_bool(self, key: str, block: bool = False) -> bool: ...
   def put_bool(self, key: str, val: bool, block: bool = False) -> None: ...
+
+
+@dataclass(frozen=True)
+class UsbExportStatus:
+  state: Literal["idle", "starting", "ready", "error"]
+  summary: ExportSummary | None = None
+  error: str | None = None
+
+
+def format_usb_export_ready_status(summary: ExportSummary) -> str:
+  return f"{USB_EXPORT_STATUS_READY_PREFIX}{summary.segment_count}:{summary.bookmarked_count}:{summary.file_count}"
+
+
+def format_usb_export_error_status(message: str) -> str:
+  cleaned = " ".join(part.strip() for part in str(message).splitlines() if part.strip())
+  return f"{USB_EXPORT_STATUS_ERROR_PREFIX}{cleaned or 'USB export failed.'}"
+
+
+def parse_usb_export_status(raw: str | bytes | None) -> UsbExportStatus:
+  if raw is None:
+    return UsbExportStatus(state="idle")
+  text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+  text = text.strip()
+  if not text:
+    return UsbExportStatus(state="idle")
+  if text == USB_EXPORT_STATUS_STARTING:
+    return UsbExportStatus(state="starting")
+  if text.startswith(USB_EXPORT_STATUS_READY_PREFIX):
+    parts = text[len(USB_EXPORT_STATUS_READY_PREFIX):].split(":")
+    if len(parts) == 3:
+      try:
+        seg_count, bm_count, file_count = (int(p) for p in parts)
+        return UsbExportStatus(
+          state="ready",
+          summary=ExportSummary(
+            segment_count=seg_count,
+            bookmarked_count=bm_count,
+            file_count=file_count,
+            total_bytes=0,
+          ),
+        )
+      except ValueError:
+        pass
+    return UsbExportStatus(state="starting")
+  if text.startswith(USB_EXPORT_STATUS_ERROR_PREFIX):
+    msg = text[len(USB_EXPORT_STATUS_ERROR_PREFIX):].strip() or "USB export failed."
+    return UsbExportStatus(state="error", error=msg)
+  return UsbExportStatus(state="idle")
 
 
 @dataclass(frozen=True)
@@ -225,12 +290,32 @@ def summarize_segments(segments: list[DashcamSegment]) -> ExportSummary:
   )
 
 
-def build_export_tree(segments: list[DashcamSegment], now: float | None = None) -> ExportDirNode:
-  """Build a read-only virtual directory tree organized by Bookmarked/ and Routes/<date>/<route>/<segment>/."""
+def _load_validated_settings_backup_for_export(settings_backup_path: Path | str | None) -> tuple[bytes, float] | None:
+  if settings_backup_path is None:
+    return None
+  p = Path(settings_backup_path)
+  try:
+    st = p.stat()
+    if not p.is_file() or st.st_size <= 0 or st.st_size > MAX_BACKUP_BYTES:
+      return None
+    raw = p.read_bytes()
+    validate_backup_bytes(raw, path=p)
+    return raw, st.st_mtime
+  except (OSError, SettingsBackupError):
+    return None
+
+
+def build_export_tree(
+  segments: list[DashcamSegment],
+  now: float | None = None,
+  settings_backup_path: Path | str | None = None,
+) -> ExportDirNode:
+  """Build a read-only virtual directory tree organized by Bookmarked/, Routes/, and Settings/."""
   ts = datetime.datetime.now(datetime.UTC).timestamp() if now is None else now
   root = ExportDirNode(name="", mtime=ts)
 
   summary = summarize_segments(segments)
+  backup_export = _load_validated_settings_backup_for_export(settings_backup_path)
   readme_lines = [
     "openpilot Dashcam USB Export (Read-Only)",
     "========================================",
@@ -242,10 +327,12 @@ def build_export_tree(segments: list[DashcamSegment], now: float | None = None) 
     f"Total segments: {summary.segment_count}",
     f"Bookmarked segments: {summary.bookmarked_count}",
     f"Video files: {summary.file_count}",
+    f"Settings backup: {'Included' if backup_export is not None else 'Not found'}",
     "",
     "Folders:",
     "  Bookmarked/ - Segments saved with a driver bookmark (user.preserve)",
     "  Routes/     - All recorded segments organized by date and route",
+    f"  {USB_EXPORT_SETTINGS_DIR}/   - Local settings backup ({BACKUP_FILENAME}, if created)",
     "",
     "Camera files:",
     "  fcamera.hevc - Narrow road camera",
@@ -259,6 +346,16 @@ def build_export_tree(segments: list[DashcamSegment], now: float | None = None) 
 
   bookmarked_root = root.get_or_create_dir("Bookmarked", mtime=ts)
   routes_root = root.get_or_create_dir("Routes", mtime=ts)
+
+  if backup_export is not None:
+    backup_bytes, backup_mtime = backup_export
+    settings_root = root.get_or_create_dir(USB_EXPORT_SETTINGS_DIR, mtime=backup_mtime)
+    settings_root.files.append(ExportFileNode(
+      name=BACKUP_FILENAME,
+      size=len(backup_bytes),
+      mtime=backup_mtime,
+      data=backup_bytes,
+    ))
 
   for seg in segments:
     seg_mtime = seg.files[0].mtime if seg.files else ts
@@ -973,6 +1070,7 @@ class UsbExportController:
     is_chestnut_on_primary_fn=chestnut_on_primary_usb,
     usb_host_connected_fn=usb_host_connected,
     backing_factory=NbdBackingDevice,
+    settings_backup_path: Path | str | None = None,
   ):
     self._params = params
     self._log_root = Path(log_root)
@@ -982,6 +1080,7 @@ class UsbExportController:
     self._is_chestnut_on_primary_fn = is_chestnut_on_primary_fn
     self._usb_host_connected_fn = usb_host_connected_fn
     self._backing_factory = backing_factory
+    self._settings_backup_path = Path(settings_backup_path) if settings_backup_path is not None else get_backup_path()
 
     self._active = False
     self._prior_adb_enabled = False
@@ -1006,6 +1105,18 @@ class UsbExportController:
   def host_connected(self) -> bool:
     return bool(self._usb_host_connected_fn())
 
+  def _write_status(self, status: str) -> None:
+    try:
+      self._params.put(USB_EXPORT_STATUS_PARAM, status, block=True)
+    except Exception:
+      logger.exception("Error writing UsbExportStatus param")
+
+  def _clear_status(self) -> None:
+    try:
+      self._params.remove(USB_EXPORT_STATUS_PARAM)
+    except Exception:
+      logger.exception("Error clearing UsbExportStatus param")
+
   def start(self) -> ExportSummary:
     if self._active:
       return self._summary
@@ -1013,11 +1124,15 @@ class UsbExportController:
     self._error = None
     if not self._is_offroad_fn():
       self._error = "USB Export Mode is only available while offroad."
+      self._write_status(format_usb_export_error_status(self._error))
       raise RuntimeError(self._error)
 
     if self._is_chestnut_on_primary_fn():
-      self._error = "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+      self._error = USB_ACCESSORY_BLOCKED_MSG
+      self._write_status(format_usb_export_error_status(self._error))
       raise RuntimeError(self._error)
+
+    self._write_status(USB_EXPORT_STATUS_STARTING)
 
     self._prior_adb_enabled = self._params.get_bool("AdbEnabled")
     if self._prior_adb_enabled:
@@ -1028,19 +1143,21 @@ class UsbExportController:
     try:
       segments = scan_dashcam_segments(self._log_root)
       self._summary = summarize_segments(segments)
-      tree = build_export_tree(segments)
+      tree = build_export_tree(segments, settings_backup_path=self._settings_backup_path)
       self._image = VirtualFat32Image(tree)
       self._backing = self._backing_factory(self._image, self._nbd_device_path)
       backing_path = self._backing.start()
       self._gadget.start(backing_path)
       self._active = True
+      self._write_status(format_usb_export_ready_status(self._summary))
       return self._summary
     except Exception as e:
-      self._error = str(e)
-      self.stop()
+      self._error = str(e) or "Failed to start USB Export Mode."
+      self._write_status(format_usb_export_error_status(self._error))
+      self.stop(clear_status=False)
       raise
 
-  def stop(self) -> None:
+  def stop(self, clear_status: bool = True) -> None:
     try:
       self._gadget.stop()
     except Exception:
@@ -1055,6 +1172,9 @@ class UsbExportController:
 
     self._image = None
     self._active = False
+
+    if clear_status and self._error is None:
+      self._clear_status()
 
     try:
       if self._params.get_bool("UsbExportMode"):

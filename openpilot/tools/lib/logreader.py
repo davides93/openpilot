@@ -17,6 +17,12 @@ from urllib.parse import parse_qs, urlparse
 
 from openpilot.cereal import log as capnp_log
 from openpilot.common.swaglog import cloudlog
+from openpilot.tools.lib.file_downloader import (
+  DECOMPRESS_OUTPUT_CHUNK_SIZE,
+  check_decompression_limits,
+  decompress_bytes,
+  get_decompression_limits,
+)
 from openpilot.tools.lib.filereader import FileReader
 from openpilot.tools.lib.file_sources import comma_api_source, internal_source, openpilotci_source, comma_car_segments_source, Source
 from openpilot.tools.lib.route import SegmentRange, FileName
@@ -39,14 +45,37 @@ def save_log(dest, log_msgs, compress=True):
     f.write(dat)
 
 
-def decompress_stream(data: bytes):
+def decompress_stream(
+  data: bytes,
+  *,
+  max_bytes: int | None = None,
+  max_ratio: float | None = None,
+  ratio_grace_bytes: int | None = None,
+) -> bytes:
+  if not data:
+    return b""
+  resolved_max_bytes, resolved_max_ratio, resolved_grace_bytes = get_decompression_limits(
+    max_bytes, max_ratio, ratio_grace_bytes
+  )
+  compressed_bytes = len(data)
+  decompressed_bytes = 0
+  chunks: list[bytes] = []
   dctx = zstd.ZstdDecompressor()
-  decompressed_data = b""
 
-  with dctx.stream_reader(data) as reader:
-    decompressed_data = reader.read()
+  with dctx.stream_reader(data, read_across_frames=True) as reader:
+    while chunk := reader.read(DECOMPRESS_OUTPUT_CHUNK_SIZE):
+      decompressed_bytes += len(chunk)
+      check_decompression_limits(
+        "zst",
+        compressed_bytes,
+        decompressed_bytes,
+        resolved_max_bytes,
+        resolved_max_ratio,
+        resolved_grace_bytes,
+      )
+      chunks.append(chunk)
 
-  return decompressed_data
+  return b"".join(chunks)
 
 
 class CachedEventReader:
@@ -101,7 +130,7 @@ class _LogFileReader:
         dat = f.read()
 
     if ext == ".bz2" or dat.startswith(b'BZh9'):
-      dat = bz2.decompress(dat)
+      dat = decompress_bytes(dat, "bz2")
     elif ext == ".zst" or dat.startswith(b'\x28\xB5\x2F\xFD'):
       # https://github.com/facebook/zstd/blob/dev/doc/zstd_compression_format.md#zstandard-frames
       dat = decompress_stream(dat)

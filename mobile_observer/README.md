@@ -2,7 +2,7 @@
 
 Guida simulata: mostra a video i comandi (volante, accelerazione, frenata) che openpilot darebbe guardando la strada dal telefono, e registra video, GPS e IMU. **Solo osservazione, nessun controllo del veicolo.**
 
-- `web/index.html`: PWA di acquisizione (apri da Chrome Android via HTTPS; salva `.jsonl` + `.webm`).
+- `web/index.html`: PWA per acquisizione e replay. Aprila via HTTPS e aggiungila alla schermata Home da Safari su iPhone o installala dal menu di Chrome su Android. Quando appare «Replay disponibile anche offline», puoi rivedere gli scenari e importare log JSONL senza connessione. I log restano sul dispositivo.
 - `core/`: log JSONL, matrice di warp per camere di telefono, metriche.
 - Test: `python -m pytest mobile_observer/tests` (il test web richiede `playwright` per Python).
 

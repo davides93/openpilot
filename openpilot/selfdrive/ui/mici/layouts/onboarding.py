@@ -152,17 +152,19 @@ class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
     super().__init__()
 
     self._back_button = SmallCircleIconButton(gui_app.texture("icons_mici/setup/driver_monitoring/dm_question.png", 28, 48))
-    self._back_button.set_click_callback(lambda: gui_app.push_widget(self._bad_face_page))
+    self._back_button.set_click_callback(self._on_bad_face)
     self._back_button.set_touch_valid_callback(lambda: self.enabled and not self.is_dismissing)  # for nav stack
     self._good_button = SmallCircleIconButton(gui_app.texture("icons_mici/setup/driver_monitoring/dm_check.png", 42, 42))
     self._good_button.set_touch_valid_callback(lambda: self.enabled and not self.is_dismissing)  # for nav stack
 
-    self._good_button.set_click_callback(continue_callback)
+    self._continue_callback = continue_callback
+    self._good_button.set_click_callback(self._on_continue)
     self._good_button.set_enabled(False)
 
     self._progress = FirstOrderFilter(0.0, 0.5, 1 / gui_app.target_fps)
     self._dialog = CabinCameraSetupDialog()
     self._bad_face_page = DMBadFaceDetected()
+    self._bad_face_page.set_back_callback(self.show_event)
     self._gaze_status = DMGazeStatus.CAMERA_STARTING
 
     # Disable driver monitoring model when device times out for inactivity
@@ -171,11 +173,23 @@ class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
 
     device.add_interactive_timeout_callback(inactivity_callback)
 
+  def _on_bad_face(self):
+    self._dialog.hide_event()
+    gui_app.push_widget(self._bad_face_page)
+
+  def _on_continue(self):
+    self._dialog.hide_event()
+    self._continue_callback()
+
   def show_event(self):
     super().show_event()
     self._dialog.show_event()
     self._progress.x = 0.0
     self._gaze_status = DMGazeStatus.CAMERA_STARTING
+
+  def hide_event(self):
+    super().hide_event()
+    self._dialog.hide_event()
 
   def _get_status_prompt(self) -> tuple[str, rl.Color]:
     if self._gaze_status == DMGazeStatus.COMPLETE:
@@ -190,6 +204,10 @@ class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
 
   def _update_state(self):
     super()._update_state()
+    if gui_app.get_active_widget() is not self:
+      return
+    if self._dialog._pm is None:
+      self._dialog.show_event()
     if device.awake and not ui_state.params.get_bool("IsDriverViewEnabled"):
       ui_state.params.put_bool("IsDriverViewEnabled", True)
 
@@ -208,8 +226,7 @@ class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
       looking_center = False
 
     # stay at 100% once reached
-    in_bad_face = gui_app.get_active_widget() == self._bad_face_page
-    if ((dm_state.visionPolicyState.faceDetected and looking_center) or self._progress.x > 0.99) and not in_bad_face:
+    if (dm_state.visionPolicyState.faceDetected and looking_center) or self._progress.x > 0.99:
       slow = self._progress.x < 0.25
       duration = self.PROGRESS_DURATION * 2 if slow else self.PROGRESS_DURATION
       self._progress.x += 1.0 / (duration * gui_app.target_fps)
@@ -424,6 +441,22 @@ class TrainingGuideMaxSpeed(_StepProgressScrollerMixin, NavScroller):
     ])
 
 
+class TrainingGuideBookmark(_StepProgressScrollerMixin, NavScroller):
+  def __init__(self, continue_callback: Callable[[], None]):
+    super().__init__()
+
+    continue_button = BigPillButton(tr("next"))
+    continue_button.set_click_callback(continue_callback)
+
+    self._scroller.add_widgets([
+      GreyBigButton(tr("bookmarking\nmoments"), tr("scroll to continue"),
+                    gui_app.texture("icons_mici/onroad/bookmark.png", 64, 64)),
+      GreyBigButton("", tr("Swipe left from the right edge while driving to save a clip.")),
+      GreyBigButton("", tr("Bookmarked clips are preserved on your device.")),
+      continue_button,
+    ])
+
+
 class TrainingGuide(NavWidget):
   def __init__(self, completed_callback: Callable[[], None], skip_dm: bool = False):
     super().__init__()
@@ -431,7 +464,13 @@ class TrainingGuide(NavWidget):
     def next_step(i: int) -> Callable[[], None]:
       return lambda: gui_app.push_widget(self._steps[i]) if i < len(self._steps) else completed_callback()
 
-    steps: list[Callable[..., Widget]] = [TrainingGuideAttentionNotice, TrainingGuideEngage, TrainingGuideMaxSpeed, TrainingGuideLaneChange]
+    steps: list[Callable[..., Widget]] = [
+      TrainingGuideAttentionNotice,
+      TrainingGuideEngage,
+      TrainingGuideMaxSpeed,
+      TrainingGuideLaneChange,
+      TrainingGuideBookmark,
+    ]
     if not skip_dm:
       steps += [TrainingGuidePreDMTutorial, TrainingGuideDMTutorial, TrainingGuideRecordFront]
     total_steps = len(steps)

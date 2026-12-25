@@ -28,7 +28,7 @@ from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment, TextAlignmentVertical
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import tr, tr_noop
 
 REFRESH_INTERVAL = 5.0  # seconds
 
@@ -114,6 +114,7 @@ class AlertData:
   visible: bool = False
   icon: str | None = None
   actions: tuple[OffroadAlertAction, ...] = ()
+  action_hint: str | None = None
 
 
 class AlertItem(Widget):
@@ -201,6 +202,8 @@ class AlertItem(Widget):
       self._action_text = f"{tr(self.alert_data.actions[0].label)} ›"
     elif len(self.alert_data.actions) > 1:
       self._action_text = tr("Tap for options ›")
+    elif self.alert_data.action_hint:
+      self._action_text = f"{tr(self.alert_data.action_hint)} ›"
     else:
       self._action_text = ""
 
@@ -392,7 +395,7 @@ class MiciOffroadAlerts(NavScroller):
     self.sorted_alerts = []
 
     # Add UpdateAvailable alert at the top (severity = -1 to indicate special handling)
-    update_alert_data = AlertData(key="UpdateAvailable", text="", severity=-1)
+    update_alert_data = AlertData(key="UpdateAvailable", text="", severity=-1, action_hint=tr_noop("Reboot and Update"))
     self.sorted_alerts.append(update_alert_data)
     update_alert_item = AlertItem(update_alert_data)
     update_alert_item.set_click_callback(self._confirm_reboot)
@@ -403,7 +406,8 @@ class MiciOffroadAlerts(NavScroller):
     for key, config in sorted(OFFROAD_ALERTS.items(), key=lambda x: x[1].get("severity", 0), reverse=True):
       severity = config.get("severity", 0)
       actions = parse_offroad_alert_actions(config)
-      alert_data = AlertData(key=key, text="", severity=severity, icon=config.get("icon"), actions=actions)
+      action_hint = tr_noop("Vehicle Diagnostics") if not actions and key == "Offroad_CarUnrecognized" else None
+      alert_data = AlertData(key=key, text="", severity=severity, icon=config.get("icon"), actions=actions, action_hint=action_hint)
       self.sorted_alerts.append(alert_data)
 
       # Create alert item widget

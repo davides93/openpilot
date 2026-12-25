@@ -10,6 +10,7 @@ import fcntl
 import time
 import threading
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from openpilot.common.basedir import BASEDIR
@@ -69,6 +70,44 @@ def write_time_to_param(params, param) -> None:
 
 def run(cmd: list[str], cwd: str | None = None) -> str:
   return subprocess.check_output(cmd, cwd=cwd, stderr=subprocess.STDOUT, encoding='utf8')
+
+
+GIT_RECEIVING_RE = re.compile(r"Receiving objects:\s+(\d+)%")
+GIT_RESOLVING_RE = re.compile(r"Resolving deltas:\s+(\d+)%")
+
+
+def run_with_progress(cmd: list[str], cwd: str | None = None,
+                      progress_callback: Callable[[int], None] | None = None) -> str:
+  proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf8', errors='replace')
+  assert proc.stdout is not None
+  output_chunks: list[str] = []
+  buf = ""
+  while True:
+    ch = proc.stdout.read(1)
+    if not ch:
+      break
+    output_chunks.append(ch)
+    if ch in ("\r", "\n"):
+      if progress_callback is not None and buf:
+        if m := GIT_RECEIVING_RE.search(buf):
+          progress_callback(int(int(m.group(1)) * 0.8))
+        elif m := GIT_RESOLVING_RE.search(buf):
+          progress_callback(80 + int(int(m.group(1)) * 0.2))
+      buf = ""
+    else:
+      buf += ch
+
+  if progress_callback is not None and buf:
+    if m := GIT_RECEIVING_RE.search(buf):
+      progress_callback(int(int(m.group(1)) * 0.8))
+    elif m := GIT_RESOLVING_RE.search(buf):
+      progress_callback(80 + int(int(m.group(1)) * 0.2))
+
+  returncode = proc.wait()
+  output = "".join(output_chunks)
+  if returncode != 0:
+    raise subprocess.CalledProcessError(returncode, cmd, output=output)
+  return output
 
 
 def set_consistent_flag(consistent: bool) -> None:
@@ -213,7 +252,7 @@ def agnos_update_needed() -> bool:
   return cur_version != updated_version
 
 
-def handle_agnos_update() -> None:
+def handle_agnos_update(progress_callback: Callable[[int], None] | None = None) -> None:
   from openpilot.common.hardware.comma.agnos import flash_agnos_update, get_target_slot_number
 
   cur_version = HARDWARE.get_os_version()
@@ -233,7 +272,7 @@ def handle_agnos_update() -> None:
   if not os.path.isfile(manifest_path):  # releases before the openpilot/ move
     manifest_path = os.path.join(OVERLAY_MERGED, "system/hardware/tici/agnos.json")
   target_slot_number = get_target_slot_number()
-  flash_agnos_update(manifest_path, target_slot_number, cloudlog)
+  flash_agnos_update(manifest_path, target_slot_number, cloudlog, progress_callback=progress_callback)
 
 
 class Updater:
@@ -390,6 +429,18 @@ class Updater:
     else:
       cloudlog.info(f"up to date on {cur_branch} ({str(cur_commit)[:7]})")
 
+  def _make_progress_callback(self) -> Callable[[int], None]:
+    last_pct: int | None = None
+
+    def report(pct: int) -> None:
+      nonlocal last_pct
+      clamped = max(0, min(100, int(pct)))
+      if clamped != last_pct:
+        last_pct = clamped
+        self.params.put("UpdaterState", f"downloading... {clamped}%", block=True)
+
+    return report
+
   def fetch_update(self) -> None:
     cloudlog.info("attempting git fetch inside staging overlay")
 
@@ -404,7 +455,8 @@ class Updater:
     run(["git", "config", "--replace-all", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"], OVERLAY_MERGED)
 
     branch = self.target_branch
-    git_fetch_output = run(["git", "fetch", "origin", branch], OVERLAY_MERGED)
+    git_fetch_output = run_with_progress(["git", "fetch", "--progress", "origin", branch], OVERLAY_MERGED,
+                                         progress_callback=self._make_progress_callback())
     cloudlog.info("git fetch success: %s", git_fetch_output)
 
     cloudlog.info("git reset in progress")
@@ -427,9 +479,8 @@ class Updater:
       lfs = os.path.join(OVERLAY_MERGED, "tools/lfs.sh")
       run([lfs, "pull"] if os.path.isfile(lfs) else ["git", "lfs", "pull"], OVERLAY_MERGED)
 
-    # TODO: show agnos download progress
     if AGNOS:
-      handle_agnos_update()
+      handle_agnos_update(progress_callback=self._make_progress_callback())
 
     # Create the finalized, ready-to-swap update
     self.params.put("UpdaterState", "finalizing update...", block=True)

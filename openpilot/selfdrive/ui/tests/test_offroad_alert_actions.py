@@ -484,6 +484,80 @@ class TestComma3XOffroadAlertActions(unittest.TestCase):
       assert pushed_widgets[-1][0] == "alert_dialog"
       assert "test-dongle-1234" in pushed_widgets[-1][1]
 
+  def test_acknowledge_excessive_actuation_invokes_on_alert_dismissed_callback(self):
+    initial = {
+      "Offroad_ConnectivityNeeded": dict(self.catalog["Offroad_ConnectivityNeeded"], extra=""),
+      "Offroad_ExcessiveActuation": dict(self.catalog["Offroad_ExcessiveActuation"], extra="lateral"),
+    }
+    widget, fake_params, _ = self._make_offroad_alert(initial)
+    dismissed = []
+    badge_refreshed = []
+    widget.set_dismiss_callback(lambda: dismissed.append(True))
+    widget.set_on_alert_dismissed_callback(lambda: badge_refreshed.append(True))
+
+    assert widget.refresh() == 2
+    widget.handle_action(OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION)
+
+    assert fake_params.get("Offroad_ExcessiveActuation") is None
+    assert len(badge_refreshed) == 1
+    assert dismissed == []
+
+    # When it is the last remaining alert, both badge refresh and dismiss callback fire
+    fake_params.remove("Offroad_ConnectivityNeeded")
+    fake_params.put("Offroad_ExcessiveActuation", dict(self.catalog["Offroad_ExcessiveActuation"], extra="lateral"))
+    assert widget.refresh() == 1
+    widget.handle_action(OffroadAlertActionId.ACKNOWLEDGE_EXCESSIVE_ACTUATION)
+
+    assert len(badge_refreshed) == 2
+    assert dismissed == [True]
+
+  def test_footer_right_aligned_buttons_positioned_accurately_on_frame_1_and_locale_change(self):
+    initial = {
+      "Offroad_CarUnrecognized": dict(self.catalog["Offroad_CarUnrecognized"], extra=""),
+    }
+    alert_widget, _, mod = self._make_offroad_alert(initial)
+    alert_widget.refresh()
+    assert alert_widget.vehicle_diagnostics_btn.is_visible is True
+    assert alert_widget.vehicle_diagnostics_btn.rect.width == 0
+
+    container = mod.rl.Rectangle(0, 0, 2160, 1080)
+    measured_widths = [540.0]
+
+    def fake_measure(_font, _text, _size):
+      return mod.rl.Vector2(measured_widths[0], 48)
+
+    with (
+      patch.object(mod, "measure_text_cached", side_effect=fake_measure),
+      patch.object(mod.rl, "draw_rectangle_rounded"),
+      patch.object(mod.rl, "draw_text_ex"),
+    ):
+      # Frame 1: rect.width is still 0 before render(), must use measure_width()
+      alert_widget._render_footer(container)
+      expected_w = max(540.0 + 120.0, 520)
+      expected_x = container.x + container.width - mod.AlertConstants.MARGIN - expected_w
+      assert alert_widget.vehicle_diagnostics_btn.rect.x == expected_x
+
+      # Simulate runtime locale change widening the label
+      measured_widths[0] = 700.0
+      alert_widget._render_footer(container)
+      expected_w_locale = max(700.0 + 120.0, 520)
+      expected_x_locale = container.x + container.width - mod.AlertConstants.MARGIN - expected_w_locale
+      assert alert_widget.vehicle_diagnostics_btn.rect.x == expected_x_locale
+
+      # Same frame-1 check for UpdateAlert reboot_btn
+      with (
+        patch.object(mod, "Params", return_value=_FakeParams()),
+        patch.object(mod.gui_app, "font", return_value=MagicMock()),
+        patch.object(mod, "HtmlRenderer", return_value=MagicMock()),
+      ):
+        update_widget = mod.UpdateAlert()
+      assert update_widget.reboot_btn.rect.width == 0
+      measured_widths[0] = 620.0
+      update_widget._render_footer(container)
+      expected_reboot_w = max(620.0 + 120.0, 600)
+      expected_reboot_x = container.x + container.width - mod.AlertConstants.MARGIN - expected_reboot_w
+      assert update_widget.reboot_btn.rect.x == expected_reboot_x
+
 
 class TestCommaFourOffroadAlertActions(unittest.TestCase):
   @classmethod
@@ -700,3 +774,33 @@ class TestCommaFourOffroadAlertActions(unittest.TestCase):
     cb = MagicMock()
     home.set_open_settings_callback(cb)
     home.offroad_alert.set_open_settings_callback.assert_called_once_with(cb)
+
+  def test_mici_tap_hints_shown_for_update_available_and_car_unrecognized(self):
+    widget, _, mod = self._make_mici_alerts()
+    items_by_key = {item.alert_data.key: item for item in widget.alert_items}
+
+    update_item = items_by_key["UpdateAvailable"]
+    car_unrec_item = items_by_key["Offroad_CarUnrecognized"]
+    temp_item = items_by_key["Offroad_TemperatureTooHigh"]
+
+    update_item.alert_data.text = "Update available. Tap to update."
+    update_item.alert_data.visible = True
+    update_item._update_content()
+    assert update_item._action_text == "Reboot and Update ›"
+
+    car_unrec_item.alert_data.text = self.catalog["Offroad_CarUnrecognized"]["text"]
+    car_unrec_item.alert_data.visible = True
+    car_unrec_item._update_content()
+    assert car_unrec_item._action_text == "Vehicle Diagnostics ›"
+
+    temp_item.alert_data.text = self.catalog["Offroad_TemperatureTooHigh"]["text"]
+    temp_item.alert_data.visible = True
+    temp_item._update_content()
+    assert temp_item._action_text == ""
+
+    # Verify action_hint is translated dynamically via tr()
+    with patch.object(mod, "tr", side_effect=lambda s: f"TR:{s}"):
+      update_item._update_content()
+      car_unrec_item._update_content()
+      assert update_item._action_text == "TR:Reboot and Update ›"
+      assert car_unrec_item._action_text == "TR:Vehicle Diagnostics ›"

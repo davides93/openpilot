@@ -229,33 +229,54 @@ class TestPairingDialog(unittest.TestCase):
 
 
 class TestPrimeWidget(unittest.TestCase):
-  def test_tap_unpaired_valid_time_opens_pairing_dialog(self):
+  def test_tap_unpaired_ready_opens_pairing_dialog(self):
     widget = PrimeWidget()
     fake_pairing = MagicMock(spec=PairingDialog)
+    from openpilot.selfdrive.ui.lib.pairing import PairingReadiness
     with (
       patch("openpilot.selfdrive.ui.widgets.prime.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.prime.system_time_valid", return_value=True),
+      patch("openpilot.selfdrive.ui.widgets.prime.check_pairing_readiness", return_value=PairingReadiness(ready=True)) as mock_readiness,
       patch("openpilot.selfdrive.ui.widgets.prime.PairingDialog", return_value=fake_pairing) as mock_cls,
       patch("openpilot.selfdrive.ui.widgets.prime.gui_app.push_widget") as mock_push,
     ):
       mock_ui_state.prime_state = _make_prime_state(paired=False)
       widget._on_click()
+      mock_readiness.assert_called_once_with(mock_ui_state.params)
       mock_cls.assert_called_once()
       mock_push.assert_called_once_with(fake_pairing)
 
-  def test_tap_unpaired_invalid_time_shows_wifi_alert(self):
-    widget = PrimeWidget()
-    fake_alert = MagicMock()
-    with (
-      patch("openpilot.selfdrive.ui.widgets.prime.ui_state") as mock_ui_state,
-      patch("openpilot.selfdrive.ui.widgets.prime.system_time_valid", return_value=False),
-      patch("openpilot.selfdrive.ui.widgets.prime.alert_dialog", return_value=fake_alert) as mock_alert,
-      patch("openpilot.selfdrive.ui.widgets.prime.gui_app.push_widget") as mock_push,
-    ):
-      mock_ui_state.prime_state = _make_prime_state(paired=False)
-      widget._on_click()
-      mock_alert.assert_called_once_with("Please connect to Wi-Fi to complete initial pairing")
-      mock_push.assert_called_once_with(fake_alert)
+  def test_tap_unpaired_not_ready_shows_readiness_alert(self):
+    from openpilot.selfdrive.ui.lib.pairing import PairingReadiness, PairingReadinessError
+    cases = [
+      PairingReadiness(
+        ready=False,
+        error=PairingReadinessError.TIME_INVALID,
+        message="Please connect to Wi-Fi to complete initial pairing",
+      ),
+      PairingReadiness(
+        ready=False,
+        error=PairingReadinessError.UNREGISTERED,
+        message="Device must be registered with the comma.ai backend to pair.",
+      ),
+      PairingReadiness(
+        ready=False,
+        error=PairingReadinessError.NO_SIGNING_KEY,
+        message="Device signing key is unavailable. Please reboot or complete setup to pair.",
+      ),
+    ]
+    for readiness in cases:
+      widget = PrimeWidget()
+      fake_alert = MagicMock()
+      with (
+        patch("openpilot.selfdrive.ui.widgets.prime.ui_state") as mock_ui_state,
+        patch("openpilot.selfdrive.ui.widgets.prime.check_pairing_readiness", return_value=readiness),
+        patch("openpilot.selfdrive.ui.widgets.prime.alert_dialog", return_value=fake_alert) as mock_alert,
+        patch("openpilot.selfdrive.ui.widgets.prime.gui_app.push_widget") as mock_push,
+      ):
+        mock_ui_state.prime_state = _make_prime_state(paired=False)
+        widget._on_click()
+        mock_alert.assert_called_once_with(readiness.message)
+        mock_push.assert_called_once_with(fake_alert)
 
   def test_tap_paired_opens_prime_dialog(self):
     widget = PrimeWidget()

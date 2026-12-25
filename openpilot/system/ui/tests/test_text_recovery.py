@@ -159,6 +159,92 @@ class TestRecoveryStateAndActions(unittest.TestCase):
     win._on_help_qr_toggled()
     assert win.view == text_ui.RecoveryView.SUMMARY
 
+  def test_big_ui_omits_help_qr_toggle_and_button_render(self):
+    win = self._make_window(structured=True, big_ui=True)
+    win._on_help_qr_toggled()
+    assert win.view == text_ui.RecoveryView.SUMMARY
+
+    screen = rl.Rectangle(0, 0, 2160, 1080)
+    with patch.object(win, "_render_summary") as render_summary, \
+         patch.object(win._reboot_button, "render") as reboot_render, \
+         patch.object(win._uninstall_button, "render") as uninstall_render, \
+         patch.object(win._details_button, "render") as details_render, \
+         patch.object(win._help_qr_button, "render") as help_qr_render:
+      win._render(screen)
+      render_summary.assert_called_once()
+      reboot_render.assert_called_once()
+      uninstall_render.assert_called_once()
+      details_render.assert_called_once()
+      help_qr_render.assert_not_called()
+
+  def test_mici_renders_all_four_action_buttons(self):
+    win = self._make_window(structured=True, big_ui=False)
+    screen = rl.Rectangle(0, 0, 536, 240)
+    with patch.object(win, "_render_summary") as render_summary, \
+         patch.object(win._reboot_button, "render") as reboot_render, \
+         patch.object(win._uninstall_button, "render") as uninstall_render, \
+         patch.object(win._details_button, "render") as details_render, \
+         patch.object(win._help_qr_button, "render") as help_qr_render:
+      win._render(screen)
+      render_summary.assert_called_once()
+      reboot_render.assert_called_once()
+      uninstall_render.assert_called_once()
+      details_render.assert_called_once()
+      help_qr_render.assert_called_once()
+
+  def test_localization_applies_tr_to_recovery_copy_and_keeps_stack_traces(self):
+    def fake_tr(s: str) -> str:
+      return f"TR:{s}"
+
+    with patch.object(text_ui, "tr", side_effect=fake_tr), \
+         patch.object(text_ui, "PC", False), \
+         patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=MagicMock()):
+      win = text_ui.TextWindow(
+        title="openpilot failed to build",
+        summary="openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening.",
+        details="Traceback:\nRuntimeError: boom",
+        big_ui=True,
+      )
+      assert win._title == "TR:openpilot failed to build"
+      assert win._summary == "TR:openpilot could not finish building. Try rebooting, or uninstall and reset the device if this keeps happening."
+      assert win._details_text == "Traceback:\nRuntimeError: boom"
+      assert win._reboot_button._label._text == "TR:Reboot"
+      assert win._uninstall_button._label._text == "TR:Uninstall / Reset"
+      assert win._details_button._label._text == "TR:Details"
+      assert win._confirm_cancel_button._label._text == "TR:Cancel"
+      assert win._confirm_uninstall_button._label._text == "TR:Confirm Uninstall"
+
+      win._on_details_toggled()
+      assert win._details_button._label._text == "TR:Summary"
+
+      drawn_texts: list[str] = []
+      layout = text_ui.compute_recovery_layout(rl.Rectangle(0, 0, 2160, 1080), big_ui=True)
+      with patch.object(text_ui.gui_app, "font", return_value=MagicMock()), \
+           patch.object(text_ui, "_draw_rounded_card"), \
+           patch.object(text_ui, "measure_text_cached", return_value=rl.Vector2(100, 40)), \
+           patch.object(text_ui, "wrap_text", side_effect=lambda t, *args, **kwargs: [t]), \
+           patch.object(text_ui.rl, "begin_scissor_mode"), \
+           patch.object(text_ui.rl, "end_scissor_mode"), \
+           patch.object(text_ui.rl, "draw_text_ex", side_effect=lambda _f, txt, *_args: drawn_texts.append(txt)), \
+           patch.object(win, "_draw_qr"), \
+           patch.object(win._scroll_panel, "update", return_value=0.0), \
+           patch.object(win._confirm_cancel_button, "render"), \
+           patch.object(win._confirm_uninstall_button, "render"):
+        win._render_summary(layout.content_rect)
+        win._render_details(layout)
+        win._render_confirm_uninstall(layout)
+
+      assert "TR:Recovery Help" in drawn_texts
+      assert "TR:{} - Technical Details".format("TR:openpilot failed to build") in drawn_texts
+      assert "TR:Uninstall & Reset Device?" in drawn_texts
+
+      # Empty details falls back to translated NO_DETAILS_TEXT
+      empty_win = text_ui.TextWindow(title="openpilot failed to start", details="   ", big_ui=False)
+      assert empty_win._details_text == f"TR:{text_ui.NO_DETAILS_TEXT}"
+      assert empty_win._help_qr_button._label._text == "TR:Help QR"
+      empty_win._on_help_qr_toggled()
+      assert empty_win._help_qr_button._label._text == "TR:Summary"
+
   def test_uninstall_requires_confirmation_and_cancel_is_safe(self):
     win = self._make_window(structured=True)
     with patch.object(text_ui, "PC", False), \
@@ -224,6 +310,7 @@ class TestRecoveryLayoutBounds(unittest.TestCase):
     for big_ui, screen in screens:
       layout = text_ui.compute_recovery_layout(screen, big_ui=big_ui)
 
+      assert len(layout.action_rects) == (3 if big_ui else 4)
       assert _rect_inside(layout.content_rect, screen)
       assert _rect_inside(layout.details_header_rect, layout.content_rect)
       assert _rect_inside(layout.details_box_rect, layout.content_rect)

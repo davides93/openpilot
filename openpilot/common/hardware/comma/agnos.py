@@ -7,7 +7,7 @@ import os
 import struct
 import subprocess
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 
 import requests
 
@@ -156,22 +156,26 @@ def clear_partition_hash(target_slot_number: int, partition: dict) -> None:
     os.sync()
 
 
-def extract_compressed_image(target_slot_number: int, partition: dict, cloudlog):
+def extract_compressed_image(target_slot_number: int, partition: dict, cloudlog,
+                             progress_callback: Callable[[int], None] | None = None):
   path = get_partition_path(target_slot_number, partition)
   downloader = StreamingDecompressor(partition['url'])
 
   with open(path, 'wb+') as out:
     # Flash partition
-    last_p = 0
+    last_p = -1
     raw_hash = hashlib.sha256()
     f = unsparsify if partition['sparse'] else noop
+    part_size = int(partition['size'])
     for chunk in f(downloader):
       raw_hash.update(chunk)
       out.write(chunk)
-      p = int(out.tell() / partition['size'] * 100)
+      p = min(100, int(out.tell() / part_size * 100)) if part_size > 0 else 100
       if p != last_p:
         last_p = p
         print(f"Installing {partition['name']}: {p}", flush=True)
+        if progress_callback is not None:
+          progress_callback(p)
 
     if raw_hash.hexdigest().lower() != partition['hash_raw'].lower():
       raise Exception(f"Raw hash mismatch '{raw_hash.hexdigest().lower()}'")
@@ -182,14 +186,20 @@ def extract_compressed_image(target_slot_number: int, partition: dict, cloudlog)
     if out.tell() != partition['size']:
       raise Exception("Uncompressed size mismatch")
 
+    if progress_callback is not None and last_p < 100:
+      progress_callback(100)
+
     os.sync()
 
 
-def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalone=False):
+def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalone=False,
+                    progress_callback: Callable[[int], None] | None = None):
   cloudlog.info(f"Downloading and writing {partition['name']}")
 
   if verify_partition(target_slot_number, partition):
     cloudlog.info(f"Already flashed {partition['name']}")
+    if progress_callback is not None:
+      progress_callback(100)
     return
 
   # Clear hash before flashing in case we get interrupted
@@ -199,7 +209,7 @@ def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalo
 
   path = get_partition_path(target_slot_number, partition)
 
-  extract_compressed_image(target_slot_number, partition, cloudlog)
+  extract_compressed_image(target_slot_number, partition, cloudlog, progress_callback=progress_callback)
 
   # Write hash after successful flash
   if not full_check:
@@ -223,20 +233,48 @@ def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
       cloudlog.error(f"Swap failed {out}")
 
 
-def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False) -> None:
-  update = json.load(open(manifest_path))
+def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False,
+                       progress_callback: Callable[[int], None] | None = None) -> None:
+  with open(manifest_path) as f:
+    update = json.load(f)
 
   cloudlog.info(f"Target slot {target_slot_number}")
 
   # set target slot as unbootable
   subprocess.run(f"abctl --set_unbootable {target_slot_number}", shell=True)
 
+  total_size = sum(int(p['size']) for p in update)
+  completed_bytes = 0
+  last_reported = -1
+
+  def report_progress(pct: int) -> None:
+    nonlocal last_reported
+    if progress_callback is None:
+      return
+    clamped = max(0, min(100, int(pct)))
+    if clamped > last_reported:
+      last_reported = clamped
+      progress_callback(clamped)
+
+  report_progress(0)
+
   for partition in update:
     success = False
+    part_size = int(partition['size'])
+
+    def part_progress(part_pct: int, _completed: int = completed_bytes, _part_size: int = part_size) -> None:
+      if total_size > 0:
+        clamped_part = max(0, min(100, int(part_pct)))
+        overall = int((_completed + (clamped_part / 100.0) * _part_size) / total_size * 100)
+      else:
+        overall = 100
+      report_progress(overall)
+
+    part_cb = part_progress if progress_callback is not None else None
 
     for retries in range(10):
       try:
-        flash_partition(target_slot_number, partition, cloudlog, standalone)
+        flash_partition(target_slot_number, partition, cloudlog, standalone, progress_callback=part_cb)
         success = True
         break
 
@@ -249,6 +287,10 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
       cloudlog.info(f"Failed to flash {partition['name']}, aborting")
       raise Exception("Maximum retries exceeded")
 
+    completed_bytes += part_size
+    report_progress(int(completed_bytes / total_size * 100) if total_size > 0 else 100)
+
+  report_progress(100)
   cloudlog.info(f"AGNOS ready on slot {target_slot_number}")
 
 

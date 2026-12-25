@@ -1,3 +1,4 @@
+from enum import StrEnum
 import requests
 import threading
 import time
@@ -25,6 +26,14 @@ CARDS = [
   tr_noop("Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."),
 ]
 
+class FirehoseFetchStatus(StrEnum):
+  LOADING = "loading"
+  OK = "ok"
+  OFFLINE = "offline"
+  UNREGISTERED = "unregistered"
+  ERROR = "error"
+
+
 class FirehoseLayoutBase(Widget):
   PARAM_KEY = "ApiCache_FirehoseStats"
   GREEN = rl.Color(46, 204, 113, 255)
@@ -37,7 +46,9 @@ class FirehoseLayoutBase(Widget):
     super().__init__()
     self._params = Params()
     self._session = requests.Session()  # reuse session to reduce SSL handshake overhead
-    self._segment_count = self._get_segment_count()
+    cached_count = self._get_cached_segment_count()
+    self._segment_count = cached_count if cached_count is not None else 0
+    self._fetch_status = FirehoseFetchStatus.OK if cached_count is not None else FirehoseFetchStatus.LOADING
 
     self._running = True
     self._update_thread = threading.Thread(target=self._update_loop, daemon=True)
@@ -51,15 +62,19 @@ class FirehoseLayoutBase(Widget):
     except Exception:
       pass
 
-  def _get_segment_count(self) -> int:
+  def _get_cached_segment_count(self) -> int | None:
     stats = self._params.get(self.PARAM_KEY)
     if not stats:
-      return 0
+      return None
     try:
       return int(stats.get("firehose", 0))
     except Exception:
       cloudlog.exception(f"Failed to decode firehose stats: {stats}")
-      return 0
+      return None
+
+  def _get_segment_count(self) -> int:
+    cached_count = self._get_cached_segment_count()
+    return cached_count if cached_count is not None else 0
 
   @staticmethod
   def _is_active() -> bool:
@@ -76,15 +91,24 @@ class FirehoseLayoutBase(Widget):
     try:
       dongle_id = self._params.get("DongleId")
       if not dongle_id or dongle_id == UNREGISTERED_DONGLE_ID:
+        self._fetch_status = FirehoseFetchStatus.UNREGISTERED
+        return
+      if ui_state.sm["deviceState"].networkType == 0:
+        self._fetch_status = FirehoseFetchStatus.OFFLINE
         return
       identity_token = get_token(dongle_id)
       response = api_get(f"v1/devices/{dongle_id}/firehose_stats", access_token=identity_token, session=self._session)
       if response.status_code == 200:
         data = response.json()
-        self._segment_count = data.get("firehose", 0)
+        self._segment_count = int(data.get("firehose", 0))
         self._params.put(self.PARAM_KEY, data)
+        self._fetch_status = FirehoseFetchStatus.OK
+      else:
+        cloudlog.error(f"Failed to fetch firehose stats: HTTP {response.status_code}")
+        self._fetch_status = FirehoseFetchStatus.ERROR
     except Exception as e:
       cloudlog.error(f"Failed to fetch firehose stats: {e}")
+      self._fetch_status = FirehoseFetchStatus.OFFLINE if ui_state.sm["deviceState"].networkType == 0 else FirehoseFetchStatus.ERROR
 
   def _update_loop(self):
     drop_realtime()
@@ -127,13 +151,20 @@ class StatusCard(GreyBigButton):
     super()._draw_subtitle(text_rect)
 
 
+FETCH_STATUS_TEXT = {
+  FirehoseFetchStatus.LOADING: tr_noop("loading..."),
+  FirehoseFetchStatus.OFFLINE: tr_noop("offline"),
+  FirehoseFetchStatus.UNREGISTERED: tr_noop("unregistered"),
+  FirehoseFetchStatus.ERROR: tr_noop("failed to load"),
+}
+
+
 class FirehoseLayout(NavScroller, FirehoseLayoutBase):
   def __init__(self):
     super().__init__()
 
     self._status_card = StatusCard()
     self._segments_card = SegmentCountCard()
-    self._segments_card.set_visible(lambda: self._segment_count > 0)
 
     self._scroller.add_widgets([
       self._status_card,
@@ -149,6 +180,11 @@ class FirehoseLayout(NavScroller, FirehoseLayoutBase):
     if self._status_card.get_value() != status_text:
       self._status_card.set_value(status_text)
 
-    segments_text = f"{self._segment_count:,}"
+    if self._fetch_status == FirehoseFetchStatus.OK:
+      segments_text = f"{self._segment_count:,}"
+      self._segments_card._sub_label.set_font_size(64)
+    else:
+      segments_text = tr(FETCH_STATUS_TEXT[self._fetch_status])
+      self._segments_card._sub_label.set_font_size(36)
     if self._segments_card.get_value() != segments_text:
       self._segments_card.set_value(segments_text)

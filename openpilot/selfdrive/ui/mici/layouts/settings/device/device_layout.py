@@ -4,13 +4,16 @@ from collections.abc import Callable
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.common.settings_backup import format_backup_timestamp, is_backup_unreadable, read_backup_metadata
 from openpilot.selfdrive.ui.lib.pairing import check_pairing_readiness
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScroller
+from openpilot.selfdrive.ui.mici.layouts.settings.device.settings_backup import SettingsBackupScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.mici.layouts.settings.device.vehicle_diagnostics import VehicleDiagnosticsMici
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
+from openpilot.selfdrive.ui.mici.widgets.trip_summary import TripSummaryCardMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigMultiParamToggle, BigToggle, BigParamControl
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
@@ -67,17 +70,47 @@ class MiciFccModal(NavRawScrollPanel):
       rl.end_scissor_mode()
 
 
+class _EngagedConfirmationDialog(BigConfirmationDialog):
+  def __init__(self, title: str, icon: rl.Texture, confirm_callback: Callable[[], None],
+               disengage_text: str, exit_on_confirm: bool = True, red: bool = False):
+    super().__init__(title, icon, confirm_callback, exit_on_confirm=exit_on_confirm, red=red)
+    self._disengage_text = disengage_text
+    self._engaged_dismissed = False
+
+  def dismiss_with_disengage_alert(self):
+    if self._engaged_dismissed:
+      return
+    self._engaged_dismissed = True
+    if self.is_dismissing:
+      gui_app.push_widget(BigDialog("", self._disengage_text))
+    else:
+      self.dismiss(lambda: gui_app.push_widget(BigDialog("", self._disengage_text)))
+
+  def _update_state(self):
+    super()._update_state()
+    if ui_state.engaged and not self._engaged_dismissed and not self.is_dismissing:
+      self.dismiss_with_disengage_alert()
+
+
 def _engaged_confirmation_click(callback: Callable, action_text: str, icon: rl.Texture, exit_on_confirm: bool = True, red: bool = False):
+  disengage_text = tr("Disengage to {}").format(action_text)
   if not ui_state.engaged:
+    dlg: _EngagedConfirmationDialog
+
     def confirm_callback():
       # Check engaged again in case it changed while the dialog was open
-      # TODO: if true, we stay on the dialog if not exit_on_confirm until normal onroad timeout
       if not ui_state.engaged:
         callback()
+      else:
+        dlg.dismiss_with_disengage_alert()
 
-    gui_app.push_widget(BigConfirmationDialog(tr("slide to\n{}").format(action_text.lower()), icon, confirm_callback, exit_on_confirm=exit_on_confirm, red=red))
+    dlg = _EngagedConfirmationDialog(
+      tr("slide to\n{}").format(action_text.lower()), icon, confirm_callback,
+      disengage_text, exit_on_confirm=exit_on_confirm, red=red,
+    )
+    gui_app.push_widget(dlg)
   else:
-    gui_app.push_widget(BigDialog("", tr("Disengage to {}").format(action_text)))
+    gui_app.push_widget(BigDialog("", disengage_text))
 
 
 class EngagedConfirmationCircleButton(BigCircleButton):
@@ -97,8 +130,23 @@ class EngagedConfirmationButton(BigButton):
 
 class DeviceInfoLayoutMici(InfoLayoutMici):
   def __init__(self):
-    params = Params()
-    super().__init__(tr("device ID"), params.get("DongleId") or tr("N/A"), tr("serial"), params.get("HardwareSerial") or tr("N/A"), width=380)
+    self._params = Params()
+    super().__init__(tr("device ID"), "", tr("serial"), "", width=380)
+    self._refresh()
+
+  def show_event(self):
+    super().show_event()
+    self._refresh()
+
+  def _update_state(self):
+    super()._update_state()
+    self._refresh()
+
+  def _refresh(self):
+    self.title1.set_text(tr("device ID"))
+    self.title2.set_text(tr("serial"))
+    self.subtext1.set_text(self._params.get("DongleId") or tr("N/A"))
+    self.subtext2.set_text(self._params.get("HardwareSerial") or tr("N/A"))
 
 
 class PairBigButton(BigButton):
@@ -156,6 +204,7 @@ class VehicleDiagnosticsBigButton(BigButton):
       description=tr("Inspect vehicle recognition status, harness connection, detected ECUs, and comma support QR code."),
     )
     self.set_click_callback(lambda: gui_app.push_widget(VehicleDiagnosticsMici()))
+    self.set_enabled(lambda: ui_state.is_offroad())
 
   def _update_state(self):
     super()._update_state()
@@ -168,6 +217,26 @@ class VehicleDiagnosticsBigButton(BigButton):
       self.set_value(tr("waiting for vehicle"))
 
 
+class SettingsBackupBigButton(BigButton):
+  def __init__(self):
+    super().__init__(
+      tr("settings\nbackup"),
+      "",
+      gui_app.texture("icons_mici/settings/device/up_to_date.png", 64, 64),
+      description=tr("Back up or restore preferences to persistent storage. (vehicle must be off)"),
+    )
+    self.set_enabled(lambda: ui_state.is_offroad())
+    self.set_click_callback(lambda: gui_app.push_widget(SettingsBackupScroller(on_change=self.refresh_summary)))
+    self.refresh_summary()
+
+  def refresh_summary(self):
+    metadata = read_backup_metadata()
+    if metadata is None:
+      self.set_value(tr("Backup unreadable") if is_backup_unreadable() else tr("No backup"))
+    else:
+      self.set_value(format_backup_timestamp(metadata.created_at))
+
+
 class DeviceLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
@@ -175,6 +244,7 @@ class DeviceLayoutMici(NavScroller):
     self._fcc_dialog: MiciFccModal | None = None
     self._pairing_button = PairBigButton()
     self._vehicle_diagnostics_btn = VehicleDiagnosticsBigButton()
+    self._settings_backup_btn = SettingsBackupBigButton()
     self._pending_pairing_grow_animation = False
 
     def power_off_callback():
@@ -249,6 +319,7 @@ class DeviceLayoutMici(NavScroller):
 
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
+      TripSummaryCardMici(),
       self._pairing_button,
       self._brightness_toggle,
       self._vehicle_diagnostics_btn,
@@ -258,6 +329,7 @@ class DeviceLayoutMici(NavScroller):
       review_training_guide_btn,
       cabin_cam_btn,
       usb_export_btn,
+      self._settings_backup_btn,
       terms_btn,
       regulatory_btn,
       reset_calibration_btn,
@@ -294,6 +366,7 @@ class DeviceLayoutMici(NavScroller):
   def show_event(self):
     super().show_event()
     self._update_toggles()
+    self._settings_backup_btn.refresh_summary()
     ui_state.prime_state.start_onroad_fetch_window()
     if not ui_state.prime_state.is_paired():
       self.set_shown_callback(self._pairing_button.trigger_grow_animation)
