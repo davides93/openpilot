@@ -8,6 +8,7 @@ from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callba
 from openpilot.selfdrive.controls.lib.desire_helper import has_bsm
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed import InitialCruiseSpeedButton
+from openpilot.selfdrive.ui.mici.layouts.settings.speed_limit_assist import SpeedLimitOffsetButton
 
 PERSONALITY_TO_INT = log.LongitudinalPersonality.schema.enumerants
 
@@ -28,6 +29,21 @@ class DrivingLayoutMici(NavScroller):
     )
     self._initial_cruise_speed = InitialCruiseSpeedButton()
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+    self._speed_limit_assist_toggle = BigParamControl(
+      tr("speed limit assist"), "SpeedLimitAssistEnabled",
+      toggle_callback=lambda _: ui_state.update_params(),
+      description=tr("Match max cruise speed to posted road speed limits."),
+    )
+    self._speed_limit_assist_toggle.set_visible(lambda: ui_state.has_longitudinal_control)
+    self._speed_limit_offset = SpeedLimitOffsetButton()
+    self._speed_limit_offset.set_visible(lambda: ui_state.has_longitudinal_control)
+    self._speed_limit_offset_type = BigMultiParamToggle(
+      tr("offset mode"), "SpeedLimitOffsetType",
+      [tr("fixed"), tr("percentage")],
+      select_callback=self._on_speed_limit_offset_type_changed,
+      description=tr("Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."),
+    )
+    self._speed_limit_offset_type.set_visible(lambda: ui_state.has_longitudinal_control)
     ldw_toggle = BigParamControl(
       tr("lane departure warnings"), "IsLdwEnabled",
       description="\n".join([
@@ -63,6 +79,9 @@ class DrivingLayoutMici(NavScroller):
     self._scroller.add_widgets([
       self._personality_toggle,
       self._initial_cruise_speed,
+      self._speed_limit_assist_toggle,
+      self._speed_limit_offset_type,
+      self._speed_limit_offset,
       quiet_mode_toggle,
       lead_departure_chime_toggle,
       always_on_dm_toggle,
@@ -73,6 +92,7 @@ class DrivingLayoutMici(NavScroller):
 
     # Toggle lists
     self._refresh_toggles = (
+      ("SpeedLimitAssistEnabled", self._speed_limit_assist_toggle),
       ("QuietMode", quiet_mode_toggle),
       ("LeadDepartureChime", lead_departure_chime_toggle),
       ("IsLdwEnabled", ldw_toggle),
@@ -109,9 +129,15 @@ class DrivingLayoutMici(NavScroller):
     self._auto_lane_change_toggle.set_enabled(not bsm_unavailable)
     self._auto_lane_change_toggle.set_value(tr("requires blindspot monitoring") if bsm_unavailable else "")
 
+  def _on_speed_limit_offset_type_changed(self, _value: str):
+    ui_state.update_params()
+    self._speed_limit_offset.refresh()
+
   def _update_toggles(self):
     ui_state.update_params()
     self._initial_cruise_speed.refresh()
+    self._speed_limit_offset_type.refresh()
+    self._speed_limit_offset.refresh()
 
     if ui_state.CP is not None:
       self._personality_toggle.set_visible(ui_state.has_longitudinal_control)

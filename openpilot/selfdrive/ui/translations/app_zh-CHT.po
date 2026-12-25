@@ -92,6 +92,10 @@ msgstr "新增"
 msgid "APN Setting"
 msgstr "APN 設定"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "輔助"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "車速高於 20 mph（32 km/h）時，打方向燈並輕推方向盤即可啟動。"
@@ -356,6 +360,11 @@ msgstr "若車輛通電，變更此設定將重新啟動 openpilot。"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "確認車道安全暢通。一旦啟動，openpilot 不會為其他車輛停止變換車道。"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "選擇限速輔助使用固定速度偏移還是百分比偏移。"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -797,6 +806,10 @@ msgstr "如果連接至熱點或吃到飽 SIM 卡，消防水管模式也可於�
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "消防水管模式會最大化上傳訓練資料以改進 openpilot。"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "固定"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "反向安裝"
@@ -1004,6 +1017,7 @@ msgid "Joystick Debug Mode"
 msgstr "搖桿除錯模式"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "km/h"
 
@@ -1014,6 +1028,11 @@ msgstr "請注意，系統無法檢查變換車道是否安全，這完全是您
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "請注意，openpilot 無法辨識某些情境，包括施工區域、近距離切入或行人。"
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "限速"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1091,6 +1110,7 @@ msgid "MAX"
 msgstr "最大"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "mph"
 
@@ -1113,6 +1133,11 @@ msgstr "管理您的訂閱、帳單和 commacare"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "地圖影格"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "將最高巡航速度與道路限速匹配。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1259,6 +1284,15 @@ msgstr "開啟"
 msgid "Off"
 msgstr "關閉"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "偏移模式"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "限速輔助啟用時在道路限速基礎上增加的偏移量。"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "開啟"
@@ -1331,6 +1365,10 @@ msgstr "請注意前方"
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Pedal"
 msgstr "Pedal"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "百分比"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1652,6 +1690,10 @@ msgstr "執行縱向機動以測試油門與煞車控制。"
 msgid "SELECT"
 msgstr "選取"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "速度"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "SSH 金鑰"
@@ -1765,6 +1807,14 @@ msgstr "自 {}"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "軟體"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "限速輔助"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "速度偏移"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
@@ -2703,6 +2753,10 @@ msgstr "消防水管"
 msgid "firehose mode"
 msgstr "消防水管模式"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "固定"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "適用於「{}」"
@@ -2776,6 +2830,7 @@ msgid "km"
 msgstr "公里"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2872,6 +2927,7 @@ msgid "model"
 msgstr "車型"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -2970,6 +3026,10 @@ msgstr "正在取得 IP..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "離線"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "偏移模式"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3078,6 +3138,10 @@ msgstr "已配對"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "panda"
 msgstr "panda"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "百分比"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
@@ -3406,6 +3470,14 @@ msgstr "滑動以忘記"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "軟體"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "限速輔助"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "速度偏移"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

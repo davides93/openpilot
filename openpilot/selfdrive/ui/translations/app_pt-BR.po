@@ -92,6 +92,10 @@ msgstr "ADICIONAR"
 msgid "APN Setting"
 msgstr "Configuração de APN"
 
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
+msgid "ASSIST"
+msgstr "ASSIST"
+
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
 msgstr "Acima de 32 km/h (20 mph), dê seta e toque suavemente no volante."
@@ -356,6 +360,11 @@ msgstr "Alterar esta configuração reiniciará o openpilot se o carro estiver l
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
 msgstr "Verifique se a faixa está livre. Após iniciar, o openpilot não para por outros carros."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."
+msgstr "Escolha se o Assistente de Limite de Velocidade aplica um deslocamento fixo ou percentual."
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Claim your 30-day free trial of comma prime at connect.comma.ai"
@@ -797,6 +806,10 @@ msgstr "O Modo Firehose também funciona dirigindo com hotspot ou SIM ilimitado.
 msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
 msgstr "O Modo Firehose maximiza o envio de dados para melhorar o openpilot."
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Fixed"
+msgstr "Fixo"
+
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Flipped Orientation"
 msgstr "Orientação invertida"
@@ -1004,6 +1017,7 @@ msgid "Joystick Debug Mode"
 msgstr "Modo de Depuração do Joystick"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "KPH"
 msgstr "KM/H"
 
@@ -1014,6 +1028,11 @@ msgstr "Lembre-se de que ele não verifica se a mudança de faixa é segura. Iss
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "Lembre-se de que o openpilot não reconhece obras, fechadas bruscas ou pedestres."
+
+#: openpilot/selfdrive/ui/mici/onroad/hud_renderer.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "LIMIT"
+msgstr "LIMITE"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
@@ -1091,6 +1110,7 @@ msgid "MAX"
 msgstr "MÁX"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
 msgid "MPH"
 msgstr "MPH"
 
@@ -1113,6 +1133,11 @@ msgstr "Gerencie sua assinatura, cobrança e commacare"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "Map frames"
 msgstr "Mapas"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Match max cruise speed to posted road speed limits."
+msgstr "Ajustar a velocidade máxima de cruzeiro aos limites de velocidade da via."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "Max speed when engaging openpilot."
@@ -1259,6 +1284,15 @@ msgstr "ABRIR"
 msgid "Off"
 msgstr "Desligada"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Offset Mode"
+msgstr "Modo de deslocamento"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "Offset added to the posted speed limit when Speed Limit Assist is active."
+msgstr "Deslocamento adicionado ao limite de velocidade quando o assistente está ativo."
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "On"
 msgstr "Ligada"
@@ -1331,6 +1365,10 @@ msgstr "Preste atenção"
 #: openpilot/selfdrive/ui/lib/vehicle_diagnostics.py
 msgid "Pedal"
 msgstr "Pedal"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Percentage"
+msgstr "Porcentagem"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Perform Lane Change"
@@ -1652,6 +1690,10 @@ msgstr "Executa manobras longitudinais para testar aceleração e freio."
 msgid "SELECT"
 msgstr "SELECIONAR"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "SPEED"
+msgstr "VELOC"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "SSH Keys"
 msgstr "Chaves SSH"
@@ -1765,6 +1807,14 @@ msgstr "Desde {}"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Sistema"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Limit Assist"
+msgstr "Assistente de Limite de Velocidade"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Speed Offset"
+msgstr "Deslocamento de velocidade"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Standard"
@@ -2703,6 +2753,10 @@ msgstr "firehose"
 msgid "firehose mode"
 msgstr "modo firehose"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "fixed"
+msgstr "fixo"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "for \"{}\""
 msgstr "para \"{}\""
@@ -2776,6 +2830,7 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2872,6 +2927,7 @@ msgid "model"
 msgstr "modelo"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/settings/speed_limit_assist.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
@@ -2970,6 +3026,10 @@ msgstr "obtendo IP..."
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "offline"
 msgstr "offline"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "offset mode"
+msgstr "modo de deslocamento"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
@@ -3078,6 +3138,10 @@ msgstr "pareado"
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "panda"
 msgstr "panda"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "percentage"
+msgstr "porcentagem"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "please wait"
@@ -3406,6 +3470,14 @@ msgstr "deslize para esquecer"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "software"
 msgstr "software"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "speed limit assist"
+msgstr "assistente de limite"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/speed_limit_assist.py
+msgid "speed offset"
+msgstr "deslocamento de velocidade"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "ssh keys"

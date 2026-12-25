@@ -7,6 +7,7 @@ from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.selfdrive.controls.lib.desire_helper import has_bsm
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.layouts.settings.initial_cruise_speed import InitialCruiseSpeedControl
+from openpilot.selfdrive.ui.layouts.settings.speed_limit_assist import SpeedLimitOffsetControl
 
 PERSONALITY_TO_INT = log.LongitudinalPersonality.schema.enumerants
 
@@ -126,6 +127,34 @@ class TogglesLayout(Widget):
       icon="speed_limit.png",
     )
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+
+    self._speed_limit_assist = toggle_item(
+      lambda: tr("Speed Limit Assist"),
+      lambda: tr("Match max cruise speed to posted road speed limits."),
+      self._params.get_bool("SpeedLimitAssistEnabled"),
+      callback=self._set_speed_limit_assist,
+      icon="speed_limit.png",
+    )
+    self._speed_limit_assist.set_visible(lambda: ui_state.has_longitudinal_control)
+
+    self._speed_limit_offset_type = multiple_button_item(
+      lambda: tr("Offset Mode"),
+      lambda: tr("Choose whether Speed Limit Assist applies a fixed speed offset or a percentage offset."),
+      buttons=[lambda: tr("Fixed"), lambda: tr("Percentage")],
+      button_width=320,
+      callback=self._set_speed_limit_offset_type,
+      selected_index=self._params.get("SpeedLimitOffsetType", return_default=True),
+      icon="speed_limit.png",
+    )
+    self._speed_limit_offset_type.set_visible(lambda: ui_state.has_longitudinal_control)
+
+    self._speed_limit_offset = ListItem(
+      title=lambda: tr("Speed Offset"),
+      description=lambda: tr("Offset added to the posted speed limit when Speed Limit Assist is active."),
+      action_item=SpeedLimitOffsetControl(),
+      icon="speed_limit.png",
+    )
+    self._speed_limit_offset.set_visible(lambda: ui_state.has_longitudinal_control)
     self._locked_toggles = set()
     for param, (title, desc, icon, needs_restart) in self._toggle_defs.items():
       toggle = toggle_item(
@@ -166,6 +195,9 @@ class TogglesLayout(Widget):
       if param == "QuietMode":
         self._toggles["LongitudinalPersonality"] = self._long_personality_setting
         self._toggles["InitialCruiseSpeedKph"] = self._initial_cruise_speed
+        self._toggles["SpeedLimitAssistEnabled"] = self._speed_limit_assist
+        self._toggles["SpeedLimitOffsetType"] = self._speed_limit_offset_type
+        self._toggles["SpeedLimitOffset"] = self._speed_limit_offset
 
     self._scroller = Scroller(list(self._toggles.values()), line_separator=True, spacing=0)
 
@@ -186,6 +218,9 @@ class TogglesLayout(Widget):
   def _update_toggles(self):
     ui_state.update_params()
     self._initial_cruise_speed.action_item.refresh()
+    self._speed_limit_assist.action_item.set_state(self._params.get_bool("SpeedLimitAssistEnabled"))
+    self._speed_limit_offset_type.action_item.set_selected_button(self._params.get("SpeedLimitOffsetType", return_default=True))
+    self._speed_limit_offset.action_item.refresh()
 
     if ui_state.CP is not None:
       self._long_personality_setting.action_item.set_enabled(ui_state.has_longitudinal_control)
@@ -221,3 +256,12 @@ class TogglesLayout(Widget):
 
   def _set_longitudinal_personality(self, button_index: int):
     self._params.put("LongitudinalPersonality", button_index, block=True)
+
+  def _set_speed_limit_assist(self, state: bool):
+    self._params.put_bool("SpeedLimitAssistEnabled", state, block=True)
+    ui_state.update_params()
+
+  def _set_speed_limit_offset_type(self, button_index: int):
+    self._params.put("SpeedLimitOffsetType", button_index, block=True)
+    ui_state.update_params()
+    self._speed_limit_offset.action_item.refresh()

@@ -2,6 +2,8 @@ import raylib_nb as rl
 from dataclasses import dataclass
 from openpilot.cereal import log
 from openpilot.common.constants import CV
+from openpilot.selfdrive.controls.lib.longitudinal_planner import compute_speed_limit_target
+from openpilot.selfdrive.ui.layouts.settings.speed_limit_assist import format_speed_limit_assist_badge
 from openpilot.selfdrive.ui.onroad.alert_renderer import get_alert
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
@@ -10,6 +12,7 @@ from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 
 AlertSize = log.SelfdriveState.AlertSize
+SpeedLimitSign = log.NavInstruction.SpeedLimitSign
 
 # Constants
 SET_SPEED_NA = 255
@@ -29,6 +32,12 @@ class UIConfig:
   readiness_icon_size: int = 80
   readiness_badge_gap: int = 36
   readiness_border_width: int = 6
+  speed_limit_width: int = 172
+  speed_limit_height: int = 204
+  speed_limit_gap: int = 28
+  speed_limit_border_width: int = 6
+  speed_limit_pill_height: int = 48
+  speed_limit_pill_gap: int = 14
   personality_min_width: int = 320
   personality_height: int = 160
   personality_padding_x: int = 52
@@ -44,6 +53,9 @@ class FontSizes:
   speed_unit: int = 66
   max_speed: int = 40
   set_speed: int = 90
+  speed_limit_label: int = 28
+  speed_limit_value: int = 78
+  speed_limit_badge: int = 24
   personality_name: int = 44
   personality_subtitle: int = 28
 
@@ -51,10 +63,16 @@ class FontSizes:
 @dataclass(frozen=True)
 class Colors:
   WHITE = rl.WHITE
+  BLACK = rl.BLACK
   DISENGAGED = rl.Color(145, 155, 149, 255)
   OVERRIDE = rl.Color(145, 155, 149, 255)  # Added
   ENGAGED = rl.Color(128, 216, 166, 255)
   ENGAGED_BORDER = rl.Color(128, 216, 166, 140)
+  SPEED_LIMIT_ASSIST = rl.Color(52, 211, 153, 255)
+  SPEED_LIMIT_ASSIST_BORDER = rl.Color(52, 211, 153, 140)
+  SPEED_LIMIT_OVER_AMBER = rl.Color(245, 158, 11, 255)
+  SPEED_LIMIT_OVER_RED = rl.Color(239, 68, 68, 255)
+  SPEED_LIMIT_VIENNA_RED = rl.Color(220, 38, 38, 255)
   GREY = rl.Color(166, 166, 166, 255)
   DARK_GREY = rl.Color(114, 114, 114, 255)
   BLACK_TRANSLUCENT = rl.Color(0, 0, 0, 166)
@@ -95,6 +113,12 @@ class HudRenderer(Widget):
     self.set_speed: float = SET_SPEED_NA
     self.speed: float = 0.0
     self.v_ego_cluster_seen: bool = False
+    self.speed_limit_ms: float = 0.0
+    self.speed_limit: int = 0
+    self.speed_limit_sign = SpeedLimitSign.mutcd
+    self.speed_limit_assist_active: bool = False
+    self.is_over_speed_limit: bool = False
+    self.speed_limit_excess: float = 0.0
     self._personality: int | None = None
     self._personality_confirm_time: float = -PERSONALITY_CONFIRM_DURATION
     self._personality_rect: rl.Rectangle | None = None
@@ -139,6 +163,11 @@ class HudRenderer(Widget):
       self.is_cruise_set = False
       self.set_speed = SET_SPEED_NA
       self.speed = 0.0
+      self.speed_limit_ms = 0.0
+      self.speed_limit = 0
+      self.speed_limit_assist_active = False
+      self.is_over_speed_limit = False
+      self.speed_limit_excess = 0.0
       return
 
     car_state = sm['carState']
@@ -155,6 +184,41 @@ class HudRenderer(Widget):
     v_ego = v_ego_cluster if self.v_ego_cluster_seen else car_state.vEgo
     speed_conversion = CV.MS_TO_KPH if ui_state.is_metric else CV.MS_TO_MPH
     self.speed = max(0.0, v_ego * speed_conversion)
+
+    nav_alive = getattr(sm, 'alive', {}).get('navInstruction', False)
+    nav_valid = getattr(sm, 'valid', {}).get('navInstruction', False)
+    if nav_alive and nav_valid:
+      nav = sm['navInstruction']
+      raw_limit_ms = float(nav.speedLimit)
+      if raw_limit_ms > 0.0:
+        self.speed_limit_ms = raw_limit_ms
+        self.speed_limit_sign = nav.speedLimitSign
+        self.speed_limit = round(raw_limit_ms * speed_conversion)
+      else:
+        self.speed_limit_ms = 0.0
+        self.speed_limit = 0
+    else:
+      self.speed_limit_ms = 0.0
+      self.speed_limit = 0
+
+    if self.speed_limit_ms > 0.0:
+      if ui_state.has_longitudinal_control and ui_state.speed_limit_assist_enabled and self.is_cruise_set and ui_state.status == UIStatus.ENGAGED:
+        v_limit_target = compute_speed_limit_target(
+          self.speed_limit_ms,
+          int(ui_state.speed_limit_offset_type or 0),
+          int(ui_state.speed_limit_offset or 0),
+          ui_state.is_metric,
+        )
+        target_display = v_limit_target * speed_conversion
+        self.speed_limit_assist_active = v_limit_target > 0.0 and target_display <= self.set_speed + 0.5
+      else:
+        self.speed_limit_assist_active = False
+      self.speed_limit_excess = self.speed - self.speed_limit
+      self.is_over_speed_limit = (not self.speed_limit_assist_active) and (self.speed_limit_excess > 0.5)
+    else:
+      self.speed_limit_assist_active = False
+      self.speed_limit_excess = 0.0
+      self.is_over_speed_limit = False
 
   def _render(self, rect: rl.Rectangle) -> None:
     """Render HUD elements to the screen."""
@@ -174,6 +238,8 @@ class HudRenderer(Widget):
     has_full_alert = self._has_full_screen_alert()
     if not has_full_alert:
       self._draw_readiness_indicator(rect)
+      if self.speed_limit > 0:
+        self._draw_speed_limit(rect)
 
     self._draw_current_speed(rect)
 
@@ -312,6 +378,122 @@ class HudRenderer(Widget):
       0,
       set_speed_color,
     )
+
+  def _get_speed_limit_accent_color(self) -> rl.Color:
+    if self.speed_limit_assist_active:
+      return COLORS.SPEED_LIMIT_ASSIST
+    if self.is_over_speed_limit:
+      return COLORS.SPEED_LIMIT_OVER_RED if self.speed_limit_excess >= 5.0 else COLORS.SPEED_LIMIT_OVER_AMBER
+    return COLORS.BORDER_TRANSLUCENT
+
+  def _draw_speed_limit(self, rect: rl.Rectangle) -> None:
+    """Draw the posted speed limit sign (MUTCD or Vienna) and optional active Assist badge."""
+    set_speed_width = UI_CONFIG.set_speed_width_metric if ui_state.is_metric else UI_CONFIG.set_speed_width_imperial
+    base_x = rect.x + 60 + (UI_CONFIG.set_speed_width_imperial - set_speed_width) // 2
+    center_x = base_x + set_speed_width / 2
+    y = rect.y + 45 + (UI_CONFIG.set_speed_height + UI_CONFIG.speed_limit_gap if self.is_cruise_available else 0)
+
+    accent_color = self._get_speed_limit_accent_color()
+    limit_text = str(self.speed_limit)
+    sign_bottom = y + UI_CONFIG.speed_limit_height
+
+    if self.speed_limit_sign == SpeedLimitSign.vienna:
+      radius = UI_CONFIG.speed_limit_width / 2
+      center_y = y + radius
+      sign_bottom = y + UI_CONFIG.speed_limit_width
+      if self.speed_limit_assist_active or self.is_over_speed_limit:
+        outer_radius = radius + 8
+        rl.draw_ring(
+          rl.Vector2(center_x, center_y),
+          outer_radius - UI_CONFIG.speed_limit_border_width,
+          outer_radius,
+          0,
+          360,
+          48,
+          accent_color,
+        )
+      rl.draw_circle(int(center_x), int(center_y), radius, COLORS.WHITE)
+      rl.draw_ring(
+        rl.Vector2(center_x, center_y),
+        radius - 16,
+        radius,
+        0,
+        360,
+        48,
+        COLORS.SPEED_LIMIT_VIENNA_RED,
+      )
+      text_size = measure_text_cached(self._font_bold, limit_text, FONT_SIZES.speed_limit_value)
+      rl.draw_text_ex(
+        self._font_bold,
+        limit_text,
+        rl.Vector2(center_x - text_size.x / 2, center_y - text_size.y / 2),
+        FONT_SIZES.speed_limit_value,
+        0,
+        COLORS.BLACK,
+      )
+    else:
+      sign_x = center_x - UI_CONFIG.speed_limit_width / 2
+      outer_rect = rl.Rectangle(sign_x, y, UI_CONFIG.speed_limit_width, UI_CONFIG.speed_limit_height)
+      rl.draw_rectangle_rounded(outer_rect, 0.2, 10, COLORS.BLACK_TRANSLUCENT)
+      rl.draw_rectangle_rounded_lines_ex(outer_rect, 0.2, 10, UI_CONFIG.speed_limit_border_width, accent_color)
+
+      inset = 10
+      inner_rect = rl.Rectangle(
+        outer_rect.x + inset,
+        outer_rect.y + inset,
+        outer_rect.width - 2 * inset,
+        outer_rect.height - 2 * inset,
+      )
+      rl.draw_rectangle_rounded(inner_rect, 0.14, 10, COLORS.WHITE)
+      rl.draw_rectangle_rounded_lines_ex(inner_rect, 0.14, 10, 4, COLORS.BLACK)
+
+      speed_label = tr("SPEED")
+      limit_label = tr("LIMIT")
+      speed_label_size = measure_text_cached(self._font_semi_bold, speed_label, FONT_SIZES.speed_limit_label)
+      limit_label_size = measure_text_cached(self._font_semi_bold, limit_label, FONT_SIZES.speed_limit_label)
+      rl.draw_text_ex(
+        self._font_semi_bold,
+        speed_label,
+        rl.Vector2(center_x - speed_label_size.x / 2, inner_rect.y + 14),
+        FONT_SIZES.speed_limit_label,
+        0,
+        COLORS.BLACK,
+      )
+      rl.draw_text_ex(
+        self._font_semi_bold,
+        limit_label,
+        rl.Vector2(center_x - limit_label_size.x / 2, inner_rect.y + 44),
+        FONT_SIZES.speed_limit_label,
+        0,
+        COLORS.BLACK,
+      )
+
+      value_size = measure_text_cached(self._font_bold, limit_text, FONT_SIZES.speed_limit_value)
+      rl.draw_text_ex(
+        self._font_bold,
+        limit_text,
+        rl.Vector2(center_x - value_size.x / 2, inner_rect.y + 84),
+        FONT_SIZES.speed_limit_value,
+        0,
+        COLORS.BLACK,
+      )
+
+    if self.speed_limit_assist_active:
+      badge_text = format_speed_limit_assist_badge(ui_state.speed_limit_offset, ui_state.speed_limit_offset_type)
+      badge_size = measure_text_cached(self._font_semi_bold, badge_text, FONT_SIZES.speed_limit_badge)
+      pill_w = max(UI_CONFIG.speed_limit_width, badge_size.x + 36)
+      pill_h = UI_CONFIG.speed_limit_pill_height
+      pill_rect = rl.Rectangle(center_x - pill_w / 2, sign_bottom + UI_CONFIG.speed_limit_pill_gap, pill_w, pill_h)
+      rl.draw_rectangle_rounded(pill_rect, 1.0, 10, COLORS.BLACK_TRANSLUCENT)
+      rl.draw_rectangle_rounded_lines_ex(pill_rect, 1.0, 10, 3, COLORS.SPEED_LIMIT_ASSIST_BORDER)
+      rl.draw_text_ex(
+        self._font_semi_bold,
+        badge_text,
+        rl.Vector2(center_x - badge_size.x / 2, pill_rect.y + (pill_h - badge_size.y) / 2),
+        FONT_SIZES.speed_limit_badge,
+        0,
+        COLORS.SPEED_LIMIT_ASSIST,
+      )
 
   def _draw_current_speed(self, rect: rl.Rectangle) -> None:
     """Draw the current vehicle speed and unit."""
