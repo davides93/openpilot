@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#10171d">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./observer-192.png">
-<style>body{font:1rem/1.4 system-ui;max-width:760px;margin:0 auto;padding:18px;background:#10171d;color:#eef6fa}
+<style>:root{color-scheme:dark}body{font:1rem/1.4 system-ui;max-width:760px;margin:0 auto;padding:18px;background:#10171d;color:#eef6fa}
 h1{font-size:1.5rem}video{display:block;width:100%;min-height:180px;max-height:50vh;border-radius:16px;background:#1a2934}
 button{font-size:1rem;padding:12px 20px;margin:8px;max-width:100%;color:white;background:#254257;border:0;border-radius:24px;cursor:pointer}
 button:disabled{opacity:.5}#play{background:#09695e}
@@ -14,6 +14,7 @@ select,input{font-size:1rem;max-width:100%}input{accent-color:#36d4bc}#seek{widt
 .gauge{width:18px;height:64px;box-sizing:border-box;flex-shrink:0;background:#10171d;border:1px solid #8aa2b2;position:relative}
 fieldset{border:1px solid #6e8594;border-radius:16px;min-width:0;margin:20px 0;padding:16px}
 #clock{font-variant-numeric:tabular-nums}#st{padding:8px;white-space:normal}#replay-status{color:#8ce5d2}label{display:block;margin:10px 0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8ce5d2;outline-offset:2px}
 </style></head>
 <body>
 <main>
@@ -52,11 +53,12 @@ window.setCommand=c=>{
   if(c.accel>=0){b.style.bottom='50%';b.style.background='#4c4'}else{b.style.bottom=(50-h)+'%';b.style.background='#e44'}
   if(window.__rec)log('cmd',c);
 };
-let lines=[],t0=0,rec,chunks=[],stream,watch,onMotion;
+let lines=[],t0=0,rec,chunks=[],stream,watch,onMotion,starting=false,stopping=false;
 const now=()=>(performance.now()-t0)/1000;
 const log=(type,d)=>lines.push(JSON.stringify({t:now(),type,d}));
 $('start').onclick=async()=>{
-  $('start').disabled=true;
+  if(starting||window.__rec)return;
+  starting=true;
   try {
   if(typeof window.DeviceMotionEvent?.requestPermission==='function'){
     try { await DeviceMotionEvent.requestPermission(); } catch { /* Optional motion data */ }
@@ -74,17 +76,26 @@ $('start').onclick=async()=>{
   onMotion=e=>{const a=e.accelerationIncludingGravity||{},r=e.rotationRate||{};
     log('imu',{ax:a.x,ay:a.y,az:a.z,gx:r.alpha,gy:r.beta,gz:r.gamma});};
   addEventListener('devicemotion',onMotion);
-  $('start').disabled=true;$('stop').disabled=false;$('st').textContent='Registrazione in corso…';
+  const hadFocus=document.activeElement===$('start');
+  $('stop').disabled=false;
+  if(hadFocus)$('stop').focus();
+  $('start').disabled=true;
+  starting=false;
+  $('st').textContent='Registrazione in corso…';
   } catch {
+    starting=false;
     window.__rec=false;
     stream?.getTracks().forEach(t=>t.stop());
     $('start').disabled=false;
     $('replay').disabled=false;
+    if(document.activeElement===document.body)$('start').focus();
     $('st').textContent='Acquisizione non disponibile. Controlla HTTPS e permessi della fotocamera.';
   }
 };
 const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();};
 $('stop').onclick=()=>{
+  if(stopping||!rec||rec.state==='inactive')return;
+  stopping=true;
   navigator.geolocation?.clearWatch(watch);removeEventListener('devicemotion',onMotion);
   window.__rec=false;rec.onstop=()=>{const id=new Date().toISOString().replace(/[:.]/g,'-');
     window.__lastLog=lines.join('\n')+'\n';
@@ -93,7 +104,12 @@ $('stop').onclick=()=>{
     save(new Blob(chunks,{type:mime}),`obs-${id}.${mime.includes('mp4')?'mp4':'webm'}`);
     $('replay').disabled=false;
     stream.getTracks().forEach(t=>t.stop());
-    $('st').textContent=`Salvato: ${lines.length} eventi`;$('start').disabled=false;$('stop').disabled=true;};
+    $('st').textContent=`Salvato: ${lines.length} eventi`;
+    const hadFocus=document.activeElement===$('stop');
+    $('start').disabled=false;
+    if(hadFocus)$('start').focus();
+    $('stop').disabled=true;
+    stopping=false;};
   rec.stop();
 };
 </script>
