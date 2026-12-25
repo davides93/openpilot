@@ -548,8 +548,18 @@ class GuiApplication:
         self._ffmpeg_proc.terminate()
         self._ffmpeg_proc.wait()
 
+  def _restore_signal_handlers(self):
+    if self._close_signal_handler is not None:
+      for sig, prev_handler in self._prev_signal_handlers.items():
+        if prev_handler is not None and signal.getsignal(sig) is self._close_signal_handler:
+          signal.signal(sig, prev_handler)
+      self._prev_signal_handlers.clear()
+      self._close_signal_handler = None
+
   def close(self):
+    atexit.unregister(self.close)
     if not rl.is_window_ready():
+      self._restore_signal_handlers()
       return
 
     for texture in self._textures.values():
@@ -569,6 +579,7 @@ class GuiApplication:
     self.close_ffmpeg()
 
     rl.close_window()
+    self._restore_signal_handlers()
 
     if threading.current_thread() is threading.main_thread():
       for sig, prev in list(self._prev_signal_handlers.items()):
