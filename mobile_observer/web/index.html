@@ -12,10 +12,11 @@ button:disabled{opacity:.5}#play{background:#09695e}fieldset{border:1px solid #3
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8ce5d2;outline-offset:2px}
 </style></head>
 <body>
+<main>
 <h1>OpenPilot Observer</h1><p>Solo simulazione · nessun comando al veicolo. Usa il replay da fermo.</p>
-<div style="position:relative"><video id="v" autoplay playsinline muted></video>
+<div style="position:relative"><video id="v" aria-label="Anteprima video della fotocamera" autoplay playsinline muted></video>
 <div id="hud" style="position:absolute;left:0;right:0;bottom:0;padding:8px;background:#0008;display:flex;gap:16px;align-items:center">
-<svg id="wheel" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
+<svg id="wheel" aria-hidden="true" focusable="false" width="64" height="64" viewBox="-32 -32 64 64"><circle r="28" fill="none" stroke="#fff" stroke-width="5"/><line x1="-28" x2="28" stroke="#fff" stroke-width="5"/><line y2="28" stroke="#fff" stroke-width="5"/></svg>
 <div><div id="hs">Volante 0°</div><div id="ha">0.0 m/s²</div><div id="hp" style="font-weight:700">SIMULAZIONE — nessun comando al veicolo</div></div>
 <div style="width:18px;height:64px;background:#333;position:relative"><div id="bar" style="position:absolute;left:0;right:0;bottom:50%;height:0;background:#4c4"></div></div></div></div>
 <fieldset id="replay"><legend>Replay dei comandi</legend>
@@ -33,6 +34,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <small>I file restano sul dispositivo. Il replay mostra i dati registrati. La pagina web non esegue il modello sul video.</small></fieldset>
 <div><button id="start">Avvia registrazione</button><button id="stop" disabled>Stop e salva</button></div>
 <div id="st">Solo osservazione: nessun controllo del veicolo.</div>
+</main>
 <script>
 // Cattura video + GPS + IMU in JSONL (formato: docs/mobile_observer/LOG_FORMAT.md)
 const $=id=>document.getElementById(id);

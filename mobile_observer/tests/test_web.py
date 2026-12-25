@@ -154,3 +154,20 @@ def test_recording_button_focus_transitions():
 
     b.close()
 
+
+def test_accessibility_landmark_and_media_labels():
+  with pw.sync_playwright() as p:
+    b = p.chromium.launch()
+    page = b.new_page()
+    page.goto(INDEX.as_uri())
+    assert page.locator("main").count() == 1
+    assert page.locator("main h1").count() == 1
+    assert page.locator("main #v").count() == 1
+    assert page.locator("main #replay").count() == 1
+    assert page.locator("main #st").count() == 1
+    assert page.locator("main script").count() == 0
+    assert page.locator("#wheel").get_attribute("aria-hidden") == "true"
+    assert page.locator("#wheel").get_attribute("focusable") == "false"
+    video_label = page.locator("#v").get_attribute("aria-label")
+    assert video_label and video_label.strip() == "Anteprima video della fotocamera"
+    b.close()

@@ -9,6 +9,7 @@ from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
 from openpilot.selfdrive.ui.mici.widgets.button import BigPillButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.selfdrive.ui.widgets.offroad_alerts import AlertConstants, AlertData, OffroadAlert, UpdateAlert
+from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.system.ui.widgets.scroller import NavScroller
 
 
@@ -201,6 +202,116 @@ class TestTiciOffroadAlerts(unittest.TestCase):
 
     assert wrap_widths_height == [expected_wrap_width]
     assert wrap_widths_render == [expected_wrap_width]
+
+  def test_html_renderer_skips_reparse_and_preserves_height_cache(self):
+    with (
+      patch("openpilot.system.ui.widgets.html_render.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
+      patch("openpilot.system.ui.lib.wrap_text.font_fallback", side_effect=lambda f: f),
+      patch("openpilot.system.ui.lib.wrap_text.measure_text_cached",
+            side_effect=lambda font, text, size, spacing=0: rl.Vector2(len(text) * size * 0.5, size)),
+    ):
+      renderer = HtmlRenderer(text="<h1>Title</h1><p>Body text</p>")
+      original_elements = list(renderer.elements)
+      height = renderer.get_total_height(1000)
+      assert renderer._cached_height == height
+      assert renderer._cached_width == 1000
+
+      # Calling parse_html_content with identical HTML preserves elements and height cache
+      with patch("openpilot.system.ui.widgets.html_render.TOKEN_RE") as mock_token_re:
+        renderer.parse_html_content("<h1>Title</h1><p>Body text</p>")
+        mock_token_re.findall.assert_not_called()
+      assert renderer.elements == original_elements
+      assert renderer._cached_height == height
+      assert renderer._cached_width == 1000
+
+      # Changing HTML re-parses and invalidates the height cache
+      renderer.parse_html_content("<h1>Updated</h1><p>Different text</p>")
+      assert renderer._cached_height is None
+      assert renderer._cached_width == -1
+      assert renderer.elements[0].content == "Updated"
+
+  def test_update_alert_skips_unchanged_html_and_reparses_on_locale_change(self):
+    mock_params = MagicMock()
+    html_notes = b"<h1>Release 0.10</h1><p>Details</p>"
+    mock_params.get_bool.return_value = True
+    mock_params.get.return_value = html_notes
+
+    with (
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.Params", return_value=mock_params),
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
+      patch("openpilot.system.ui.widgets.html_render.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
+      patch("openpilot.system.ui.lib.wrap_text.font_fallback", side_effect=lambda f: f),
+      patch("openpilot.system.ui.lib.wrap_text.measure_text_cached",
+            side_effect=lambda font, text, size, spacing=0: rl.Vector2(len(text) * size * 0.5, size)),
+    ):
+      alert = UpdateAlert()
+      with patch.object(alert._html_renderer, "parse_html_content", wraps=alert._html_renderer.parse_html_content) as mock_parse:
+        assert alert.refresh() is True
+        assert mock_parse.call_count == 1
+        cached_height = alert._html_renderer.get_total_height(1000)
+
+        # Unchanged release notes skip HTML re-parsing and keep cached height
+        assert alert.refresh() is True
+        assert mock_parse.call_count == 1
+        assert alert._html_renderer._cached_height == cached_height
+
+        # Prefetched refresh does not touch Params even when release_notes is None
+        mock_params.reset_mock()
+        assert alert.refresh(update_available=True, release_notes=None) is True
+        mock_params.get_bool.assert_not_called()
+        mock_params.get.assert_not_called()
+        assert mock_parse.call_count == 2
+
+        # Locale change updates the rendered fallback HTML and triggers re-parsing
+        with patch("openpilot.selfdrive.ui.widgets.offroad_alerts.tr", return_value="Aucune note de version."):
+          assert alert.refresh(update_available=False) is False
+          assert mock_parse.call_count == 3
+          assert alert._html_renderer.elements[0].content == "Aucune note de version."
+
+          # Repeating with the same locale skips re-parsing
+          assert alert.refresh(update_available=False) is False
+          assert mock_parse.call_count == 3
+
+  def test_offroad_alert_refresh_uses_prefetched_values_without_params_io(self):
+    mock_params = MagicMock()
+    with (
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.Params", return_value=mock_params),
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
+    ):
+      alert = OffroadAlert()
+      count = alert.refresh({
+        "Offroad_CarUnrecognized": {"text": "Car unrecognized", "extra": ""},
+        "Offroad_ConnectivityNeeded": {"text": "Connect %1", "extra": "now"},
+      })
+
+    assert count == 2
+    assert alert.vehicle_diagnostics_btn.is_visible is True
+    mock_params.get.assert_not_called()
+
+  def test_vehicle_diagnostics_dismissed_triggers_single_refresh_path(self):
+    mock_params = MagicMock()
+    mock_params.get.return_value = None
+    with (
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.Params", return_value=mock_params),
+      patch("openpilot.selfdrive.ui.widgets.offroad_alerts.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
+    ):
+      alert = OffroadAlert()
+      on_dismissed = MagicMock()
+      dismiss_cb = MagicMock()
+      alert.set_on_alert_dismissed_callback(on_dismissed)
+      alert.set_dismiss_callback(dismiss_cb)
+
+      with patch.object(alert, "refresh", wraps=alert.refresh) as mock_refresh:
+        alert._on_vehicle_diagnostics_dismissed()
+        on_dismissed.assert_called_once()
+        mock_refresh.assert_not_called()
+
+      # Standalone fallback when no on_alert_dismissed_callback is wired
+      alert._on_alert_dismissed_callback = None
+      with patch.object(alert, "refresh", wraps=alert.refresh) as mock_refresh:
+        alert._on_vehicle_diagnostics_dismissed()
+        mock_refresh.assert_called_once()
+        dismiss_cb.assert_called_once()
 
 
 class TestTiciSidebar(unittest.TestCase):
