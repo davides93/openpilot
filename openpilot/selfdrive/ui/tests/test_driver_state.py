@@ -35,7 +35,8 @@ class _FakeSM:
     face_orientation: tuple[float, float, float] = (0.0, 0.35, 0.0),
   ):
     self._data = {
-      "selfdriveState": types.SimpleNamespace(alertSize=alert_size, enabled=True),
+      "selfdriveState": types.SimpleNamespace(alertSize=alert_size, enabled=True, active=True,
+                                              state=log.SelfdriveState.OpenpilotState.enabled),
       "driverMonitoringState": types.SimpleNamespace(
         activePolicy=active_policy,
         isRHD=is_rhd,
@@ -98,6 +99,7 @@ class TestDriverStateRenderer(unittest.TestCase):
     orig_started = driver_state_mod.ui_state.started
     try:
       sm["selfdriveState"].enabled = engaged
+      sm["selfdriveState"].active = engaged
       driver_state_mod.ui_state.sm = cast(Any, sm)
       driver_state_mod.ui_state.started = True
       with patch.object(driver_state_mod.ui_state, "received_since_started", return_value=received_driver_state):

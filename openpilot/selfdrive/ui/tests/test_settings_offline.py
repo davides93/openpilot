@@ -433,7 +433,7 @@ class TestAutoLaneChangeSettingsToggles(unittest.TestCase):
   def test_tici_toggles_layout_auto_lane_change_and_bsm_gating(self):
     from openpilot.selfdrive.ui.layouts.settings.toggles import TogglesLayout
 
-    params = _FakeParams({"LongitudinalPersonality": 1})
+    params = _FakeParams({"LongitudinalPersonality": 1, "SpeedLimitOffsetType": 0})
     fake_ui_state = _make_fake_ui_state(params)
     fake_ui_state.CP = types.SimpleNamespace(enableBsm=True, pcmCruise=True)
     fake_ui_state.has_longitudinal_control = True
