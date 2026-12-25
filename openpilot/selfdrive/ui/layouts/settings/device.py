@@ -144,7 +144,8 @@ class DeviceLayout(Widget):
       return tr("TRIAL")
     return tr("UPGRADE")
 
-  def _get_vehicle_diagnostics_summary(self) -> str:
+  @staticmethod
+  def _get_vehicle_diagnostics_summary() -> str:
     summary = get_vehicle_recognition_summary(ui_state)
     if summary.status == RecognitionStatus.RECOGNIZED:
       return summary.car_fingerprint or summary.brand or tr("Recognized")

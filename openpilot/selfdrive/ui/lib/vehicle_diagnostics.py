@@ -28,6 +28,13 @@ class EcuInfo:
 
 
 @dataclass(frozen=True)
+class VehicleRecognitionSummary:
+  status: RecognitionStatus
+  brand: str
+  car_fingerprint: str
+
+
+@dataclass(frozen=True)
 class VehicleDiagnosticsSnapshot:
   status: RecognitionStatus
   brand: str
@@ -42,13 +49,6 @@ class VehicleDiagnosticsSnapshot:
   branch: str | None
   unrecognized_alert_active: bool
   support_url: str
-
-
-@dataclass(frozen=True)
-class VehicleRecognitionSummary:
-  status: RecognitionStatus
-  brand: str
-  car_fingerprint: str
 
 
 @dataclass(frozen=True)

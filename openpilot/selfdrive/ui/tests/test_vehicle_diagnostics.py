@@ -308,16 +308,26 @@ class TestVehicleDiagnosticsSnapshot(unittest.TestCase):
       assert snap.panda_type == "TR:Not Connected"
       assert snap.harness_status == "TR:Not Connected"
 
-  def test_lightweight_recognition_summary_reads_only_cp(self):
+  def test_recognition_summary_matches_all_states(self):
     waiting = get_vehicle_recognition_summary(_make_ui_state(cp=None))
     assert waiting.status == RecognitionStatus.WAITING
+    assert waiting.brand == ""
+    assert waiting.car_fingerprint == ""
 
-    unrec = get_vehicle_recognition_summary(_make_ui_state(cp=_make_cp(brand="mock", fingerprint="mock")))
-    assert unrec.status == RecognitionStatus.UNRECOGNIZED
+    mock_car = get_vehicle_recognition_summary(_make_ui_state(cp=_make_cp(brand="mock", fingerprint="mock")))
+    assert mock_car.status == RecognitionStatus.UNRECOGNIZED
+    assert mock_car.brand == "mock"
+    assert mock_car.car_fingerprint == "mock"
 
-    rec = get_vehicle_recognition_summary(_make_ui_state(cp=_make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2")))
-    assert rec.status == RecognitionStatus.RECOGNIZED
-    assert rec.car_fingerprint == "TOYOTA_RAV4_TSS2"
+    empty_brand = get_vehicle_recognition_summary(_make_ui_state(cp=_make_cp(brand="", fingerprint="")))
+    assert empty_brand.status == RecognitionStatus.UNRECOGNIZED
+    assert empty_brand.brand == ""
+    assert empty_brand.car_fingerprint == ""
+
+    recognized = get_vehicle_recognition_summary(_make_ui_state(cp=_make_cp(brand="hyundai", fingerprint="HYUNDAI_TUCSON_4TH_GEN")))
+    assert recognized.status == RecognitionStatus.RECOGNIZED
+    assert recognized.brand == "hyundai"
+    assert recognized.car_fingerprint == "HYUNDAI_TUCSON_4TH_GEN"
 
 
 class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
@@ -583,10 +593,10 @@ class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
       mock_ui_state.is_offroad = lambda: False
       assert btn.enabled is False
 
-  def test_tici_device_layout_summary_does_not_read_params_per_frame(self):
+  def test_device_layout_summary_does_not_read_params(self):
     params = MagicMock()
     params.get.side_effect = lambda key, *args, **kwargs: "8a4f2c91b03e7d12" if key == "DongleId" else (0 if key == "DisplayBrightnessMode" else None)
-    mock_ui_state = _make_ui_state(cp=_make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2"), offroad=True)
+    mock_ui_state = _make_ui_state(cp=None, offroad=True)
     mock_ui_state.prime_state = MagicMock()
     mock_ui_state.prime_state.is_paired.return_value = False
     mock_ui_state.add_offroad_transition_callback = MagicMock()
@@ -602,9 +612,134 @@ class TestVehicleDiagnosticsUIWiring(unittest.TestCase):
     ):
       layout = DeviceLayout()
       params.get.reset_mock()
+
+      assert layout._get_vehicle_diagnostics_summary() == "Waiting for vehicle"
+
+      mock_ui_state.CP = _make_cp(brand="mock", fingerprint="mock")
+      assert layout._get_vehicle_diagnostics_summary() == "Unrecognized"
+
+      mock_ui_state.CP = _make_cp(brand="", fingerprint="")
+      assert layout._get_vehicle_diagnostics_summary() == "Unrecognized"
+
+      mock_ui_state.CP = _make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2")
       assert layout._get_vehicle_diagnostics_summary() == "TOYOTA_RAV4_TSS2"
+
+      mock_ui_state.CP = _make_cp(brand="toyota", fingerprint="")
+      assert layout._get_vehicle_diagnostics_summary() == "toyota"
+
       params.get.assert_not_called()
 
+  def test_mici_vehicle_diagnostics_button_does_not_read_params(self):
+    mock_tex = MagicMock(width=64, height=64, id=0)
+    mock_font = MagicMock()
+    mock_ui_state = _make_ui_state(cp=None, offroad=True)
+
+    with (
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.Params") as mock_params_cls,
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", return_value=mock_tex),
+      patch("openpilot.system.ui.widgets.label.gui_app.font", return_value=mock_font),
+      patch("openpilot.system.ui.widgets.label.measure_text_cached", return_value=rl.Vector2(100, 36)),
+      patch("openpilot.system.ui.widgets.label.replace_emoji", side_effect=lambda text, *args, **kwargs: (text, {})),
+    ):
+      btn = VehicleDiagnosticsBigButton()
+
+      btn._update_state()
+      assert btn.get_value() == "waiting for vehicle"
+
+      mock_ui_state.CP = _make_cp(brand="mock", fingerprint="mock")
+      btn._update_state()
+      assert btn.get_value() == "unrecognized"
+
+      mock_ui_state.CP = _make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2")
+      btn._update_state()
+      assert btn.get_value() == "TOYOTA_RAV4_TSS2"
+
+      mock_ui_state.CP = _make_cp(brand="toyota", fingerprint="")
+      btn._update_state()
+      assert btn.get_value() == "toyota"
+
+      mock_params_cls.assert_not_called()
+
+  def test_comma_3x_dialog_throttles_snapshot_and_refreshes_on_events(self):
+    alert_active = True
+    params = MagicMock()
+    params.get.side_effect = lambda key: (
+      ({"text": "Car not recognized.", "severity": 0} if alert_active else None)
+      if key == "Offroad_CarUnrecognized"
+      else "8a4f2c91b03e7d12"
+      if key == "DongleId"
+      else None
+    )
+
+    def remove_param(key):
+      nonlocal alert_active
+      if key == "Offroad_CarUnrecognized":
+        alert_active = False
+
+    params.remove.side_effect = remove_param
+
+    offroad_flag = False
+    cp1 = _make_cp(brand="mock", fingerprint="mock")
+    cp2 = _make_cp(brand="toyota", fingerprint="TOYOTA_RAV4_TSS2")
+    mock_ui_state = _make_ui_state(cp=cp1, offroad=False)
+    mock_ui_state.is_offroad = lambda: offroad_flag
+    now = 100.0
+
+    with (
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.Params", return_value=params),
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.ui_state", mock_ui_state),
+      patch("openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.time.monotonic", side_effect=lambda: now),
+      patch(
+        "openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog.collect_vehicle_diagnostics",
+        wraps=collect_vehicle_diagnostics,
+      ) as mock_collect,
+    ):
+      dialog = VehicleDiagnosticsDialog()
+      assert mock_collect.call_count == 1
+
+      # Within 1.0 s with unchanged CP: throttled, no snapshot refresh
+      now = 100.2
+      dialog._update_state()
+      assert mock_collect.call_count == 1
+      assert dialog._dismiss_btn.enabled is False
+
+      # Offroad transition updates dismiss button immediately without snapshot refresh
+      now = 100.5
+      offroad_flag = True
+      dialog._update_state()
+      assert mock_collect.call_count == 1
+      assert dialog._dismiss_btn.enabled is True
+
+      # After 1.0 s elapsed: refreshes snapshot
+      now = 101.0
+      dialog._update_state()
+      assert mock_collect.call_count == 2
+
+      # Immediate refresh when ui_state.CP reference changes
+      now = 101.1
+      mock_ui_state.CP = cp2
+      dialog._update_state()
+      assert mock_collect.call_count == 3
+      assert dialog._snapshot.status == RecognitionStatus.RECOGNIZED
+
+      # Immediate refresh on show_event
+      now = 101.2
+      dialog.show_event()
+      assert mock_collect.call_count == 4
+
+      # Immediate refresh on alert dismissal
+      now = 101.3
+      dialog._on_dismiss_alert()
+      assert mock_collect.call_count == 5
+      assert dialog._snapshot.unrecognized_alert_active is False
+
+      # Next frame within 1.0 s reflects dismissed alert without another refresh
+      now = 101.4
+      dialog._update_state()
+      assert mock_collect.call_count == 5
+      assert dialog._dismiss_btn.enabled is False
 
 if __name__ == "__main__":
   unittest.main()
