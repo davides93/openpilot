@@ -239,6 +239,8 @@ class TestTiciHudSpeedLimit(unittest.TestCase):
       patch.object(tici_hud_mod.ui_state, 'is_metric', True),
       patch.object(tici_hud_mod.ui_state, 'has_longitudinal_control', True),
       patch.object(tici_hud_mod.ui_state, 'speed_limit_assist_enabled', False),
+      patch.object(tici_hud_mod.ui_state, 'speed_limit_offset_type', SPEED_LIMIT_OFFSET_FIXED),
+      patch.object(tici_hud_mod.ui_state, 'speed_limit_offset', 0),
       patch.object(tici_hud_mod.ui_state, 'status', UIStatus.ENGAGED),
       patch.object(tici_hud_mod, 'get_alert', return_value=None),
       patch.object(tici_hud_mod, 'measure_text_cached', return_value=rl.Vector2(80, 30)),
@@ -325,12 +327,33 @@ class TestMiciHudSpeedLimit(unittest.TestCase):
       patch.object(mici_hud_mod.ui_state, 'is_metric', False),
       patch.object(mici_hud_mod.ui_state, 'has_longitudinal_control', True),
       patch.object(mici_hud_mod.ui_state, 'speed_limit_assist_enabled', False),
+      patch.object(mici_hud_mod.ui_state, 'speed_limit_offset_type', SPEED_LIMIT_OFFSET_FIXED),
+      patch.object(mici_hud_mod.ui_state, 'speed_limit_offset', 0),
       patch.object(rl, 'get_time', return_value=11.0),
     ):
       hud._update_state()
       self.assertFalse(hud.speed_limit_assist_active)
       self.assertTrue(hud.is_over_speed_limit)
       self.assertEqual(hud._get_speed_limit_accent_color(), mici_hud_mod.SPEED_LIMIT_OVER_AMBER)
+
+  def test_ui_state_update_params_handles_none_defaults(self):
+    class _NoneParams:
+      def get(self, key, block=False, return_default=False):
+        return None
+
+      def get_bool(self, key, block=False):
+        return False
+
+    orig_offset_type = tici_hud_mod.ui_state.speed_limit_offset_type
+    orig_offset = tici_hud_mod.ui_state.speed_limit_offset
+    try:
+      with patch.object(tici_hud_mod.ui_state, 'params', _NoneParams()):
+        tici_hud_mod.ui_state.update_params(force=True)
+      self.assertEqual(tici_hud_mod.ui_state.speed_limit_offset_type, 0)
+      self.assertEqual(tici_hud_mod.ui_state.speed_limit_offset, 0)
+    finally:
+      tici_hud_mod.ui_state.speed_limit_offset_type = orig_offset_type
+      tici_hud_mod.ui_state.speed_limit_offset = orig_offset
 
 
 if __name__ == '__main__':

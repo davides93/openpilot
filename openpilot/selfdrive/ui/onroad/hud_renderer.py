@@ -202,21 +202,17 @@ class HudRenderer(Widget):
       self.speed_limit = 0
 
     if self.speed_limit_ms > 0.0:
-      v_limit_target = compute_speed_limit_target(
-        self.speed_limit_ms,
-        ui_state.speed_limit_offset_type,
-        ui_state.speed_limit_offset,
-        ui_state.is_metric,
-      )
-      target_display = v_limit_target * speed_conversion
-      self.speed_limit_assist_active = (
-        ui_state.has_longitudinal_control
-        and ui_state.speed_limit_assist_enabled
-        and self.is_cruise_set
-        and ui_state.status == UIStatus.ENGAGED
-        and v_limit_target > 0.0
-        and target_display <= self.set_speed + 0.5
-      )
+      if ui_state.has_longitudinal_control and ui_state.speed_limit_assist_enabled and self.is_cruise_set and ui_state.status == UIStatus.ENGAGED:
+        v_limit_target = compute_speed_limit_target(
+          self.speed_limit_ms,
+          int(ui_state.speed_limit_offset_type or 0),
+          int(ui_state.speed_limit_offset or 0),
+          ui_state.is_metric,
+        )
+        target_display = v_limit_target * speed_conversion
+        self.speed_limit_assist_active = v_limit_target > 0.0 and target_display <= self.set_speed + 0.5
+      else:
+        self.speed_limit_assist_active = False
       self.speed_limit_excess = self.speed - self.speed_limit
       self.is_over_speed_limit = (not self.speed_limit_assist_active) and (self.speed_limit_excess > 0.5)
     else:
