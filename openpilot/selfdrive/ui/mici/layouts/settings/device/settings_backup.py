@@ -5,6 +5,7 @@ from openpilot.common.settings_backup import (
   SettingsBackupError,
   create_settings_backup,
   format_backup_timestamp,
+  is_backup_unreadable,
   read_backup_metadata,
   restore_settings_backup,
 )
@@ -67,8 +68,9 @@ class SettingsBackupScroller(NavScroller):
   def refresh_metadata(self) -> None:
     self._metadata = read_backup_metadata()
     if self._metadata is None:
-      self._status_card.set_value(tr("No backup"))
-      self._restore_btn.set_value(tr("No backup"))
+      missing = tr("Backup unreadable") if is_backup_unreadable() else tr("No backup")
+      self._status_card.set_value(missing)
+      self._restore_btn.set_value(missing)
     else:
       ts = format_backup_timestamp(self._metadata.created_at)
       self._status_card.set_value(tr("{} ({} settings)").format(ts, self._metadata.param_count))

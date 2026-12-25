@@ -239,6 +239,13 @@ msgstr "설정을 영구 저장소에 백업하거나 복원합니다. (차량 �
 msgid "Backup saved ({} settings)."
 msgstr "백업이 저장되었습니다 ({}개 설정)."
 
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
+#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
+msgid "Backup unreadable"
+msgstr "백업을 읽을 수 없음"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
 #: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Backups survive uninstall and factory reset. Vehicle must be off to restore."

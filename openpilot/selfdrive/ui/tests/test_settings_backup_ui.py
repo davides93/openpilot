@@ -55,6 +55,12 @@ def _patch_ui_resources(test_case: unittest.TestCase) -> None:
     test_case.addCleanup(patcher.stop)
 
 
+def _write_corrupt_backup(persist_root: Path) -> None:
+  path = persist_root / "comma" / "settings_backup.json"
+  path.parent.mkdir(parents=True)
+  path.write_text("{corrupt", encoding="utf-8")
+
+
 class TestSettingsBackupUI3X(unittest.TestCase):
   def setUp(self):
     _patch_ui_resources(self)
@@ -129,6 +135,16 @@ class TestSettingsBackupUI3X(unittest.TestCase):
 
     assert self.fake_params.values["IsMetric"] is True
     assert self.fake_params.values["GsmApn"] == "internet.example"
+
+  def test_unreadable_backup_is_not_shown_as_missing(self):
+    _write_corrupt_backup(self._persist_root)
+    with patch("openpilot.selfdrive.ui.layouts.settings.device.Params", return_value=self.fake_params):
+      layout = DeviceLayout()
+    dialog = SettingsBackupDialog()
+
+    assert layout._settings_backup_summary == "Backup unreadable"
+    assert dialog._backup_summary_text() == "Backup unreadable"
+    assert dialog._restore_btn.enabled is False
 
   def test_settings_backup_dialog_blocks_onroad_actions(self):
     create_settings_backup(
@@ -248,6 +264,17 @@ class TestSettingsBackupUIMici(unittest.TestCase):
       confirm._confirm_callback()
 
     assert self.fake_params.values["GsmApn"] == "mici.apn"
+
+  def test_mici_unreadable_backup_is_not_shown_as_missing(self):
+    _write_corrupt_backup(self._persist_root)
+    with patch("openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout.Params", return_value=self.fake_params):
+      layout = DeviceLayoutMici()
+    scroller = SettingsBackupScroller()
+
+    assert layout._settings_backup_btn.get_value() == "Backup unreadable"
+    assert scroller._status_card.get_value() == "Backup unreadable"
+    assert scroller._restore_btn.get_value() == "Backup unreadable"
+    assert scroller._restore_btn.enabled is False
 
   def test_mici_software_uninstall_options(self):
     layout = SoftwareLayoutMici()

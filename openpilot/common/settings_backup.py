@@ -39,17 +39,8 @@ ALLOWED_SETTINGS_KEYS: dict[str, ParamKeyType] = {
   "GsmMetered": ParamKeyType.BOOL,
   "GsmRoaming": ParamKeyType.BOOL,
   "NetworkMetered": ParamKeyType.BOOL,
-  "GithubUsername": ParamKeyType.STRING,
-  "GithubSshKeys": ParamKeyType.STRING,
-  "SshEnabled": ParamKeyType.BOOL,
-  "AdbEnabled": ParamKeyType.BOOL,
   "ShowDebugInfo": ParamKeyType.BOOL,
-  "AlphaLongitudinalEnabled": ParamKeyType.BOOL,
 }
-
-DEVELOPMENT_ONLY_KEYS: frozenset[str] = frozenset({
-  "AlphaLongitudinalEnabled",
-})
 
 # Sensitive, device-bound, fleet-locked, and calibration keys that must never be exported or imported
 BLOCKED_SETTINGS_KEYS: frozenset[str] = frozenset({
@@ -76,6 +67,10 @@ assert BLOCKED_SETTINGS_KEYS.isdisjoint(ALLOWED_SETTINGS_KEYS), "Allowed and blo
 
 class SettingsBackupError(ValueError):
   """Raised when creating, validating, or restoring a settings backup fails."""
+
+
+class SettingsBackupNotFoundError(SettingsBackupError):
+  """Raised when there is no settings backup file at all."""
 
 
 class ParamsStore(Protocol):
@@ -105,6 +100,7 @@ class BackupDocument:
   params: dict[str, bool | int | str]
   path: Path | None = None
   size_bytes: int = 0
+  skipped_keys: tuple[str, ...] = ()
 
   @property
   def metadata(self) -> BackupMetadata:
@@ -192,6 +188,7 @@ def validate_backup_bytes(raw: bytes, path: Path | None = None) -> BackupDocumen
     raise SettingsBackupError("Settings backup params field must be a JSON object.")
 
   validated_params: dict[str, bool | int | str] = {}
+  skipped_keys: list[str] = []
   for key, value in raw_params.items():
     if not isinstance(key, str):
       raise SettingsBackupError("Settings backup contains a non-string parameter key.")
@@ -199,7 +196,9 @@ def validate_backup_bytes(raw: bytes, path: Path | None = None) -> BackupDocumen
       raise SettingsBackupError(f"Blocked sensitive or device-specific key is not allowed in backup: {key}.")
     expected_type = ALLOWED_SETTINGS_KEYS.get(key)
     if expected_type is None:
-      raise SettingsBackupError(f"Unknown or non-portable key is not allowed in backup: {key}.")
+      # Written by another version: ignore it and report it, keep the rest of the backup usable
+      skipped_keys.append(key)
+      continue
     if not _is_valid_value_for_type(value, expected_type):
       raise SettingsBackupError(
         f"Invalid value type for '{key}': expected {_expected_type_name(expected_type)}, got {type(value).__name__}."
@@ -214,6 +213,7 @@ def validate_backup_bytes(raw: bytes, path: Path | None = None) -> BackupDocumen
     params=validated_params,
     path=path,
     size_bytes=len(raw),
+    skipped_keys=tuple(skipped_keys),
   )
 
 
@@ -287,7 +287,7 @@ def load_settings_backup(path: Path | str | None = None) -> BackupDocument:
   try:
     st = target_path.stat()
   except FileNotFoundError as e:
-    raise SettingsBackupError("No local settings backup found.") from e
+    raise SettingsBackupNotFoundError("No local settings backup found.") from e
   except OSError as e:
     raise SettingsBackupError(f"Failed to read settings backup: {e}.") from e
 
@@ -310,32 +310,32 @@ def read_backup_metadata(path: Path | str | None = None) -> BackupMetadata | Non
     return None
 
 
+def is_backup_unreadable(path: Path | str | None = None) -> bool:
+  """Return True if a backup file is there but cannot be read, as opposed to there being none."""
+  try:
+    load_settings_backup(path=path)
+  except SettingsBackupNotFoundError:
+    return False
+  except SettingsBackupError:
+    return True
+  return False
+
+
 def restore_settings_backup(
   params: ParamsStore | None = None,
   path: Path | str | None = None,
-  *,
-  release_channel: bool | None = None,
 ) -> RestoreResult:
   """Validate a backup file completely, then apply allowlisted preferences to Params."""
   store: ParamsStore = params if params is not None else Params()
   doc = load_settings_backup(path=path)
 
-  if release_channel is None:
-    try:
-      release_channel = bool(get_build_metadata().release_channel)
-    except Exception:
-      release_channel = bool(store.get_bool("IsReleaseBranch"))
-
   record_front_locked = bool(store.get_bool("RecordFrontLock"))
   always_on_dm_locked = bool(store.get_bool("AlwaysOnDMLock"))
 
   applied: list[str] = []
-  skipped: list[str] = []
+  skipped: list[str] = list(doc.skipped_keys)
 
   for key, value in doc.params.items():
-    if release_channel and key in DEVELOPMENT_ONLY_KEYS:
-      skipped.append(key)
-      continue
     if key == "RecordFront" and record_front_locked:
       skipped.append(key)
       continue

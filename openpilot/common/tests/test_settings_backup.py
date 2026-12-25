@@ -3,7 +3,6 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from openpilot.common.hardware.hw import Paths
 from openpilot.common.params import ParamKeyType, Params
@@ -44,6 +43,15 @@ ALL_SENSITIVE_AND_DEVICE_KEYS = (
 )
 
 
+REMOVED_KEYS = (
+  "GithubUsername",
+  "GithubSshKeys",
+  "SshEnabled",
+  "AdbEnabled",
+  "AlphaLongitudinalEnabled",
+)
+
+
 class TestSettingsBackup(unittest.TestCase):
   def test_allowlist_and_blocklist_match_params_types(self):
     with OpenpilotPrefix():
@@ -77,12 +85,7 @@ class TestSettingsBackup(unittest.TestCase):
         "GsmMetered": False,
         "GsmRoaming": True,
         "NetworkMetered": True,
-        "GithubUsername": "comma-driver",
-        "GithubSshKeys": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey user@host",
-        "SshEnabled": True,
-        "AdbEnabled": True,
         "ShowDebugInfo": True,
-        "AlphaLongitudinalEnabled": True,
       }
       assert set(expected_values) == set(ALLOWED_SETTINGS_KEYS)
 
@@ -117,7 +120,7 @@ class TestSettingsBackup(unittest.TestCase):
 
       # Wipe params (simulating /data reset) and restore
       params.clear_all()
-      result = restore_settings_backup(params, release_channel=False)
+      result = restore_settings_backup(params)
       assert set(result.applied_keys) == set(expected_values)
       assert result.skipped_keys == ()
 
@@ -177,29 +180,78 @@ class TestSettingsBackup(unittest.TestCase):
           }
           bad_path.write_text(json.dumps(bad_payload), encoding="utf-8")
           with self.assertRaises(SettingsBackupError) as ctx:
-            restore_settings_backup(params, path=bad_path, release_channel=False)
+            restore_settings_backup(params, path=bad_path)
           assert key in str(ctx.exception)
           # Ensure no partial write occurred
           assert params.get_bool("IsMetric") is False
 
-  def test_release_channel_skips_development_only_keys(self):
+  def test_access_and_alpha_control_keys_are_not_backed_up(self):
     with OpenpilotPrefix():
       params = Params()
       params.put_bool("IsMetric", True, block=True)
+      params.put("GithubUsername", "comma-driver", block=True)
+      params.put("GithubSshKeys", "ssh-ed25519 AAAATestKey user@host", block=True)
+      params.put_bool("SshEnabled", True, block=True)
+      params.put_bool("AdbEnabled", True, block=True)
       params.put_bool("AlphaLongitudinalEnabled", True, block=True)
-      params.put("GsmApn", "internet", block=True)
 
-      create_settings_backup(params, openpilot_version="0.9.9", device_type="mici")
-      params.clear_all()
+      doc = create_settings_backup(params, openpilot_version="0.9.9", device_type="tizi")
+      raw_text = get_backup_path().read_text(encoding="utf-8")
 
-      result = restore_settings_backup(params, release_channel=True)
-      assert "AlphaLongitudinalEnabled" in result.skipped_keys
-      assert "AlphaLongitudinalEnabled" not in result.applied_keys
-      assert "IsMetric" in result.applied_keys
-      assert "GsmApn" in result.applied_keys
-      assert params.get_bool("AlphaLongitudinalEnabled") is False
+      assert doc.params == {"IsMetric": True}
+      for key in REMOVED_KEYS:
+        assert key not in raw_text
+      assert "comma-driver" not in raw_text
+
+  def test_older_backup_skips_removed_keys_and_reports_them(self):
+    with OpenpilotPrefix(), tempfile.TemporaryDirectory() as tmp:
+      params = Params()
+      path = Path(tmp) / "old.json"
+      path.write_text(json.dumps({
+        "schema_version": SCHEMA_VERSION,
+        "created_at": "2026-12-21T14:15:30Z",
+        "openpilot_version": "0.9.9",
+        "device_type": "tizi",
+        "params": {
+          "IsMetric": True,
+          "GithubUsername": "previous-owner",
+          "GithubSshKeys": "ssh-ed25519 AAAATestKey user@host",
+          "SshEnabled": True,
+          "AdbEnabled": True,
+          "AlphaLongitudinalEnabled": True,
+        },
+      }), encoding="utf-8")
+
+      result = restore_settings_backup(params, path=path)
+
+      assert result.applied_keys == ("IsMetric",)
+      assert set(result.skipped_keys) == set(REMOVED_KEYS)
       assert params.get_bool("IsMetric") is True
-      assert params.get("GsmApn") == "internet"
+      for key in ("SshEnabled", "AdbEnabled", "AlphaLongitudinalEnabled"):
+        assert params.get_bool(key) is False
+      assert params.get("GithubUsername") is None
+      assert params.get("GithubSshKeys") is None
+
+  def test_unknown_keys_are_skipped_instead_of_discarding_the_backup(self):
+    with OpenpilotPrefix(), tempfile.TemporaryDirectory() as tmp:
+      params = Params()
+      path = Path(tmp) / "newer.json"
+      path.write_text(json.dumps({
+        "schema_version": SCHEMA_VERSION,
+        "created_at": "2026-12-21T14:15:30Z",
+        "openpilot_version": "1.0.0",
+        "device_type": "tizi",
+        "params": {"IsMetric": True, "SomeNewerPreference": 3},
+      }), encoding="utf-8")
+
+      metadata = read_backup_metadata(path)
+      assert metadata is not None
+      assert metadata.param_count == 1
+
+      result = restore_settings_backup(params, path=path)
+      assert result.applied_keys == ("IsMetric",)
+      assert result.skipped_keys == ("SomeNewerPreference",)
+      assert params.get_bool("IsMetric") is True
 
   def test_fleet_locks_preserved_on_restore(self):
     with OpenpilotPrefix():
@@ -216,7 +268,7 @@ class TestSettingsBackup(unittest.TestCase):
       params.put_bool("AlwaysOnDM", True, block=True)
       params.put_bool("QuietMode", False, block=True)
 
-      result = restore_settings_backup(params, release_channel=False)
+      result = restore_settings_backup(params)
       assert "RecordFront" in result.skipped_keys
       assert "AlwaysOnDM" in result.skipped_keys
       assert "QuietMode" in result.applied_keys
@@ -234,7 +286,6 @@ class TestSettingsBackup(unittest.TestCase):
         b"\xff\xfeinvalid utf8",
         json.dumps({"schema_version": 99, "created_at": "2026-12-21T00:00:00Z", "params": {}}).encode(),
         json.dumps({"schema_version": True, "created_at": "2026-12-21T00:00:00Z", "params": {}}).encode(),
-        json.dumps({"schema_version": 1, "created_at": "2026-12-21T00:00:00Z", "params": {"UnknownKey": True}}).encode(),
         # bool is a subclass of int in Python; must be rejected for INT params
         json.dumps({
           "schema_version": 1,
@@ -257,7 +308,7 @@ class TestSettingsBackup(unittest.TestCase):
         json.dumps({
           "schema_version": 1,
           "created_at": "2026-12-21T00:00:00Z",
-          "params": {"GithubSshKeys": "A" * (MAX_BACKUP_BYTES + 100)},
+          "params": {"GsmApn": "A" * (MAX_BACKUP_BYTES + 100)},
         }).encode(),
       ]
 
@@ -268,7 +319,7 @@ class TestSettingsBackup(unittest.TestCase):
           with self.assertRaises(SettingsBackupError):
             validate_backup_bytes(raw)
           with self.assertRaises(SettingsBackupError):
-            restore_settings_backup(params, path=p, release_channel=False)
+            restore_settings_backup(params, path=p)
           assert params.get_bool("IsMetric") is False
 
       # Missing file
@@ -276,7 +327,7 @@ class TestSettingsBackup(unittest.TestCase):
         load_settings_backup(Path(Paths.persist_root()) / "comma" / "does_not_exist.json")
 
       # Oversized export blocked
-      params.put("GithubSshKeys", "B" * (MAX_BACKUP_BYTES + 1024), block=True)
+      params.put("GsmApn", "B" * (MAX_BACKUP_BYTES + 1024), block=True)
       with self.assertRaises(SettingsBackupError):
         create_settings_backup(params, openpilot_version="0.9.9", device_type="tizi")
 
@@ -286,21 +337,6 @@ class TestSettingsBackup(unittest.TestCase):
       bad.write_text("{corrupt", encoding="utf-8")
       assert read_backup_metadata(bad) is None
       assert read_backup_metadata(Path(tmp) / "missing.json") is None
-
-  def test_restore_uses_build_metadata_release_channel_by_default(self):
-    with OpenpilotPrefix():
-      params = Params()
-      params.put_bool("AlphaLongitudinalEnabled", True, block=True)
-      params.put_bool("QuietMode", True, block=True)
-      create_settings_backup(params, openpilot_version="0.9.9", device_type="tizi")
-      params.clear_all()
-
-      fake_meta = mock.Mock(release_channel=True)
-      with mock.patch("openpilot.common.settings_backup.get_build_metadata", return_value=fake_meta):
-        res = restore_settings_backup(params)
-      assert "AlphaLongitudinalEnabled" in res.skipped_keys
-      assert "QuietMode" in res.applied_keys
-
 
 if __name__ == "__main__":
   unittest.main()

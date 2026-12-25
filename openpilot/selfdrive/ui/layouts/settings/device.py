@@ -5,7 +5,7 @@ import math
 from openpilot.cereal import messaging, log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
-from openpilot.common.settings_backup import format_backup_timestamp, read_backup_metadata
+from openpilot.common.settings_backup import format_backup_timestamp, is_backup_unreadable, read_backup_metadata
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.lib.vehicle_diagnostics import RecognitionStatus, get_vehicle_recognition_summary
 from openpilot.selfdrive.ui.onroad.cabin_camera_dialog import CabinCameraDialog
@@ -141,7 +141,7 @@ class DeviceLayout(Widget):
   def _refresh_settings_backup_summary(self):
     metadata = read_backup_metadata()
     if metadata is None:
-      self._settings_backup_summary = tr("No backup")
+      self._settings_backup_summary = tr("Backup unreadable") if is_backup_unreadable() else tr("No backup")
     else:
       self._settings_backup_summary = format_backup_timestamp(metadata.created_at)
 
