@@ -1,23 +1,29 @@
+from collections.abc import Callable
 import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
-from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer
+from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer, get_alert
 from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
-from openpilot.selfdrive.ui.onroad.hud_renderer import HudRenderer
+from openpilot.selfdrive.ui.onroad.hud_renderer import COLORS as HUD_COLORS, HudRenderer, UI_CONFIG as HUD_UI_CONFIG
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
 from openpilot.selfdrive.ui.onroad.cameraview import CameraView
 from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCameraConfig, view_frame_from_device_frame
 from openpilot.common.transformations.orientation import rot_from_euler
 
+AlertSize = log.SelfdriveState.AlertSize
 OpState = log.SelfdriveState.OpenpilotState
 CALIBRATED = log.ExtrinsicsCalibration.Status.calibrated
 NARROW_ROAD_CAM = VisionStreamType.VISION_STREAM_NARROW_ROAD
 WIDE_CAM = VisionStreamType.VISION_STREAM_WIDE_ROAD
 DEFAULT_DEVICE_CAMERA = DEVICE_CAMERAS["tici", "ar0231"]
+
+BOOKMARK_CONFIRM_DURATION = 1.5
+BOOKMARK_RIGHT_MARGIN = 60
+BOOKMARK_TOP_OFFSET = 45
 
 BORDER_COLORS = {
   UIStatus.DISENGAGED: rl.Color(0x12, 0x28, 0x39, 0xFF),  # Blue for disengaged state
@@ -158,9 +164,20 @@ class BaseAugmentedRoadView(CameraView):
 
 
 class AugmentedRoadView(BaseAugmentedRoadView):
-  def __init__(self, stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_NARROW_ROAD):
+  def __init__(
+    self,
+    stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_NARROW_ROAD,
+    bookmark_callback: Callable[[], None] | None = None,
+  ):
     super().__init__("camerad", stream_type)
     self._set_placeholder_color(BORDER_COLORS[UIStatus.DISENGAGED])
+    self._bookmark_callback = bookmark_callback
+    self._bookmark_triggered_time: float | None = None
+    self._bookmark_icon = gui_app.texture(
+      "images/button_flag.png",
+      HUD_UI_CONFIG.readiness_icon_size,
+      HUD_UI_CONFIG.readiness_icon_size,
+    )
 
     self.model_renderer = ModelRenderer()
     self._hud_renderer = HudRenderer()
@@ -169,6 +186,56 @@ class AugmentedRoadView(BaseAugmentedRoadView):
 
   def _set_model_transform(self, transform: np.ndarray) -> None:
     self.model_renderer.set_transform(transform)
+
+  def _has_full_screen_alert(self) -> bool:
+    alert = get_alert(ui_state.sm)
+    return alert is not None and alert.size == AlertSize.full
+
+  def _is_bookmark_button_visible(self) -> bool:
+    return ui_state.started and self._bookmark_callback is not None and not self._has_full_screen_alert()
+
+  def _is_bookmark_confirmed(self, now: float | None = None) -> bool:
+    if self._bookmark_triggered_time is None:
+      return False
+    current_time = rl.get_time() if now is None else now
+    if current_time - self._bookmark_triggered_time >= BOOKMARK_CONFIRM_DURATION:
+      self._bookmark_triggered_time = None
+      return False
+    return True
+
+  def _get_bookmark_button_rect(self, rect: rl.Rectangle) -> rl.Rectangle:
+    size = HUD_UI_CONFIG.readiness_badge_size
+    radius = size / 2
+    center_x = rect.x + rect.width - BOOKMARK_RIGHT_MARGIN - radius
+    # The personality pill shares the top-right corner: sit to its left while it is shown
+    pill = getattr(self._hud_renderer, "personality_rect", None)
+    if isinstance(pill, rl.Rectangle):
+      center_x = pill.x - HUD_UI_CONFIG.readiness_badge_gap - radius
+    center_y = rect.y + BOOKMARK_TOP_OFFSET + HUD_UI_CONFIG.set_speed_height / 2
+    return rl.Rectangle(center_x - radius, center_y - radius, size, size)
+
+  def _draw_bookmark_button(self, rect: rl.Rectangle) -> None:
+    btn_rect = self._get_bookmark_button_rect(rect)
+    radius = btn_rect.width / 2
+    center_x = btn_rect.x + radius
+    center_y = btn_rect.y + radius
+
+    confirmed = self._is_bookmark_confirmed()
+    border_color = HUD_COLORS.ENGAGED if confirmed else HUD_COLORS.BORDER_TRANSLUCENT
+    icon_color = HUD_COLORS.ENGAGED if confirmed else HUD_COLORS.WHITE
+
+    rl.draw_circle(int(center_x), int(center_y), radius, HUD_COLORS.BLACK_TRANSLUCENT)
+    rl.draw_ring(
+      rl.Vector2(center_x, center_y),
+      radius - HUD_UI_CONFIG.readiness_border_width,
+      radius,
+      0,
+      360,
+      36,
+      border_color,
+    )
+    icon_pos = rl.Vector2(center_x - self._bookmark_icon.width / 2, center_y - self._bookmark_icon.height / 2)
+    rl.draw_texture_v(self._bookmark_icon, icon_pos, icon_color)
 
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
@@ -206,6 +273,9 @@ class AugmentedRoadView(BaseAugmentedRoadView):
     self.alert_renderer.render(self._content_rect)
     self.driver_state_renderer.render(self._content_rect)
 
+    if self._is_bookmark_button_visible():
+      self._draw_bookmark_button(self._content_rect)
+
     # Custom UI extension point - add custom overlays here
     # Use self._content_rect for positioning within camera bounds
 
@@ -216,6 +286,16 @@ class AugmentedRoadView(BaseAugmentedRoadView):
     self._draw_border(rect)
 
   def _handle_mouse_press(self, mouse_pos: MousePos):
+    if self._is_bookmark_button_visible() and self._content_rect.width > 0 and self._content_rect.height > 0:
+      btn_rect = self._get_bookmark_button_rect(self._content_rect)
+      if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), btn_rect):
+        now = rl.get_time()
+        if not self._is_bookmark_confirmed(now):
+          self._bookmark_triggered_time = now
+          if self._bookmark_callback is not None:
+            self._bookmark_callback()
+        return
+
     if self._hud_renderer.handle_personality_tap(mouse_pos):
       return
     if self._click_callback is not None:

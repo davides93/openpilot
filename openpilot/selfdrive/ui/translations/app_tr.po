@@ -212,6 +212,10 @@ msgstr "Eğitime Başla"
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "connect.comma.ai'yi ana ekranınıza ekleyerek bir uygulama gibi kullanın"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "İşaretlenen klipler cihazınızda korunur."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "Fren pedalına veya aracınızın iptal düğmesine basana kadar hem direksiyon hem de öndeki araçla mesafe openpilot tarafından yönetilir."
@@ -1391,6 +1395,10 @@ msgstr "Sürücünün dikkati dağınıkken etkin kalmak."
 msgid "Subscription"
 msgstr "Abonelik"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "Sürüş sırasında klip kaydetmek için sağ kenardan sola kaydırın."
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1836,6 +1844,14 @@ msgstr "otomatik"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "geri"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"anları\n"
+"işaretleme"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"

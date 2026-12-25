@@ -212,6 +212,10 @@ msgstr "트레이닝 시작"
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "connect.comma.ai를 홈 화면에 추가하여 앱처럼 사용하세요"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "북마크한 클립은 기기에 보관됩니다."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "브레이크 페달이나 차량의 취소 버튼을 누를 때까지 조향과 앞차와의 거리를 openpilot이 제어합니다."
@@ -1391,6 +1395,10 @@ msgstr "운전자가 주의 산만한 상태에서 작동을 유지하는 것."
 msgid "Subscription"
 msgstr "구독"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "주행 중 오른쪽 가장자리에서 왼쪽으로 스와이프하여 클립을 저장하세요."
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1836,6 +1844,14 @@ msgstr "자동"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "뒤로"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"순간\n"
+"북마크"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"

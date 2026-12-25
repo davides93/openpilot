@@ -212,6 +212,10 @@ msgstr "Training starten"
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
 msgstr "Fügen Sie connect.comma.ai Ihrem Startbildschirm hinzu, um es wie eine App zu verwenden"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Bookmarked clips are preserved on your device."
+msgstr "Markierte Clips werden auf Ihrem Gerät gespeichert."
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
 msgstr "Lenkung und Abstand zum vorausfahrenden Fahrzeug werden von openpilot gesteuert, bis du bremst oder Abbrechen drückst."
@@ -1391,6 +1395,10 @@ msgstr "Aktiv bleiben, während der Fahrer abgelenkt ist."
 msgid "Subscription"
 msgstr "Abo"
 
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid "Swipe left from the right edge while driving to save a clip."
+msgstr "Wischen Sie während der Fahrt vom rechten Rand nach links, um einen Clip zu speichern."
+
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
 msgid "System Reset"
@@ -1836,6 +1844,14 @@ msgstr "auto"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "back"
 msgstr "zurück"
+
+#: openpilot/selfdrive/ui/mici/layouts/onboarding.py
+msgid ""
+"bookmarking\n"
+"moments"
+msgstr ""
+"Momente\n"
+"markieren"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
