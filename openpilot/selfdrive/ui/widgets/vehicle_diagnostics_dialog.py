@@ -196,7 +196,7 @@ class VehicleDiagnosticsDialog(Widget):
 
   def _on_clear_history(self) -> None:
     if clear_recent_driving_alerts(self._params, ui_state.is_offroad()):
-      self._snapshot = collect_vehicle_diagnostics(ui_state, self._params)
+      self._refresh_snapshot()
 
   def _dismiss_button_text(self) -> str:
     if self._dismissed_in_session:

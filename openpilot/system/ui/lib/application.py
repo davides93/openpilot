@@ -14,7 +14,7 @@ from collections.abc import Callable
 from collections import deque
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from importlib.resources import as_file, files
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import HARDWARE, PC
@@ -218,6 +218,8 @@ class GuiApplication:
     self._target_fps: int = _DEFAULT_FPS
     self._frame = 0
     self._window_close_requested = False
+    self._prev_signal_handlers: dict[signal.Signals, Any] = {}
+    self._signal_handler: Callable[[int, Any], None] | None = None
     self._nav_stack: list[Widget] = []
     self._nav_stack_ticks: list[Callable[[], None]] = []
     self._nav_stack_widgets_to_render = 1 if self.big_ui() else 2
@@ -270,8 +272,11 @@ class GuiApplication:
         # a second signal ends it anyway
         self.request_close()
         signal.signal(sig, signal.SIG_DFL)
-      signal.signal(signal.SIGINT, _close)
-      signal.signal(signal.SIGTERM, _close)
+      self._signal_handler = _close
+      for sig in (signal.SIGINT, signal.SIGTERM):
+        prev = signal.signal(sig, _close)
+        if sig not in self._prev_signal_handlers:
+          self._prev_signal_handlers[sig] = prev
       atexit.register(self.close)
 
       if ENABLE_VSYNC:
@@ -564,6 +569,14 @@ class GuiApplication:
     self.close_ffmpeg()
 
     rl.close_window()
+
+    if threading.current_thread() is threading.main_thread():
+      for sig, prev in list(self._prev_signal_handlers.items()):
+        if signal.getsignal(sig) is self._signal_handler:
+          signal.signal(sig, prev)
+    self._prev_signal_handlers.clear()
+    self._signal_handler = None
+    atexit.unregister(self.close)
 
   @property
   def mouse_events(self) -> list[MouseEvent]:
