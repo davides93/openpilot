@@ -1,27 +1,15 @@
-import time
-
-from openpilot.common.hardware.hw import Paths
-from openpilot.common.hardware.usb import chestnut_on_primary_usb, usb_host_connected
+from openpilot.selfdrive.ui.lib.usb_export import UsbExportBlockReason, UsbExportSession
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton
-from openpilot.selfdrive.ui.ui_state import device, ui_state
-from openpilot.system.hardware.usb_export import ExportSummary, scan_dashcam_segments, summarize_segments
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets.scroller import NavScroller
-
-HOST_POLL_INTERVAL = 0.25
 
 
 class UsbExportScroller(NavScroller):
   """Offroad read-only USB dashcam export modal for comma four (mici)."""
 
-  def __init__(self):
+  def __init__(self, session: UsbExportSession | None = None):
     super().__init__()
-    self._active = False
-    self._blocked_reason: str | None = None
-    self._host_connected = False
-    self._last_host_poll = 0.0
-    self._summary = ExportSummary(0, 0, 0, 0)
-    self._adb_was_enabled = False
+    self._session = session if session is not None else UsbExportSession()
 
     info_icon = gui_app.texture("icons_mici/settings/device/info.png", 64, 64)
     cam_icon = gui_app.texture("icons_mici/settings/device/cameras.png", 64, 64)
@@ -40,96 +28,59 @@ class UsbExportScroller(NavScroller):
 
   @property
   def active(self) -> bool:
-    return self._active
+    return self._session.active
 
   @property
   def host_connected(self) -> bool:
-    return self._host_connected
+    return self._session.host_connected
 
   @property
   def blocked_reason(self) -> str | None:
-    return self._blocked_reason
-
-  def _enable_export(self) -> None:
-    if not ui_state.is_offroad() or ui_state.ignition:
-      self._blocked_reason = "vehicle must be off"
-      self._refresh_cards()
-      return
-    if ui_state.chestnut_present or chestnut_on_primary_usb():
-      self._blocked_reason = "disconnect chestnut\nfrom primary USB"
-      self._refresh_cards()
-      return
-
-    self._blocked_reason = None
-    self._adb_was_enabled = ui_state.params.get_bool("AdbEnabled")
-    segments = scan_dashcam_segments(Paths.log_root())
-    self._summary = summarize_segments(segments)
-    ui_state.params.put_bool("UsbExportMode", True, block=True)
-    self._active = True
-    self._host_connected = usb_host_connected()
-    self._last_host_poll = time.monotonic()
-    self._refresh_cards()
-
-  def _disable_export(self) -> None:
-    if self._active or ui_state.params.get_bool("UsbExportMode"):
-      ui_state.params.put_bool("UsbExportMode", False, block=True)
-    self._active = False
+    if self._session.blocked_reason == UsbExportBlockReason.NOT_OFFROAD:
+      return "vehicle must be off"
+    if self._session.blocked_reason == UsbExportBlockReason.CHESTNUT_PRESENT:
+      return "disconnect chestnut\nfrom primary USB"
+    return None
 
   def _refresh_cards(self) -> None:
-    if self._blocked_reason:
-      self._status_card.set_value(self._blocked_reason)
+    blocked_reason = self.blocked_reason
+    if blocked_reason:
+      self._status_card.set_value(blocked_reason)
       self._clips_card.set_visible(False)
       self._eject_card.set_visible(False)
       return
 
     self._clips_card.set_visible(True)
     self._eject_card.set_visible(True)
-    if self._host_connected:
+    if self.host_connected:
       self._status_card.set_value("connected (read-only)\nswipe down to exit")
     else:
       self._status_card.set_value("connect USB-C to PC\n(read-only drive)")
 
+    summary = self._session.summary
     self._clips_card.set_value(
-      f"{self._summary.segment_count} segments • {self._summary.bookmarked_count} bookmarked\n" +
-      f"{self._summary.file_count} video files"
+      f"{summary.segment_count} segments • {summary.bookmarked_count} bookmarked\n" +
+      f"{summary.file_count} video files"
     )
-    if self._adb_was_enabled:
+    if self._session.adb_was_enabled:
       self._eject_card.set_value("eject OPENPILOT drive first. ADB resumes on exit.")
     else:
       self._eject_card.set_value("eject OPENPILOT drive on your computer, then swipe down to exit.")
 
   def show_event(self) -> None:
     super().show_event()
-    device.set_override_interactive_timeout(300)
-    self._enable_export()
+    self._session.start()
+    self._refresh_cards()
 
   def hide_event(self) -> None:
     super().hide_event()
-    self._disable_export()
-    device.set_override_interactive_timeout(None)
+    self._session.stop()
 
   def _update_state(self) -> None:
     super()._update_state()
-    if ui_state.ignition or not ui_state.is_offroad():
-      self._disable_export()
+    result = self._session.update()
+    if result.should_dismiss:
       self.dismiss()
       return
-
-    if not self._active:
-      return
-
-    if ui_state.chestnut_present or chestnut_on_primary_usb():
-      self._disable_export()
-      self._blocked_reason = "disconnect chestnut\nfrom primary USB"
+    if result.state_changed:
       self._refresh_cards()
-      return
-
-    now = time.monotonic()
-    if now - self._last_host_poll >= HOST_POLL_INTERVAL:
-      connected = usb_host_connected()
-      self._last_host_poll = now
-      if connected != self._host_connected:
-        self._host_connected = connected
-        self._refresh_cards()
-      if connected:
-        device.set_override_interactive_timeout(300)

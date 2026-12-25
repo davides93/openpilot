@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from typing import NamedTuple
 import raylib_nb as rl
 import select
 import sys
@@ -13,23 +14,72 @@ if gui_app.big_ui():
   PROGRESS_BAR_WIDTH = 1000
   PROGRESS_BAR_HEIGHT = 20
   TEXTURE_SIZE = 360
+  MIN_TEXTURE_SIZE = 160
   WRAPPED_SPACING = 50
   CENTERED_SPACING = 150
+  MARGIN_H = 100
+  MARGIN_V = 20
+  FONT_SIZE = 96
+  LINE_HEIGHT = 128
 else:
   PROGRESS_BAR_WIDTH = 268
   PROGRESS_BAR_HEIGHT = 10
   TEXTURE_SIZE = 140
+  MIN_TEXTURE_SIZE = 60
   WRAPPED_SPACING = 10
   CENTERED_SPACING = 20
+  MARGIN_H = 40
+  MARGIN_V = 8
+  FONT_SIZE = 28
+  LINE_HEIGHT = 38
 DEGREES_PER_SECOND = 360.0  # one full rotation per second
-MARGIN_H = 100
-FONT_SIZE = 96
-LINE_HEIGHT = 104
 DARKGRAY = rl.Color(55, 55, 55, 255)
 
 
 def clamp(value, min_value, max_value):
   return max(min(value, max_value), min_value)
+
+
+class SpinnerLayout(NamedTuple):
+  icon_size: float
+  center_y: float
+  content_y: float
+
+
+def compute_spinner_layout(
+  rect: rl.Rectangle,
+  num_lines: int,
+  *,
+  texture_size: float | None = None,
+  min_texture_size: float | None = None,
+  wrapped_spacing: float | None = None,
+  centered_spacing: float | None = None,
+  line_height: float | None = None,
+  margin_v: float | None = None,
+) -> SpinnerLayout:
+  texture_size = TEXTURE_SIZE if texture_size is None else texture_size
+  min_texture_size = MIN_TEXTURE_SIZE if min_texture_size is None else min_texture_size
+  wrapped_spacing = WRAPPED_SPACING if wrapped_spacing is None else wrapped_spacing
+  centered_spacing = CENTERED_SPACING if centered_spacing is None else centered_spacing
+  line_height = LINE_HEIGHT if line_height is None else line_height
+  margin_v = MARGIN_V if margin_v is None else margin_v
+
+  if num_lines > 0:
+    spacing = wrapped_spacing
+    text_height = num_lines * line_height
+    available_icon_height = rect.height - 2.0 * margin_v - spacing - text_height
+    icon_size = clamp(available_icon_height, min_texture_size, texture_size)
+    total_height = icon_size + spacing + text_height
+    center_y = rect.y + (rect.height - total_height) / 2.0 + icon_size / 2.0
+    center_y = max(center_y, rect.y + icon_size / 2.0)
+  else:
+    spacing = centered_spacing
+    icon_size = texture_size
+    center_y = rect.y + rect.height / 2.0
+    center_y = max(center_y, rect.y + icon_size / 2.0)
+
+  content_y = center_y + icon_size / 2.0 + spacing
+  return SpinnerLayout(icon_size=icon_size, center_y=center_y, content_y=content_y)
 
 
 class Spinner(Widget):
@@ -50,29 +100,20 @@ class Spinner(Widget):
       self._wrapped_lines = wrap_text(text, FONT_SIZE, gui_app.width - MARGIN_H)
 
   def _render(self, rect: rl.Rectangle):
-    if self._wrapped_lines:
-      # Calculate total height required for spinner and text
-      spacing = WRAPPED_SPACING
-      total_height = TEXTURE_SIZE + spacing + len(self._wrapped_lines) * LINE_HEIGHT
-      center_y = (rect.height - total_height) / 2.0 + TEXTURE_SIZE / 2.0
-    else:
-      # Center spinner vertically
-      spacing = CENTERED_SPACING
-      center_y = rect.height / 2.0
-    y_pos = center_y + TEXTURE_SIZE / 2.0 + spacing
+    layout = compute_spinner_layout(rect, len(self._wrapped_lines))
+    y_pos = layout.content_y
 
-    center = rl.Vector2(rect.width / 2.0, center_y)
-    spinner_origin = rl.Vector2(TEXTURE_SIZE / 2.0, TEXTURE_SIZE / 2.0)
-    comma_position = rl.Vector2(center.x - TEXTURE_SIZE / 2.0, center.y - TEXTURE_SIZE / 2.0)
+    center = rl.Vector2(rect.x + rect.width / 2.0, layout.center_y)
+    src_rect = rl.Rectangle(0, 0, TEXTURE_SIZE, TEXTURE_SIZE)
+    dest_rect = rl.Rectangle(center.x, center.y, layout.icon_size, layout.icon_size)
+    origin = rl.Vector2(layout.icon_size / 2.0, layout.icon_size / 2.0)
 
     delta_time = rl.get_frame_time()
     self._rotation = (self._rotation + DEGREES_PER_SECOND * delta_time) % 360.0
 
     # Draw rotating spinner and static comma logo
-    rl.draw_texture_pro(self._spinner_texture, rl.Rectangle(0, 0, TEXTURE_SIZE, TEXTURE_SIZE),
-                        rl.Rectangle(center.x, center.y, TEXTURE_SIZE, TEXTURE_SIZE),
-                        spinner_origin, self._rotation, rl.WHITE)
-    rl.draw_texture_v(self._comma_texture, comma_position, rl.WHITE)
+    rl.draw_texture_pro(self._spinner_texture, src_rect, dest_rect, origin, self._rotation, rl.WHITE)
+    rl.draw_texture_pro(self._comma_texture, src_rect, dest_rect, origin, 0.0, rl.WHITE)
 
     # Display the progress bar or text based on user input
     if self._progress is not None:

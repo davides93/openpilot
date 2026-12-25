@@ -1,16 +1,20 @@
 import configparser
 import glob
+import io
 import json
 import os
 import socket
+import stat
 import subprocess
+import tarfile
+import threading
 import time
 from functools import cached_property, lru_cache
 from pathlib import Path
 
 from openpilot.cereal import log
 from openpilot.common.esim.base import WEBBING_ICCID_PREFIX
-from openpilot.common.utils import sudo_read, sudo_write
+from openpilot.common.utils import sudo_write
 from openpilot.common.gpio import gpio_set, gpio_init, get_irqs_for_action
 from openpilot.common.esim.base import LPABase
 from openpilot.common.hardware.base import HardwareBase, ThermalConfig, ThermalZone
@@ -18,9 +22,40 @@ from openpilot.common.hardware.comma.pins import GPIO
 from openpilot.common.hardware.comma.amplifier import Amplifier
 
 MODEM_STATE_PATH = "/dev/shm/modem"
+NM_CONNECTION_DIRS = ("/run/NetworkManager/system-connections", "/data/etc/NetworkManager/system-connections")
 
 NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
+
+
+def _sudo_read_files(paths: list[str]) -> dict[str, str]:
+  if not paths:
+    return {}
+  try:
+    res = subprocess.run(["sudo", "tar", "-P", "-h", "-cf", "-", "--", *paths], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
+    if not res.stdout:
+      return {}
+    contents: dict[str, str] = {}
+    with tarfile.open(fileobj=io.BytesIO(res.stdout), mode="r:") as tf:
+      for member in tf.getmembers():
+        if member.isfile() and (f := tf.extractfile(member)) is not None:
+          contents[member.name] = f.read().decode("utf-8", "replace")
+    return contents
+  except Exception:
+    return {}
+
+
+def _parse_nmconnection(raw: str) -> tuple[str, int]:
+  if not raw:
+    return "", 0
+  cp = configparser.ConfigParser(interpolation=None)
+  try:
+    cp.read_string(raw)
+    keyfile_ssid = cp.get("wifi", "ssid", fallback="")
+    metered = cp.getint("connection", "metered", fallback=0)
+  except (configparser.Error, ValueError):
+    return "", 0
+  return keyfile_ssid, metered
 
 
 def affine_irq(val, action):
@@ -85,6 +120,10 @@ class HardwareComma(HardwareBase):
     We strictly use only the device codenames in this codebase for
     consistency, though all user-facing UI should use the product names.
   """
+
+  def __init__(self) -> None:
+    self._nm_cache_lock = threading.Lock()
+    self._nm_profile_cache: dict[str, tuple[tuple[int, int, int], str, int]] = {}
 
   @cached_property
   def amplifier(self):
@@ -223,6 +262,59 @@ class HardwareComma(HardwareBase):
 
     return network_strength
 
+  def _refresh_and_lookup_wifi_metered(self, ssid: str, ssid_keyfile_list: str) -> bool | None:
+    with self._nm_cache_lock:
+      current_files: list[tuple[str, tuple[int, int, int]]] = []
+      for nm_dir in NM_CONNECTION_DIRS:
+        dir_path = Path(nm_dir)
+        if not dir_path.is_dir():
+          continue
+        try:
+          entries = sorted(dir_path.glob("*.nmconnection"))
+        except OSError:
+          continue
+        for fpath in entries:
+          try:
+            st = fpath.stat()
+          except OSError:
+            continue
+          if not stat.S_ISREG(st.st_mode):
+            continue
+          current_files.append((str(fpath), (st.st_mtime_ns, st.st_size, st.st_ino)))
+
+      current_paths = {path for path, _ in current_files}
+      for stale_path in list(self._nm_profile_cache):
+        if stale_path not in current_paths:
+          del self._nm_profile_cache[stale_path]
+
+      to_read = [
+        (path, stat_sig)
+        for path, stat_sig in current_files
+        if (cached := self._nm_profile_cache.get(path)) is None or cached[0] != stat_sig
+      ]
+      if to_read:
+        contents = _sudo_read_files([path for path, _ in to_read])
+        for path, stat_sig in to_read:
+          if path not in contents:
+            continue
+          keyfile_ssid, metered = _parse_nmconnection(contents[path])
+          self._nm_profile_cache[path] = (stat_sig, keyfile_ssid, metered)
+
+      for path, _ in current_files:
+        cached = self._nm_profile_cache.get(path)
+        if cached is None:
+          continue
+        _, keyfile_ssid, metered = cached
+        if keyfile_ssid != ssid and keyfile_ssid != ssid_keyfile_list:
+          continue
+        if metered == 1:  # NM_METERED_YES
+          return True
+        if metered == 2:  # NM_METERED_NO
+          return False
+        break
+
+    return None
+
   def get_network_metered(self, network_type) -> bool:
     if network_type in (NetworkType.cell2G, NetworkType.cell3G, NetworkType.cell4G, NetworkType.cell5G):
       if self.get_modem_state().get("iccid", "").startswith(WEBBING_ICCID_PREFIX):
@@ -237,25 +329,9 @@ class HardwareComma(HardwareBase):
           ssid_bytes = ssid.encode().decode('unicode_escape').encode('latin-1')
           ssid_keyfile_list = ';'.join(str(b) for b in ssid_bytes) + ';'
 
-          nm_dirs = ("/run/NetworkManager/system-connections", "/data/etc/NetworkManager/system-connections")
-          for fpath in (p for d in nm_dirs for p in Path(d).glob("*.nmconnection")):
-            raw = sudo_read(str(fpath))
-            if not raw:
-              continue
-            cp = configparser.ConfigParser(interpolation=None)
-            try:
-              cp.read_string(raw)
-              keyfile_ssid = cp.get("wifi", "ssid", fallback="")
-              if keyfile_ssid != ssid and keyfile_ssid != ssid_keyfile_list:
-                continue
-              metered = cp.getint("connection", "metered", fallback=0)
-            except (configparser.Error, ValueError):
-              continue
-            if metered == 1:  # NM_METERED_YES
-              return True
-            if metered == 2:  # NM_METERED_NO
-              return False
-            break
+          metered = self._refresh_and_lookup_wifi_metered(ssid, ssid_keyfile_list)
+          if metered is not None:
+            return metered
     except Exception:
       pass
 
