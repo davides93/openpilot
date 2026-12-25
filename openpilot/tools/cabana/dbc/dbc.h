@@ -14,7 +14,7 @@
 
 const std::string UNTITLED = "untitled";
 const std::string DEFAULT_NODE_NAME = "XXX";
-constexpr int CAN_MAX_DATA_BYTES = 64;
+constexpr int CAN_MAX_DATA_BYTES = tools::dbc::MAX_MESSAGE_SIZE;
 
 using ValueDescription = tools::dbc::ValueDescription;
 
@@ -53,9 +53,9 @@ public:
   void update();
   inline const std::vector<cabana::Signal *> &getSignals() const { return sigs; }
 
-  uint32_t address;
+  uint32_t address = 0;
   std::string name;
-  uint32_t size;
+  uint32_t size = 0;
   std::string comment;
   std::string transmitter;
   std::vector<cabana::Signal *> sigs;

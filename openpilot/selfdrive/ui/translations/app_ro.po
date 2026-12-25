@@ -476,6 +476,10 @@ msgstr "Monitorizare șofer"
 msgid "Driving Personality"
 msgstr "Stil de condus"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "Stil"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
 msgstr "ECU {}-{} din {}"
@@ -916,6 +920,14 @@ msgstr "Maximizează încărcarea datelor de antrenament pentru a îmbunătăți
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "Contorizat previne încărcările mari pe această conexiune Wi-Fi. Implicit folosește setarea detectată a rețelei."
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "Minim 1 caracter"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "Minim {} caractere"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
@@ -2182,6 +2194,10 @@ msgstr "instalare profil"
 msgid "invalid eSIM QR code"
 msgstr "cod QR eSIM nevalid"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "date invalide"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2247,10 +2263,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "gestionează prime"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "max. {} caractere"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "contorizată"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "min. {} caractere"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2504,6 +2528,10 @@ msgstr "info reglementare"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "relaxat"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "obligatoriu"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

@@ -65,7 +65,7 @@ class NetworkLayoutMici(NavScroller):
     def tethering_password_clicked():
       tethering_password = self._wifi_manager.tethering_password
       # WPA2 passphrases are 8 to 63 characters, NetworkManager rejects anything else
-      dlg = BigInputDialog(tr("enter password..."), tethering_password, minimum_length=8,
+      dlg = BigInputDialog(tr("enter password..."), tethering_password, minimum_length=8, max_length=63,
                            confirm_callback=tethering_password_callback, text_validator=lambda text: len(text) <= 63)
       gui_app.push_widget(dlg)
 
@@ -200,7 +200,7 @@ class NetworkLayoutMici(NavScroller):
         self._wifi_manager.connect_to_network(ssid, password, hidden=True)
         gui_app.push_widget(self._wifi_ui)
 
-      pwd_dlg = BigInputDialog("enter password...", "", minimum_length=0,
+      pwd_dlg = BigInputDialog("enter password...", "", minimum_length=0, max_length=63,
                                confirm_callback=on_password_entered,
                                text_validator=lambda text: len(text) == 0 or 8 <= len(text) <= 63)
       gui_app.push_widget(pwd_dlg)

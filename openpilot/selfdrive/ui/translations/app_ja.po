@@ -476,6 +476,10 @@ msgstr "ドライバー監視"
 msgid "Driving Personality"
 msgstr "走行性格"
 
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
+msgstr "性格"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
 msgstr "ECU {}-{} / {}"
@@ -916,6 +920,14 @@ msgstr "学習データのアップロードを最大化してopenpilotの運転
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
 msgstr "従量制にするとこのWi-Fi接続での大容量アップロードを防ぎます。デフォルトはネットワークの検出設定を使用します。"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr "1文字以上入力してください"
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr "{}文字以上入力してください"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "Monitor the driver even when openpilot is not engaged."
@@ -2182,6 +2194,10 @@ msgstr "プロファイル導入中"
 msgid "invalid eSIM QR code"
 msgstr "無効なeSIM QRコード"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr "入力が無効です"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid ""
 "joystick debug\n"
@@ -2247,10 +2263,18 @@ msgstr ""
 msgid "manage prime"
 msgstr "prime管理"
 
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr "最大{}文字"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "従量"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
+msgstr "{}文字以上"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "model"
@@ -2504,6 +2528,10 @@ msgstr "規制情報"
 #: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
 msgid "relaxed"
 msgstr "リラックス"
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr "必須"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "reset"

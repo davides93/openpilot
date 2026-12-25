@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import raylib_nb as rl
 
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.common.version import terms_version
 from openpilot.selfdrive.ui.layouts.onboarding import OnboardingState, OnboardingWindow as TiciOnboardingWindow, TERMS_URL, TermsPage as TiciTermsPage
 from openpilot.selfdrive.ui.layouts.training_guide import (
   BACK_RECT,
@@ -299,6 +300,72 @@ class TestMiciOnboarding(unittest.TestCase):
       win._render(win._rect)
       mock_label.assert_called_once()
       win._first_page.render.assert_not_called()
+
+  def test_mici_on_terms_accepted_skips_training_when_done(self):
+    win = MiciOnboardingWindow.__new__(MiciOnboardingWindow)
+    win._accepted_terms = False
+    win._training_done = True
+    win._completed_callback = MagicMock()
+    win._training_guide = MagicMock()
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.ui_state") as mock_ui_state, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui_app:
+      win._on_terms_accepted()
+      mock_ui_state.params.put.assert_called_once_with("HasAcceptedTerms", terms_version, block=True)
+      self.assertTrue(win._accepted_terms)
+      self.assertTrue(win.completed)
+      mock_ui_state.params.put_bool.assert_called_once_with("IsDriverViewEnabled", False)
+      win._completed_callback.assert_called_once()
+      mock_gui_app.push_widget.assert_not_called()
+
+  def test_mici_on_terms_accepted_pushes_training_when_not_done(self):
+    win = MiciOnboardingWindow.__new__(MiciOnboardingWindow)
+    win._accepted_terms = False
+    win._training_done = False
+    win._completed_callback = MagicMock()
+    win._training_guide = MagicMock()
+
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.ui_state") as mock_ui_state, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_app") as mock_gui_app:
+      win._on_terms_accepted()
+      mock_ui_state.params.put.assert_called_once_with("HasAcceptedTerms", terms_version, block=True)
+      self.assertTrue(win._accepted_terms)
+      self.assertFalse(win.completed)
+      mock_gui_app.push_widget.assert_called_once_with(win._training_guide)
+      win._completed_callback.assert_not_called()
+
+  def test_dm_tutorial_hides_status_pill_while_camera_frame_is_none(self):
+    dm = self._make_dm_tutorial()
+    dm._dialog._camera_view.frame = None
+    dm._gaze_status = DMGazeStatus.CAMERA_STARTING
+    labels = []
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_gradient_v"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_ring"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded_lines_ex") as mock_border, \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.begin_scissor_mode"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.end_scissor_mode"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_label", side_effect=lambda _r, txt, **_kw: labels.append(txt)), \
+         patch.object(dm, "_render_step_progress") as mock_step_progress:
+      dm._render(dm._rect)
+    self.assertEqual(labels, [])
+    dm._back_button.render.assert_not_called()
+    dm._good_button.render.assert_not_called()
+    mock_step_progress.assert_called_once_with(dm._rect)
+    mock_border.assert_called_once()
+
+    # Once a camera frame is available, status prompt renders even while waiting for DM state
+    dm._dialog._camera_view.frame = object()
+    with patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_gradient_v"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_ring"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.draw_rectangle_rounded_lines_ex"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.begin_scissor_mode"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.rl.end_scissor_mode"), \
+         patch("openpilot.selfdrive.ui.mici.layouts.onboarding.gui_label", side_effect=lambda _r, txt, **_kw: labels.append(txt)):
+      dm._render(dm._rect)
+    assert "Help" in labels
+    assert "Camera starting..." in labels
 
 
 if __name__ == "__main__":
