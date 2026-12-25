@@ -29,20 +29,29 @@ class ElementType(Enum):
   BR = "br"
 
 
-TAG_NAMES = '|'.join([t.value for t in ElementType])
-START_TAG_RE = re.compile(f'<({TAG_NAMES})>')
-END_TAG_RE = re.compile(f'</({TAG_NAMES})>')
+TAG_ALIASES: dict[str, ElementType] = {
+  "strong": ElementType.B,
+}
+TAG_NAMES = '|'.join([t.value for t in ElementType] + list(TAG_ALIASES.keys()))
+START_TAG_RE = re.compile(rf'<({TAG_NAMES})(?:\s[^>]*)?\s*/?>', flags=re.IGNORECASE)
+END_TAG_RE = re.compile(rf'</({TAG_NAMES})\s*>', flags=re.IGNORECASE)
+ANY_TAG_RE = re.compile(r'</?[a-zA-Z][^>]*>')
 COMMENT_RE = re.compile(r'<!--.*?-->', flags=re.DOTALL)
-DOCTYPE_RE = re.compile(r'<!DOCTYPE[^>]*>')
-HTML_BODY_TAGS_RE = re.compile(r'</?(?:html|head|body)[^>]*>')
+DOCTYPE_RE = re.compile(r'<!DOCTYPE[^>]*>', flags=re.IGNORECASE)
+HTML_BODY_TAGS_RE = re.compile(r'</?(?:html|head|body)(?:\s[^>]*)?>', flags=re.IGNORECASE)
 TOKEN_RE = re.compile(r'</[^>]+>|<[^>]+>|[^<\s]+')
 
 
 def is_tag(token: str) -> tuple[bool, bool, ElementType | None]:
-  supported_tag = bool(START_TAG_RE.fullmatch(token))
-  supported_end_tag = bool(END_TAG_RE.fullmatch(token))
-  tag = ElementType(token[1:-1].strip('/')) if supported_tag or supported_end_tag else None
-  return supported_tag, supported_end_tag, tag
+  start_match = START_TAG_RE.fullmatch(token)
+  if start_match:
+    tag_name = start_match.group(1).lower()
+    return True, False, TAG_ALIASES.get(tag_name) or ElementType(tag_name)
+  end_match = END_TAG_RE.fullmatch(token)
+  if end_match:
+    tag_name = end_match.group(1).lower()
+    return False, True, TAG_ALIASES.get(tag_name) or ElementType(tag_name)
+  return False, False, None
 
 
 @dataclass
@@ -72,6 +81,7 @@ class HtmlRenderer(Widget):
 
     self._cached_height: float | None = None
     self._cached_width: int = -1
+    self._last_html_content: str | None = None
 
     # Base paragraph size (Qt stylesheet default is 48px in offroad alerts)
     base_p_size = int(text_size.get(ElementType.P, 48))
@@ -104,9 +114,15 @@ class HtmlRenderer(Widget):
     self.parse_html_content(content)
 
   def parse_html_content(self, html_content: str) -> None:
+    if html_content == self._last_html_content:
+      return
+
+    self._last_html_content = html_content
     self.elements.clear()
+    self._indent_level = 0
     self._cached_height = None
     self._cached_width = -1
+    self._indent_level = 0
 
     # Remove HTML comments
     html_content = COMMENT_RE.sub('', html_content)
@@ -139,9 +155,10 @@ class HtmlRenderer(Widget):
       is_start_tag, is_end_tag, tag = is_tag(token)
       if tag is not None:
         if tag == ElementType.BR:
-          # Close current tag and add a line break
-          close_tag()
-          self._add_element(ElementType.BR, "")
+          # Close current tag and add a line break on start/self-closing tags
+          if is_start_tag:
+            close_tag()
+            self._add_element(ElementType.BR, "")
 
         elif is_start_tag or is_end_tag:
           # Always add content regardless of opening or closing tag
@@ -156,7 +173,7 @@ class HtmlRenderer(Widget):
         if tag == ElementType.UL:
           self._indent_level = self._indent_level + 1 if is_start_tag else max(0, self._indent_level - 1)
 
-      else:
+      elif not ANY_TAG_RE.fullmatch(token):
         current_content.append(token)
 
     if current_content:
@@ -177,11 +194,14 @@ class HtmlRenderer(Widget):
 
     self.elements.append(element)
 
+  def _get_wrap_width(self, total_width: float, element: HtmlElement, padding: int = 20) -> int:
+    indent_px = 0 if self._center_text else max(element.indent_level - 1, 0) * LIST_INDENT_PX
+    return max(1, int(total_width - (padding * 2) - indent_px))
+
   def _render(self, rect: rl.Rectangle):
     # TODO: speed up by removing duplicate calculations across renders
     current_y = rect.y
     padding = 20
-    content_width = rect.width - (padding * 2)
 
     for element in self.elements:
       if element.type == ElementType.BR:
@@ -194,7 +214,8 @@ class HtmlRenderer(Widget):
 
       if element.content:
         font = self._get_font(element.font_weight)
-        wrapped_lines = wrap_text(font, element.content, element.font_size, int(content_width))
+        wrap_width = self._get_wrap_width(rect.width, element, padding)
+        wrapped_lines = wrap_text(font, element.content, element.font_size, wrap_width)
 
         for line in wrapped_lines:
           # Use FONT_SCALE from wrapped raylib text functions to match what is drawn
@@ -226,7 +247,6 @@ class HtmlRenderer(Widget):
 
     total_height = 0.0
     padding = 20
-    usable_width = content_width - (padding * 2)
 
     for element in self.elements:
       if element.type == ElementType.BR:
@@ -237,7 +257,8 @@ class HtmlRenderer(Widget):
 
       if element.content:
         font = self._get_font(element.font_weight)
-        wrapped_lines = wrap_text(font, element.content, element.font_size, int(usable_width))
+        wrap_width = self._get_wrap_width(content_width, element, padding)
+        wrapped_lines = wrap_text(font, element.content, element.font_size, wrap_width)
 
         for _ in wrapped_lines:
           total_height += element.font_size * FONT_SCALE * element.line_height

@@ -2,12 +2,15 @@ import unittest
 from unittest.mock import MagicMock, patch
 import raylib_nb as rl
 
+from openpilot.selfdrive.ui.lib.usb_export import UsbExportSession
 from openpilot.selfdrive.ui.mici.layouts.settings.device import usb_export as mici_usb_export
 from openpilot.selfdrive.ui.mici.layouts.settings.device.usb_export import UsbExportScroller
 from openpilot.selfdrive.ui.widgets import usb_export_dialog
-from openpilot.selfdrive.ui.widgets.usb_export_dialog import HOST_POLL_INTERVAL, UsbExportDialog
+from openpilot.selfdrive.ui.widgets.usb_export_dialog import UsbExportDialog
 from openpilot.system.hardware import usb_export as usb_export_mod
 from openpilot.system.hardware.usb_export import USB_EXPORT_STATUS_PARAM, USB_EXPORT_STATUS_STARTING
+
+HOST_POLL_INTERVAL = UsbExportSession.HOST_POLL_INTERVAL
 
 
 class _FakeParams:
@@ -56,23 +59,23 @@ def _fake_font() -> rl.Font:
 
 
 class TestUsbExportDialog(unittest.TestCase):
-  def _make_dialog(self) -> UsbExportDialog:
+  def _make_dialog(self, session: UsbExportSession) -> UsbExportDialog:
     with patch("openpilot.system.ui.widgets.label.gui_app.font", side_effect=lambda *a, **kw: _fake_font()):
-      return UsbExportDialog()
+      return UsbExportDialog(session=session)
 
   def test_no_ui_thread_log_scan_and_async_ready_transition(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    dialog = self._make_dialog()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    dialog = self._make_dialog(session)
 
-    with (
-      patch.object(usb_export_dialog, "ui_state", state),
-      patch.object(usb_export_dialog, "device", MagicMock()),
-      patch.object(usb_export_dialog, "chestnut_on_primary_usb", return_value=False),
-      patch.object(usb_export_dialog, "usb_host_connected", return_value=False),
-      patch.object(usb_export_dialog.time, "monotonic", side_effect=lambda: now[0]),
-      patch.object(usb_export_mod, "scan_dashcam_segments", side_effect=AssertionError("must not scan on UI thread")),
-    ):
+    with patch.object(usb_export_mod, "scan_dashcam_segments", side_effect=AssertionError("must not scan on UI thread")):
       dialog.show_event()
       assert dialog.active is True
       assert dialog.ready is False
@@ -88,23 +91,23 @@ class TestUsbExportDialog(unittest.TestCase):
       dialog._update_state()
       assert dialog.active is True
       assert dialog.ready is True
-      assert dialog._summary.segment_count == 14
-      assert dialog._summary.bookmarked_count == 4
-      assert dialog._summary.file_count == 32
+      assert dialog._session.summary.segment_count == 14
+      assert dialog._session.summary.bookmarked_count == 4
+      assert dialog._session.summary.file_count == 32
 
   def test_ignition_on_does_not_dismiss_on_frame_one_and_auto_starts_when_off(self):
     state = _FakeUIState(offroad=True, ignition=True)
     now = [100.0]
-    dialog = self._make_dialog()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    dialog = self._make_dialog(session)
 
-    with (
-      patch.object(usb_export_dialog, "ui_state", state),
-      patch.object(usb_export_dialog, "device", MagicMock()),
-      patch.object(usb_export_dialog, "chestnut_on_primary_usb", return_value=False),
-      patch.object(usb_export_dialog, "usb_host_connected", return_value=False),
-      patch.object(usb_export_dialog.gui_app, "pop_widget") as mock_pop,
-      patch.object(usb_export_dialog.time, "monotonic", side_effect=lambda: now[0]),
-    ):
+    with patch.object(usb_export_dialog.gui_app, "pop_widget") as mock_pop:
       dialog.show_event()
       assert dialog.active is False
       assert dialog.blocked_reason is not None
@@ -128,16 +131,16 @@ class TestUsbExportDialog(unittest.TestCase):
   def test_ignition_on_during_active_export_tears_down_and_dismisses(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    dialog = self._make_dialog()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    dialog = self._make_dialog(session)
 
-    with (
-      patch.object(usb_export_dialog, "ui_state", state),
-      patch.object(usb_export_dialog, "device", MagicMock()),
-      patch.object(usb_export_dialog, "chestnut_on_primary_usb", return_value=False),
-      patch.object(usb_export_dialog, "usb_host_connected", return_value=False),
-      patch.object(usb_export_dialog.gui_app, "pop_widget") as mock_pop,
-      patch.object(usb_export_dialog.time, "monotonic", side_effect=lambda: now[0]),
-    ):
+    with patch.object(usb_export_dialog.gui_app, "pop_widget") as mock_pop:
       dialog.show_event()
       assert dialog.active is True
       assert state.params.get_bool("UsbExportMode") is True
@@ -152,88 +155,88 @@ class TestUsbExportDialog(unittest.TestCase):
     state = _FakeUIState(offroad=True, ignition=False)
     accessory_attached = [True]
     now = [100.0]
-    dialog = self._make_dialog()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: accessory_attached[0],
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    dialog = self._make_dialog(session)
 
-    with (
-      patch.object(usb_export_dialog, "ui_state", state),
-      patch.object(usb_export_dialog, "device", MagicMock()),
-      patch.object(usb_export_dialog, "chestnut_on_primary_usb", side_effect=lambda: accessory_attached[0]),
-      patch.object(usb_export_dialog, "usb_host_connected", return_value=False),
-      patch.object(usb_export_dialog.time, "monotonic", side_effect=lambda: now[0]),
-    ):
-      dialog.show_event()
-      assert dialog.active is False
-      assert dialog.blocked_reason is not None
-      assert "USB accessory" in dialog.blocked_reason
-      assert "Chestnut" not in dialog.blocked_reason
+    dialog.show_event()
+    assert dialog.active is False
+    assert dialog.blocked_reason is not None
+    assert "USB accessory" in dialog.blocked_reason
+    assert "Chestnut" not in dialog.blocked_reason
 
-      accessory_attached[0] = False
-      now[0] += HOST_POLL_INTERVAL
-      dialog._update_state()
-      assert dialog.active is True
-      assert dialog.blocked_reason is None
-      assert state.params.get_bool("UsbExportMode") is True
+    accessory_attached[0] = False
+    now[0] += HOST_POLL_INTERVAL
+    dialog._update_state()
+    assert dialog.active is True
+    assert dialog.blocked_reason is None
+    assert state.params.get_bool("UsbExportMode") is True
 
   def test_daemon_error_surfaces_and_retry_restarts_export(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    dialog = self._make_dialog()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    dialog = self._make_dialog(session)
 
-    with (
-      patch.object(usb_export_dialog, "ui_state", state),
-      patch.object(usb_export_dialog, "device", MagicMock()),
-      patch.object(usb_export_dialog, "chestnut_on_primary_usb", return_value=False),
-      patch.object(usb_export_dialog, "usb_host_connected", return_value=False),
-      patch.object(usb_export_dialog.time, "monotonic", side_effect=lambda: now[0]),
-    ):
-      dialog.show_event()
-      assert dialog.active is True
+    dialog.show_event()
+    assert dialog.active is True
 
-      # Daemon fails and writes error status before clearing UsbExportMode
-      state.params.put(USB_EXPORT_STATUS_PARAM, "error:UDC busy")
-      state.params.put_bool("UsbExportMode", False)
-      now[0] += HOST_POLL_INTERVAL
-      dialog._update_state()
-      assert dialog.active is False
-      assert dialog.error_message == "UDC busy"
+    # Daemon fails and writes error status before clearing UsbExportMode
+    state.params.put(USB_EXPORT_STATUS_PARAM, "error:UDC busy")
+    state.params.put_bool("UsbExportMode", False)
+    now[0] += HOST_POLL_INTERVAL
+    dialog._update_state()
+    assert dialog.active is False
+    assert dialog.error_message == "UDC busy"
 
-      # Clicking Retry restarts export and resets status to starting
-      dialog._on_retry()
-      assert dialog.active is True
-      assert dialog.error_message is None
-      assert state.params.get(USB_EXPORT_STATUS_PARAM) == USB_EXPORT_STATUS_STARTING
-      assert state.params.get_bool("UsbExportMode") is True
+    # Clicking Retry restarts export and resets status to starting
+    dialog._on_retry()
+    assert dialog.active is True
+    assert dialog.error_message is None
+    assert state.params.get(USB_EXPORT_STATUS_PARAM) == USB_EXPORT_STATUS_STARTING
+    assert state.params.get_bool("UsbExportMode") is True
 
-      # Unexpected UsbExportMode reset without error status also surfaces error
-      state.params.put_bool("UsbExportMode", False)
-      now[0] += HOST_POLL_INTERVAL
-      dialog._update_state()
-      assert dialog.active is False
-      assert dialog.error_message is not None
+    # Unexpected UsbExportMode reset without error status also surfaces error
+    state.params.put_bool("UsbExportMode", False)
+    now[0] += HOST_POLL_INTERVAL
+    dialog._update_state()
+    assert dialog.active is False
+    assert dialog.error_message is not None
 
 
 class TestUsbExportScroller(unittest.TestCase):
-  def _make_scroller(self) -> UsbExportScroller:
+  def _make_scroller(self, session: UsbExportSession) -> UsbExportScroller:
     with (
       patch.object(mici_usb_export.gui_app, "texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.selfdrive.ui.mici.widgets.button.gui_app.texture", side_effect=lambda *a, **kw: _fake_texture()),
       patch("openpilot.system.ui.widgets.label.gui_app.font", side_effect=lambda *a, **kw: _fake_font()),
     ):
-      return UsbExportScroller()
+      return UsbExportScroller(session=session)
 
   def test_no_ui_thread_log_scan_and_async_ready_transition(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    scroller = self._make_scroller()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    scroller = self._make_scroller(session)
 
-    with (
-      patch.object(mici_usb_export, "ui_state", state),
-      patch.object(mici_usb_export, "device", MagicMock()),
-      patch.object(mici_usb_export, "chestnut_on_primary_usb", return_value=False),
-      patch.object(mici_usb_export, "usb_host_connected", return_value=False),
-      patch.object(mici_usb_export.time, "monotonic", side_effect=lambda: now[0]),
-      patch.object(usb_export_mod, "scan_dashcam_segments", side_effect=AssertionError("must not scan on UI thread")),
-    ):
+    with patch.object(usb_export_mod, "scan_dashcam_segments", side_effect=AssertionError("must not scan on UI thread")):
       scroller.show_event()
       assert scroller.active is True
       assert scroller.ready is False
@@ -250,16 +253,16 @@ class TestUsbExportScroller(unittest.TestCase):
   def test_ignition_on_does_not_dismiss_on_frame_one_and_auto_starts_when_off(self):
     state = _FakeUIState(offroad=True, ignition=True)
     now = [100.0]
-    scroller = self._make_scroller()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    scroller = self._make_scroller(session)
 
-    with (
-      patch.object(mici_usb_export, "ui_state", state),
-      patch.object(mici_usb_export, "device", MagicMock()),
-      patch.object(mici_usb_export, "chestnut_on_primary_usb", return_value=False),
-      patch.object(mici_usb_export, "usb_host_connected", return_value=False),
-      patch.object(scroller, "dismiss") as mock_dismiss,
-      patch.object(mici_usb_export.time, "monotonic", side_effect=lambda: now[0]),
-    ):
+    with patch.object(scroller, "dismiss") as mock_dismiss:
       scroller.show_event()
       assert scroller.active is False
       assert scroller.blocked_reason == "vehicle must be off"
@@ -277,16 +280,16 @@ class TestUsbExportScroller(unittest.TestCase):
   def test_ignition_on_during_active_export_tears_down_and_dismisses(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    scroller = self._make_scroller()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    scroller = self._make_scroller(session)
 
-    with (
-      patch.object(mici_usb_export, "ui_state", state),
-      patch.object(mici_usb_export, "device", MagicMock()),
-      patch.object(mici_usb_export, "chestnut_on_primary_usb", return_value=False),
-      patch.object(mici_usb_export, "usb_host_connected", return_value=False),
-      patch.object(scroller, "dismiss") as mock_dismiss,
-      patch.object(mici_usb_export.time, "monotonic", side_effect=lambda: now[0]),
-    ):
+    with patch.object(scroller, "dismiss") as mock_dismiss:
       scroller.show_event()
       assert scroller.active is True
 
@@ -300,58 +303,58 @@ class TestUsbExportScroller(unittest.TestCase):
     state = _FakeUIState(offroad=True, ignition=False)
     accessory_attached = [True]
     now = [100.0]
-    scroller = self._make_scroller()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: accessory_attached[0],
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    scroller = self._make_scroller(session)
 
-    with (
-      patch.object(mici_usb_export, "ui_state", state),
-      patch.object(mici_usb_export, "device", MagicMock()),
-      patch.object(mici_usb_export, "chestnut_on_primary_usb", side_effect=lambda: accessory_attached[0]),
-      patch.object(mici_usb_export, "usb_host_connected", return_value=False),
-      patch.object(mici_usb_export.time, "monotonic", side_effect=lambda: now[0]),
-    ):
-      scroller.show_event()
-      assert scroller.active is False
-      assert scroller.blocked_reason is not None
-      assert "USB accessory" in scroller.blocked_reason
-      assert "chestnut" not in scroller.blocked_reason.lower()
+    scroller.show_event()
+    assert scroller.active is False
+    assert scroller.blocked_reason is not None
+    assert "USB accessory" in scroller.blocked_reason
+    assert "chestnut" not in scroller.blocked_reason.lower()
 
-      accessory_attached[0] = False
-      now[0] += HOST_POLL_INTERVAL
-      scroller._update_state()
-      assert scroller.active is True
-      assert scroller.blocked_reason is None
+    accessory_attached[0] = False
+    now[0] += HOST_POLL_INTERVAL
+    scroller._update_state()
+    assert scroller.active is True
+    assert scroller.blocked_reason is None
 
   def test_daemon_error_shows_retry_button_and_restarts_on_click(self):
     state = _FakeUIState(offroad=True, ignition=False)
     now = [100.0]
-    scroller = self._make_scroller()
+    session = UsbExportSession(
+      ui_state=state,
+      device=MagicMock(),
+      chestnut_on_primary_usb=lambda: False,
+      usb_host_connected=lambda: False,
+      clock=lambda: now[0],
+    )
+    scroller = self._make_scroller(session)
 
-    with (
-      patch.object(mici_usb_export, "ui_state", state),
-      patch.object(mici_usb_export, "device", MagicMock()),
-      patch.object(mici_usb_export, "chestnut_on_primary_usb", return_value=False),
-      patch.object(mici_usb_export, "usb_host_connected", return_value=False),
-      patch.object(mici_usb_export.time, "monotonic", side_effect=lambda: now[0]),
-    ):
-      scroller.show_event()
-      assert scroller._retry_btn.is_visible is False
+    scroller.show_event()
+    assert scroller._retry_btn.is_visible is False
 
-      state.params.put(USB_EXPORT_STATUS_PARAM, "error:NBD unavailable")
-      state.params.put_bool("UsbExportMode", False)
-      now[0] += HOST_POLL_INTERVAL
-      scroller._update_state()
-      assert scroller.active is False
-      assert scroller.error_message == "NBD unavailable"
-      assert scroller._retry_btn.is_visible is True
-      assert scroller._clips_card.is_visible is False
+    state.params.put(USB_EXPORT_STATUS_PARAM, "error:NBD unavailable")
+    state.params.put_bool("UsbExportMode", False)
+    now[0] += HOST_POLL_INTERVAL
+    scroller._update_state()
+    assert scroller.active is False
+    assert scroller.error_message == "NBD unavailable"
+    assert scroller._retry_btn.is_visible is True
+    assert scroller._clips_card.is_visible is False
 
-      assert scroller._retry_btn._click_callback is not None
-      scroller._retry_btn._click_callback()
-      assert scroller.active is True
-      assert scroller.error_message is None
-      assert scroller._retry_btn.is_visible is False
-      assert state.params.get(USB_EXPORT_STATUS_PARAM) == USB_EXPORT_STATUS_STARTING
-      assert state.params.get_bool("UsbExportMode") is True
+    assert scroller._retry_btn._click_callback is not None
+    scroller._retry_btn._click_callback()
+    assert scroller.active is True
+    assert scroller.error_message is None
+    assert scroller._retry_btn.is_visible is False
+    assert state.params.get(USB_EXPORT_STATUS_PARAM) == USB_EXPORT_STATUS_STARTING
+    assert state.params.get_bool("UsbExportMode") is True
 
 
 if __name__ == "__main__":

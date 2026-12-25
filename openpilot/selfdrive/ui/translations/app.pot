@@ -141,6 +141,14 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum 1 character"
+msgstr ""
+
+#: openpilot/system/ui/widgets/keyboard.py
+msgid "Minimum {} characters"
+msgstr ""
+
 #: openpilot/system/ui/widgets/list_view.py
 msgid "Error"
 msgstr ""
@@ -608,6 +616,10 @@ msgid "Disconnect the USB accessory from the primary USB-C port before using USB
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "USB Export Mode failed to start. Check the USB connection and try again."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Waiting for USB-C computer connection..."
 msgstr ""
 
@@ -630,10 +642,6 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Connected to computer (Read-Only)"
-msgstr ""
-
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
-msgid "USB Export Mode failed to start. Check the USB connection and try again."
 msgstr ""
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
@@ -1725,6 +1733,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 #: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
 msgid "camera starting"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "Personality"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
@@ -2833,7 +2845,23 @@ msgid "no"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "invalid input"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "scroll for details"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "required"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "max {} chars"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/widgets/dialog.py
+msgid "min {} chars"
 msgstr ""
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
