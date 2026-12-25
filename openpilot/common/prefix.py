@@ -6,8 +6,7 @@ import uuid
 
 from openpilot.common.params import Params
 from openpilot.common.hardware import PC
-from openpilot.common.hardware.hw import Paths
-from openpilot.common.hardware.hw import DEFAULT_DOWNLOAD_CACHE_ROOT
+from openpilot.common.hardware.hw import Paths, default_download_cache_root
 
 class OpenpilotPrefix:
   def __init__(self, prefix: str | None = None, create_dirs_on_enter: bool = True, clean_dirs_on_exit: bool = True, shared_download_cache: bool = False):
@@ -26,7 +25,7 @@ class OpenpilotPrefix:
       self.create_dirs()
 
     if self.shared_download_cache:
-      os.environ["COMMA_CACHE"] = DEFAULT_DOWNLOAD_CACHE_ROOT
+      os.environ.setdefault("COMMA_CACHE", default_download_cache_root())
 
     return self
 

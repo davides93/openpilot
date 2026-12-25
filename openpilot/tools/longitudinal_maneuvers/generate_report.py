@@ -1,41 +1,28 @@
 #!/usr/bin/env python3
-import argparse
-import base64
-import io
-import os
 import math
-import pprint
-import webbrowser
 from collections import defaultdict
 from pathlib import Path
 import matplotlib.pyplot as plt
-from openpilot.common.utils import tabulate
 
-from openpilot.tools.lib.logreader import LogReader
-from openpilot.common.hardware.hw import Paths
-
-
-def format_car_params(CP):
-  return pprint.pformat({k: v for k, v in CP.to_dict().items() if not k.endswith('DEPRECATED')}, indent=2)
+from openpilot.tools.lib.maneuver_report import (
+  build_report_header,
+  figure_to_webp_html,
+  format_car_params as format_car_params,
+  format_cross_time_stats,
+  format_run_header,
+  insert_summary_table,
+  load_route_logreader,
+  parse_report_args,
+  segment_maneuvers,
+  write_report,
+)
 
 
 def report(platform, route, _description, CP, ID, maneuvers):
   output_path = Path(__file__).resolve().parent / "longitudinal_reports"
-  output_fn = output_path / f"{platform}_{route.replace('/', '_')}.html"
-  output_path.mkdir(exist_ok=True)
   target_cross_times = defaultdict(list)
 
-  builder = [
-    "<style>summary { cursor: pointer; }\n td, th { padding: 8px; } </style>\n",
-    "<h1>Longitudinal maneuver report</h1>\n",
-    f"<h3>{platform}</h3>\n",
-    f"<h3>{route}</h3>\n",
-    f"<h3>{ID.gitCommit}, {ID.gitBranch}, {ID.gitRemote}</h3>\n",
-  ]
-  if _description is not None:
-    builder.append(f"<h3>Description: {_description}</h3>\n")
-  builder.append(f"<details><summary><h3 style='display: inline-block;'>CarParams</h3></summary><pre>{format_car_params(CP)}</pre></details>\n")
-  builder.append('{ summary }')  # to be replaced below
+  builder = build_report_header("Longitudinal maneuver report", platform, route, _description, CP, ID)
   for description, runs in maneuvers:
     print(f'plotting maneuver: {description}, runs: {len(runs)}')
     builder.append("<div style='border-top: 1px solid #000; margin: 20px 0;'></div>\n")
@@ -58,10 +45,7 @@ def report(platform, route, _description, CP, ID, maneuvers):
       longActive = [m.longActive for m in carControl]
       maneuver_valid = all(longActive) and (not any(cs.cruiseState.standstill for cs in carState) or CP.autoResumeSng)
 
-      _open = 'open' if maneuver_valid else ''
-      title = f'Run #{int(run)+1}' + (' <span style="color: red">(invalid maneuver!)</span>' if not maneuver_valid else '')
-
-      builder.append(f"<details {_open}><summary><h3 style='display: inline-block;'>{title}</h3></summary>\n")
+      builder.append(format_run_header(run, maneuver_valid))
 
       # get first acceleration target and first intersection
       aTarget = longitudinalPlan[0].aTarget
@@ -120,68 +104,28 @@ def report(platform, route, _description, CP, ID, maneuvers):
       ax[-1].set_xlabel("Time (s)")
       fig.tight_layout()
 
-      buffer = io.BytesIO()
-      fig.savefig(buffer, format='webp')
-      plt.close(fig)
-      buffer.seek(0)
-      builder.append(f"<img src='data:image/webp;base64,{base64.b64encode(buffer.getvalue()).decode()}' style='width:100%; max-width:800px;'>\n")
+      builder.append(figure_to_webp_html(fig))
       builder.append("</details>\n")
 
-  summary = ["<h2>Summary</h2>\n"]
   cols = ['maneuver', 'crossed', 'runs', 'mean', 'min', 'max']
   table = []
   for description, runs in maneuvers:
     times = target_cross_times[description]
-    l = [description, len(times), len(runs)]
-    if len(times):
-      l.extend([round(sum(times) / len(times), 2), round(min(times), 2), round(max(times), 2)])
-    table.append(l)
-  summary.append(tabulate(table, headers=cols, tablefmt='html', numalign='left') + '\n')
+    table.append([description, len(times), len(runs), *format_cross_time_stats(times)])
+  insert_summary_table(builder, table, cols)
 
-  sum_idx = builder.index('{ summary }')
-  builder[sum_idx:sum_idx + 1] = summary
-
-  with open(output_fn, "w") as f:
-    f.write(''.join(builder))
-
-  print(f"\nOpening report: {output_fn}\n")
-  webbrowser.open_new_tab(str(output_fn))
+  write_report(output_path, platform, route, builder)
 
 
 if __name__ == '__main__':
-  parser = argparse.ArgumentParser(description='Generate longitudinal maneuver report from route')
-  parser.add_argument('route', type=str, help='Route name (e.g. 00000000--5f742174be)')
-  parser.add_argument('description', type=str, nargs='?')
-
-  args = parser.parse_args()
-
-  if '/' in args.route or '|' in args.route:
-    lr = LogReader(args.route)
-  else:
-    segs = [seg for seg in os.listdir(Paths.log_root()) if args.route in seg]
-    lr = LogReader([os.path.join(Paths.log_root(), seg, 'rlog.zst') for seg in segs])
+  args = parse_report_args('Generate longitudinal maneuver report from route')
+  lr = load_route_logreader(args.route, only_union_types=False)
 
   CP = lr.first('carParams')
   ID = lr.first('initData')
   platform = CP.carFingerprint
   print('processing report for', platform)
 
-  maneuvers: list[tuple[str, list[list]]] = []
-  active_prev = False
-  description_prev = None
-
-  for msg in lr:
-    if msg.which() == 'alertDebug':
-      active = 'Maneuver Active' in msg.alertDebug.alertText1
-      if active and not active_prev:
-        if msg.alertDebug.alertText2 == description_prev:
-          maneuvers[-1][1].append([])
-        else:
-          maneuvers.append((msg.alertDebug.alertText2, [[]]))
-        description_prev = maneuvers[-1][0]
-      active_prev = active
-
-    if active_prev:
-      maneuvers[-1][1][-1].append(msg)
+  maneuvers = segment_maneuvers(lr, lambda text: 'Maneuver Active' in text)
 
   report(platform, args.route, args.description, CP, ID, maneuvers)

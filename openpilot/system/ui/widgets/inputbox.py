@@ -27,7 +27,10 @@ class InputBox(Widget):
     self._repeat_rate = KEY_REPEAT_INTERVAL
     self._text_offset = 0
     self._visible_width = 0
+    self._font_size = 80
+    self._text_offset_dirty = False
     self._last_char_time = 0  # Track when last character was added
+    self._revealed_char_index: int | None = None
     self._masked_length = 0  # How many characters are currently masked
 
   @property
@@ -38,20 +41,43 @@ class InputBox(Widget):
   def text(self, value):
     self._input_text = value[: self._max_text_size]
     self._cursor_position = len(self._input_text)
-    self._update_text_offset()
+    self._clear_revealed_char()
+    if self._visible_width == 0:
+      self._text_offset_dirty = True
+    else:
+      self._update_text_offset()
+
+  def set_max_text_size(self, max_text_size: int):
+    self._max_text_size = max_text_size
+    if len(self._input_text) > max_text_size:
+      self._input_text = self._input_text[:max_text_size]
+      self._cursor_position = min(self._cursor_position, len(self._input_text))
+      self._clear_revealed_char()
+      self._update_text_offset()
 
   def set_password_mode(self, password_mode):
+    if self._password_mode == password_mode:
+      return
     self._password_mode = password_mode
+    self._clear_revealed_char()
+    self._update_text_offset()
+
+  def _clear_revealed_char(self):
+    self._last_char_time = 0
+    self._revealed_char_index = None
 
   def clear(self):
     self._input_text = ''
     self._cursor_position = 0
     self._text_offset = 0
+    self._text_offset_dirty = False
+    self._clear_revealed_char()
 
   def set_cursor_position(self, position):
     """Set the cursor position and reset the blink timer."""
     if 0 <= position <= len(self._input_text):
       self._cursor_position = position
+      self._clear_revealed_char()
       self._last_blink_time = time.monotonic()
       self._show_cursor = True
       self._update_text_offset()
@@ -59,6 +85,7 @@ class InputBox(Widget):
   def _update_text_offset(self):
     """Ensure the cursor is visible by adjusting text offset."""
     if self._visible_width == 0:
+      self._text_offset_dirty = True
       return
 
     font = gui_app.font()
@@ -70,7 +97,11 @@ class InputBox(Widget):
     else:
       cursor_x = 0
 
-    visible_width = self._visible_width - (padding * 2)
+    visible_width = max(0, self._visible_width - (padding * 2))
+    total_width = measure_text_cached(font, display_text, self._font_size).x if display_text else 0
+    max_offset = max(0, total_width - visible_width + padding) if total_width > visible_width else 0
+    if self._text_offset > max_offset:
+      self._text_offset = max_offset
 
     # Adjust offset if cursor would be outside visible area
     if cursor_x < self._text_offset:
@@ -81,17 +112,21 @@ class InputBox(Widget):
   def add_char_at_cursor(self, char):
     """Add a character at the current cursor position."""
     if len(self._input_text) < self._max_text_size:
+      inserted_index = self._cursor_position
       self._input_text = self._input_text[: self._cursor_position] + char + self._input_text[self._cursor_position:]
       self.set_cursor_position(self._cursor_position + 1)
 
       if self._password_mode:
         self._last_char_time = time.monotonic()
+        self._revealed_char_index = inserted_index
+        self._update_text_offset()
 
       return True
     return False
 
   def delete_char_before_cursor(self):
     """Delete the character before the cursor position (backspace)."""
+    self._clear_revealed_char()
     if self._cursor_position > 0:
       self._input_text = self._input_text[: self._cursor_position - 1] + self._input_text[self._cursor_position:]
       self.set_cursor_position(self._cursor_position - 1)
@@ -100,6 +135,7 @@ class InputBox(Widget):
 
   def delete_char_at_cursor(self):
     """Delete the character at the cursor position (delete)."""
+    self._clear_revealed_char()
     if self._cursor_position < len(self._input_text):
       self._input_text = self._input_text[: self._cursor_position] + self._input_text[self._cursor_position + 1:]
       self.set_cursor_position(self._cursor_position)
@@ -108,8 +144,16 @@ class InputBox(Widget):
 
   def _render(self, rect, color=rl.BLACK, border_color=rl.DARKGRAY, text_color=rl.WHITE, font_size=80):
     # Store dimensions for text offset calculations
+    needs_offset_update = (
+      self._text_offset_dirty
+      or self._visible_width != rect.width
+      or self._font_size != font_size
+    )
     self._visible_width = rect.width
     self._font_size = font_size
+    if needs_offset_update:
+      self._text_offset_dirty = False
+      self._update_text_offset()
 
     # Draw input box
     rl.draw_rectangle_rec(rect, color)
@@ -160,13 +204,13 @@ class InputBox(Widget):
     if not self._password_mode:
       return self._input_text
 
-    # Show character at last edited position if within delay window
+    # Show character at exact inserted position if within delay window
     masked_text = PASSWORD_MASK_CHAR * len(self._input_text)
-    recent_edit = time.monotonic() - self._last_char_time < PASSWORD_MASK_DELAY
-    if recent_edit and self._input_text:
-      last_pos = max(0, self._cursor_position - 1)
-      if last_pos < len(self._input_text):
-        return masked_text[:last_pos] + self._input_text[last_pos] + masked_text[last_pos + 1:]
+    if self._revealed_char_index is not None:
+      if time.monotonic() - self._last_char_time < PASSWORD_MASK_DELAY and 0 <= self._revealed_char_index < len(self._input_text):
+        idx = self._revealed_char_index
+        return masked_text[:idx] + self._input_text[idx] + masked_text[idx + 1:]
+      self._clear_revealed_char()
 
     return masked_text
 

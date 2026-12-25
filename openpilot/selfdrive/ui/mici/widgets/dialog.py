@@ -113,14 +113,21 @@ class BigInputDialog(BigDialogBase):
                minimum_length: int = 1,
                confirm_callback: Callable[[str], None] | None = None,
                auto_return_to_letters: str = "",
-               text_validator: Callable[[str], bool] | None = None):
+               text_validator: Callable[[str], bool] | None = None,
+               max_length: int | None = None):
     super().__init__()
+    self._minimum_length = minimum_length
+    self._max_length = max_length
     self._hint_label = UnifiedLabel(hint, font_size=35, text_color=rl.Color(255, 255, 255, int(255 * 0.35)),
                                     font_weight=FontWeight.MEDIUM)
-    self._keyboard = MiciKeyboard(auto_return_to_letters=auto_return_to_letters)
+    self._keyboard = MiciKeyboard(auto_return_to_letters=auto_return_to_letters, max_length=max_length)
     self._keyboard.set_text(default_text)
     self._keyboard.set_enabled(lambda: self.enabled and not self.is_dismissing)  # for nav stack + NavWidget
-    self._text_valid = lambda text: len(text) >= minimum_length and (text_validator is None or text_validator(text))
+    self._text_valid = lambda text: (
+      len(text) >= minimum_length
+      and (max_length is None or len(text) <= max_length)
+      and (text_validator is None or text_validator(text))
+    )
 
     self._backspace_held_time: float | None = None
     self._backspace_repeated: bool = False
@@ -179,6 +186,15 @@ class BigInputDialog(BigDialogBase):
     else:
       self._backspace_held_time = None
 
+  def _validation_hint(self, text: str) -> str:
+    if self._text_valid(text):
+      return ""
+    if len(text) < self._minimum_length:
+      return tr("required") if self._minimum_length == 1 else tr("min {} chars").format(self._minimum_length)
+    if self._max_length is not None and len(text) > self._max_length:
+      return tr("max {} chars").format(self._max_length)
+    return tr("invalid input")
+
   def _render(self, _):
     # draw current text so far below everything. text floats left but always stays in view
     text = self._keyboard.text()
@@ -186,9 +202,10 @@ class BigInputDialog(BigDialogBase):
     text_size = measure_text_cached(gui_app.font(FontWeight.ROMAN), text + candidate_char or self._hint_label.text, self.TEXT_INPUT_SIZE)
 
     bg_block_margin = 5
-    text_x = PADDING / 2 + self._enter_img.width + PADDING
+    left_inset = PADDING / 2 + self._enter_img.width + PADDING
+    text_x = self._rect.x + left_inset
     text_field_rect = rl.Rectangle(text_x, self._rect.y + PADDING - bg_block_margin,
-                                   self._rect.width - text_x * 2,
+                                   self._rect.width - left_inset * 2,
                                    text_size.y)
 
     # draw text input
@@ -226,20 +243,27 @@ class BigInputDialog(BigDialogBase):
     self._backspace_img_alpha.update(255 * bool(text))
     if self._backspace_img_alpha.x > 1:
       color = rl.Color(255, 255, 255, int(self._backspace_img_alpha.x))
-      rl.draw_texture_ex(self._backspace_img, rl.Vector2(self._rect.width - self._backspace_img.width - 27, self._rect.y + 14), 0.0, 1.0, color)
+      rl.draw_texture_ex(self._backspace_img, rl.Vector2(self._rect.x + self._rect.width - self._backspace_img.width - 27, self._rect.y + 14), 0.0, 1.0, color)
 
     if not text and self._hint_label.text and not candidate_char:
       # draw description if no text entered yet and not drawing candidate char
       hint_rect = rl.Rectangle(text_field_rect.x, text_field_rect.y,
-                               self._rect.width - text_field_rect.x - PADDING,
+                               self._rect.width - left_inset - PADDING,
                                text_field_rect.height)
       self._hint_label.render(hint_rect)
 
+    validation_hint = self._validation_hint(text)
+    if validation_hint:
+      hint_y = min(text_field_rect.y + text_field_rect.height + 2,
+                   self._rect.y + self._rect.height - self._keyboard.get_keyboard_height() - 20)
+      rl.draw_text_ex(gui_app.font(FontWeight.ROMAN), validation_hint,
+                      rl.Vector2(text_field_rect.x, hint_y), 18, 0, rl.Color(255, 255, 255, int(255 * 0.55)))
+
     # TODO: move to update state
     # make rect take up entire area so it's easier to click
-    self._top_left_button_rect = rl.Rectangle(self._rect.x, self._rect.y, text_field_rect.x, self._rect.height - self._keyboard.get_keyboard_height())
+    self._top_left_button_rect = rl.Rectangle(self._rect.x, self._rect.y, left_inset, self._rect.height - self._keyboard.get_keyboard_height())
     self._top_right_button_rect = rl.Rectangle(text_field_rect.x + text_field_rect.width, self._rect.y,
-                                               self._rect.width - (text_field_rect.x + text_field_rect.width), self._top_left_button_rect.height)
+                                               left_inset, self._top_left_button_rect.height)
 
     # draw enter button
     self._enter_img_alpha.update(255 if self._text_valid(text) else 0)

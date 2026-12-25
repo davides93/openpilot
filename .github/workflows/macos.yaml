@@ -20,6 +20,7 @@ on:
       - .python-version
       - tools/op.sh
       - tools/setup_dependencies.sh
+      - .github/actions/setup-openpilot/**
       - .github/workflows/macos.yaml
   schedule:
     - cron: '0 7 * * *'
@@ -41,10 +42,16 @@ env:
 
 jobs:
   build_mac:
-    name: build macOS
+    name: ${{ matrix.runner == 'macos-15' && 'build macOS (without models)' || 'build macOS' }}
     permissions:
       contents: read
-    runs-on: ${{ ((github.repository == 'commaai/openpilot') && ((github.event_name != 'pull_request') || (github.event.pull_request.head.repo.full_name == 'commaai/openpilot'))) && 'namespace-profile-macos-8x14' || 'macos-15' }}
+    strategy:
+      matrix:
+        runner:
+          - ${{ github.repository == 'commaai/openpilot' &&
+               (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'commaai/openpilot') &&
+               'namespace-profile-macos-8x14' || 'macos-15' }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,6 +59,14 @@ jobs:
       run: |
         FILTERED=$(echo "$PATH" | tr ':' '\n' | grep -v '/opt/homebrew' | tr '\n' ':')
         echo "PATH=${FILTERED}/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" >> $GITHUB_ENV
-    - run: ./tools/op.sh setup
-    - name: Building openpilot
-      run: tools/op.sh build
+    - uses: ./.github/actions/setup-openpilot
+      with:
+        cache-scons: true
+    - name: Build openpilot without models
+      if: matrix.runner == 'macos-15'
+      run: tools/op.sh build --skip-model-build
+    - name: Build openpilot and verify model artifacts
+      if: matrix.runner != 'macos-15'
+      run: |
+        tools/op.sh build
+        tools/op.sh build verify-model-artifacts

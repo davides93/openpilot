@@ -1,15 +1,19 @@
+from collections.abc import Callable
 import numpy as np
 import raylib_nb as rl
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.mici.onroad import DIMMED_ICON_ALPHA
 from openpilot.selfdrive.ui.mici.onroad.status import StatusFade
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
-from openpilot.system.ui.lib.application import gui_app
+from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.widgets import Widget
+
+HIT_TOP_Y = 70
+HIT_BOTTOM_Y = 172
 
 
 class LongIndicator(Widget):
-  def __init__(self):
+  def __init__(self, on_personality_changed: Callable[[int], None] | None = None):
     super().__init__()
     self._icons = [(self._texture('car', 40, 31), 96), (self._texture('distance_1', 33, 8), 123),
                    (self._texture('distance_2', 40, 9), 138), (self._texture('distance_3', 48, 10), 155)]
@@ -18,16 +22,45 @@ class LongIndicator(Widget):
     self._status = StatusFade(0.1)
     self._txt_speed_dial = self._texture('speed_dial', 56, 48)
     self._should_draw = self._has_lead = False
+    self._tap_enabled = False
+    self._tap_consumed = False
+    self._on_personality_changed = on_personality_changed
+    self.set_enabled(self._can_tap)
 
   @staticmethod
   def _texture(name: str, width: int, height: int) -> rl.Texture:
     return gui_app.texture(f'icons_mici/longitudinal/{name}.png', width, height, keep_aspect_ratio=False)
 
+  def _can_tap(self) -> bool:
+    return bool(ui_state.has_longitudinal_control and self._should_draw and self._tap_enabled)
+
+  @property
+  def _hit_rect(self) -> rl.Rectangle:
+    base = super()._hit_rect
+    top = min(base.y + HIT_TOP_Y, base.y + base.height)
+    bottom = min(base.y + HIT_BOTTOM_Y, base.y + base.height)
+    return rl.Rectangle(base.x, top, base.width, max(0.0, bottom - top))
+
   def set_should_draw(self, should_draw: bool):
     self._should_draw = should_draw
 
+  def set_tap_enabled(self, tap_enabled: bool):
+    self._tap_enabled = tap_enabled
+
   def set_has_lead(self, has_lead: bool):
     self._has_lead = has_lead
+
+  def consume_tap(self) -> bool:
+    consumed, self._tap_consumed = self._tap_consumed, False
+    return consumed
+
+  def _handle_mouse_release(self, mouse_pos: MousePos) -> None:
+    if not self._can_tap():
+      return
+    self._tap_consumed = True
+    new_personality = ui_state.cycle_personality()
+    if new_personality is not None and self._on_personality_changed is not None:
+      self._on_personality_changed(new_personality)
 
   def _render(self, rect: rl.Rectangle) -> None:
     long = ui_state.has_longitudinal_control
@@ -36,8 +69,7 @@ class LongIndicator(Widget):
     dial_rect = rl.Rectangle(rect.x - 2, rect.y, rect.width, rect.height)
     self._draw_centered(self._txt_speed_dial, dial_rect, 120, (0.9 - (0.9 - DIMMED_ICON_ALPHA) * disengaged) * dial_alpha)
 
-    live = ui_state.started and ui_state.received_since_started('selfdriveState')
-    personality = ui_state.sm['selfdriveState'].personality.raw if live else ui_state.personality_param
+    personality = ui_state.active_personality()
     lit_alpha = 0.9 + (0.63 - 0.9) * disengaged
     for i, ((txt, y), f) in enumerate(zip(self._icons, self._lit_filters, strict=True)):
       lit = f.update(self._has_lead if i == 0 else i <= personality + 1)

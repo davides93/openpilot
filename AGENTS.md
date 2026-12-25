@@ -27,7 +27,7 @@ The `scripts/pre-commit` hook runs automatically before `git commit` records a c
 - **Automatic installation**: Installed by `tools/op.sh setup` on local machines (when `CI` is unset).
 - **Manual installation**: Run `tools/op.sh pre-commit` to install or refresh the `pre-commit` hook in the Git common hooks directory (`$(git rev-parse --git-common-dir)/hooks/pre-commit`, working in both standard clones and git worktrees).
 - **Custom hook preservation**: If a non-openpilot `pre-commit` script already exists in the Git common hooks directory, `tools/op.sh pre-commit` moves it to `pre-commit.d/pre-commit` in that hooks directory and invokes it before running openpilot's checks. `pre-push` (managed by `lfs.py`) is never modified.
-- **What it checks**: Invokes `scripts/lint/lint.sh --staged`, which runs `ruff`, `ty`, `codespell`, `check_shell`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, and `check_nomerge_comments` on staged files, plus `check_dependencies` whenever `pyproject.toml` or `uv.lock` is staged.
+- **What it checks**: Invokes `scripts/lint/lint.sh --staged`, which runs `ruff`, `ty`, `codespell`, `check_shell`, `check_indentation`, `check_added_large_files`, `check_shebang_scripts_are_executable`, `check_shebang_format`, and `check_nomerge_comments` on staged files, plus `check_dependencies` whenever `pyproject.toml` or `uv.lock` is staged, `check_workflow_actions` whenever `.github/workflows/*.y*ml` or `.github/actions/**/action.y*ml` files are staged, and `check_workflow_permissions` whenever `.github/workflows/*.y*ml` files are staged.
 - **Legacy `post-commit` hook**: `tools/op.sh post-commit` (`scripts/post-commit`) remains available for backward compatibility but is deprecated in favor of `tools/op.sh pre-commit`, because `post-commit` runs after commit creation and uses `--fast` (which skips `ty` and `codespell`).
 
 ## Local Checks (CI Parity)
@@ -36,7 +36,7 @@ Run these commands locally before opening or updating a pull request to match th
 
 ### Static Analysis (`static_analysis` job)
 
-`scripts/lint/lint.sh` checks all tracked files in `openpilot/`, `scripts/`, `tools/`, `docs/`, and root Python files (`lfs.py`), while excluding git submodules (`msgq_repo`, `opendbc_repo`, `panda`, `rednose_repo`, `teleoprtc_repo`, `tinygrad_repo`).
+`scripts/lint/lint.sh` checks all tracked files in `openpilot/`, `scripts/`, `tools/`, `docs/`, `mobile_observer/`, and root Python files (`lfs.py`), while excluding git submodules (`msgq_repo`, `opendbc_repo`, `panda`, `rednose_repo`, `teleoprtc_repo`, `tinygrad_repo`).
 
 ```bash
 tools/op.sh lint
@@ -78,7 +78,7 @@ RAYLIB_BACKEND=headless tools/op.sh test
   - `-v`, `--verbose` — show every test
   - `--durations N` — show `N` slowest tests (`0` shows all; default `10`)
   - `-W {error,default,always,ignore}`, `--warnings {error,default,always,ignore}` — warning filter (default: `error`)
-- **Native test parity (`CI=1`)**: `openpilot/test_native.py` skips missing native test binaries when `CI` is unset, whereas CI sets `CI=1` and fails if any expected binary is unbuilt. For full CI parity, build first with `tools/op.sh build` and run:
+- **Native test parity (`CI=1`)**: To run native C++ tests after `tools/op.sh build`, run `tools/op.sh test openpilot/test_native.py`. `openpilot/test_native.py` skips missing native test binaries when `CI` is unset, whereas CI sets `CI=1` and fails if any expected binary is unbuilt. For full CI parity, build first with `tools/op.sh build` and run:
   ```bash
   CI=1 RAYLIB_BACKEND=headless tools/op.sh test
   ```
@@ -108,10 +108,13 @@ RAYLIB_BACKEND=headless python3 openpilot/selfdrive/ui/tests/diff/replay.py --bi
 
 ### Mobile Observer (`.github/workflows/mobile-observer.yml`)
 
-Triggered on changes under `mobile_observer/**` or `.github/workflows/mobile-observer*.yml`.
+Triggered on changes under `mobile_observer/**` or `.github/workflows/mobile-observer*.yml`. `mobile_observer/` maintains its own pinned CI requirements file (`mobile_observer/requirements-ci.txt`) so its dependencies stay isolated from root `pyproject.toml` and `uv.lock`.
 
-- **Model tests** (`model` job; requires LFS weights and `onnxruntime`, `numpy`, `pytest`, `zstandard`, `setproctitle`):
+- **Model tests** (`model` job; requires LFS weights): install into a separate virtual environment so the root `.venv` is not modified, then run `pytest`:
   ```bash
+  python3 -m venv .venv-mobile-observer
+  source .venv-mobile-observer/bin/activate
+  pip install -r mobile_observer/requirements-ci.txt
   python3 -m pytest -q -s mobile_observer/tests
   ```
 - **Android unit tests and debug APK build** (`android` job; requires Java 17, Gradle 8.7, and `driving_supercombo.onnx` in `mobile_observer/android/app/src/main/assets`):

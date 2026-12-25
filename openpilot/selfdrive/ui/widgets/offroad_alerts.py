@@ -3,7 +3,7 @@ from __future__ import annotations
 import raylib_nb as rl
 from enum import IntEnum
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from openpilot.common.params import Params
@@ -26,6 +26,11 @@ from openpilot.selfdrive.ui.widgets.vehicle_diagnostics_dialog import VehicleDia
 
 if TYPE_CHECKING:
   from openpilot.selfdrive.ui.layouts.settings.settings import PanelType
+
+
+OFFROAD_ALERT_KEYS: tuple[str, ...] = tuple(
+  key for key in OFFROAD_ALERTS if key != "Offroad_Pairing"
+)
 
 
 class AlertColors:
@@ -136,7 +141,7 @@ class AbstractAlert(Widget, ABC):
     self.dismiss_btn.set_click_callback(self.dismiss_callback)
 
   @abstractmethod
-  def refresh(self) -> bool:
+  def refresh(self) -> int | bool:
     pass
 
   @abstractmethod
@@ -224,9 +229,10 @@ class OffroadAlert(AbstractAlert):
     gui_app.push_widget(VehicleDiagnosticsDialog(on_alert_dismissed=self._on_vehicle_diagnostics_dismissed))
 
   def _on_vehicle_diagnostics_dismissed(self):
-    active_count = self.refresh()
     if self._on_alert_dismissed_callback:
       self._on_alert_dismissed_callback()
+      return
+    active_count = self.refresh()
     if active_count == 0 and self.dismiss_callback:
       self.dismiss_callback()
 
@@ -274,7 +280,7 @@ class OffroadAlert(AbstractAlert):
       from openpilot.selfdrive.ui.widgets.pairing_dialog import PairingDialog
       gui_app.push_widget(PairingDialog())
 
-  def refresh(self):
+  def refresh(self, alert_values: Mapping[str, dict | None] | None = None) -> int:
     if not self.sorted_alerts:
       self._build_alerts()
 
@@ -283,7 +289,7 @@ class OffroadAlert(AbstractAlert):
 
     for alert_data in self.sorted_alerts:
       text = ""
-      alert_json = self.params.get(alert_data.key)
+      alert_json = self.params.get(alert_data.key) if alert_values is None else alert_values.get(alert_data.key)
 
       if alert_json:
         text = alert_json.get("text", "").replace("%1", alert_json.get("extra", ""))
@@ -441,17 +447,31 @@ class UpdateAlert(AbstractAlert):
   def __init__(self):
     super().__init__(has_reboot_btn=True)
     self.release_notes = ""
+    self._last_html: str | None = None
     self._html_renderer = HtmlRenderer(text="")
 
-  def refresh(self) -> bool:
-    update_available: bool = self.params.get_bool("UpdateAvailable")
+  def refresh(self, update_available: bool | None = None, release_notes: bytes | str | None = None) -> bool:
+    if update_available is None:
+      update_available = self.params.get_bool("UpdateAvailable")
+      if update_available:
+        release_notes = self.params.get("UpdaterNewReleaseNotes")
+
     no_release_notes = "<h2>" + tr("No release notes available.") + "</h2>"
 
     if update_available:
-      self.release_notes = (self.params.get("UpdaterNewReleaseNotes") or b"").decode("utf8").strip()
-      self._html_renderer.parse_html_content(self.release_notes or no_release_notes)
+      if isinstance(release_notes, bytes):
+        self.release_notes = release_notes.decode("utf8").strip()
+      elif isinstance(release_notes, str):
+        self.release_notes = release_notes.strip()
+      else:
+        self.release_notes = ""
+      target_html = self.release_notes or no_release_notes
     else:
-      self._html_renderer.parse_html_content(no_release_notes)
+      target_html = no_release_notes
+
+    if target_html != self._last_html:
+      self._html_renderer.parse_html_content(target_html)
+      self._last_html = target_html
 
     return update_available
 
