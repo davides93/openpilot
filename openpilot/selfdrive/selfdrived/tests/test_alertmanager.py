@@ -1,3 +1,4 @@
+import copy
 import json
 import random
 import threading
@@ -73,6 +74,7 @@ class TestAlertManager(OpenpilotTestCase):
         event = random.choice([e for e in EVENTS.values() if len(e)])
         alert = random.choice(list(event.values()))
 
+      alert = copy.copy(alert)
       alert.duration = duration
 
       # check two cases:

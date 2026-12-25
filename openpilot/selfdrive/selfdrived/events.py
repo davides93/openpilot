@@ -623,6 +623,14 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.ldw, AudibleAlert.prompt, 3.),
   },
 
+  EventName.leadDeparture: {
+    ET.PERMANENT: Alert(
+      "Lead Vehicle Departed",
+      "",
+      AlertStatus.normal, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.leadDeparture, 2.),
+  },
+
   # ********** events only containing alerts that display while engaged **********
 
   EventName.steerTempUnavailableSilent: {
@@ -1151,6 +1159,13 @@ if HARDWARE.get_device_type() == 'mici':
         "",
         AlertStatus.userPrompt, AlertSize.small,
         Priority.LOW, VisualAlert.none, AudibleAlert.none, .2),
+    },
+    EventName.leadDeparture: {
+      ET.PERMANENT: Alert(
+        "Lead Departed",
+        "",
+        AlertStatus.normal, AlertSize.small,
+        Priority.LOW, VisualAlert.none, AudibleAlert.leadDeparture, 2.),
     },
     EventName.preLaneChangeLeft: {
       ET.WARNING: Alert(

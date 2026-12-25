@@ -113,7 +113,6 @@ msgid "Account"
 msgstr "계정"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Active"
 msgstr "활성"
 
@@ -130,7 +129,6 @@ msgid "Advanced"
 msgstr "고급"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Aggressive"
 msgstr "공격적"
 
@@ -186,6 +184,7 @@ msgstr "기기를 초기화하시겠습니까?"
 msgid "Are you sure you want to restore saved settings? Current preferences will be overwritten."
 msgstr "저장된 설정을 복원하시겠습니까? 현재 설정을 덮어씁니다."
 
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Are you sure you want to uninstall?"
 msgstr "정말 제거하시겠습니까?"
@@ -286,7 +285,6 @@ msgid "Branch"
 msgstr "브랜치"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Bright"
 msgstr "밝게"
 
@@ -315,8 +313,6 @@ msgstr "실내 카메라"
 msgid "Camera starting..."
 msgstr "카메라 시작 중..."
 
-#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -366,7 +362,6 @@ msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\"를 눌러 오른쪽의 QR 코드를 스캔하세요"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 msgid "Close"
 msgstr "닫기"
 
@@ -503,6 +498,10 @@ msgid "Disable to use your car's stock driver assistance."
 msgstr "비활성화하면 차량 기본 운전자 보조 기능을 사용합니다."
 
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
+msgid "Disconnect Chestnut from the primary USB-C port before using USB Export Mode."
+msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 Chestnut을 분리하세요."
+
+#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Disconnect the USB accessory from the primary USB-C port before using USB Export Mode."
 msgstr "USB 내보내기 모드를 사용하기 전에 기본 USB-C 포트에서 USB 액세서리를 분리하세요."
 
@@ -530,9 +529,7 @@ msgstr "해제 후 재시작"
 msgid "Disengage to Reset Calibration"
 msgstr "해제 후 캘리브레이션 재설정"
 
-#: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Disengage to {}"
 msgstr "해제하여 {}"
 
@@ -587,7 +584,6 @@ msgid "Download"
 msgstr "다운로드"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Driver Distracted"
 msgstr "운전자 주의 산만"
 
@@ -1036,6 +1032,10 @@ msgstr "최근: {} · {} · {}"
 msgid "Lateral Maneuver Mode"
 msgstr "횡방향 기동 모드"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Lead Departure Chime"
+msgstr "앞차 출발 알림음"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review the functionality and limitations of openpilot before getting started."
 msgstr "시작하기 전에 openpilot의 기능과 한계를 살펴보겠습니다."
@@ -1313,7 +1313,6 @@ msgid "Panda"
 msgstr "Panda"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Pay Attention"
 msgstr "전방 주시"
 
@@ -1333,7 +1332,13 @@ msgstr "데이터 파티션을 삭제하는 중 권한이 거부되었습니다.
 msgid "Personality"
 msgstr "성향"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "Play a subtle chime and alert when a stopped lead vehicle moves away."
+msgstr "정차 중 앞차가 출발하면 부드러운 알림음과 안내를 표시합니다."
+
 #: openpilot/selfdrive/ui/lib/pairing.py
+#: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "초기 페어링을 완료하려면 Wi‑Fi에 연결하세요"
 
@@ -1446,7 +1451,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "자세한 내용은 docs.comma.ai/limitations에서 확인하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "재시작"
@@ -1455,7 +1459,6 @@ msgstr "재시작"
 msgid "Reboot Device"
 msgstr "장치 재시작"
 
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Reboot and Update"
 msgstr "재시작 및 업데이트"
@@ -1515,7 +1518,6 @@ msgid "Regulatory"
 msgstr "규제 정보"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Relaxed"
 msgstr "편안한"
 
@@ -1535,6 +1537,10 @@ msgstr "원격 스냅샷"
 msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
 msgstr "얼굴이 가리거나 운전자 모니터링이 얼굴을 추적하기 어려운 경우 다시 장착하세요."
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
+msgid "Remove openpilot from this device."
+msgstr "이 장치에서 openpilot을 제거합니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Rename"
 msgstr "이름 변경"
@@ -1548,7 +1554,6 @@ msgid "Request timed out"
 msgstr "요청 시간이 초과되었습니다"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/layouts/settings/profiles.py
 msgid "Reset"
 msgstr "재설정"
 
@@ -1604,7 +1609,6 @@ msgstr "재개를 누르면 이전 최고 속도로 복원됩니다."
 
 #: openpilot/selfdrive/ui/mici/widgets/qr.py
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
-#: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "Retry"
 msgstr "다시 시도"
 
@@ -1747,7 +1751,6 @@ msgid "Software"
 msgstr "소프트웨어"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 msgid "Standard"
 msgstr "표준"
 
@@ -1977,8 +1980,6 @@ msgid "UPGRADE"
 msgstr "업그레이드"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/settings_backup.py
-#: openpilot/selfdrive/ui/widgets/settings_backup_dialog.py
 #: openpilot/selfdrive/ui/widgets/usb_export_dialog.py
 msgid "USB Export Mode"
 msgstr "USB 내보내기 모드"
@@ -2010,7 +2011,6 @@ msgstr "사용 불가"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "제거"
 
@@ -2108,7 +2108,6 @@ msgid "Vehicle & ECUs"
 msgstr "차량 및 ECU"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Vehicle Diagnostics"
@@ -2280,7 +2279,6 @@ msgstr "계정"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/profiles.py
 msgid "active"
 msgstr "활성"
 
@@ -2344,7 +2342,6 @@ msgstr ""
 "순간\n"
 "북마크"
 
-#: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
 msgstr "브랜치"
@@ -2384,7 +2381,6 @@ msgstr ""
 msgid "check for update"
 msgstr "업데이트 확인"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "checking..."
 msgstr "확인 중..."
@@ -2545,7 +2541,7 @@ msgstr "아래"
 msgid "download update"
 msgstr "업데이트 다운로드"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "downloading..."
 msgstr "다운로드 중..."
 
@@ -2671,7 +2667,7 @@ msgstr "불러오기 실패"
 msgid "failed to update"
 msgstr "업데이트 실패"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "finalizing update..."
 msgstr "업데이트 마무리 중..."
 
@@ -2756,7 +2752,6 @@ msgid "km"
 msgstr "km"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
 msgstr "km/h"
@@ -2785,6 +2780,10 @@ msgstr "최근 경로"
 msgid "lateral maneuver mode"
 msgstr "횡방향 기동 모드"
 
+#: openpilot/selfdrive/ui/mici/layouts/settings/driving.py
+msgid "lead departure chime"
+msgstr "앞차 출발 알림음"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
 msgstr "자동 구성을 사용하려면 비워 두세요"
@@ -2798,9 +2797,7 @@ msgid "lifetime"
 msgstr "누적"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/network/network_layout.py
 msgid "loading..."
 msgstr "로딩 중..."
 
@@ -2852,7 +2849,6 @@ msgstr "모델"
 
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
-#: openpilot/selfdrive/ui/lib/driver_profiles.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "mph"
@@ -2870,7 +2866,7 @@ msgstr "네트워크"
 msgid "network usage"
 msgstr "네트워크 사용량"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "never"
 msgstr "없음"
 
@@ -2939,7 +2935,7 @@ msgstr "미설정"
 msgid "not subscribed"
 msgstr "미구독"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "지금"
 
@@ -3364,7 +3360,6 @@ msgstr ""
 "제거"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
-#: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid ""
 "slide to\n"
 "{}"
@@ -3653,7 +3648,7 @@ msgid "{} ALERT"
 msgid_plural "{} ALERTS"
 msgstr[0] "{}건의 알림"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{}일 전"
@@ -3668,12 +3663,12 @@ msgid "{} drive"
 msgid_plural "{} drives"
 msgstr[0] "주행 {}회"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"
 msgid_plural "{} hours ago"
 msgstr[0] "{}시간 전"
 
-#: openpilot/selfdrive/ui/layouts/settings/common.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} minute ago"
 msgid_plural "{} minutes ago"
 msgstr[0] "{}분 전"

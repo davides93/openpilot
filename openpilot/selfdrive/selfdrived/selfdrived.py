@@ -18,8 +18,8 @@ from openpilot.common.gps import get_gps_location_service
 
 from openpilot.selfdrive.car.car_events import CarEvents
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
-from openpilot.selfdrive.selfdrived.events import Events, ET
-from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType
+from openpilot.selfdrive.selfdrived.events import Events, ET, EVENT_NAME
+from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck, ExcessiveActuationType, LeadDepartureDetector
 from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, append_recent_driving_alerts, set_offroad_alert
 
@@ -69,6 +69,7 @@ class SelfdriveD:
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
     self.excessive_actuation_check = ExcessiveActuationCheck()
+    self.lead_departure_detector = LeadDepartureDetector()
     self.excessive_actuation = self.params.get("Offroad_ExcessiveActuation") is not None
     self.big_model_loading = False
     self.big_model_active = False
@@ -104,6 +105,7 @@ class SelfdriveD:
     # read params
     self.is_metric = self.params.get_bool("IsMetric")
     self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
+    self.lead_departure_chime = self.params.get_bool("LeadDepartureChime")
     self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
     self.show_debug_info = self.params.get_bool("ShowDebugInfo")
     self.chestnut_loading = self.params.get_bool("ChestnutLoading")
@@ -304,6 +306,11 @@ class SelfdriveD:
     if self.is_ldw_enabled and self.sm.valid['driverAssistance']:
       if self.sm['driverAssistance'].leftLaneDeparture or self.sm['driverAssistance'].rightLaneDeparture:
         self.events.add(EventName.ldw)
+
+    # Lead vehicle departure chime
+    radar_valid = self.sm.seen['radarState'] and self.sm.valid['radarState'] and self.sm.alive['radarState']
+    if not self.CP.notCar and self.lead_departure_detector.update(CS, self.sm['radarState'], radar_valid, self.lead_departure_chime):
+      self.events.add(EventName.leadDeparture)
 
     # ******************************************************************************************
     #  NOTE: To fork maintainers.
@@ -539,6 +546,9 @@ class SelfdriveD:
                                                                                 self.state_machine.soft_disable_timer, pers,
                                                                                 self.show_debug_info])
     self.AM.add_many(self.sm.frame, alerts)
+    lead_departure_alert_type = f"{EVENT_NAME[EventName.leadDeparture]}/{ET.PERMANENT}"
+    if (CS.gasPressed or not CS.standstill or not self.lead_departure_chime) and lead_departure_alert_type in self.AM.alerts:
+      self.AM.alerts[lead_departure_alert_type].end_frame = -1
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
   def publish_selfdriveState(self, CS):
@@ -598,6 +608,7 @@ class SelfdriveD:
       self.chestnut_active = self.params.get("ChestnutActive")
       self.is_metric = self.params.get_bool("IsMetric")
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
+      self.lead_departure_chime = self.params.get_bool("LeadDepartureChime")
       self.disengage_on_accelerator = self.params.get_bool("DisengageOnAccelerator")
       self.show_debug_info = self.params.get_bool("ShowDebugInfo")
       personality = self.params.get("LongitudinalPersonality", return_default=True)
