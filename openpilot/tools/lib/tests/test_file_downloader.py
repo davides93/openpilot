@@ -62,9 +62,23 @@ class TestFileDownloader(unittest.TestCase):
     self.addCleanup(self.tmpdir.cleanup)
     self.cache_dir = os.path.join(self.tmpdir.name, "cache")
     os.makedirs(self.cache_dir, exist_ok=True)
-    self._orig_env = {k: os.environ.get(k) for k in ("COMMA_CACHE", "OPENPILOT_PREFIX", "XDG_CACHE_HOME", "HOME")}
+    self._orig_env = {
+      k: os.environ.get(k)
+      for k in (
+        "COMMA_CACHE",
+        "OPENPILOT_PREFIX",
+        "XDG_CACHE_HOME",
+        "HOME",
+        "OPENPILOT_MAX_DECOMPRESSED_BYTES",
+        "OPENPILOT_MAX_DECOMPRESSION_RATIO",
+        "OPENPILOT_DECOMPRESSION_RATIO_GRACE_BYTES",
+      )
+    }
     os.environ["COMMA_CACHE"] = self.cache_dir
     os.environ.pop("OPENPILOT_PREFIX", None)
+    os.environ.pop("OPENPILOT_MAX_DECOMPRESSED_BYTES", None)
+    os.environ.pop("OPENPILOT_MAX_DECOMPRESSION_RATIO", None)
+    os.environ.pop("OPENPILOT_DECOMPRESSION_RATIO_GRACE_BYTES", None)
 
   def tearDown(self):
     for k, v in self._orig_env.items():
@@ -272,6 +286,189 @@ class TestFileDownloader(unittest.TestCase):
     with open(out, "rb") as f:
       self.assertEqual(f.read(), raw)
     os.unlink(out)
+
+  def test_decompress_valid_multiframe_and_grace_window(self):
+    cctx = zstd.ZstdCompressor(level=3)
+    # Multi-frame zst and multi-stream bz2
+    part_a = b"frame-a-" * 500
+    part_b = b"frame-b-" * 500
+    multi_zst = cctx.compress(part_a) + cctx.compress(part_b)
+    multi_bz2 = bz2.compress(part_a) + bz2.compress(part_b)
+    # High-ratio payload under the 1 MiB grace window should succeed
+    small_zeros = b"\x00" * (512 * 1024)
+    small_zst = cctx.compress(small_zeros)
+    small_bz2 = bz2.compress(small_zeros)
+
+    for name, compressed, expected in (
+      ("multi.rlog.zst", multi_zst, part_a + part_b),
+      ("multi.qlog.bz2", multi_bz2, part_a + part_b),
+      ("grace.rlog.zst", small_zst, small_zeros),
+      ("grace.qlog.bz2", small_bz2, small_zeros),
+    ):
+      src = os.path.join(self.tmpdir.name, name)
+      dst = os.path.join(self.tmpdir.name, name + ".out")
+      with open(src, "wb") as f:
+        f.write(compressed)
+      file_downloader.decompress_file(src, dst)
+      with open(dst, "rb") as f:
+        self.assertEqual(f.read(), expected)
+
+  def test_decompress_rejects_ratio_bomb_and_cleans_temp_files(self):
+    raw_size = 64 * 1024 * 1024
+    zst_bomb = zstd.ZstdCompressor(level=3).compress(b"\x00" * raw_size)
+    bz2_bomb = bz2.compress(b"\x00" * raw_size)
+
+    zst_path = os.path.join(self.tmpdir.name, "bomb.rlog.zst")
+    bz2_path = os.path.join(self.tmpdir.name, "bomb.qlog.bz2")
+    with open(zst_path, "wb") as f:
+      f.write(zst_bomb)
+    with open(bz2_path, "wb") as f:
+      f.write(bz2_bomb)
+
+    for path, comp in ((zst_path, "zst"), (bz2_path, "bz2")):
+      dst = os.path.join(self.tmpdir.name, f"direct_{comp}.out")
+      with self.assertRaises(ValueError):
+        file_downloader.decompress_file(path, dst)
+      self.assertFalse(os.path.exists(dst))
+
+      with self.assertRaises(ValueError):
+        file_downloader.decompress_to_temp(path)
+      self.assertEqual(os.listdir(self.cache_dir), [])
+
+      with self.assertRaises(ValueError):
+        file_downloader.materialize_cached_file(path, f"https://example.com/{comp}", comp)
+      self.assertEqual(os.listdir(self.cache_dir), [])
+
+    # CLI decompress subcommand
+    env = os.environ.copy()
+    env["COMMA_CACHE"] = self.cache_dir
+    for path in (zst_path, bz2_path):
+      proc = subprocess.run(
+        [sys.executable, "-m", "openpilot.tools.lib.file_downloader", "decompress", path],
+        text=True, capture_output=True, env=env, check=False,
+      )
+      self.assertNotEqual(proc.returncode, 0)
+      assert "ERROR:" in proc.stderr
+      self.assertEqual(proc.stdout.strip(), "")
+      self.assertEqual(os.listdir(self.cache_dir), [])
+
+    # CLI worker subcommand
+    reqs = [
+      {"seg": 0, "op": "decompress", "path": zst_path},
+      {"seg": 1, "op": "decompress", "path": bz2_path},
+    ]
+    proc = subprocess.run(
+      [sys.executable, "-m", "openpilot.tools.lib.file_downloader", "worker", "--workers", "1"],
+      input="\n".join(json.dumps(r) for r in reqs) + "\n",
+      text=True, capture_output=True, env=env, check=True,
+    )
+    by_seg = {r["seg"]: r for r in (json.loads(line) for line in proc.stdout.strip().splitlines())}
+    assert "error" in by_seg[0]
+    assert "error" in by_seg[1]
+    self.assertEqual(os.listdir(self.cache_dir), [])
+
+  def test_download_rejects_ratio_bomb_and_cleans_temp_files(self):
+    raw_size = 64 * 1024 * 1024
+    _KeepAliveHandler.files = {
+      "/bomb/rlog.zst": zstd.ZstdCompressor(level=3).compress(b"\x00" * raw_size),
+      "/bomb/qlog.bz2": bz2.compress(b"\x00" * raw_size),
+    }
+    _KeepAliveHandler.delay_s = 0.0
+    _KeepAliveHandler.sockets = set()
+    _KeepAliveHandler.requests_count = 0
+
+    server = _ThreadingHTTPServer(("127.0.0.1", 0), _KeepAliveHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    self.addCleanup(server.server_close)
+    self.addCleanup(server.shutdown)
+
+    for path in ("/bomb/rlog.zst", "/bomb/qlog.bz2"):
+      url = f"http://127.0.0.1:{port}{path}"
+      with self.assertRaises(ValueError):
+        file_downloader.download_to_path(url, use_cache=True)
+      self.assertEqual(os.listdir(self.cache_dir), [])
+
+    reqs = [
+      {"seg": 0, "op": "download", "path": f"http://127.0.0.1:{port}/bomb/rlog.zst", "cache": True},
+      {"seg": 1, "op": "download", "path": f"http://127.0.0.1:{port}/bomb/qlog.bz2", "cache": True},
+    ]
+    env = os.environ.copy()
+    env["COMMA_CACHE"] = self.cache_dir
+    proc = subprocess.run(
+      [sys.executable, "-m", "openpilot.tools.lib.file_downloader", "worker", "--workers", "2"],
+      input="\n".join(json.dumps(r) for r in reqs) + "\n",
+      text=True, capture_output=True, env=env, check=True,
+    )
+    by_seg = {r["seg"]: r for r in (json.loads(line) for line in proc.stdout.strip().splitlines())}
+    assert "error" in by_seg[0]
+    assert "error" in by_seg[1]
+    self.assertEqual(os.listdir(self.cache_dir), [])
+
+  def test_decompress_max_bytes_limit_and_env_override(self):
+    raw = os.urandom(256 * 1024)
+    zst_path = os.path.join(self.tmpdir.name, "rand.rlog.zst")
+    bz2_path = os.path.join(self.tmpdir.name, "rand.qlog.bz2")
+    with open(zst_path, "wb") as f:
+      f.write(zstd.ZstdCompressor(level=3).compress(raw))
+    with open(bz2_path, "wb") as f:
+      f.write(bz2.compress(raw))
+
+    os.environ["OPENPILOT_MAX_DECOMPRESSED_BYTES"] = str(128 * 1024)
+    for path in (zst_path, bz2_path):
+      with self.assertRaises(ValueError):
+        file_downloader.decompress_to_temp(path)
+      self.assertEqual(os.listdir(self.cache_dir), [])
+
+    os.environ["OPENPILOT_MAX_DECOMPRESSED_BYTES"] = str(512 * 1024)
+    for path in (zst_path, bz2_path):
+      out_path, is_temp = file_downloader.decompress_to_temp(path)
+      self.assertTrue(is_temp)
+      with open(out_path, "rb") as f:
+        self.assertEqual(f.read(), raw)
+      os.unlink(out_path)
+
+  def test_decompress_truncated_streaming_zst_raise_eof(self):
+    # loggerd writes logs as a stream, so the frame header does not declare the content size
+    def stream_frame(data: bytes) -> bytes:
+      cobj = zstd.ZstdCompressor(level=3).compressobj()
+      return cobj.compress(data) + cobj.flush()
+
+    raw = os.urandom(64 * 1024)
+    whole = stream_frame(raw)
+    self.assertEqual(zstd.get_frame_parameters(whole).content_size, zstd.CONTENTSIZE_UNKNOWN)
+    self.assertEqual(file_downloader.decompress_bytes(whole + whole, "zst"), raw + raw)
+
+    declared = zstd.ZstdCompressor(level=3).compress(raw)
+    cases = {
+      "streamed frame cut short": whole[:-10],
+      "second streamed frame cut short": whole + whole[:-10],
+      "streamed frame after a complete declared one, cut short": declared + whole[:-10],
+      "partial magic after a complete frame": whole + whole[:3],
+    }
+    for name, data in cases.items():
+      with self.subTest(name):
+        path = os.path.join(self.tmpdir.name, "trunc.rlog.zst")
+        with open(path, "wb") as f:
+          f.write(data)
+        with self.assertRaises(EOFError):
+          file_downloader.decompress_to_temp(path)
+        self.assertEqual(os.listdir(self.cache_dir), [])
+
+  def test_decompress_truncated_streams_raise_eof(self):
+    raw = os.urandom(64 * 1024)
+    zst_trunc = os.path.join(self.tmpdir.name, "trunc.rlog.zst")
+    bz2_trunc = os.path.join(self.tmpdir.name, "trunc.qlog.bz2")
+    with open(zst_trunc, "wb") as f:
+      f.write(zstd.ZstdCompressor(level=3).compress(raw)[:-10])
+    with open(bz2_trunc, "wb") as f:
+      f.write(bz2.compress(raw)[:-10])
+
+    for path in (zst_trunc, bz2_trunc):
+      with self.assertRaises(EOFError):
+        file_downloader.decompress_to_temp(path)
+      self.assertEqual(os.listdir(self.cache_dir), [])
 
 
 if __name__ == "__main__":

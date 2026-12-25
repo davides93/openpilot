@@ -24,9 +24,16 @@ import sys
 import tempfile
 import threading
 import traceback
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
+DEFAULT_MAX_DECOMPRESSED_BYTES = 1024 * 1024 * 1024  # 1 GiB
+DEFAULT_MAX_DECOMPRESSION_RATIO = 100.0
+DEFAULT_DECOMPRESSION_RATIO_GRACE_BYTES = 1024 * 1024  # 1 MiB
+DECOMPRESS_OUTPUT_CHUNK_SIZE = 64 * 1024  # 64 KiB
+# zstd has no per-call output cap, so small input slices bound how much one call can expand to
+ZSTD_INPUT_SLICE_SIZE = 512
 _pool_lock = threading.Lock()
 
 
@@ -106,6 +113,214 @@ def compression_type(data):
   return None
 
 
+def _env_int(name: str, default: int, *, min_value: int = 1) -> int:
+  raw = os.environ.get(name)
+  if raw is None or raw == "":
+    return default
+  value = int(raw)
+  if value < min_value:
+    raise ValueError(f"{name} must be >= {min_value}, got {value}")
+  return value
+
+
+def _env_float(name: str, default: float, *, min_value: float = 0.0) -> float:
+  raw = os.environ.get(name)
+  if raw is None or raw == "":
+    return default
+  value = float(raw)
+  if value <= min_value:
+    raise ValueError(f"{name} must be > {min_value}, got {value}")
+  return value
+
+
+def get_decompression_limits(
+  max_bytes: int | None = None,
+  max_ratio: float | None = None,
+  ratio_grace_bytes: int | None = None,
+) -> tuple[int, float, int]:
+  resolved_max_bytes = (
+    _env_int("OPENPILOT_MAX_DECOMPRESSED_BYTES", DEFAULT_MAX_DECOMPRESSED_BYTES, min_value=1)
+    if max_bytes is None
+    else max_bytes
+  )
+  resolved_max_ratio = (
+    _env_float("OPENPILOT_MAX_DECOMPRESSION_RATIO", DEFAULT_MAX_DECOMPRESSION_RATIO, min_value=0.0)
+    if max_ratio is None
+    else max_ratio
+  )
+  resolved_grace_bytes = (
+    _env_int("OPENPILOT_DECOMPRESSION_RATIO_GRACE_BYTES", DEFAULT_DECOMPRESSION_RATIO_GRACE_BYTES, min_value=0)
+    if ratio_grace_bytes is None
+    else ratio_grace_bytes
+  )
+  if resolved_max_bytes < 1:
+    raise ValueError(f"max_bytes must be >= 1, got {resolved_max_bytes}")
+  if resolved_max_ratio <= 0:
+    raise ValueError(f"max_ratio must be > 0, got {resolved_max_ratio}")
+  if resolved_grace_bytes < 0:
+    raise ValueError(f"ratio_grace_bytes must be >= 0, got {resolved_grace_bytes}")
+  return resolved_max_bytes, resolved_max_ratio, resolved_grace_bytes
+
+
+def check_decompression_limits(
+  compression: str,
+  compressed_bytes: int,
+  decompressed_bytes: int,
+  max_bytes: int,
+  max_ratio: float,
+  ratio_grace_bytes: int,
+) -> None:
+  if decompressed_bytes > max_bytes:
+    raise ValueError(
+      f"Decompressed {compression} output exceeded limit of {max_bytes} bytes (got {decompressed_bytes} bytes)"
+    )
+  if decompressed_bytes > ratio_grace_bytes and decompressed_bytes > compressed_bytes * max_ratio:
+    ratio = decompressed_bytes / max(1, compressed_bytes)
+    raise ValueError(
+      f"Decompressed {compression} expansion ratio {ratio:.1f}x exceeded limit of {max_ratio:.1f}x "
+      + f"({decompressed_bytes} bytes from {compressed_bytes} compressed bytes)"
+    )
+
+
+class BoundedDecompressor:
+  def __init__(
+    self,
+    compression: str | None,
+    write_cb: Callable[[bytes], object],
+    *,
+    max_bytes: int | None = None,
+    max_ratio: float | None = None,
+    ratio_grace_bytes: int | None = None,
+    output_chunk_size: int = DECOMPRESS_OUTPUT_CHUNK_SIZE,
+  ):
+    if compression not in ('bz2', 'zst'):
+      raise ValueError(f"Unsupported compression type: {compression}")
+    self.compression = compression
+    self._write_cb = write_cb
+    self.max_bytes, self.max_ratio, self.ratio_grace_bytes = get_decompression_limits(
+      max_bytes, max_ratio, ratio_grace_bytes
+    )
+    self._output_chunk_size = max(1, output_chunk_size)
+    self.compressed_bytes = 0
+    self.decompressed_bytes = 0
+    self._bz2: bz2.BZ2Decompressor | None = None
+    self._zstd_dctx = None
+    self._zstd_frame = None  # decompressobj of the frame being read, None between frames
+
+    if compression == 'bz2':
+      self._bz2 = bz2.BZ2Decompressor()
+    else:
+      import zstandard as zstd
+      self._zstd_dctx = zstd.ZstdDecompressor()
+
+  def __enter__(self):
+    return self
+
+  def __exit__(self, exc_type, exc_val, exc_tb):
+    self.close()
+    return False
+
+  def close(self) -> None:
+    self._zstd_frame = None
+
+  def _record_output(self, n: int) -> None:
+    self.decompressed_bytes += n
+    check_decompression_limits(
+      self.compression,
+      self.compressed_bytes,
+      self.decompressed_bytes,
+      self.max_bytes,
+      self.max_ratio,
+      self.ratio_grace_bytes,
+    )
+
+  def _chunk_limit(self) -> int:
+    remaining = self.max_bytes - self.decompressed_bytes
+    return min(self._output_chunk_size, max(1, remaining + 1))
+
+  def feed(self, data: bytes | memoryview) -> None:
+    if not data:
+      return
+    self.compressed_bytes += len(data)
+    if self.compression == 'bz2':
+      assert self._bz2 is not None
+      buf: bytes | memoryview = data
+      while True:
+        if self._bz2.eof:
+          trailing = self._bz2.unused_data
+          if trailing:
+            self._bz2 = bz2.BZ2Decompressor()
+            buf = trailing + bytes(buf) if buf else trailing
+          elif buf:
+            self._bz2 = bz2.BZ2Decompressor()
+          else:
+            break
+        out = self._bz2.decompress(buf, max_length=self._chunk_limit())
+        buf = b""
+        if out:
+          self._record_output(len(out))
+          self._write_cb(out)
+        if self._bz2.eof:
+          if self._bz2.unused_data:
+            continue
+          break
+        if self._bz2.needs_input:
+          break
+    else:
+      self._feed_zstd(memoryview(data))
+
+  def _feed_zstd(self, data: memoryview) -> None:
+    assert self._zstd_dctx is not None
+    for offset in range(0, len(data), ZSTD_INPUT_SLICE_SIZE):
+      chunk: bytes | memoryview = data[offset:offset + ZSTD_INPUT_SLICE_SIZE]
+      while chunk:
+        if self._zstd_frame is None:
+          self._zstd_frame = self._zstd_dctx.decompressobj()
+        out = self._zstd_frame.decompress(chunk)
+        if out:
+          self._record_output(len(out))
+          self._write_cb(out)
+        if not self._zstd_frame.eof:
+          break
+        chunk = self._zstd_frame.unused_data
+        self._zstd_frame = None
+
+  def finish(self) -> None:
+    if self.compression == 'bz2':
+      assert self._bz2 is not None
+      if not self._bz2.eof:
+        raise EOFError("Compressed bz2 file ended before the end-of-stream marker")
+    elif self.compressed_bytes == 0 or self._zstd_frame is not None:
+      # every frame must be complete, whether or not its header declares the content size
+      raise EOFError("Compressed zst file ended before the end-of-stream marker")
+
+
+def decompress_bytes(
+  data: bytes,
+  compression: str,
+  *,
+  max_bytes: int | None = None,
+  max_ratio: float | None = None,
+  ratio_grace_bytes: int | None = None,
+) -> bytes:
+  if not data:
+    return b""
+  chunks: list[bytes] = []
+  with BoundedDecompressor(
+    compression,
+    chunks.append,
+    max_bytes=max_bytes,
+    max_ratio=max_ratio,
+    ratio_grace_bytes=ratio_grace_bytes,
+  ) as decompressor:
+    view = memoryview(data)
+    step = 1024 * 1024
+    for offset in range(0, len(view), step):
+      decompressor.feed(view[offset:offset + step])
+    decompressor.finish()
+  return b"".join(chunks)
+
+
 def make_decompressor(compression):
   if compression == 'bz2':
     return bz2.BZ2Decompressor()
@@ -115,16 +330,37 @@ def make_decompressor(compression):
   raise ValueError(f"Unsupported compression type: {compression}")
 
 
-def decompress_file(source, destination, compression=None):
-  with open(source, 'rb') as src, open(destination, 'wb') as dst:
-    header = src.read(4)
-    compression = compression or compression_type(header)
-    decompressor = make_decompressor(compression)
-    dst.write(decompressor.decompress(header))
-    while data := src.read(1024 * 1024):
-      dst.write(decompressor.decompress(data))
-  if not decompressor.eof:
-    raise EOFError(f"Compressed {compression} file ended before the end-of-stream marker")
+def decompress_file(
+  source,
+  destination,
+  compression=None,
+  *,
+  max_bytes: int | None = None,
+  max_ratio: float | None = None,
+  ratio_grace_bytes: int | None = None,
+):
+  try:
+    with open(source, 'rb') as src, open(destination, 'wb') as dst:
+      first_chunk = src.read(1024 * 1024)
+      compression = compression or compression_type(first_chunk)
+      with BoundedDecompressor(
+        compression,
+        dst.write,
+        max_bytes=max_bytes,
+        max_ratio=max_ratio,
+        ratio_grace_bytes=ratio_grace_bytes,
+      ) as decompressor:
+        if first_chunk:
+          decompressor.feed(first_chunk)
+        while data := src.read(1024 * 1024):
+          decompressor.feed(data)
+        decompressor.finish()
+  except Exception:
+    try:
+      os.unlink(destination)
+    except OSError:
+      pass
+    raise
 
 
 def materialize_cached_file(source, url, compression):
@@ -327,25 +563,32 @@ def download_to_path(url, use_cache=True, progress_cb=None, temp_tracker=None):
       downloaded = 0
       chunk_size = 1024 * 1024
       compression = None
-      decompressor = None
-      with os.fdopen(tmp_fd, 'wb') as f:
-        for data in r.stream(chunk_size):
-          if not data:
-            continue
+      decompressor: BoundedDecompressor | None = None
+      try:
+        with os.fdopen(tmp_fd, 'wb') as f:
+          for data in r.stream(chunk_size):
+            if not data:
+              continue
+            if downloaded == 0:
+              compression = compression_type(data)
+              if compression:
+                decompressor = BoundedDecompressor(compression, f.write)
+            if decompressor is not None:
+              decompressor.feed(data)
+            else:
+              f.write(data)
+            downloaded += len(data)
+            if progress_cb is not None:
+              progress_cb(downloaded, total)
+
           if downloaded == 0:
-            compression = compression_type(data)
-            if compression:
-              decompressor = make_decompressor(compression)
-          f.write(decompressor.decompress(data) if decompressor else data)
-          downloaded += len(data)
-          if progress_cb is not None:
-            progress_cb(downloaded, total)
+            raise RuntimeError("File not found or empty")
 
-      if downloaded == 0:
-        raise RuntimeError("File not found or empty")
-
-      if decompressor and not decompressor.eof:
-        raise EOFError(f"Compressed {compression} file ended before the end-of-stream marker")
+          if decompressor is not None:
+            decompressor.finish()
+      finally:
+        if decompressor is not None:
+          decompressor.close()
 
       if use_cache:
         output_path = cache_file_path(url, compression) if decompressor else cache_file_path(url)

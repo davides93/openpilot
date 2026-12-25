@@ -1,3 +1,4 @@
+import bz2
 import capnp
 import contextlib
 import io
@@ -6,12 +7,13 @@ import tempfile
 import os
 import unittest
 import requests
+import zstandard as zstd
 
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.common.parameterized import parameterized
 
 from openpilot.cereal import log as capnp_log
-from openpilot.tools.lib.logreader import _LogFileReader, LogsUnavailable, LogIterable, LogReader, parse_indirect, ReadMode
+from openpilot.tools.lib.logreader import _LogFileReader, decompress_stream, LogsUnavailable, LogIterable, LogReader, parse_indirect, ReadMode
 from openpilot.tools.lib.file_sources import InternalUnavailableException
 from openpilot.tools.lib.route import FileName, SegmentRange
 from openpilot.tools.lib.url_file import URLFileException
@@ -281,3 +283,46 @@ class TestLogReader(OpenpilotTestCase):
       msgs = list(LogReader(qlog.name, only_union_types=True))
       assert len(msgs) == num_msgs
       [m.which() for m in msgs]
+
+  def test_decompression_limits(self):
+    cctx = zstd.ZstdCompressor(level=3)
+    with open(self.qlog_path, "rb") as f:
+      valid_raw = f.read()
+
+    # Valid zst (single & multi-frame) and bz2 (single & multi-stream) logs load normally
+    mid = len(valid_raw) // 2
+    valid_zst = cctx.compress(valid_raw[:mid]) + cctx.compress(valid_raw[mid:])
+    valid_bz2 = bz2.compress(valid_raw[:mid]) + bz2.compress(valid_raw[mid:])
+    assert decompress_stream(valid_zst) == valid_raw
+    assert len(list(LogReader.from_bytes(valid_zst))) == 10
+    assert len(list(LogReader.from_bytes(valid_bz2))) == 10
+
+    # High-ratio payload under 1 MiB grace window succeeds
+    small_zeros = b"\x00" * (512 * 1024)
+    assert decompress_stream(cctx.compress(small_zeros)) == small_zeros
+
+    # High-ratio bombs fail fast with ValueError
+    raw_bomb = b"\x00" * (64 * 1024 * 1024)
+    zst_bomb = cctx.compress(raw_bomb)
+    bz2_bomb = bz2.compress(raw_bomb)
+    with self.assertRaises(ValueError):
+      decompress_stream(zst_bomb)
+    with self.assertRaises(ValueError):
+      LogReader.from_bytes(zst_bomb)
+    with self.assertRaises(ValueError):
+      LogReader.from_bytes(bz2_bomb)
+
+    # Max-bytes limit enforced via env override for low-ratio payloads
+    rand_raw = os.urandom(256 * 1024)
+    orig_max = os.environ.get("OPENPILOT_MAX_DECOMPRESSED_BYTES")
+    try:
+      os.environ["OPENPILOT_MAX_DECOMPRESSED_BYTES"] = str(128 * 1024)
+      with self.assertRaises(ValueError):
+        decompress_stream(cctx.compress(rand_raw))
+      with self.assertRaises(ValueError):
+        LogReader.from_bytes(bz2.compress(rand_raw))
+    finally:
+      if orig_max is None:
+        os.environ.pop("OPENPILOT_MAX_DECOMPRESSED_BYTES", None)
+      else:
+        os.environ["OPENPILOT_MAX_DECOMPRESSED_BYTES"] = orig_max
