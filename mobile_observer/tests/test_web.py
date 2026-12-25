@@ -1,10 +1,14 @@
+import os
 from pathlib import Path
 
 import pytest
 
 from mobile_observer.core.jsonl_log import read_events
 
-pw = pytest.importorskip("playwright.sync_api")
+if os.environ.get("CI"):
+  import playwright.sync_api as pw
+else:
+  pw = pytest.importorskip("playwright.sync_api")
 INDEX = Path(__file__).parents[1] / "web" / "index.html"
 
 
