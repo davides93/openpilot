@@ -265,7 +265,6 @@ msgstr "실내 카메라"
 msgid "Camera starting..."
 msgstr "카메라 시작 중..."
 
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -313,6 +312,10 @@ msgstr "\"add new device\"를 눌러 오른쪽의 QR 코드를 스캔하세요"
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr "닫기"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "주행을 완료하면 요약이 표시됩니다"
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
@@ -490,6 +493,10 @@ msgstr "화면 밝기"
 msgid "Display speed in km/h instead of mph."
 msgstr "속도를 mph 대신 km/h로 표시합니다."
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "거리"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
 msgstr "주의 산만 운전"
@@ -527,6 +534,10 @@ msgstr "운전자 응답 없음"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "주행 성향"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "시간"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -591,6 +602,10 @@ msgstr "openpilot 활성화"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "크루즈 컨트롤 버튼으로 openpilot을 활성화합니다."
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "사용률"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
@@ -915,9 +930,17 @@ msgstr "로딩 중"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "최근 주행"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "최근 경로"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "최근: {} · {} · {}"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -930,6 +953,10 @@ msgstr "시작하기 전에 openpilot의 기능과 한계를 살펴보겠습니�
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "복습해 봅시다. openpilot이 할 수 있는 일:"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "누적"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -1061,6 +1088,10 @@ msgstr "Wi-Fi 네트워크를 찾을 수 없음"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "No active route"
 msgstr "활성 경로 없음"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "기록된 주행이 없습니다"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -1280,7 +1311,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "자세한 내용은 docs.comma.ai/limitations에서 확인하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "재시작"
@@ -1529,6 +1559,10 @@ msgstr "데이터를 comma와 공유하면 모두를 위한 openpilot 개선에 
 msgid "Show touch locations and the UI frame rate."
 msgstr "터치 위치와 UI 프레임률을 표시합니다."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "{} 이후"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "소프트웨어"
@@ -1706,6 +1740,10 @@ msgstr "네트워크 설정 업데이트 시간이 초과되었습니다."
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "openpilot에 대해 더 알아보려면 github.com/commaai/openpilot을 방문하고 discord.comma.ai 커뮤니티에 참여하세요."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "오늘 {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "토글"
@@ -1778,7 +1816,6 @@ msgstr "사용 불가"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "제거"
 
@@ -1982,6 +2019,10 @@ msgstr "비밀번호가 올바르지 않습니다"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "예"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "어제 {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -2421,6 +2462,10 @@ msgstr "하네스"
 msgid "hold QR code to camera"
 msgstr "카메라에 QR 코드 대세요"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "시간"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
 msgstr "시동 꺼짐"
@@ -2461,6 +2506,10 @@ msgstr ""
 "조이스틱\n"
 "디버그"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "km"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2478,6 +2527,10 @@ msgstr "차선 이탈 경고"
 msgid "last checked {}"
 msgstr "마지막 확인 {}"
 
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "최근 주행"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
 msgstr "최근 경로"
@@ -2493,6 +2546,10 @@ msgstr "자동 구성을 사용하려면 비워 두세요"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "왼쪽"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "누적"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2528,6 +2585,14 @@ msgstr "최대 {}자"
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "종량제"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "mi"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "분"
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "min {} chars"
@@ -2583,6 +2648,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "알림 없음"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "주행 기록 없음"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2931,6 +3000,10 @@ msgstr "스크롤하여 계속"
 msgid "searching for networks"
 msgstr "네트워크 검색 중"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "초"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "시리얼"
@@ -3249,6 +3322,16 @@ msgstr[0] "{}건의 알림"
 msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{}일 전"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "해제 {}회"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "주행 {}회"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"

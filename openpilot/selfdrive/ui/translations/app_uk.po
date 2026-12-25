@@ -265,7 +265,6 @@ msgstr "Камера салону"
 msgid "Camera starting..."
 msgstr "Запуск камери..."
 
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -313,6 +312,10 @@ msgstr "Натисніть «add new device» і відскануйте QR-ко�
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr "Закрити"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "Завершіть поїздку, щоб переглянути підсумок"
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
@@ -490,6 +493,10 @@ msgstr "Яскравість екрана"
 msgid "Display speed in km/h instead of mph."
 msgstr "Відображати швидкість у км/год замість миль/год."
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "Відстань"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
 msgstr "Неуважне керування"
@@ -527,6 +534,10 @@ msgstr "Водій не реагує"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "Стиль водіння"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "Тривалість"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -591,6 +602,10 @@ msgstr "Активувати openpilot"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "Активуйте openpilot кнопками круїз-контролю."
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "Активно"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
@@ -915,9 +930,17 @@ msgstr "ЗАВАНТАЖЕННЯ"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "Остання поїздка"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "Останній маршрут"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "Остання: {} · {} · {}"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -930,6 +953,10 @@ msgstr "Ознайоммося з можливостями та обмеженн
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "Підсумуймо. openpilot може:"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "Усього"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -1061,6 +1088,10 @@ msgstr "Мереж Wi-Fi не знайдено"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "No active route"
 msgstr "Немає активного маршруту"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "Поїздок ще не записано"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -1280,7 +1311,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Детальніше на docs.comma.ai/limitations."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Перезавантажити"
@@ -1529,6 +1559,10 @@ msgstr "Надсилання даних у comma допомагає покращ
 msgid "Show touch locations and the UI frame rate."
 msgstr "Показувати точки дотику та частоту кадрів інтерфейсу."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "З {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Програма"
@@ -1706,6 +1740,10 @@ msgstr "Перевищено час очікування оновлення на
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "Дізнайтеся більше про openpilot на github.com/commaai/openpilot і приєднуйтеся до спільноти на discord.comma.ai."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "Сьогодні {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Перемикачі"
@@ -1778,7 +1816,6 @@ msgstr "Недоступно"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "Видалити"
 
@@ -1982,6 +2019,10 @@ msgstr "Невірний пароль"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "Так"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "Вчора {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -2421,6 +2462,10 @@ msgstr "джгут"
 msgid "hold QR code to camera"
 msgstr "піднесіть QR-код до камери"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "год"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
 msgstr "запалювання вимк."
@@ -2459,6 +2504,10 @@ msgid ""
 "mode"
 msgstr "режим джойстика"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "км"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2476,6 +2525,10 @@ msgstr "попередження про смугу"
 msgid "last checked {}"
 msgstr "перевірено {}"
 
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "остання поїздка"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
 msgstr "останній маршрут"
@@ -2491,6 +2544,10 @@ msgstr "залиште порожнім для автоматичного нал
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "вліво"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "усього"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2526,6 +2583,14 @@ msgstr "макс. {} симв."
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "обмеж."
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "миль"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "хв"
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "min {} chars"
@@ -2581,6 +2646,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "немає сповіщень"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "поїздок ще немає"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2929,6 +2998,10 @@ msgstr "прогорніть далі"
 msgid "searching for networks"
 msgstr "пошук мереж"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "с"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "серійний"
@@ -3253,6 +3326,20 @@ msgid_plural "{} days ago"
 msgstr[0] "{} день тому"
 msgstr[1] "{} дні тому"
 msgstr[2] "{} днів тому"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "{} відключення"
+msgstr[1] "{} відключення"
+msgstr[2] "{} відключень"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "{} поїздка"
+msgstr[1] "{} поїздки"
+msgstr[2] "{} поїздок"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"

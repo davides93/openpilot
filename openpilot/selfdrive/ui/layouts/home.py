@@ -15,6 +15,7 @@ from openpilot.selfdrive.ui.widgets.notification import NotificationWidget
 from openpilot.selfdrive.ui.widgets.offroad_alerts import OFFROAD_ALERT_KEYS, UpdateAlert, OffroadAlert
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
+from openpilot.selfdrive.ui.widgets.trip_summary import TripSummaryWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment
 from openpilot.system.ui.lib.multilang import tr, trn
@@ -82,6 +83,7 @@ class HomeLayout(Widget):
     self._notification_widget = NotificationWidget(on_dismiss=self._refresh_notifications)
     self._prime_widget = PrimeWidget()
     self._setup_widget = SetupWidget()
+    self._trip_summary_widget = TripSummaryWidget()
 
     self._setup_callbacks()
 
@@ -249,7 +251,19 @@ class HomeLayout(Widget):
       self._prime_widget.render(self.left_column_rect)
 
   def _render_right_column(self):
-    self._setup_widget.render(self.right_column_rect)
+    if ui_state.prime_state.is_paired():
+      rc = self.right_column_rect
+      setup_height = min(500.0, rc.height)
+      setup_rect = rl.Rectangle(rc.x, rc.y, rc.width, setup_height)
+      self._setup_widget.render(setup_rect)
+
+      trip_y = rc.y + setup_height + SPACING
+      trip_height = rc.height - setup_height - SPACING
+      if trip_height > 0:
+        trip_rect = rl.Rectangle(rc.x, trip_y, rc.width, trip_height)
+        self._trip_summary_widget.render(trip_rect)
+    else:
+      self._setup_widget.render(self.right_column_rect)
 
   def _request_refresh(self):
     self._refresh_event.set()

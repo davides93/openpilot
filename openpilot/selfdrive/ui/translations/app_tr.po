@@ -265,7 +265,6 @@ msgstr "Kabin Kamerası"
 msgid "Camera starting..."
 msgstr "Kamera başlatılıyor..."
 
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -313,6 +312,10 @@ msgstr "\"add new device\" düğmesine tıklayın ve sağdaki QR kodunu tarayın
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "Close"
 msgstr "Kapat"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Complete a drive to see your trip summary"
+msgstr "Özetinizi görmek için bir sürüş tamamlayın"
 
 #: openpilot/system/ui/tici_reset.py
 msgid "Confirm"
@@ -490,6 +493,10 @@ msgstr "Ekran Parlaklığı"
 msgid "Display speed in km/h instead of mph."
 msgstr "Hızı mph yerine km/h olarak göster."
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Distance"
+msgstr "Mesafe"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Distracted Driving"
 msgstr "Dikkat Dağınık Sürüş"
@@ -527,6 +534,10 @@ msgstr "Sürücü Tepkisiz"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "Sürüş Kişiliği"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Duration"
+msgstr "Süre"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ECUs {}-{} of {}"
@@ -591,6 +602,10 @@ msgstr "openpilot'u Etkinleştir"
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "Engage openpilot with your cruise control buttons."
 msgstr "Hız sabitleyici düğmelerinizle openpilot'u etkinleştirin."
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Engaged"
+msgstr "Etkin"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
@@ -915,9 +930,17 @@ msgstr "YÜKLENİYOR"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Last Drive"
+msgstr "Son Sürüş"
+
 #: openpilot/selfdrive/ui/widgets/vehicle_diagnostics_dialog.py
 msgid "Last Route"
 msgstr "Son Rota"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Last: {} · {} · {}"
+msgstr "Son: {} · {} · {}"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
@@ -930,6 +953,10 @@ msgstr "Başlamadan önce openpilot'un işlevlerini ve sınırlamalarını gözd
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Let's review. openpilot can:"
 msgstr "Gözden geçirelim. openpilot şunları yapabilir:"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "Lifetime"
+msgstr "Toplam"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Limited Features"
@@ -1061,6 +1088,10 @@ msgstr "Wi-Fi ağı bulunamadı"
 #: openpilot/selfdrive/ui/mici/onroad/navigation.py
 msgid "No active route"
 msgstr "Etkin rota yok"
+
+#: openpilot/selfdrive/ui/widgets/trip_summary.py
+msgid "No drives recorded yet"
+msgstr "Henüz kayıtlı sürüş yok"
 
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
 msgid "No release notes available."
@@ -1280,7 +1311,6 @@ msgid "Read more at docs.comma.ai/limitations."
 msgstr "Daha fazla bilgi için docs.comma.ai/limitations adresini okuyun."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
-#: openpilot/system/ui/text.py
 #: openpilot/system/ui/tici_reset.py
 msgid "Reboot"
 msgstr "Yeniden Başlat"
@@ -1529,6 +1559,10 @@ msgstr "Verilerinizi comma ile paylaşmak openpilot'u herkes için geliştirmeye
 msgid "Show touch locations and the UI frame rate."
 msgstr "Dokunma konumlarını ve arayüz kare hızını gösterin."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Since {}"
+msgstr "{} tarihinden beri"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Software"
 msgstr "Yazılım"
@@ -1706,6 +1740,10 @@ msgstr "Ağ ayarları güncellenirken zaman aşımına uğradı."
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "openpilot hakkında daha fazla bilgi için github.com/commaai/openpilot adresini ziyaret edin ve discord.comma.ai topluluğuna katılın."
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Today {}"
+msgstr "Bugün {}"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Seçenekler"
@@ -1778,7 +1816,6 @@ msgstr "Kullanılamıyor"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/widgets/offroad_alerts.py
-#: openpilot/system/ui/text.py
 msgid "Uninstall"
 msgstr "Kaldır"
 
@@ -1982,6 +2019,10 @@ msgstr "Yanlış şifre"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Yes"
 msgstr "Evet"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "Yesterday {}"
+msgstr "Dün {}"
 
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "You must accept the Terms & Conditions to use openpilot."
@@ -2421,6 +2462,10 @@ msgstr "kablo demeti"
 msgid "hold QR code to camera"
 msgstr "QR kodu kameraya tutun"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "hr"
+msgstr "sa"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "ignition off"
 msgstr "kontak kapalı"
@@ -2461,6 +2506,10 @@ msgstr ""
 "joystick hata\n"
 "ayıklama"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "km"
+msgstr "km"
+
 #: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
 #: openpilot/selfdrive/ui/onroad/hud_renderer.py
 msgid "km/h"
@@ -2478,6 +2527,10 @@ msgstr "şerit takip uyarıları"
 msgid "last checked {}"
 msgstr "son kontrol {}"
 
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "last drive"
+msgstr "son sürüş"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/vehicle_diagnostics.py
 msgid "last route"
 msgstr "son rota"
@@ -2493,6 +2546,10 @@ msgstr "otomatik yapılandırma için boş bırakın"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "sol"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "lifetime"
+msgstr "toplam"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
@@ -2528,6 +2585,14 @@ msgstr "en fazla {} karakter"
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
 msgstr "sayaçlı"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "mi"
+msgstr "mil"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "min"
+msgstr "dk"
 
 #: openpilot/selfdrive/ui/mici/widgets/dialog.py
 msgid "min {} chars"
@@ -2583,6 +2648,10 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "uyarı yok"
+
+#: openpilot/selfdrive/ui/mici/widgets/trip_summary.py
+msgid "no drives yet"
+msgstr "henüz sürüş yok"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/__init__.py
 msgid "no sim"
@@ -2931,6 +3000,10 @@ msgstr "devam için kaydırın"
 msgid "searching for networks"
 msgstr "ağlar aranıyor"
 
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "sec"
+msgstr "sn"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "serial"
 msgstr "seri no"
@@ -3253,6 +3326,18 @@ msgid "{} day ago"
 msgid_plural "{} days ago"
 msgstr[0] "{} gün önce"
 msgstr[1] "{} gün önce"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} disengagement"
+msgid_plural "{} disengagements"
+msgstr[0] "{} devre dışı kalma"
+msgstr[1] "{} devre dışı kalma"
+
+#: openpilot/selfdrive/ui/lib/trip_stats.py
+msgid "{} drive"
+msgid_plural "{} drives"
+msgstr[0] "{} sürüş"
+msgstr[1] "{} sürüş"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "{} hour ago"
