@@ -436,12 +436,14 @@ class TestStandardBookmarkButton(unittest.TestCase):
   def _make_view_with_bookmark(self, bookmark_cb: MagicMock | None = None) -> tuple[StandardAugmentedRoadView, MagicMock, MagicMock]:
     cb = bookmark_cb if bookmark_cb is not None else MagicMock()
     click_cb = MagicMock()
+    hud_mock = MagicMock(personality_rect=None)
+    hud_mock.handle_personality_tap.return_value = False
     fake_tex = SimpleNamespace(width=HUD_UI_CONFIG.readiness_icon_size, height=HUD_UI_CONFIG.readiness_icon_size)
     with (
       patch("openpilot.selfdrive.ui.onroad.cameraview.VisionIpcClient", return_value=MagicMock()),
       patch("openpilot.selfdrive.ui.onroad.cameraview.ui_state.add_offroad_transition_callback"),
       patch("openpilot.selfdrive.ui.onroad.augmented_road_view.ModelRenderer", return_value=MagicMock()),
-      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.HudRenderer", return_value=MagicMock()),
+      patch("openpilot.selfdrive.ui.onroad.augmented_road_view.HudRenderer", return_value=hud_mock),
       patch("openpilot.selfdrive.ui.onroad.augmented_road_view.AlertRenderer", return_value=MagicMock()),
       patch("openpilot.selfdrive.ui.onroad.augmented_road_view.DriverStateRenderer", return_value=MagicMock()),
       patch("openpilot.selfdrive.ui.onroad.augmented_road_view.gui_app.texture", return_value=fake_tex),
@@ -577,6 +579,28 @@ class TestStandardBookmarkButton(unittest.TestCase):
       now = 20.0 + BOOKMARK_CONFIRM_DURATION
       view._draw_bookmark_button(view._content_rect)
       assert draw_ring.call_args.args[-1] == HUD_COLORS.BORDER_TRANSLUCENT
+
+  def test_bookmark_button_shifts_left_of_personality_badge(self):
+    view, bookmark_cb, click_cb = self._make_view_with_bookmark()
+    hud_mock = MagicMock(personality_rect=rl.Rectangle(1750.0, 97.0, 320.0, 160.0))
+    view._hud_renderer = hud_mock
+    personality_rect = hud_mock.personality_rect
+
+    btn_rect = view._get_bookmark_button_rect(view._content_rect)
+    assert btn_rect.x + btn_rect.width == personality_rect.x - HUD_UI_CONFIG.readiness_badge_gap
+    assert btn_rect.x >= view._content_rect.x
+
+    # Tapping personality badge falls through to HudRenderer.handle_personality_tap without triggering bookmark or sidebar
+    hud_mock.handle_personality_tap.return_value = True
+    fake_ui_state = SimpleNamespace(started=True, sm=_make_sm())
+    with (
+      patch.object(standard_arv, "ui_state", fake_ui_state),
+      patch.object(standard_arv, "get_alert", return_value=None),
+    ):
+      view._handle_mouse_press(MousePos(personality_rect.x + 50.0, personality_rect.y + 50.0))
+      bookmark_cb.assert_not_called()
+      click_cb.assert_not_called()
+      hud_mock.handle_personality_tap.assert_called_once()
 
 
 class TestMiciBookmarkEdgeCue(unittest.TestCase):

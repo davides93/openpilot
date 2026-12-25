@@ -164,6 +164,9 @@ class BaseAugmentedRoadView(CameraView):
 
 
 class AugmentedRoadView(BaseAugmentedRoadView):
+  _bookmark_callback: Callable[[], None] | None = None
+  _bookmark_triggered_time: float | None = None
+
   def __init__(
     self,
     stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_NARROW_ROAD,
