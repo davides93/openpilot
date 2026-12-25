@@ -55,17 +55,33 @@ def check_workflow_file(path: Path, display_path: str | None = None) -> bool:
   return failed
 
 
+def discover_workflow_and_action_files(repo_root: Path) -> list[Path]:
+  paths: list[Path] = []
+  workflows_dir = repo_root / ".github" / "workflows"
+  if workflows_dir.is_dir():
+    paths.extend(p for p in workflows_dir.iterdir() if p.is_file() and p.suffix in {".yaml", ".yml"})
+
+  actions_dir = repo_root / ".github" / "actions"
+  if actions_dir.is_dir():
+    paths.extend(p for p in actions_dir.rglob("action.*") if p.is_file() and p.name in {"action.yaml", "action.yml"})
+
+  return sorted(paths)
+
+
 def main() -> int:
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("filenames", nargs="*", help="Workflow YAML files to check (defaults to .github/workflows/*.y*ml)")
+  parser.add_argument(
+    "filenames",
+    nargs="*",
+    help="Workflow and composite action YAML files to check (defaults to .github/workflows/*.y*ml and .github/actions/**/action.y*ml)",
+  )
   args = parser.parse_args()
 
   repo_root = Path(__file__).resolve().parents[2]
   if args.filenames:
     paths = [Path(f) for f in args.filenames]
   else:
-    workflows_dir = repo_root / ".github" / "workflows"
-    paths = sorted(p for p in workflows_dir.iterdir() if p.is_file() and p.suffix in {".yaml", ".yml"})
+    paths = discover_workflow_and_action_files(repo_root)
 
   failed = False
   for path in paths:

@@ -203,6 +203,16 @@ def finalize_update() -> None:
   cloudlog.info("done finalizing overlay")
 
 
+def agnos_update_needed() -> bool:
+  if not AGNOS:
+    return False
+
+  cur_version = HARDWARE.get_os_version()
+  updated_version = run(["bash", "-c", "unset AGNOS_VERSION && source launch_env.sh && echo -n $AGNOS_VERSION"], OVERLAY_MERGED).strip()
+  cloudlog.info(f"AGNOS version check: {cur_version} vs {updated_version}")
+  return cur_version != updated_version
+
+
 def handle_agnos_update() -> None:
   from openpilot.common.hardware.comma.agnos import flash_agnos_update, get_target_slot_number
 
@@ -266,6 +276,18 @@ class Updater:
       branch_mismatch = self.get_branch(OVERLAY_MERGED) != self.target_branch
       return hash_mismatch or branch_mismatch
     return False
+
+  def needs_fetch(self) -> bool:
+    if self.update_available:
+      return True
+
+    target_branch = self.target_branch
+    target_commit = self.branches[target_branch]
+    basedir_mismatch = (self.get_branch(BASEDIR), self.get_commit_hash(BASEDIR)) != (target_branch, target_commit)
+    if basedir_mismatch and not self.update_ready:
+      return True
+
+    return agnos_update_needed()
 
   def get_branch(self, path: str) -> str:
     return run(["git", "rev-parse", "--abbrev-ref", "HEAD"], path).rstrip()
@@ -481,6 +503,8 @@ def main() -> None:
           cloudlog.info("skipping fetch, connection metered")
         elif wait_helper.user_request == UserRequest.CHECK:
           cloudlog.info("skipping fetch, only checking")
+        elif not user_requested_fetch and not updater.needs_fetch():
+          cloudlog.info("skipping fetch, up to date")
         else:
           updater.fetch_update()
           write_time_to_param(params, "UpdaterLastFetchTime")
