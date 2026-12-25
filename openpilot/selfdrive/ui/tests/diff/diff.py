@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import stat
 import sys
 import subprocess
 import webbrowser
@@ -12,8 +13,28 @@ DIFF_OUT_DIR = Path(BASEDIR) / "openpilot" / "selfdrive" / "ui" / "tests" / "dif
 HTML_TEMPLATE_PATH = Path(__file__).with_name("diff_template.html")
 
 
+def validate_video_path(video_path: Path) -> Path:
+  video_path = Path(video_path)
+  if video_path.is_symlink():
+    raise ValueError(f"Video path must not be a symlink: {video_path}")
+  try:
+    st = video_path.lstat()
+  except OSError as e:
+    raise ValueError(f"Video file not found: {video_path}") from e
+  if not stat.S_ISREG(st.st_mode):
+    raise ValueError(f"Video path must be a regular file: {video_path}")
+  if video_path.suffix.lower() != '.mp4':
+    raise ValueError(f"Video file must have .mp4 extension: {video_path}")
+  return video_path
+
+
 def extract_framehashes(video_path: Path) -> list[str]:
-  cmd = ['ffmpeg', '-nostdin', '-i', video_path, '-map', '0:v:0', '-vsync', '0', '-f', 'framehash', '-hash', 'md5', '-']
+  video_path = validate_video_path(video_path)
+  cmd = [
+    'ffmpeg', '-nostdin',
+    '-protocol_whitelist', 'file', '-f', 'mp4', '-i', video_path,
+    '-map', '0:v:0', '-vsync', '0', '-f', 'framehash', '-hash', 'md5', '-',
+  ]
   result = subprocess.run(cmd, capture_output=True, text=True, check=True)
   hashes = []
   for line in result.stdout.splitlines():
@@ -39,7 +60,14 @@ def get_video_frame_hashes(video1: Path, video2: Path) -> tuple[list[str], list[
 
 def create_diff_video(video1: Path, video2: Path, output: Path) -> None:
   """Create a diff video of two clips using ffmpeg blend filter with difference mode."""
-  cmd = ['ffmpeg', '-nostdin', '-i', video1, '-i', video2, '-filter_complex', 'blend=all_mode=difference', '-vsync', '0', '-y', output]
+  video1 = validate_video_path(video1)
+  video2 = validate_video_path(video2)
+  cmd = [
+    'ffmpeg', '-nostdin',
+    '-protocol_whitelist', 'file', '-f', 'mp4', '-i', video1,
+    '-protocol_whitelist', 'file', '-f', 'mp4', '-i', video2,
+    '-filter_complex', 'blend=all_mode=difference', '-vsync', '0', '-y', output,
+  ]
   subprocess.run(cmd, capture_output=True, check=True)
 
 
@@ -93,9 +121,11 @@ def main():
     args.output += '.html'
 
   video1, video2 = Path(args.video1), Path(args.video2)
-  missing = [str(p) for p in (video1, video2) if not p.is_file()]
-  if missing:
-    parser.error(f"Video file(s) not found: {', '.join(missing)}")
+  try:
+    validate_video_path(video1)
+    validate_video_path(video2)
+  except ValueError as e:
+    parser.error(str(e))
 
   diff_video_name = f"{Path(args.output).stem}.mp4"  # diff video name derived from output HTML name
 
