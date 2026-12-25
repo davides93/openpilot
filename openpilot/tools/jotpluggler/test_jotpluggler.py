@@ -1,9 +1,11 @@
 import ast
 import json
+import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -109,6 +111,10 @@ class TestJotpluggler(OpenpilotTestCase):
 
   def test_route_load_unit_tests(self):
     result = subprocess.run(["./tests/test_route_load"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+
+  def test_custom_series_async_unit_tests(self):
+    result = subprocess.run(["./tests/test_custom_series_async"], cwd=JOTPLUGGLER_DIR, capture_output=True, text=True)
     assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
 
   def test_headless_refuses_untrusted_external_layout(self):
@@ -333,4 +339,228 @@ class TestJotpluggler(OpenpilotTestCase):
           assert out_t.size > 0 and out_t.shape == out_v.shape, f"{filename} curve {curve_name!r} returned invalid output"
           evaluated_count += 1
       assert evaluated_count >= 10
+
+  def test_math_eval_worker_parity_builtin_layouts(self):
+    layout_files = [
+      "tuning.json",
+      "max-torque-debug.json",
+      "torque-controller.json",
+      "gps_vs_llk.json",
+    ]
+    times = np.linspace(0.0, 10.0, 20, dtype=np.float64)
+    values = np.linspace(1.0, 2.0, 20, dtype=np.float64)
+    header_struct = struct.Struct("<IQ")
+
+    def worker_rpc(proc: subprocess.Popen[bytes], req: dict[str, Any], payload: bytes = b"") -> tuple[dict[str, Any], bytes]:
+      assert proc.stdin is not None and proc.stdout is not None
+      req_bytes = json.dumps(req).encode("utf-8")
+      proc.stdin.write(header_struct.pack(len(req_bytes), len(payload)))
+      proc.stdin.write(req_bytes)
+      if payload:
+        proc.stdin.write(payload)
+      proc.stdin.flush()
+
+      raw_hdr = proc.stdout.read(header_struct.size)
+      assert len(raw_hdr) == header_struct.size
+      resp_json_len, resp_bin_len = header_struct.unpack(raw_hdr)
+      resp_json = json.loads(proc.stdout.read(resp_json_len).decode("utf-8"))
+      resp_bin = proc.stdout.read(resp_bin_len) if resp_bin_len > 0 else b""
+      return resp_json, resp_bin
+
+    proc = subprocess.Popen(
+      [sys.executable, str(MATH_EVAL_PATH), "--worker"],
+      stdin=subprocess.PIPE,
+      stdout=subprocess.PIPE,
+      stderr=subprocess.PIPE,
+    )
+    try:
+      with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        checked = 0
+        for filename in layout_files:
+          layout_path = LAYOUTS_DIR / filename
+          for idx, (curve_name, spec) in enumerate(_iter_custom_python_curves(layout_path)):
+            linked = spec.get("linked_source", "")
+            additional = list(spec.get("additional_sources", []))
+            globals_code = spec.get("globals_code", "")
+            function_code = spec.get("function_code", "")
+
+            case_dir = tmp_dir / f"{layout_path.stem}_{idx}"
+            case_dir.mkdir()
+            cli_proc, out_t_path, out_v_path = _run_math_eval(case_dir, linked, additional, globals_code, function_code)
+            assert cli_proc.returncode == 0, f"{filename} curve {curve_name!r} CLI failed:\n{cli_proc.stderr}"
+            cli_t = np.fromfile(out_t_path, dtype=np.float64)
+            cli_v = np.fromfile(out_v_path, dtype=np.float64)
+
+            all_paths = []
+            if linked:
+              all_paths.append(linked)
+            for p in additional:
+              if p not in all_paths:
+                all_paths.append(p)
+
+            paths_resp, _ = worker_rpc(proc, {"op": "set_paths", "paths": all_paths})
+            assert paths_resp.get("ok") is True
+
+            series_entries = []
+            chunks = []
+            offset = 0
+            for s_idx, p in enumerate(all_paths):
+              t_bytes = np.ascontiguousarray(times, dtype="<f8").tobytes()
+              v_bytes = np.ascontiguousarray(values + 0.1 * s_idx, dtype="<f8").tobytes()
+              t_off = offset
+              offset += len(t_bytes)
+              v_off = offset
+              offset += len(v_bytes)
+              chunks.extend([t_bytes, v_bytes])
+              series_entries.append({
+                "path": p,
+                "t_offset": t_off,
+                "t_count": int(times.size),
+                "v_offset": v_off,
+                "v_count": int(values.size),
+              })
+
+            resp, resp_bin = worker_rpc(
+              proc,
+              {
+                "op": "eval_batch",
+                "series": series_entries,
+                "curves": [{
+                  "id": 0,
+                  "linked_source": linked,
+                  "additional_sources": additional,
+                  "globals_code": globals_code,
+                  "function_code": function_code,
+                }],
+              },
+              b"".join(chunks),
+            )
+            assert resp.get("ok") is True
+            res = resp["results"][0]
+            assert res["ok"] is True, f"{filename} curve {curve_name!r} worker failed:\n{res.get('error')}"
+            w_t = np.frombuffer(resp_bin, dtype=np.float64, count=res["t_count"], offset=res["t_offset"])
+            w_v = np.frombuffer(resp_bin, dtype=np.float64, count=res["v_count"], offset=res["v_offset"])
+            assert np.array_equal(w_t, cli_t), f"{filename} curve {curve_name!r} timestamps mismatch"
+            assert np.array_equal(w_v, cli_v), f"{filename} curve {curve_name!r} values mismatch"
+            checked += 1
+        assert checked >= 18
+    finally:
+      if proc.stdin is not None:
+        proc.stdin.close()
+      proc.wait(timeout=5)
+      if proc.stdout is not None:
+        proc.stdout.close()
+      if proc.stderr is not None:
+        proc.stderr.close()
+      assert proc.returncode == 0
+
+  def test_math_eval_worker_isolation_and_sandbox(self):
+    times = np.array([0.0, 1.0, 2.0, 3.0], dtype=np.float64)
+    values = np.array([10.0, 20.0, 30.0, 40.0], dtype=np.float64)
+    header_struct = struct.Struct("<IQ")
+
+    def worker_rpc(proc: subprocess.Popen[bytes], req: dict[str, Any], payload: bytes = b"") -> tuple[dict[str, Any], bytes]:
+      assert proc.stdin is not None and proc.stdout is not None
+      req_bytes = json.dumps(req).encode("utf-8")
+      proc.stdin.write(header_struct.pack(len(req_bytes), len(payload)))
+      proc.stdin.write(req_bytes)
+      if payload:
+        proc.stdin.write(payload)
+      proc.stdin.flush()
+
+      raw_hdr = proc.stdout.read(header_struct.size)
+      assert len(raw_hdr) == header_struct.size
+      resp_json_len, resp_bin_len = header_struct.unpack(raw_hdr)
+      resp_json = json.loads(proc.stdout.read(resp_json_len).decode("utf-8"))
+      resp_bin = proc.stdout.read(resp_bin_len) if resp_bin_len > 0 else b""
+      return resp_json, resp_bin
+
+    proc = subprocess.Popen(
+      [sys.executable, str(MATH_EVAL_PATH), "--worker"],
+      stdin=subprocess.PIPE,
+      stdout=subprocess.PIPE,
+      stderr=subprocess.PIPE,
+    )
+    try:
+      resp, _ = worker_rpc(proc, {"op": "set_paths", "paths": ["/carState/vEgo"]})
+      assert resp.get("ok") is True
+
+      t_bytes = times.tobytes()
+      v_bytes = values.tobytes()
+      series = [{
+        "path": "/carState/vEgo",
+        "t_offset": 0,
+        "t_count": int(times.size),
+        "v_offset": len(t_bytes),
+        "v_count": int(values.size),
+      }]
+
+      resp, resp_bin = worker_rpc(
+        proc,
+        {
+          "op": "eval_batch",
+          "series": series,
+          "curves": [
+            {
+              "id": 0,
+              "linked_source": "/carState/vEgo",
+              "additional_sources": [],
+              "globals_code": "leaked_global = 999.0",
+              "function_code": "value[0] = -123.0\nreturn value + leaked_global",
+            },
+            {
+              "id": 1,
+              "linked_source": "/carState/vEgo",
+              "additional_sources": [],
+              "globals_code": "",
+              "function_code": "return value + leaked_global",
+            },
+            {
+              "id": 2,
+              "linked_source": "/carState/vEgo",
+              "additional_sources": [],
+              "globals_code": "import os",
+              "function_code": "return value",
+            },
+            {
+              "id": 3,
+              "linked_source": "/carState/vEgo",
+              "additional_sources": [],
+              "globals_code": "",
+              "function_code": "return value * 2.0",
+            },
+          ],
+        },
+        t_bytes + v_bytes,
+      )
+      assert resp.get("ok") is True
+      by_id = {item["id"]: item for item in resp["results"]}
+
+      # Curve 0 succeeded with mutated local array.
+      assert by_id[0]["ok"] is True
+      v0 = np.frombuffer(resp_bin, dtype=np.float64, count=by_id[0]["v_count"], offset=by_id[0]["v_offset"])
+      assert v0[0] == -123.0 + 999.0
+
+      # Curve 1 must NOT see leaked_global from Curve 0.
+      assert by_id[1]["ok"] is False
+      assert "NameError" in by_id[1]["error"]
+
+      # Curve 2 must be rejected by the AST sandbox.
+      assert by_id[2]["ok"] is False
+      assert "Disallowed" in by_id[2]["error"]
+
+      # Curve 3 must still succeed on the same worker with unmutated input values.
+      assert by_id[3]["ok"] is True
+      v3 = np.frombuffer(resp_bin, dtype=np.float64, count=by_id[3]["v_count"], offset=by_id[3]["v_offset"])
+      assert np.array_equal(v3, values * 2.0)
+    finally:
+      if proc.stdin is not None:
+        proc.stdin.close()
+      proc.wait(timeout=5)
+      if proc.stdout is not None:
+        proc.stdout.close()
+      if proc.stderr is not None:
+        proc.stderr.close()
+      assert proc.returncode == 0
 

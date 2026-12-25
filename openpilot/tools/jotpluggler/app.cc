@@ -1906,6 +1906,7 @@ int run(const Options &options) {
       route_progress.update(update);
     });
     route_progress.finish();
+    flush_async_custom_curves(&session, &ui_state);
   }
 
   imgui_common::GlfwRuntime glfw_runtime(make_glfw_config(options));
@@ -1934,12 +1935,14 @@ int run(const Options &options) {
     const auto capture_ready_at = std::chrono::steady_clock::now() + (capture_has_map ? std::chrono::milliseconds(1800)
                                                                                       : std::chrono::milliseconds(0));
     while (!glfwWindowShouldClose(glfw_runtime.window())) {
-      const bool capture_ready = std::chrono::steady_clock::now() >= capture_ready_at;
+      const bool custom_curves_ready = !session.custom_series_evaluator || !session.custom_series_evaluator->hasPendingWork();
+      const bool capture_ready = custom_curves_ready && std::chrono::steady_clock::now() >= capture_ready_at;
       const fs::path *capture_path = (!captured && should_capture && capture_ready) ? &output_path : nullptr;
       render_frame(glfw_runtime.window(), &session, &ui_state, capture_path);
       captured = captured || capture_path != nullptr;
     }
   } else {
+    flush_async_custom_curves(&session, &ui_state);
     render_frame(glfw_runtime.window(), &session, &ui_state, nullptr);
     if (should_capture) {
       for (int i = 0; i < 3; ++i) {
@@ -1951,12 +1954,14 @@ int run(const Options &options) {
           render_frame(glfw_runtime.window(), &session, &ui_state, nullptr);
         }
       }
+      flush_async_custom_curves(&session, &ui_state);
       render_frame(glfw_runtime.window(), &session, &ui_state, &output_path);
     }
   }
   if (session.stream_poller) {
     session.stream_poller->stop();
   }
+  session.custom_series_evaluator.reset();
   session.map_data.reset();
   for (std::unique_ptr<CameraFeedView> &feed : session.pane_camera_feeds) {
     feed.reset();
