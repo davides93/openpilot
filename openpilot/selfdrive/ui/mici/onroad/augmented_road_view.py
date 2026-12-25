@@ -179,7 +179,8 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
     self._navigation = NavigationPanel()
     self._model_renderer = ModelRenderer()
     self._hud_renderer = HudRenderer()
-    self._long_indicator = LongIndicator()
+    self._long_indicator = LongIndicator(on_personality_changed=self._hud_renderer.show_personality)
+    self._long_indicator.set_touch_valid_callback(lambda: self._touch_valid() and not self._bookmark_icon.is_swiping_left())
     self._alert_renderer = AlertRenderer()
     self._driver_state_renderer = DriverStateRenderer(background=False)
     self._status = StatusFade(0.1)
@@ -216,9 +217,10 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
       self._offroad_sublabel.set_text("to use openpilot")
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
-    # Don't trigger click callback if bookmark was triggered
-    if not self._bookmark_icon.interacting():
-      super()._handle_mouse_release(mouse_pos)
+    # Don't trigger click callback if personality control or bookmark handled the interaction
+    if self._long_indicator.consume_tap() or self._bookmark_icon.interacting():
+      return
+    super()._handle_mouse_release(mouse_pos)
 
   def _render(self, rect: rl.Rectangle):
     # Offroad shows the side panel in its disengaged state with text in the camera area
@@ -286,7 +288,7 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
     # End clipping region
     rl.end_scissor_mode()
 
-    self._render_left_panel(show_navigation)
+    self._render_left_panel(show_navigation, alert_active=alert_to_render is not None)
 
     # Custom UI extension point - add custom overlays here
     # Use self._content_rect for positioning within camera bounds
@@ -309,7 +311,7 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
     self._offroad_label.render(rl.Rectangle(rect.x, y, rect.width, label_h))
     self._offroad_sublabel.render(rl.Rectangle(rect.x, y + label_h + gap, rect.width, sub_h))
 
-  def _render_left_panel(self, show_navigation: bool):
+  def _render_left_panel(self, show_navigation: bool, alert_active: bool = False):
     # DMoji, longitudinal indicator, and steering wheel are centered in the black side panel on the left,
     # or in a column along the left edge of the camera when navigation takes the side panel
     left_rect = rl.Rectangle(self._rect.x, self._rect.y, SIDE_PANEL_WIDTH, self._rect.height)
@@ -324,7 +326,9 @@ class AugmentedRoadView(CameraView, BaseAugmentedRoadView):
     dm_size = self._driver_state_renderer.rect.width
     self._driver_state_renderer.set_position(left_rect.x + (left_rect.width - dm_size) / 2, left_rect.y + 36 - dm_size / 2)
     self._driver_state_renderer.render()
-    self._long_indicator.set_should_draw(not show_navigation or not self._hud_renderer.drawing_top_icons())
+    can_draw_long = not show_navigation or not self._hud_renderer.drawing_top_icons()
+    self._long_indicator.set_should_draw(can_draw_long)
+    self._long_indicator.set_tap_enabled(ui_state.started and can_draw_long and not alert_active)
     self._long_indicator.set_has_lead(ui_state.started and self._model_renderer.has_lead)
     self._long_indicator.render(left_rect)
     self._hud_renderer.render_steering_wheel(left_rect)

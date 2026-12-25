@@ -301,16 +301,16 @@ class TrainingGuideDMTutorial(_StepProgressMixin, NavWidget):
         self._good_button.rect.height,
       ))
 
-    status_text, status_color = self._get_status_prompt()
-    status_rect = rl.Rectangle(
-      self._rect.x + 114,
-      self._rect.y + self._rect.height - 56,
-      max(self._rect.width - 228, 1.0),
-      40,
-    )
-    rl.draw_rectangle_rounded(status_rect, 0.5, 8, rl.Color(0, 0, 0, 165))
-    gui_label(status_rect, status_text, font_size=26, color=status_color,
-              font_weight=FontWeight.SEMI_BOLD, alignment=TextAlignment.CENTER)
+      status_text, status_color = self._get_status_prompt()
+      status_rect = rl.Rectangle(
+        self._rect.x + 114,
+        self._rect.y + self._rect.height - 56,
+        max(self._rect.width - 228, 1.0),
+        40,
+      )
+      rl.draw_rectangle_rounded(status_rect, 0.5, 8, rl.Color(0, 0, 0, 165))
+      gui_label(status_rect, status_text, font_size=26, color=status_color,
+                font_weight=FontWeight.SEMI_BOLD, alignment=TextAlignment.CENTER)
 
     self._render_step_progress(self._rect)
 
@@ -549,6 +549,10 @@ class OnboardingWindow(Widget):
 
   def _on_terms_accepted(self):
     ui_state.params.put("HasAcceptedTerms", terms_version, block=True)
+    self._accepted_terms = True
+    if self._training_done:
+      self.close()
+      return
     gui_app.push_widget(self._training_guide)
 
   def _on_completed_training(self):

@@ -164,6 +164,9 @@ class BaseAugmentedRoadView(CameraView):
 
 
 class AugmentedRoadView(BaseAugmentedRoadView):
+  _bookmark_callback: Callable[[], None] | None = None
+  _bookmark_triggered_time: float | None = None
+
   def __init__(
     self,
     stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_NARROW_ROAD,
@@ -206,7 +209,11 @@ class AugmentedRoadView(BaseAugmentedRoadView):
   def _get_bookmark_button_rect(self, rect: rl.Rectangle) -> rl.Rectangle:
     size = HUD_UI_CONFIG.readiness_badge_size
     radius = size / 2
-    center_x = rect.x + rect.width - BOOKMARK_RIGHT_MARGIN - radius
+    personality_rect = self._hud_renderer.personality_rect
+    if isinstance(personality_rect, rl.Rectangle):
+      center_x = personality_rect.x - HUD_UI_CONFIG.readiness_badge_gap - radius
+    else:
+      center_x = rect.x + rect.width - BOOKMARK_RIGHT_MARGIN - radius
     center_y = rect.y + BOOKMARK_TOP_OFFSET + HUD_UI_CONFIG.set_speed_height / 2
     return rl.Rectangle(center_x - radius, center_y - radius, size, size)
 
@@ -291,6 +298,9 @@ class AugmentedRoadView(BaseAugmentedRoadView):
           if self._bookmark_callback is not None:
             self._bookmark_callback()
         return
+
+    if self._hud_renderer.handle_personality_tap(mouse_pos):
+      return
 
     if self._click_callback is not None:
       self._click_callback()
