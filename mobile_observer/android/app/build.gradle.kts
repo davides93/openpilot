@@ -13,7 +13,21 @@ android {
     versionCode = (project.findProperty("versionCode") as String? ?: "1").toInt()
     versionName = "0.1." + (project.findProperty("versionCode") as String? ?: "0")
   }
-  buildTypes { release { isMinifyEnabled = false } }
+  // Firma stabile: la chiave NON e' nel repo. In CI arriva da secrets (OBSERVER_KEYSTORE_BASE64 decodificato in un file);
+  // senza variabili si usa la chiave di debug locale, e gli aggiornamenti tra build di macchine diverse non si installano.
+  val keystorePath = System.getenv("OBSERVER_KEYSTORE_FILE")
+  val stableSigning = if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+    signingConfigs.create("observer") {
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("OBSERVER_KEYSTORE_PASSWORD")
+      keyAlias = System.getenv("OBSERVER_KEY_ALIAS")
+      keyPassword = System.getenv("OBSERVER_KEY_PASSWORD")
+    }
+  } else null
+  buildTypes {
+    release { isMinifyEnabled = false }
+    debug { if (stableSigning != null) signingConfig = stableSigning }
+  }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17

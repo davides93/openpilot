@@ -19,5 +19,38 @@ jobs:
     uses: ./.github/workflows/mobile-observer-build.yml
     permissions:
       contents: read
+    secrets:
+      OBSERVER_KEYSTORE_BASE64: ${{ secrets.OBSERVER_KEYSTORE_BASE64 }}
+      OBSERVER_KEYSTORE_PASSWORD: ${{ secrets.OBSERVER_KEYSTORE_PASSWORD }}
+      OBSERVER_KEY_ALIAS: ${{ secrets.OBSERVER_KEY_ALIAS }}
+      OBSERVER_KEY_PASSWORD: ${{ secrets.OBSERVER_KEY_PASSWORD }}
     with:
       package_release_assets: false
+
+  # APK scaricabile dal telefono: la prerelease `dev-latest` e' sempre l'ultima build di master.
+  dev-release:
+    name: publish dev-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: openpilot-observer-apk
+          path: dist
+      - name: Aggiorna la prerelease dev-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          mv dist/app-debug.apk dist/openpilot-observer-debug-dev-latest.apk
+          (cd dist && sha256sum ./*.apk > SHA256SUMS)
+          gh release view dev-latest --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create dev-latest --repo "$REPO" --prerelease --target "$SHA" \
+              --title "dev-latest" --notes "Ultima build di master (APK debug)."
+          gh release upload dev-latest dist/*.apk dist/SHA256SUMS --repo "$REPO" --clobber
+          gh release edit dev-latest --repo "$REPO" --notes "Ultima build di master ($SHA). Firma: vedi docs." --prerelease

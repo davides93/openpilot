@@ -17,6 +17,11 @@ jobs:
     uses: ./.github/workflows/mobile-observer-build.yml
     permissions:
       contents: read
+    secrets:
+      OBSERVER_KEYSTORE_BASE64: ${{ secrets.OBSERVER_KEYSTORE_BASE64 }}
+      OBSERVER_KEYSTORE_PASSWORD: ${{ secrets.OBSERVER_KEYSTORE_PASSWORD }}
+      OBSERVER_KEY_ALIAS: ${{ secrets.OBSERVER_KEY_ALIAS }}
+      OBSERVER_KEY_PASSWORD: ${{ secrets.OBSERVER_KEY_PASSWORD }}
     with:
       package_release_assets: true
 

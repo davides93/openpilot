@@ -15,6 +15,20 @@ class GeometryTest {
     for (i in 0..8) assertEquals("m[$i]", ref[i], m[i], 1e-9)
   }
 
+  @Test fun wideWarpMatrixMatchesPythonReference() {
+    // riferimento: phone_warp_matrix(K(70deg,1280x720), (0, 0.02, -0.03), wide=True) = get_warp_matrix(..., bigmodel_frame=True)
+    val k = Geometry.intrinsicsFromFov(1280, 720, 70.0)
+    val m = Geometry.warpMatrixWide(k, 0.0, 0.02, -0.03)
+    val ref = doubleArrayOf(2.050111139924572, 0.02691230214745561, 83.25949840777126,
+      0.023732703456919583, 2.0242378196307973, 28.13209801679374,
+      6.592417626922124e-05, 4.3933336193968865e-05, 0.9758044608466506)
+    for (i in 0..8) assertEquals("m[$i]", ref[i], m[i], 1e-9)
+  }
+
+  @Test fun hfovFromSensor() {
+    assertEquals(70.9, Geometry.hfovDeg(4.5, 6.4), 0.1) // 2*atan(6.4/9)
+  }
+
   @Test fun curvatureScaling() {
     assertEquals(0.01, Geometry.curvature(2.25f, 15.0), 1e-9) // 2.25/225
     assertEquals(0.32, Geometry.curvature(2.0f, 0.0), 1e-9)   // v clampata a 2.5
