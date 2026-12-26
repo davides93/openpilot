@@ -64,6 +64,7 @@ def test_lead_from_outputs_threshold_and_geometry():
   assert lead_from_outputs(_outputs(-1.0, 20, 5, 5), 7.0) is None       # prob < 0,5
   assert lead_from_outputs(_outputs(2.0, -1, 5, 5), 7.0) is None        # distanza non valida
   lead = lead_from_outputs(_outputs(2.0, 21.52, 4.0, 6.0), 7.0)
+  assert lead is not None
   assert lead.d_rel == pytest.approx(20.0) and lead.v_lead == pytest.approx(5.0)  # 7 + (4 - 6)
 
 

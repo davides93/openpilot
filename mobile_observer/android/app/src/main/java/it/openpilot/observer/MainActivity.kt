@@ -69,6 +69,12 @@ class MainActivity : AppCompatActivity() {
   private var framesSeen = 0
   private var lastFlushMs = 0L
 
+  // video MP4 degli stessi frame del modello (solo sul telefono): `video` si tocca solo dal thread di analisi
+  @Volatile private var videoFile: File? = null
+  @Volatile private var videoFailed = false
+  private var video: VideoRecorder? = null
+  private var videoStartLogged = false
+
   private var fov = CameraSpecs.Fov(CameraSpecs.DEFAULT_HFOV_DEG, "stimato")
   private var sensorManager: SensorManager? = null
   private lateinit var shareBtn: Button
@@ -520,6 +526,35 @@ class MainActivity : AppCompatActivity() {
               val info = "%.0f Hz · %d ms/frame".format(hz, totalMs) +
                 (if (lead != null) " · auto davanti %.0f m".format(lead.dRel) else "")
 
+              // video: stessi frame del modello; mai bloccante (se il codificatore e' occupato il frame video si scarta)
+              var videoMs = 0.0
+              if (recording.get()) {
+                val vf = videoFile
+                if (video == null && vf != null && !videoFailed) {
+                  try {
+                    video = VideoRecorder(vf, img.width, img.height, img.imageInfo.rotationDegrees)
+                    videoStartLogged = false
+                    write("video", """{"file":"${vf.name}","w":${img.width},"h":${img.height},"rotation":${img.imageInfo.rotationDegrees}}""")
+                  } catch (e: Exception) {
+                    videoFailed = true
+                    video = null
+                    Log.e(TAG, "video", e)
+                    write("video_error", """{"msg":"${e.javaClass.simpleName}"}""")
+                  }
+                }
+                val vr = video
+                if (vr != null) {
+                  videoMs = vr.encode(img)
+                  if (!videoStartLogged && vr.encoded > 0) {
+                    videoStartLogged = true
+                    write("video_start", """{"first_frame_ns":${vr.firstFrameNs}}""")
+                  }
+                }
+              } else if (video != null) {
+                video?.finish()
+                video = null
+              }
+
               frames++
               runOnUiThread {
                 if (destroyed || isFinishing) return@runOnUiThread
@@ -535,7 +570,7 @@ class MainActivity : AppCompatActivity() {
               if (recording.get()) {
                 write(
                   "cmd",
-                  """{"steer_deg":$steer,"accel":$smoothedAccel,"accel_model":$modelAccel,"accel_raw_combined":$aCombined,"from_lead":$fromLead,"stop":$stop,"curv":$curv,"action0":${out.action0},"v_ego":$currentSpeed,"gps_fix":$gps,"hz":$hz,"ms":${out.ms},"ms_total":$totalMs,"frame_ns":${img.imageInfo.timestamp},"ts_ns":$nowNs,"lead_x":${out.lead.x0},"lead_v":${out.lead.v0},"lead_logit":${out.lead.probLogit},"model_v":${out.lead.modelVEgo},"lead_used":${lead != null},"lead_d":${lead?.dRel ?: -1.0},"lead_vabs":${lead?.vLead ?: -1.0}}""",
+                  """{"steer_deg":$steer,"accel":$smoothedAccel,"accel_model":$modelAccel,"accel_raw_combined":$aCombined,"from_lead":$fromLead,"stop":$stop,"curv":$curv,"action0":${out.action0},"v_ego":$currentSpeed,"gps_fix":$gps,"hz":$hz,"ms":${out.ms},"ms_total":$totalMs,"video_ms":$videoMs,"video_dropped":${video?.dropped ?: 0},"frame_ns":${img.imageInfo.timestamp},"ts_ns":$nowNs,"lead_x":${out.lead.x0},"lead_v":${out.lead.v0},"lead_logit":${out.lead.probLogit},"model_v":${out.lead.modelVEgo},"lead_used":${lead != null},"lead_d":${lead?.dRel ?: -1.0},"lead_vabs":${lead?.vLead ?: -1.0}}""",
                 )
               }
             }
@@ -641,7 +676,7 @@ class MainActivity : AppCompatActivity() {
     shareBtn.visibility = if (latestRecording() != null) View.VISIBLE else View.GONE
   }
 
-  /** Condivide l'ultima registrazione (.jsonl) con l'app scelta dall'utente. Il file resta sul telefono finche' non lo si condivide. */
+  /** Condivide l'ultima registrazione (.jsonl e, se c'e', il video .mp4) con l'app scelta. I file restano sul telefono finche' non li condividi. */
   private fun shareLatestRecording() {
     val f = latestRecording()
     if (f == null) {
@@ -649,17 +684,31 @@ class MainActivity : AppCompatActivity() {
       return
     }
     try {
-      val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
-      val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_STREAM, uri)
+      val files = ArrayList<File>()
+      files.add(f)
+      val mp4 = File(f.parentFile, f.name.removeSuffix(".jsonl") + ".mp4")
+      if (mp4.exists() && mp4.length() > 0) files.add(mp4)
+      val uris = ArrayList<android.net.Uri>()
+      for (file in files) uris.add(FileProvider.getUriForFile(this, "$packageName.files", file))
+      val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = "*/*"
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         putExtra(Intent.EXTRA_SUBJECT, f.name)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
       startActivity(Intent.createChooser(send, "Condividi ${f.name}"))
     } catch (e: Exception) {
       Log.e(TAG, "share", e)
-      Toast.makeText(this, "Impossibile condividere il file", Toast.LENGTH_LONG).show()
+      Toast.makeText(this, "Impossibile condividere i file", Toast.LENGTH_LONG).show()
+    }
+  }
+
+  /** Chiude l'MP4 sul thread di analisi (lo stesso che lo scrive), cosi' il file e' sempre completo. */
+  private fun finishVideoAsync() {
+    if (executor.isShutdown) return
+    executor.execute {
+      video?.finish()
+      video = null
     }
   }
 
@@ -673,6 +722,8 @@ class MainActivity : AppCompatActivity() {
       }
       val fileName = "obs-${System.currentTimeMillis()}.jsonl"
       val f = File(dir, fileName)
+      videoFailed = false
+      videoFile = File(dir, fileName.removeSuffix(".jsonl") + ".mp4")
       try {
         synchronized(this) {
           log = FileWriter(f)
@@ -703,6 +754,8 @@ class MainActivity : AppCompatActivity() {
     } else {
       recording.set(false)
       stopSensors()
+      videoFile = null
+      finishVideoAsync()
       recBtn.text = "REC"
       closeLogSafely()
       updateRecButtonState()
@@ -716,6 +769,7 @@ class MainActivity : AppCompatActivity() {
     stopLocationUpdates()
     stopSensors()
     recording.set(false)
+    finishVideoAsync()
     closeLogSafely()
     synchronized(modelLock) {
       model?.close()
