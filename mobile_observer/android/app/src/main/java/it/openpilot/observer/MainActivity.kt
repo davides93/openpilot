@@ -6,6 +6,10 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
@@ -30,6 +34,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.location.LocationListenerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,7 +57,21 @@ class MainActivity : AppCompatActivity() {
   private val modelLock = Any()
   private var model: DrivingModel? = null
   private var converter: FrameConverter? = null
+  private var converterWide: FrameConverter? = null
   private val frame6 = ByteArray(FrameConverter.OUT)
+  private val frameWide = ByteArray(FrameConverter.OUT)
+
+  // stato della guida simulata (toccato solo dal thread di analisi)
+  private val leadTracker = LeadFollow.Tracker()
+  private var smoothedAccel = 0.0
+  private var lastFrameNs = 0L
+  private var periodMs = 0.0
+  private var framesSeen = 0
+  private var lastFlushMs = 0L
+
+  private var fov = CameraSpecs.Fov(CameraSpecs.DEFAULT_HFOV_DEG, "stimato")
+  private var sensorManager: SensorManager? = null
+  private lateinit var shareBtn: Button
 
   @Volatile private var speed = 0.0
   @Volatile private var hasGpsFix = false
@@ -76,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     super.onCreate(savedInstanceState)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     locationManager = getSystemService(LOCATION_SERVICE) as? LocationManager
+    sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
+    fov = CameraSpecs.backCameraFov(this)
 
     val dp = resources.displayMetrics.density
     val marginPx = (8 * dp).toInt()
@@ -94,10 +115,16 @@ class MainActivity : AppCompatActivity() {
       visibility = View.GONE
       setOnClickListener { promptLocationPermission() }
     }
+    shareBtn = Button(this).apply {
+      text = "Condividi"
+      visibility = View.GONE
+      setOnClickListener { shareLatestRecording() }
+    }
     topControls = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.END
       addView(recBtn, LinearLayout.LayoutParams(-2, -2))
+      addView(shareBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
       addView(gpsPromptBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
     }
     topControls.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -150,6 +177,7 @@ class MainActivity : AppCompatActivity() {
       insets
     }
     ViewCompat.requestApplyInsets(root)
+    updateShareButton()
 
     val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION)
     if (need.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) {
@@ -446,30 +474,69 @@ class MainActivity : AppCompatActivity() {
           .build()
         analysis.setAnalyzer(executor) { img ->
           try {
+            val nowNs = SystemClock.elapsedRealtimeNanos()
+            val frameT0 = System.nanoTime()
             val out = synchronized(modelLock) {
               val m = model ?: return@synchronized null
               if (converter == null) {
-                val k = Geometry.intrinsicsFromFov(img.width, img.height, HFOV_DEG)
+                val k = Geometry.intrinsicsFromFov(img.width, img.height, fov.hfovDeg)
                 converter = FrameConverter(Geometry.warpMatrix(k), img.width, img.height)
+                converterWide = FrameConverter(Geometry.warpMatrixWide(k), img.width, img.height)
               }
-              converter!!.convert(img, img.imageInfo.rotationDegrees == 180, frame6)
-              m.step(frame6)
+              val flipped = img.imageInfo.rotationDegrees == 180
+              converter!!.convert(img, flipped, frame6)
+              converterWide!!.convert(img, flipped, frameWide)
+              m.step(frame6, frameWide)
             }
             if (out != null) {
+              val totalMs = (System.nanoTime() - frameT0) / 1_000_000
+              // frequenza reale: tempo tra un frame elaborato e il successivo (non solo l'inferenza)
+              val dtS = if (lastFrameNs > 0L) ((nowNs - lastFrameNs) / 1e9).coerceIn(0.01, 0.5) else 0.1
+              lastFrameNs = nowNs
+              periodMs = if (periodMs == 0.0) dtS * 1000 else 0.9 * periodMs + 0.1 * dtS * 1000
+              framesSeen++
+              val hz = 1000.0 / periodMs
+
               val currentSpeed = speed
+              val gps = hasGpsFix
               val curv = Geometry.curvature(out.action0, currentSpeed)
               val steer = Geometry.steerWheelDeg(curv)
+
+              // frenata: minimo tra accelerazione del modello e quella per l'auto davanti (come longitudinal_planner).
+              // Senza GPS la velocita' e' ignota: la regola dell'auto davanti resta spenta.
+              val rawLead = if (gps) LeadFollow.leadFromRaw(out.lead, currentSpeed) else null
+              val lead = leadTracker.update(rawLead)
+              val modelAccel = out.action1.toDouble()
+              val (aCombined, fromLead) = LeadFollow.combine(modelAccel, lead, currentSpeed)
+              smoothedAccel = if (framesSeen == 1) aCombined else LeadFollow.smooth(aCombined, smoothedAccel, dtS)
+              val stop = LeadFollow.shouldStop(currentSpeed, aCombined)
+
+              val notes = ArrayList<String>()
+              if (framesSeen >= MIN_FRAMES_FOR_RATE_CHECK && hz < MIN_OK_HZ) {
+                notes.add("%.0f Hz invece di 20: risultato degradato".format(hz))
+              }
+              if (fov.source == "stimato") notes.add("campo visivo stimato")
+              if (!gps) notes.add("senza GPS: frenata su auto davanti spenta")
+              val info = "%.0f Hz · %d ms/frame".format(hz, totalMs) +
+                (if (lead != null) " · auto davanti %.0f m".format(lead.dRel) else "")
+
               frames++
               runOnUiThread {
                 if (destroyed || isFinishing) return@runOnUiThread
                 hud.steerDeg = steer.toFloat()
-                hud.accel = out.action1
+                hud.accel = smoothedAccel.toFloat()
+                hud.stop = stop
+                hud.phaseNote = if (fromLead) "auto davanti" else ""
                 hud.speedKmh = (currentSpeed * 3.6).toFloat()
-                hud.info = "${out.ms} ms/frame"
+                hud.info = info
+                hud.degradedText = if (notes.isEmpty()) null else notes.joinToString(" · ")
                 hud.invalidate()
               }
               if (recording.get()) {
-                write("cmd", """{"steer_deg":$steer,"accel":${out.action1},"curv":$curv,"ms":${out.ms}}""")
+                write(
+                  "cmd",
+                  """{"steer_deg":$steer,"accel":$smoothedAccel,"accel_model":$modelAccel,"accel_raw_combined":$aCombined,"from_lead":$fromLead,"stop":$stop,"curv":$curv,"action0":${out.action0},"v_ego":$currentSpeed,"gps_fix":$gps,"hz":$hz,"ms":${out.ms},"ms_total":$totalMs,"frame_ns":${img.imageInfo.timestamp},"ts_ns":$nowNs,"lead_x":${out.lead.x0},"lead_v":${out.lead.v0},"lead_logit":${out.lead.probLogit},"model_v":${out.lead.modelVEgo},"lead_used":${lead != null},"lead_d":${lead?.dRel ?: -1.0},"lead_vabs":${lead?.vLead ?: -1.0}}""",
+                )
               }
             }
           } catch (e: Exception) {
@@ -504,6 +571,11 @@ class MainActivity : AppCompatActivity() {
     return try {
       synchronized(this) {
         log?.write("""{"t":$t,"type":"$type","d":$json}""" + "\n")
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastFlushMs > FLUSH_EVERY_MS) {
+          log?.flush() // se il sistema chiude l'app di colpo si perdono al massimo pochi secondi
+          lastFlushMs = now
+        }
       }
       true
     } catch (e: IOException) {
@@ -540,6 +612,57 @@ class MainActivity : AppCompatActivity() {
     }
   }
 
+  private val sensorListener = object : SensorEventListener {
+    override fun onSensorChanged(e: SensorEvent) {
+      if (!recording.get()) return
+      val type = if (e.sensor.type == Sensor.TYPE_GYROSCOPE) "gyro" else "accel"
+      write(type, """{"x":${e.values[0]},"y":${e.values[1]},"z":${e.values[2]},"ts_ns":${e.timestamp}}""")
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+  }
+
+  private fun startSensors() {
+    val sm = sensorManager ?: return
+    sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sm.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_GAME) }
+    sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_GAME) }
+  }
+
+  private fun stopSensors() {
+    sensorManager?.unregisterListener(sensorListener)
+  }
+
+  private fun latestRecording(): File? =
+    getExternalFilesDir(null)
+      ?.listFiles { f -> f.name.startsWith("obs-") && f.name.endsWith(".jsonl") }
+      ?.maxByOrNull { it.lastModified() }
+
+  private fun updateShareButton() {
+    shareBtn.visibility = if (latestRecording() != null) View.VISIBLE else View.GONE
+  }
+
+  /** Condivide l'ultima registrazione (.jsonl) con l'app scelta dall'utente. Il file resta sul telefono finche' non lo si condivide. */
+  private fun shareLatestRecording() {
+    val f = latestRecording()
+    if (f == null) {
+      Toast.makeText(this, "Nessuna registrazione da condividere", Toast.LENGTH_SHORT).show()
+      return
+    }
+    try {
+      val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+      val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, f.name)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      startActivity(Intent.createChooser(send, "Condividi ${f.name}"))
+    } catch (e: Exception) {
+      Log.e(TAG, "share", e)
+      Toast.makeText(this, "Impossibile condividere il file", Toast.LENGTH_LONG).show()
+    }
+  }
+
   private fun toggleRec() {
     if (!recording.get()) {
       if (!canStartRecording(cameraActive, modelReady)) return
@@ -555,13 +678,17 @@ class MainActivity : AppCompatActivity() {
           log = FileWriter(f)
         }
         t0 = SystemClock.elapsedRealtime()
-        val ok = write("meta", """{"format":1,"device":"${android.os.Build.MODEL}","app":"android-0.1","hfov_deg":$HFOV_DEG}""")
+        val ok = write(
+          "meta",
+          """{"format":2,"device":"${android.os.Build.MODEL}","app":"android-0.2","hfov_deg":${fov.hfovDeg},"hfov_source":"${fov.source}","wheelbase_m":${VehicleProfile.WHEELBASE_M},"steer_ratio":${VehicleProfile.STEER_RATIO},"steer_ratio_estimated":${VehicleProfile.STEER_RATIO_IS_ESTIMATE},"elapsed_ns0":${SystemClock.elapsedRealtimeNanos()},"pitch_deg":0,"yaw_deg":0,"calibration":"nessuna","lead_rule":"openpilot-safe-distance-approx","two_frames":"road+wide-warp"}""",
+        )
         if (!ok) {
           closeLogSafely()
           Toast.makeText(this, "Impossibile avviare la registrazione", Toast.LENGTH_LONG).show()
           return
         }
         recording.set(true)
+        startSensors()
         recBtn.text = "STOP"
         updateRecButtonState()
         Toast.makeText(this, formatRecordingStartedMessage(f.name), Toast.LENGTH_SHORT).show()
@@ -575,9 +702,11 @@ class MainActivity : AppCompatActivity() {
       }
     } else {
       recording.set(false)
+      stopSensors()
       recBtn.text = "REC"
       closeLogSafely()
       updateRecButtonState()
+      updateShareButton()
       Toast.makeText(this, RECORDING_STOPPED_MESSAGE, Toast.LENGTH_SHORT).show()
     }
   }
@@ -585,6 +714,7 @@ class MainActivity : AppCompatActivity() {
   override fun onDestroy() {
     destroyed = true
     stopLocationUpdates()
+    stopSensors()
     recording.set(false)
     closeLogSafely()
     synchronized(modelLock) {
@@ -597,7 +727,9 @@ class MainActivity : AppCompatActivity() {
 
   companion object {
     const val TAG = "Observer"
-    const val HFOV_DEG = 70.0 // stima: da sostituire con la calibrazione reale
+    private const val MIN_OK_HZ = 17.0 // il modello e' addestrato a 20 Hz: sotto questa soglia l'HUD avvisa
+    private const val MIN_FRAMES_FOR_RATE_CHECK = 15
+    private const val FLUSH_EVERY_MS = 2000L
     private const val REQ_PERMISSIONS = 1
     private const val REQ_LOCATION = 2
     private const val DISABLED_ALPHA = 0.45f

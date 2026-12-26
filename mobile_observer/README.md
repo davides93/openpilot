@@ -14,7 +14,15 @@ Il modello (non committato) viene scaricato dalla CI con `python3 lfs.py pull` e
 
 **APK**: la CI (`.github/workflows/mobile-observer.yml`) esegue i test del modello e dell'app e pubblica l'APK debug nella prerelease `dev-latest` di GitHub Releases. Installazione: abilita le origini sconosciute.
 
-**Limiti noti**: FOV camera stimato a 70° (nessuna calibrazione), inferenza su CPU (il modello è pensato per 20 Hz: sotto questa frequenza i comandi sono meno fedeli), la velocità viene dal GPS, nessuna prova su telefono reale.
+**Limiti noti**: inferenza su CPU (il modello è pensato per 20 Hz: sotto i 17 Hz l'HUD mostra un avviso arancione "risultato degradato"), la velocità viene dal GPS, nessuna calibrazione di pitch e yaw, rapporto di sterzo della Clio V stimato (14,5, nessuna fonte pubblica; vedi `VehicleProfile.kt`). Il campo visivo orizzontale arriva da Camera2 (focale e sensore); se non è disponibile resta il valore stimato di 70° e l'HUD lo dice.
+
+**Frenata sull'auto davanti** (`LeadFollow.kt`, copia di `core/lead_follow.py`): come in openpilot l'accelerazione finale è il minimo tra quella del modello e quella per l'auto davanti. Il lead viene dal modello (probabilità > 0,5, come `radard.py`) e vale solo dopo 3 frame consecutivi (filtro anti frenata fantasma, scelta dell'app). La distanza di sicurezza è quella di `long_mpc.py` (6 m + 1,45 s di distanza + frenata di confort 2,5 m/s²). **Non è l'MPC di openpilot** (non eseguibile su telefono): è un'approssimazione che chiude il divario in 4 s. Senza GPS la regola è spenta e l'HUD lo dice.
+
+**Registrazione (formato 2)**: oltre a GPS e comandi salva giroscopio e accelerometro, uscite del modello sull'auto davanti, velocità usata, frequenza reale e timestamp dei frame, campo visivo e sorgente. Non salva il video: per confrontare con la strada registra lo schermo o una dashcam e allinea l'orario di inizio (`elapsed_ns0` nella riga meta). Il pulsante **Condividi** (visibile dopo una registrazione) invia l'ultimo `.jsonl` all'app che scegli; il file resta sul telefono finché non lo condividi. Il log viene scritto su disco ogni 2 s.
+
+**Firma dell'APK**: senza chiave ogni build è firmata con la chiave di debug del runner, diversa a ogni esecuzione, e per aggiornare l'app bisogna disinstallare la vecchia (cancellando le registrazioni in `Android/data`). Per una firma stabile crea un keystore una volta (`keytool -genkeypair -v -keystore observer.jks -alias observer -keyalg RSA -keysize 2048 -validity 10000`) e aggiungi nei secrets del repository `OBSERVER_KEYSTORE_BASE64` (`base64 -w0 observer.jks`), `OBSERVER_KEYSTORE_PASSWORD`, `OBSERVER_KEY_ALIAS`, `OBSERVER_KEY_PASSWORD`. Non committare mai il keystore. La prima build con la nuova chiave richiede comunque di disinstallare l'app una volta.
+
+**APK dal telefono**: ogni push su master aggiorna la prerelease `dev-latest` (pagina Releases del repository, da aprire con Chrome sul telefono già connesso a GitHub).
 
 ## Replay locale su iOS e Android
 

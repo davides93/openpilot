@@ -10,7 +10,13 @@ import java.nio.FloatBuffer
 
 /** Esegue driving_supercombo.onnx (openpilot 1.0). Solo osservazione: l'output non va mai al veicolo. */
 class DrivingModel(modelBytes: ByteArray, lhdTrafficRight: Boolean = true) {
-  data class Output(val action0: Float, val action1: Float, val laneProb: FloatArray, val ms: Long)
+  data class Output(
+    val action0: Float,
+    val action1: Float,
+    val laneProb: FloatArray,
+    val ms: Long,
+    val lead: LeadFollow.RawLead,
+  )
 
   private val env = OrtEnvironment.getEnvironment()
   private val session: OrtSession = env.createSession(
@@ -38,10 +44,13 @@ class DrivingModel(modelBytes: ByteArray, lhdTrafficRight: Boolean = true) {
     return OnnxTensor.createTensor(env, ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer(), shape)
   }
 
-  /** frame6: 6*128*256 byte; stesso frame su road e wide (una sola camera). */
-  fun step(frame6: ByteArray, actionT: Float = 0.35f): Output {
+  /**
+   * road e wide: 6*128*256 byte ciascuno. Come in modeld.py la camera e' una sola, ma la seconda immagine
+   * ha un warp diverso (geometria "wide", Geometry.warpMatrixWide), non e' la copia della prima.
+   */
+  fun step(road: ByteArray, wide: ByteArray, actionT: Float = 0.35f): Output {
     val t0 = System.nanoTime()
-    imgBuf.clear(); imgBuf.put(frame6); imgBuf.put(frame6); imgBuf.rewind()
+    imgBuf.clear(); imgBuf.put(road); imgBuf.put(wide); imgBuf.rewind()
     val inputs = HashMap<String, OnnxTensor>()
     val tmp = ArrayList<OnnxTensor>()
     fun add(name: String, t: OnnxTensor, own: Boolean = true) { inputs[name] = t; if (own) tmp.add(t) }
@@ -58,6 +67,13 @@ class DrivingModel(modelBytes: ByteArray, lhdTrafficRight: Boolean = true) {
     val flat = (res.get("outputs").get() as OnnxTensor).floatBuffer
     val a0 = flat.get(ACTION_START); val a1 = flat.get(ACTION_START + 1)
     val lane = FloatArray(8) { flat.get(LANE_PROB_START + it) }
+    // auto davanti: selezione 0, tempo 0 (x, v) + logit di probabilita' + velocita' del piano (stima del modello)
+    val lead = LeadFollow.RawLead(
+      x0 = flat.get(LeadFollow.LEAD_START),
+      v0 = flat.get(LeadFollow.LEAD_START + 2),
+      probLogit = flat.get(LeadFollow.LEAD_PROB_START),
+      modelVEgo = flat.get(LeadFollow.PLAN_START + 3),
+    )
     // gli stati nuovi vivono nel risultato; chiudo il precedente solo dopo averli sostituiti
     val old = prev
     stateImg = res.get("next_state_img_q").get() as OnnxTensor
@@ -65,7 +81,7 @@ class DrivingModel(modelBytes: ByteArray, lhdTrafficRight: Boolean = true) {
     stateFeat = res.get("next_state_feat_q").get() as OnnxTensor
     prev = res
     old?.close()
-    return Output(a0, a1, lane, (System.nanoTime() - t0) / 1_000_000)
+    return Output(a0, a1, lane, (System.nanoTime() - t0) / 1_000_000, lead)
   }
 
   fun close() { prev?.close(); session.close() }
