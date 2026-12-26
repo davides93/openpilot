@@ -34,7 +34,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.core.location.LocationListenerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -78,6 +77,7 @@ class MainActivity : AppCompatActivity() {
   private var fov = CameraSpecs.Fov(CameraSpecs.DEFAULT_HFOV_DEG, "stimato")
   private var sensorManager: SensorManager? = null
   private lateinit var shareBtn: Button
+  private lateinit var historyBtn: Button
 
   @Volatile private var speed = 0.0
   @Volatile private var hasGpsFix = false
@@ -126,11 +126,22 @@ class MainActivity : AppCompatActivity() {
       visibility = View.GONE
       setOnClickListener { shareLatestRecording() }
     }
+    historyBtn = Button(this).apply {
+      text = "Storico"
+      setOnClickListener {
+        if (recording.get()) {
+          Toast.makeText(this@MainActivity, "Ferma la registrazione prima di aprire lo storico", Toast.LENGTH_SHORT).show()
+        } else {
+          startActivity(Intent(this@MainActivity, RecordingsActivity::class.java))
+        }
+      }
+    }
     topControls = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.END
       addView(recBtn, LinearLayout.LayoutParams(-2, -2))
       addView(shareBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
+      addView(historyBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
       addView(gpsPromptBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
     }
     topControls.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -271,6 +282,7 @@ class MainActivity : AppCompatActivity() {
 
   override fun onResume() {
     super.onResume()
+    updateShareButton()
     if (initialPermissionHandled || hasCameraPermission()) {
       initialPermissionHandled = true
       syncStateForPermissions()
@@ -667,40 +679,20 @@ class MainActivity : AppCompatActivity() {
     sensorManager?.unregisterListener(sensorListener)
   }
 
-  private fun latestRecording(): File? =
-    getExternalFilesDir(null)
-      ?.listFiles { f -> f.name.startsWith("obs-") && f.name.endsWith(".jsonl") }
-      ?.maxByOrNull { it.lastModified() }
+  private fun latestRecording(): Recordings.Recording? = Recordings.list(getExternalFilesDir(null)).firstOrNull()
 
   private fun updateShareButton() {
     shareBtn.visibility = if (latestRecording() != null) View.VISIBLE else View.GONE
   }
 
-  /** Condivide l'ultima registrazione (.jsonl e, se c'e', il video .mp4) con l'app scelta. I file restano sul telefono finche' non li condividi. */
+  /** Condivide l'ultima registrazione (.jsonl e, se c'e', il video). Lo storico completo e' in RecordingsActivity. */
   private fun shareLatestRecording() {
-    val f = latestRecording()
-    if (f == null) {
+    val r = latestRecording()
+    if (r == null) {
       Toast.makeText(this, "Nessuna registrazione da condividere", Toast.LENGTH_SHORT).show()
       return
     }
-    try {
-      val files = ArrayList<File>()
-      files.add(f)
-      val mp4 = File(f.parentFile, f.name.removeSuffix(".jsonl") + ".mp4")
-      if (mp4.exists() && mp4.length() > 0) files.add(mp4)
-      val uris = ArrayList<android.net.Uri>()
-      for (file in files) uris.add(FileProvider.getUriForFile(this, "$packageName.files", file))
-      val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-        type = "*/*"
-        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        putExtra(Intent.EXTRA_SUBJECT, f.name)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-      }
-      startActivity(Intent.createChooser(send, "Condividi ${f.name}"))
-    } catch (e: Exception) {
-      Log.e(TAG, "share", e)
-      Toast.makeText(this, "Impossibile condividere i file", Toast.LENGTH_LONG).show()
-    }
+    ShareHelper.share(this, r.files, r.json.name)
   }
 
   /** Chiude l'MP4 sul thread di analisi (lo stesso che lo scrive), cosi' il file e' sempre completo. */
