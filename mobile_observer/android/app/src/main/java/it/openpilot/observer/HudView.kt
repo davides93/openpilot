@@ -33,6 +33,12 @@ class HudView(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
   var accel = 0f
   var speedKmh = 0f
   var info = ""
+  /** true: regola di arresto di openpilot (STOP). */
+  var stop = false
+  /** Indica da dove viene la frenata, es. "auto davanti". Vuoto: modello. */
+  var phaseNote = ""
+  /** Avviso arancione quando il risultato e' degradato (frequenza bassa, FOV stimato...). */
+  var degradedText: String? = null
   var gpsStatus: GpsStatus = GpsStatus.NO_FIX
   var modelStatus: ModelStatus = ModelStatus.IDLE
   var topEndReservedPx = 0f
@@ -52,7 +58,7 @@ class HudView(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
     invalidate()
   }
 
-  fun phase(): String = phaseForAccel(accel)
+  fun phase(): String = phaseFor(accel, stop) + (if (phaseNote.isNotBlank() && !stop) " ($phaseNote)" else "")
 
   override fun onDraw(c: Canvas) {
     val dp = resources.displayMetrics.density
@@ -92,7 +98,7 @@ class HudView(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
     p.color = Color.WHITE
     p.textSize = 22 * dp
     p.isFakeBoldText = false
-    c.drawText("Volante %+.0f°".format(steerDeg), cx - 70 * dp, cy - 25 * dp, p)
+    c.drawText("Volante %+.0f° (stima)".format(steerDeg), cx - 70 * dp, cy - 25 * dp, p)
     c.drawText(formatAccelSpeedLine(accel, speedKmh, gpsStatus), cx - 70 * dp, cy + 5 * dp, p)
     p.textSize = 26 * dp
     p.isFakeBoldText = true
@@ -119,6 +125,21 @@ class HudView(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
       nextTop = drawBadge(
         c = c,
         text = gpsWarning,
+        left = bounds.left,
+        top = nextTop + 6 * dp,
+        maxWidth = bounds.maxWidth,
+        bgColor = Color.argb(210, 176, 92, 0),
+        textColor = Color.WHITE,
+        bold = true,
+        dp = dp,
+      )
+    }
+
+    // avviso risultato degradato (frequenza sotto i 20 Hz del modello, ecc.)
+    degradedText?.let { warning ->
+      nextTop = drawBadge(
+        c = c,
+        text = warning,
         left = bounds.left,
         top = nextTop + 6 * dp,
         maxWidth = bounds.maxWidth,
@@ -193,6 +214,8 @@ class HudView(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
     const val BANNER_GAP_BEFORE_REC_DP = 8f
     const val DEFAULT_TOP_END_RESERVED_DP = 104f
     const val MODEL_LOADING_TEXT = "Caricamento modello di guida…"
+
+    fun phaseFor(accel: Float, stop: Boolean): String = if (stop) "STOP" else phaseForAccel(accel)
 
     fun phaseForAccel(accel: Float): String = when {
       accel < -0.3f -> "FRENA"

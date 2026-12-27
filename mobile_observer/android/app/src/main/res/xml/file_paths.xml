@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <!-- registrazioni: Android/data/it.openpilot.observer/files/obs-*.jsonl -->
+  <external-files-path name="recordings" path="." />
+</paths>

@@ -74,6 +74,11 @@ class HudViewTest {
     assertEquals("MANTIENI", HudView.phaseForAccel(0.0f))
   }
 
+  @Test fun stopOverridesPhase() {
+    assertEquals("STOP", HudView.phaseFor(-0.1f, true))
+    assertEquals("FRENA", HudView.phaseFor(-0.5f, false))
+  }
+
   @Test fun recordingGatingAndFriendlyMessage() {
     assertFalse(MainActivity.canStartRecording(cameraActive = false, modelReady = false))
     assertFalse(MainActivity.canStartRecording(cameraActive = true, modelReady = false))

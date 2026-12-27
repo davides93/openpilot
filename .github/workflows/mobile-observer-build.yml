@@ -8,6 +8,16 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      OBSERVER_KEYSTORE_BASE64:
+        description: 'Keystore di firma (base64). Se manca si usa la chiave di debug'
+        required: false
+      OBSERVER_KEYSTORE_PASSWORD:
+        required: false
+      OBSERVER_KEY_ALIAS:
+        required: false
+      OBSERVER_KEY_PASSWORD:
+        required: false
 
 permissions: {}
 
@@ -63,6 +73,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: '8.7'
+      - name: Chiave di firma stabile (se configurata nei secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.OBSERVER_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.OBSERVER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.OBSERVER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.OBSERVER_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/observer.jks"
+            {
+              echo "OBSERVER_KEYSTORE_FILE=$RUNNER_TEMP/observer.jks"
+              echo "OBSERVER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "OBSERVER_KEY_ALIAS=$KEY_ALIAS"
+              echo "OBSERVER_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Firma stabile attiva"
+          else
+            echo "Nessun keystore nei secrets: APK firmato con la chiave di debug del runner (cambia a ogni build)"
+          fi
       - name: Unit test e build APK
         working-directory: mobile_observer/android
         run: gradle --no-daemon -PversionCode=${{ github.run_number }} testDebugUnitTest assembleDebug
