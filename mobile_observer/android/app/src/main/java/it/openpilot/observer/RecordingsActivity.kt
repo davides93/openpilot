@@ -33,7 +33,9 @@ class RecordingsActivity : AppCompatActivity() {
       setPadding(pad, pad, pad, pad / 2)
     }
     val hint = TextView(this).apply {
-      text = "Tocca una registrazione per condividere il JSON (con o senza video) o eliminarla. Contiene il percorso GPS: condividila solo con chi vuoi."
+      text = "Tocca una registrazione per condividere il JSON (con o senza video) o eliminarla. " +
+        (if (DownloadCopier.supported) "Una copia va in ${DownloadCopier.DISPLAY_PATH} e resta anche se disinstalli l'app. " else "") +
+        "Contiene il percorso GPS: condividila solo con chi vuoi."
       textSize = 13f
       setTextColor(Color.rgb(200, 200, 205))
       setPadding(pad, 0, pad, pad / 2)
@@ -68,11 +70,15 @@ class RecordingsActivity : AppCompatActivity() {
   override fun onResume() {
     super.onResume()
     refresh()
+    DownloadCopier.sync(this) {
+      copyStates = it
+      if (!isDestroyed) refresh()
+    }
   }
 
   private fun refresh() {
     items = Recordings.list(getExternalFilesDir(null))
-    val labels = items.map { Recordings.label(it) }
+    val labels = items.map { "${Recordings.label(it)}\n${copyLabel(it)}" }
     list.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
       override fun getView(position: Int, convertView: android.view.View?, parent: ViewGroup): android.view.View {
         val v = super.getView(position, convertView, parent) as TextView
@@ -82,6 +88,13 @@ class RecordingsActivity : AppCompatActivity() {
       }
     }
     empty.visibility = if (items.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+  }
+
+  private var copyStates: Map<String, Recordings.CopyState> = emptyMap()
+
+  private fun copyLabel(r: Recordings.Recording): String = when {
+    !DownloadCopier.supported -> "solo nell'app: condividila prima di disinstallare"
+    else -> copyStates[r.json.name]?.label ?: "controllo la copia in Download..."
   }
 
   private fun showActions(r: Recordings.Recording) {
@@ -105,7 +118,8 @@ class RecordingsActivity : AppCompatActivity() {
   private fun confirmDelete(r: Recordings.Recording) {
     AlertDialog.Builder(this)
       .setTitle("Eliminare la registrazione?")
-      .setMessage("Cancella dal telefono ${r.json.name}${if (r.video != null) " e il video" else ""}. Non si può annullare.")
+      .setMessage("Cancella dall'app ${r.json.name}${if (r.video != null) " e il video" else ""}. Non si può annullare. " +
+        "L'eventuale copia in Download resta: per toglierla usa l'app File.")
       .setPositiveButton("Elimina") { _, _ ->
         val ok = r.files.map { it.delete() }.all { it }
         Toast.makeText(this, if (ok) "Registrazione eliminata" else "Impossibile eliminare", Toast.LENGTH_SHORT).show()

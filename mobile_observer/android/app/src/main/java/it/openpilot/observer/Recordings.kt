@@ -24,6 +24,28 @@ object Recordings {
     }.sortedByDescending { it.startMs }
   }
 
+  /**
+   * File di [r] ancora da copiare in Download. Salta le registrazioni in corso, i log vuoti e i file gia' copiati con la
+   * stessa dimensione (cosi' una copia che hai cancellato tu da Download non ricompare).
+   */
+  fun toCopy(r: Recording, inProgress: Set<String>, copied: Map<String, Long>): List<File> {
+    if (r.json.name in inProgress || r.json.length() == 0L) return emptyList()
+    return r.files.filter { copied[it.name] != it.length() }
+  }
+
+  enum class CopyState(val label: String) {
+    COPIED("copiata in Download"),
+    REMOVED("copia in Download non trovata: c'è solo nell'app"),
+    MISSING("NON ancora copiata in Download"),
+  }
+
+  /** [present]: file che ci sono davvero in Download. [copied]: file copiati almeno una volta. */
+  fun copyState(r: Recording, present: Map<String, Long>, copied: Map<String, Long>): CopyState = when {
+    r.files.all { present[it.name] == it.length() } -> CopyState.COPIED
+    r.files.all { copied[it.name] == it.length() } -> CopyState.REMOVED
+    else -> CopyState.MISSING
+  }
+
   fun sizeLabel(bytes: Long): String = when {
     bytes >= 1_000_000 -> "%.1f MB".format(Locale.ROOT, bytes / 1_000_000.0)
     bytes >= 1_000 -> "%.0f kB".format(Locale.ROOT, bytes / 1_000.0)
