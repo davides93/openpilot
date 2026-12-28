@@ -11,7 +11,8 @@ android {
     minSdk = 26
     targetSdk = 34
     versionCode = (project.findProperty("versionCode") as String? ?: "1").toInt()
-    versionName = "0.1." + (project.findProperty("versionCode") as String? ?: "0")
+    versionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
+      ?: ("0.1." + (project.findProperty("versionCode") as String? ?: "0"))
   }
   // Firma stabile: la chiave NON e' nel repo. In CI arriva da secrets (OBSERVER_KEYSTORE_BASE64 decodificato in un file);
   // senza variabili si usa la chiave di debug locale, e gli aggiornamenti tra build di macchine diverse non si installano.

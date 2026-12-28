@@ -26,7 +26,9 @@ Il modello (non committato) viene scaricato dalla CI con `python3 lfs.py pull` e
 
 **Firma dell'APK**: senza chiave ogni build è firmata con la chiave di debug del runner, diversa a ogni esecuzione, e per aggiornare l'app bisogna disinstallare la vecchia (cancellando le registrazioni in `Android/data`; restano le copie in Download). Per una firma stabile crea un keystore una volta (`keytool -genkeypair -v -storetype PKCS12 -keystore observer.p12 -alias <nome-distintivo> -keyalg RSA -keysize 2048 -validity 10000`) e aggiungi nei secrets del repository `OBSERVER_KEYSTORE_BASE64` (`base64 -w0 observer.p12`, su Mac `base64 -i observer.p12`), `OBSERVER_KEYSTORE_PASSWORD`, `OBSERVER_KEY_ALIAS`, `OBSERVER_KEY_PASSWORD`. Per l'alias usa un nome che non compare altrove: GitHub nasconde nei log ogni testo uguale a un secret. Non committare mai il keystore e tienine una copia di riserva: se lo perdi, le versioni nuove non si installano più sopra la vecchia. La prima build con la nuova chiave richiede comunque di disinstallare l'app una volta.
 
-**APK dal telefono**: ogni push su master aggiorna la prerelease `dev-latest` (pagina Releases del repository, da aprire con Chrome sul telefono già connesso a GitHub).
+**APK dal telefono**: ogni push su master aggiorna la prerelease `dev-latest` (pagina Releases del repository, da aprire con Chrome sul telefono già connesso a GitHub). Il titolo riporta la versione. Il modello è già dentro l'APK: `driving_supercombo.onnx` tra gli artifact della CI serve solo alla build.
+
+**Release**: un tag `observer-vX.Y.Z` pubblica una release con l'APK e l'immagine web su GHCR. L'app prende il nome `X.Y.Z` dal tag e, come `versionCode`, il numero dell'ultima build di `mobile-observer`, così si installa sopra le build di sviluppo già uscite e quelle successive si installano sopra la release. Senza chiave di firma nei secrets la release si ferma.
 
 ## Replay locale su iOS e Android
 
