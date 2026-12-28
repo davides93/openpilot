@@ -2,3 +2,6 @@
 build/
 local.properties
 app/src/main/assets/*.onnx
+*.jks
+*.keystore
+*.p12

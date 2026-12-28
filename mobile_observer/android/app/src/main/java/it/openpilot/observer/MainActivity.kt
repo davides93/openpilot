@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
   // video MP4 degli stessi frame del modello (solo sul telefono): `video` si tocca solo dal thread di analisi
   @Volatile private var videoFile: File? = null
   @Volatile private var videoFailed = false
+  @Volatile private var recordingName: String? = null
   private var video: VideoRecorder? = null
   private var videoStartLogged = false
 
@@ -287,6 +288,11 @@ class MainActivity : AppCompatActivity() {
       initialPermissionHandled = true
       syncStateForPermissions()
     }
+  }
+
+  override fun onStart() {
+    super.onStart()
+    DownloadCopier.sync(this) // recupera le copie in Download mancate (app chiusa di colpo, spazio finito, vecchie versioni)
   }
 
   override fun onStop() {
@@ -629,6 +635,7 @@ class MainActivity : AppCompatActivity() {
       Log.e(TAG, "write log", e)
       if (recording.compareAndSet(true, false)) {
         closeLogSafely()
+        finishRecordingAsync()
         runOnUiThread {
           if (!destroyed && !isFinishing) {
             recBtn.text = "REC"
@@ -695,12 +702,20 @@ class MainActivity : AppCompatActivity() {
     ShareHelper.share(this, r.files, r.json.name)
   }
 
-  /** Chiude l'MP4 sul thread di analisi (lo stesso che lo scrive), cosi' il file e' sempre completo. */
-  private fun finishVideoAsync() {
+  /**
+   * Chiude l'MP4 sul thread di analisi (lo stesso che lo scrive), cosi' il file e' sempre completo, poi copia la
+   * registrazione in Download. Il log va chiuso prima di chiamarla.
+   */
+  private fun finishRecordingAsync() {
     if (executor.isShutdown) return
+    val name = recordingName
     executor.execute {
       video?.finish()
       video = null
+      if (name != null) {
+        DownloadCopier.recordingClosed(name)
+        DownloadCopier.sync(this)
+      }
     }
   }
 
@@ -714,6 +729,8 @@ class MainActivity : AppCompatActivity() {
       }
       val fileName = "obs-${System.currentTimeMillis()}.jsonl"
       val f = File(dir, fileName)
+      recordingName = fileName
+      DownloadCopier.recordingStarted(fileName)
       videoFailed = false
       videoFile = File(dir, fileName.removeSuffix(".jsonl") + ".mp4")
       try {
@@ -727,6 +744,7 @@ class MainActivity : AppCompatActivity() {
         )
         if (!ok) {
           closeLogSafely()
+          DownloadCopier.recordingClosed(fileName)
           Toast.makeText(this, "Impossibile avviare la registrazione", Toast.LENGTH_LONG).show()
           return
         }
@@ -738,6 +756,7 @@ class MainActivity : AppCompatActivity() {
       } catch (e: IOException) {
         Log.e(TAG, "open log", e)
         closeLogSafely()
+        DownloadCopier.recordingClosed(fileName)
         recording.set(false)
         recBtn.text = "REC"
         updateRecButtonState()
@@ -747,9 +766,9 @@ class MainActivity : AppCompatActivity() {
       recording.set(false)
       stopSensors()
       videoFile = null
-      finishVideoAsync()
-      recBtn.text = "REC"
       closeLogSafely()
+      finishRecordingAsync()
+      recBtn.text = "REC"
       updateRecButtonState()
       updateShareButton()
       Toast.makeText(this, RECORDING_STOPPED_MESSAGE, Toast.LENGTH_SHORT).show()
@@ -761,8 +780,8 @@ class MainActivity : AppCompatActivity() {
     stopLocationUpdates()
     stopSensors()
     recording.set(false)
-    finishVideoAsync()
     closeLogSafely()
+    finishRecordingAsync()
     synchronized(modelLock) {
       model?.close()
       model = null
