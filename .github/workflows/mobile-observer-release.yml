@@ -13,7 +13,37 @@ concurrency:
 permissions: {}
 
 jobs:
+  # Il numero di run di questo workflow riparte da 1: Android rifiuterebbe la release sopra una build dev.
+  # Si riusa quindi il numero dell'ultima run di mobile-observer, che cresce sempre.
+  version:
+    name: versione
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      code: ${{ steps.version.outputs.code }}
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^observer-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag non valido: $TAG (atteso observer-vX.Y.Z)"
+            exit 1
+          fi
+          code=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mobile-observer.yml/runs?per_page=1" --jq '.workflow_runs[0].run_number')
+          if [[ ! "$code" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Numero dell'ultima build non trovato"
+            exit 1
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=${TAG#observer-v}" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     uses: ./.github/workflows/mobile-observer-build.yml
     permissions:
       contents: read
@@ -24,6 +54,8 @@ jobs:
       OBSERVER_KEY_PASSWORD: ${{ secrets.OBSERVER_KEY_PASSWORD }}
     with:
       package_release_assets: true
+      version_code: ${{ needs.version.outputs.code }}
+      version_name: ${{ needs.version.outputs.name }}
 
   image:
     name: image ghcr
@@ -101,4 +133,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "OpenPilot Observer $TAG" \
-            --notes "APK debug (firmato con chiave di debug), solo osservazione: nessun comando al veicolo. Immagine web: ghcr.io/${GITHUB_REPOSITORY,,}/observer-web:$TAG. Verifica: sha256sum -c SHA256SUMS."
+            --notes "APK di debug con firma stabile, solo osservazione: nessun comando al veicolo. Immagine web: ghcr.io/${GITHUB_REPOSITORY,,}/observer-web:$TAG. Verifica: sha256sum -c SHA256SUMS."

@@ -8,6 +8,16 @@ on:
         required: false
         type: boolean
         default: false
+      version_code:
+        description: 'versionCode Android. Se manca si usa il numero di run del workflow chiamante'
+        required: false
+        type: string
+        default: ''
+      version_name:
+        description: 'versionName Android. Se manca e'' 0.1.<versionCode>'
+        required: false
+        type: string
+        default: ''
     secrets:
       OBSERVER_KEYSTORE_BASE64:
         description: 'Keystore di firma (base64). Se manca si usa la chiave di debug'
@@ -79,6 +89,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.OBSERVER_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.OBSERVER_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.OBSERVER_KEY_PASSWORD }}
+          IS_RELEASE: ${{ inputs.package_release_assets }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/observer.jks"
@@ -89,12 +100,18 @@ jobs:
               echo "OBSERVER_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "Firma stabile attiva"
+          elif [ "$IS_RELEASE" = "true" ]; then
+            echo "::error::Manca la chiave di firma nei secrets: una release con firma provvisoria non sarebbe aggiornabile"
+            exit 1
           else
             echo "Nessun keystore nei secrets: APK firmato con la chiave di debug del runner (cambia a ogni build)"
           fi
       - name: Unit test e build APK
         working-directory: mobile_observer/android
-        run: gradle --no-daemon -PversionCode=${{ github.run_number }} testDebugUnitTest assembleDebug
+        env:
+          VERSION_CODE: ${{ inputs.version_code || github.run_number }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: gradle --no-daemon "-PversionCode=$VERSION_CODE" "-PversionName=$VERSION_NAME" testDebugUnitTest assembleDebug
       - if: ${{ !inputs.package_release_assets }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

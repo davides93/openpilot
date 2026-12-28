@@ -46,6 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          VERSION: 0.1.${{ github.run_number }}
         run: |
           mv dist/app-debug.apk dist/openpilot-observer-debug-dev-latest.apk
           (cd dist && sha256sum ./*.apk > SHA256SUMS)
@@ -53,4 +54,5 @@ jobs:
             gh release create dev-latest --repo "$REPO" --prerelease --target "$SHA" \
               --title "dev-latest" --notes "Ultima build di master (APK debug)."
           gh release upload dev-latest dist/*.apk dist/SHA256SUMS --repo "$REPO" --clobber
-          gh release edit dev-latest --repo "$REPO" --notes "Ultima build di master ($SHA). Firma: vedi docs." --prerelease
+          gh release edit dev-latest --repo "$REPO" --title "OpenPilot Observer $VERSION (build di sviluppo)" \
+            --notes "Ultima build di master ($SHA): scarica openpilot-observer-debug-dev-latest.apk, il modello e' gia' incluso." --prerelease
