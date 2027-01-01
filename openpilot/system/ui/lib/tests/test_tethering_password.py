@@ -1,182 +1,196 @@
-"""Tests for per-device cryptographic Wi-Fi tethering password generation and legacy migration."""
-from types import SimpleNamespace
-from typing import Any, cast
+"""The hotspot's password is generated on each device, networkd's default one is public"""
 import unittest
+from unittest import mock
 
-from jeepney.low_level import MessageType
+from openpilot.system.ui.lib import wifi_manager as wm
+from openpilot.system.ui.lib.tests.networkd import NetworkdTestCase, TETHERING_SSID
+from openpilot.system.ui.lib.wifi_manager import TETHERING_PASSWORD_ALPHABET, TETHERING_PASSWORD_LENGTH, generate_tethering_password
 
-import openpilot.system.ui.lib.wifi_manager as wm
-from openpilot.system.ui.lib.networkmanager import NM_CONNECTION_IFACE, NM_SETTINGS_IFACE
-from openpilot.system.ui.lib.wifi_manager import (
-  TETHERING_PASSWORD_ALPHABET,
-  TETHERING_PASSWORD_LENGTH,
-  WifiManager,
-  WifiState,
-  generate_tethering_password,
-)
-
-TETHERING_CONN_PATH = '/org/freedesktop/NetworkManager/Settings/42'
 LEGACY_PASSWORD = "swagswagcomma"
 
 
-def _ok_reply(*body):
-  return SimpleNamespace(
-    header=SimpleNamespace(message_type=MessageType.method_return),
-    body=body,
-  )
-
-
-def _err_reply(msg="dbus error"):
-  return SimpleNamespace(
-    header=SimpleNamespace(message_type=MessageType.error),
-    body=(msg,),
-  )
-
-
-class CapturingRouter:
-  """Minimal D-Bus router stub that records outgoing messages and returns configurable replies."""
-
-  def __init__(self, reply_fn=None):
-    self.messages = []
-    self._reply_fn = reply_fn
-
-  def send_and_get_reply(self, msg):
-    self.messages.append(msg)
-    if self._reply_fn is not None:
-      return self._reply_fn(msg)
-    return None
-
-
-def _make_wm(router: CapturingRouter, ssid: str = "weedle-1234",
-             connections: dict[str, str] | None = None) -> WifiManager:
-  mgr = object.__new__(WifiManager)
-  mgr._exit = True
-  mgr._tethering_ssid = ssid
-  mgr._tethering_password = ""
-  mgr._connections = dict(connections or {})
-  mgr._wifi_state = WifiState()
-  mgr._callback_queue = []
-  mgr._settings_updated = []
-  mgr._router_main = cast(Any, router)
-  return mgr
-
-
-class TestTetheringPasswordGeneration(unittest.TestCase):
+class TestGenerateTetheringPassword(unittest.TestCase):
   def test_default_tethering_password_removed(self):
-    self.assertFalse(hasattr(wm, "DEFAULT_TETHERING_PASSWORD"))
+    assert not hasattr(wm, "DEFAULT_TETHERING_PASSWORD")
 
-  def test_generate_tethering_password_properties(self):
+  def test_properties(self):
     passwords = {generate_tethering_password() for _ in range(32)}
-    self.assertEqual(len(passwords), 32)
-    for pwd in passwords:
-      self.assertEqual(len(pwd), TETHERING_PASSWORD_LENGTH)
-      self.assertGreaterEqual(len(pwd), 8)
-      self.assertLessEqual(len(pwd), 63)
-      self.assertTrue(pwd.isascii())
-      self.assertTrue(all(ch in TETHERING_PASSWORD_ALPHABET for ch in pwd))
-      self.assertNotEqual(pwd, LEGACY_PASSWORD)
+    assert len(passwords) == 32
+    for password in passwords:
+      assert len(password) == TETHERING_PASSWORD_LENGTH
+      assert 8 <= len(password) <= 63  # WPA2's limits
+      assert password.isascii()
+      assert all(ch in TETHERING_PASSWORD_ALPHABET for ch in password)
+      assert password != LEGACY_PASSWORD
 
-  def test_add_tethering_connection_generates_distinct_passphrases(self):
-    mgr_a = object.__new__(WifiManager)
-    mgr_a._exit = True
-    mgr_a._tethering_ssid = "weedle-aaaa"
-    mgr_a._router_main = cast(Any, CapturingRouter())
-    mgr_a._add_tethering_connection()
 
-    mgr_b = object.__new__(WifiManager)
-    mgr_b._exit = True
-    mgr_b._tethering_ssid = "weedle-bbbb"
-    mgr_b._router_main = cast(Any, CapturingRouter())
-    mgr_b._add_tethering_connection()
+class TestReplaceLegacyPassword(NetworkdTestCase):
+  def passwords_sent(self) -> list[str]:
+    for request in self.networkd.requests:
+      assert request[0] != "hotspot_password" or request[1] == TETHERING_SSID
+    return [request[2] for request in self.networkd.requests if request[0] == "hotspot_password"]
 
-    psk_a = mgr_a._router_main.messages[0].body[0]["802-11-wireless-security"]["psk"][1]
-    psk_b = mgr_b._router_main.messages[0].body[0]["802-11-wireless-security"]["psk"][1]
+  def rotate(self) -> str:
+    self.networkd.requests.clear()
+    self.manager = self.make_manager()
+    self.manager.process_callbacks()
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    password, = self.passwords_sent()
+    return password
 
-    self.assertNotEqual(psk_a, psk_b)
-    self.assertNotEqual(psk_a, LEGACY_PASSWORD)
-    self.assertNotEqual(psk_b, LEGACY_PASSWORD)
-    self.assertTrue(8 <= len(psk_a) <= 63)
-    self.assertTrue(8 <= len(psk_b) <= 63)
-    self.assertEqual(mgr_a.tethering_password, psk_a)
-    self.assertEqual(mgr_b.tethering_password, psk_b)
+  def test_replaced_by_a_generated_one(self):
+    password = self.rotate()
+    assert password != LEGACY_PASSWORD and len(password) == TETHERING_PASSWORD_LENGTH
+    assert self.manager.tethering_password == ""  # neither the public one, nor one networkd may not have saved
+    self.publish(hotspot_password=password)
+    assert self.manager.tethering_password == password
+    assert self.passwords_sent() == [password]
+    assert all(not event[0].startswith("settings") for event in self.events)  # the user didn't ask for it
 
-  def test_add_tethering_connection_records_conn_path_and_handles_error(self):
-    ok_router = CapturingRouter(lambda _msg: _ok_reply(TETHERING_CONN_PATH))
-    mgr_ok = _make_wm(ok_router, ssid="weedle-1111")
-    mgr_ok._add_tethering_connection()
+  def test_each_device_gets_its_own(self):
+    assert self.rotate() != self.rotate()
 
-    self.assertEqual(mgr_ok._connections["weedle-1111"], TETHERING_CONN_PATH)
-    self.assertTrue(8 <= len(mgr_ok.tethering_password) <= 63)
-    self.assertEqual(ok_router.messages[0].header.fields.get(2), NM_SETTINGS_IFACE)
-    self.assertEqual(ok_router.messages[0].header.fields.get(3), "AddConnection")
+  def test_custom_password_is_kept(self):
+    self.manager.process_callbacks()
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.manager.tethering_password == "MyCustomPass123"
+    assert self.passwords_sent() == []
 
-    err_router = CapturingRouter(lambda _msg: _err_reply("failed"))
-    mgr_err = _make_wm(err_router, ssid="weedle-2222")
-    mgr_err._add_tethering_connection()
+  def test_unknown_password_is_kept(self):
+    self.manager.process_callbacks()
+    self.publish(hotspot_password="")
+    assert self.passwords_sent() == []
 
-    self.assertEqual(mgr_err.tethering_password, "")
-    self.assertNotIn("weedle-2222", mgr_err._connections)
+  def test_tried_once_when_it_cannot_be_written(self):
+    self.rotate()
+    for _ in range(3):
+      self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert len(self.passwords_sent()) == 1
+    assert self.manager.tethering_password == ""
 
-  def test_init_tethering_password_rotates_legacy_default(self):
-    updated_settings = []
+  def test_replaced_again_after_a_reset(self):
+    password = self.rotate()
+    self.publish(hotspot_password=password)
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert len(self.passwords_sent()) == 2
 
-    def reply_fn(msg):
-      iface = msg.header.fields.get(2)
-      member = msg.header.fields.get(3)
-      if iface == NM_CONNECTION_IFACE and member == "GetSecrets":
-        return _ok_reply({"802-11-wireless-security": {"psk": ("s", LEGACY_PASSWORD)}})
-      if iface == NM_CONNECTION_IFACE and member == "GetSettings":
-        return _ok_reply({
-          "connection": {"id": ("s", "Hotspot")},
-          "802-11-wireless-security": {"key-mgmt": ("s", "wpa-psk")},
-        })
-      if iface == NM_CONNECTION_IFACE and member == "Update":
-        updated_settings.append(msg.body[0])
-        return _ok_reply()
-      return _err_reply(f"unexpected {iface}.{member}")
+  def test_password_the_user_sets_wins(self):
+    self.rotate()
+    self.manager.set_tethering_password("MyCustomPass123")
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.manager.tethering_password == "MyCustomPass123"
+    assert self.passwords_sent()[-1] == "MyCustomPass123"
+    assert self.events[-1] == ("settings_updated",)
 
-    router = CapturingRouter(reply_fn)
-    mgr = _make_wm(router, connections={"weedle-1234": TETHERING_CONN_PATH})
-    mgr._init_tethering_password()
+  def test_public_password_is_refused(self):
+    for hotspot in (False, True):  # networkd restarts a hotspot that's on with a new password at once
+      self.start(hotspot_password="MyCustomPass123", hotspot=hotspot, connected=hotspot, ssid=TETHERING_SSID if hotspot else None)
+      self.manager.set_tethering_password(LEGACY_PASSWORD)
+      assert self.networkd.requests == []
+      assert self.events == [("settings_error", "tethering_password"), ("settings_updated",)]  # the page doesn't wait
+      assert self.manager.tethering_password == "MyCustomPass123"
+      assert self.manager.is_tethering_active() == hotspot
 
-    self.assertEqual(len(updated_settings), 1)
-    rotated_psk = updated_settings[0]["802-11-wireless-security"]["psk"][1]
-    self.assertNotEqual(rotated_psk, LEGACY_PASSWORD)
-    self.assertTrue(8 <= len(rotated_psk) <= 63)
-    self.assertEqual(mgr.tethering_password, rotated_psk)
+  def test_kept_without_params(self):  # like in a UI that runs before openpilot is built
+    with mock.patch.object(wm, "Params", None):
+      self.manager = self.make_manager()
+      self.manager.process_callbacks()
+      self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert self.passwords_sent() == []
 
-  def test_init_tethering_password_preserves_custom_password(self):
-    custom_psk = "MyCustomPass123"
+  # *** the hotspot never turns on with the public password ***
 
-    def reply_fn(msg):
-      iface = msg.header.fields.get(2)
-      member = msg.header.fields.get(3)
-      if iface == NM_CONNECTION_IFACE and member == "GetSecrets":
-        return _ok_reply({"802-11-wireless-security": {"psk": ("s", custom_psk)}})
-      return _err_reply(f"unexpected {iface}.{member}")
+  def settings_events(self) -> list[tuple]:
+    return [event for event in self.events if event[0].startswith("settings")]
 
-    router = CapturingRouter(reply_fn)
-    mgr = _make_wm(router, connections={"weedle-1234": TETHERING_CONN_PATH})
-    mgr._init_tethering_password()
+  def hotspot_requests(self) -> list[list]:
+    return [request for request in self.networkd.requests if request[0] == "hotspot"]
 
-    self.assertEqual(mgr.tethering_password, custom_psk)
-    self.assertEqual([m.header.fields.get(3) for m in router.messages], ["GetSecrets"])
+  def rotation_fails(self):
+    self.rotate()
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    self.networkd.requests.clear()
+    self.events.clear()
 
-  def test_init_tethering_password_does_not_overwrite_on_dbus_error(self):
-    router = CapturingRouter(lambda _msg: _err_reply("transient dbus error"))
-    mgr = _make_wm(router, connections={"weedle-1234": TETHERING_CONN_PATH})
-    mgr._init_tethering_password()
+  def test_hotspot_stays_off_when_the_password_cannot_be_written(self):
+    self.rotation_fails()
+    for _ in range(2):  # the user can try again
+      self.manager.set_tethering_active(True)
+      assert self.manager.is_tethering_active()
+      self.publish(hotspot_password=LEGACY_PASSWORD)
+      assert not self.manager.is_tethering_active()
+      assert self.settings_events() == [("settings_error", "tethering_active"), ("settings_updated",)]
+      self.events.clear()
+    assert len(self.passwords_sent()) == 2
+    assert self.hotspot_requests() == []
 
-    self.assertEqual(mgr.tethering_password, "")
-    self.assertEqual([m.header.fields.get(3) for m in router.messages], ["GetSecrets"])
+  def test_hotspot_turns_on_once_the_password_is_written(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    assert self.hotspot_requests() == []
+    self.publish(hotspot_password=password)
+    assert self.hotspot_requests() == [["hotspot", True, TETHERING_SSID, False]]
+    assert self.manager.is_tethering_active() and self.settings_events() == []
+    self.publish(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    assert self.settings_events() == [("settings_updated",)]
+    assert self.manager.tethering_password == password
 
-  def test_init_tethering_password_keeps_generated_password_when_get_secrets_empty(self):
-    router = CapturingRouter(lambda _msg: _err_reply("not registered yet"))
-    mgr = _make_wm(router)
-    mgr._tethering_password = "FreshGenPass9"
-    mgr._init_tethering_password()
+  def test_hotspot_waits_for_the_first_state(self):
+    self.manager = self.make_manager()
+    self.manager.process_callbacks()
+    self.networkd.requests.clear()
+    self.manager.set_tethering_active(True)  # it may have a custom password, or the public one
+    assert self.networkd.requests == []
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.networkd.requests == [["hotspot", True, TETHERING_SSID, False]]
 
-    self.assertEqual(mgr.tethering_password, "FreshGenPass9")
+  def test_hotspot_waits_for_the_password_the_user_just_set(self):
+    self.rotation_fails()
+    self.manager.set_tethering_password("MyCustomPass123")
+    self.manager.set_tethering_active(True)
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.passwords_sent() == ["MyCustomPass123"]
+    assert self.hotspot_requests() == [["hotspot", True, TETHERING_SSID, False]]
+    self.publish(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    assert self.settings_events() == [("settings_updated",)]
+
+  def test_hotspot_asks_a_restarted_networkd_again(self):
+    self.start(hotspot_password="MyCustomPass123")
+    self.networkd.hang_up()
+    self.manager.set_tethering_active(True)
+    assert self.hotspot_requests() == []
+    self.manager.process_callbacks()
+    self.publish(hotspot_password=LEGACY_PASSWORD)  # it's gone
+    assert self.hotspot_requests() == [] and len(self.passwords_sent()) == 1
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert self.hotspot_requests() == []
+    assert self.settings_events() == [("settings_error", "tethering_active"), ("settings_updated",)]
+
+  def test_turning_it_off_ends_the_wait(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    self.manager.set_tethering_active(False)
+    self.publish(hotspot_password=password)
+    assert self.hotspot_requests() == [["hotspot", False, TETHERING_SSID, False]]
+    assert not self.manager.is_tethering_active()
+
+  def test_joining_a_network_ends_the_wait(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    self.manager.activate_connection("home")
+    self.publish(hotspot_password=password, ssid="home", connected=True)
+    assert self.hotspot_requests() == []
+
+  def test_a_hotspot_with_the_public_password_is_turned_off(self):
+    self.networkd.state.update(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    self.rotate()
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert self.hotspot_requests() == [["hotspot", False, TETHERING_SSID, False]]
+    self.failed(hotspot=False)
+    assert ("settings_error", "tethering_active") in self.events
 
 
 if __name__ == "__main__":

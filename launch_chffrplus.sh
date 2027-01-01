@@ -4,6 +4,17 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 
 source "$DIR/launch_env.sh"
 
+function agnos_updater {
+  # networkd is in AGNOS 21 and newer. On an older one, only the last updater
+  # from before it can connect to Wi-Fi, and the update needs a connection.
+  # Both have to be named updater: they hold several programs, and start the one of their name
+  local dir="$DIR/openpilot/common/hardware/comma"
+  if [[ "${1%%.*}" =~ ^[0-9]+$ ]] && [ "${1%%.*}" -lt 21 ] && [ -x "$dir/networkmanager/updater" ]; then
+    dir="$dir/networkmanager"
+  fi
+  echo "$dir/updater"
+}
+
 function agnos_init {
   # TODO: move this to agnos
   sudo rm -f /data/etc/NetworkManager/system-connections/*.nmmeta
@@ -19,8 +30,9 @@ function agnos_init {
     if "$AGNOS_PY" --verify "$MANIFEST"; then
       sudo reboot
     fi
+    UPDATER="$(agnos_updater "$(< /VERSION)")"
     while true; do
-      "$DIR/openpilot/common/hardware/comma/updater" "$AGNOS_PY" "$MANIFEST"
+      "$UPDATER" "$AGNOS_PY" "$MANIFEST"
     done
   fi
 }

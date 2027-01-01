@@ -15,7 +15,7 @@ export UV_PROJECT_ENVIRONMENT="$VENV"
 uv sync -q --project "$ROOT" --frozen --no-default-groups --no-install-project
 
 # the apps use raylib's CPU renderer, which only needs libdrm
-uv pip install -q --python "$VENV" comma-deps-raylib==6.0.0.1.post112 \
+uv pip install -q --python "$VENV" comma-deps-raylib==6.0.0.1.post122 \
   Nuitka==4.3.5 ordered-set==4.1.0 patchelf==0.17.2.4
 export PATH="$VENV/bin:$PATH"
 
@@ -25,7 +25,7 @@ SRC=$(mktemp -d)
 trap 'rm -rf "$SRC"' EXIT
 tar -h -C "$ROOT" -cf - --exclude=__pycache__ --exclude='*.so' --exclude=openpilot/cereal/gen \
   --exclude=openpilot/selfdrive/assets/training --exclude=openpilot/selfdrive/modeld/models \
-  --exclude=openpilot/common/hardware/comma/updater \
+  --exclude=openpilot/common/hardware/comma/updater --exclude=openpilot/common/hardware/comma/networkmanager \
   openpilot opendbc_repo/opendbc | tar -C "$SRC" -xf -
 cd "$SRC"
 export PYTHONPATH="$SRC:$SRC/opendbc_repo"
@@ -43,18 +43,17 @@ MAINS=()
 for app in $APPS; do
   MAINS+=("--main=openpilot/system/ui/$app.py")
 done
-DATA=()
-for ext in png ttf otf fnt json capnp mo po; do
+DATA=("--include-package-data=fastcapnp:*.capnp")
+for ext in png ttf otf fnt json capnp mo po npz; do
   DATA+=("--include-package-data=openpilot:*.$ext" "--include-package-data=opendbc.car:*.$ext")
 done
 
 # nuitka's zstd takes ~1GB per job, and comma devices have ~4GB
 JOBS=$(awk -v cpus="$(nproc)" '/MemAvailable/ { jobs = int($2 / 1500000); print (jobs < 1 ? 1 : (jobs > cpus ? cpus : jobs)) }' /proc/meminfo)
 
-# pycapnp's compiled extension imports asyncio, which nuitka can't see
 # each launch unpacks separately in /data; AGNOS's /home and /tmp are too small
 python -m nuitka --onefile '--onefile-tempdir-spec=/data/tmp/agnos-apps_{PID}_{TIME_US}_{RANDOM}' "${MAINS[@]}" \
-  --jobs="$JOBS" --lto=no --python-flag=isolated "${BACKENDS[@]}" --include-module=asyncio \
+  --jobs="$JOBS" --lto=no --python-flag=isolated "${BACKENDS[@]}" \
   "${DATA[@]}" \
   --output-dir="$SRC/build" --output-filename=agnos-apps
 

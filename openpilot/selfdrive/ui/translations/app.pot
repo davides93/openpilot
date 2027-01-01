@@ -315,7 +315,7 @@ msgid "CONNECTING..."
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "IP setup failed"
+msgid "Connection timed out"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
@@ -363,10 +363,6 @@ msgid "Forget"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "Connection timed out"
-msgstr ""
-
-#: openpilot/system/ui/widgets/network.py
 msgid "Prevent large data uploads when on a metered cellular connection"
 msgstr ""
 
@@ -403,6 +399,10 @@ msgid "CONNECT"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
+msgid "Too long"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
 msgid "No Wi-Fi networks found"
 msgstr ""
 
@@ -411,11 +411,15 @@ msgid "Scanning Wi-Fi networks..."
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "for \"{}\""
+msgid "Connection failed"
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py
-msgid "Connection failed"
+msgid "Too short"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "for \"{}\""
 msgstr ""
 
 #: openpilot/system/ui/widgets/network.py

@@ -75,10 +75,10 @@ def _install_native_stubs_if_missing() -> None:
       __getattr__=lambda name: MagicMock(name=f"np.{name}"),
     )
 
-  if "capnp" not in sys.modules and importlib.util.find_spec("capnp") is None:
-    sys.modules["capnp"] = _stub_module(
-      "capnp",
-      __getattr__=lambda name: MagicMock(name=f"capnp.{name}"),
+  if "fastcapnp" not in sys.modules and importlib.util.find_spec("fastcapnp") is None:
+    sys.modules["fastcapnp"] = _stub_module(
+      "fastcapnp",
+      __getattr__=lambda name: MagicMock(name=f"fastcapnp.{name}"),
     )
 
   if "setproctitle" not in sys.modules and importlib.util.find_spec("setproctitle") is None:
@@ -87,8 +87,7 @@ def _install_native_stubs_if_missing() -> None:
   if "zstandard" not in sys.modules and importlib.util.find_spec("zstandard") is None:
     sys.modules["zstandard"] = _stub_module("zstandard")
 
-  for pkg_name in ("jeepney", "jeepney.bus_messages", "jeepney.wrappers", "jeepney.io", "jeepney.io.blocking", "jeepney.io.threading", "jeepney.low_level",
-                   "msgq", "msgq.visionipc", "qrcode", "jwt", "requests", "PIL", "PIL.Image", "av", "scipy", "scipy.interpolate"):
+  for pkg_name in ("msgq", "msgq.visionipc", "qrcode", "jwt", "requests", "PIL", "PIL.Image", "av", "scipy", "scipy.interpolate"):
     root_name = pkg_name.split(".")[0]
     if pkg_name not in sys.modules and (root_name in sys.modules or importlib.util.find_spec(root_name) is None):
       sys.modules[pkg_name] = _stub_module(

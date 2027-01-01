@@ -478,32 +478,41 @@ class TestNetworkConnectivityMonitor(unittest.TestCase):
     finally:
       monitor.stop()
 
-  def test_restarts_timesyncd_on_ssl_error_when_time_invalid(self):
-    restarts = []
-    restart_event = threading.Event()
+  def test_ssl_error_clears_flags_and_keeps_polling(self):
+    failed = threading.Event()
+    recovered = threading.Event()
+    release = threading.Event()
+    calls = 0
 
     def fake_urlopen(_req, timeout=2.0):
-      raise urllib.error.URLError(ssl.SSLCertVerificationError("cert not yet valid"))
-
-    def fake_restart():
-      restarts.append(1)
-      restart_event.set()
+      nonlocal calls
+      calls += 1
+      if calls == 1:
+        return _FakeHTTPResponse([])
+      if calls == 2:
+        raise urllib.error.URLError(ssl.SSLCertVerificationError("cert not yet valid"))
+      failed.set()
+      release.wait(timeout=2.0)
+      recovered.set()
+      return _FakeHTTPResponse([])
 
     monitor = NetworkConnectivityMonitor(
       should_check=lambda: True,
-      is_system_time_valid=lambda: False,
-      restart_timesyncd=fake_restart,
+      is_wifi_connected=lambda: True,
       urlopen=fake_urlopen,
       poll_interval=0.02,
     )
     monitor.start()
     try:
-      self.assertTrue(restart_event.wait(timeout=2.0))
+      self.assertTrue(failed.wait(timeout=2.0))
       self.assertFalse(monitor.network_connected.is_set())
-      # Rate limit prevents immediate duplicate restarts
-      threading.Event().wait(0.08)
-      self.assertEqual(len(restarts), 1)
+      self.assertFalse(monitor.wifi_connected.is_set())
+      # the clock is set on its own, the next check goes through
+      release.set()
+      self.assertTrue(recovered.wait(timeout=2.0))
+      self.assertTrue(monitor.network_connected.wait(timeout=2.0))
     finally:
+      release.set()
       monitor.stop()
 
   def test_invalidate_discards_in_flight_result(self):

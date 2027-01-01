@@ -17,7 +17,6 @@ from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from openpilot.system.ui.widgets.list_view import ButtonAction, ListItem, MultipleButtonAction, ToggleAction, button_item, text_item
 
-NM_DEVICE_STATE_NEED_AUTH = 60
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 64
 ITEM_HEIGHT = 160
@@ -37,8 +36,6 @@ def _wifi_error_text(error: WifiError) -> str:
     return tr("Wrong password")
   elif error == WifiError.SSID_NOT_FOUND:
     return tr("Network not found")
-  elif error == WifiError.IP_CONFIG_UNAVAILABLE:
-    return tr("IP setup failed")
   elif error == WifiError.TIMEOUT:
     return tr("Connection timed out")
   elif error == WifiError.UNAVAILABLE:
@@ -242,7 +239,12 @@ class AdvancedNetworkSettings(Widget):
         if result != DialogResult.CONFIRM:
           return
 
-        password = self._keyboard.text
+        password = self._keyboard.text  # none for an open network
+        if 0 < len(password.encode()) < MIN_PASSWORD_LENGTH:
+          self._keyboard.set_title(tr("Enter password"), tr("Too short"))
+          gui_app.push_widget(self._keyboard)
+          return
+
         self._wifi_manager.connect_to_network(ssid, password, hidden=True)
         if self._on_connect_hidden is not None:
           self._on_connect_hidden()
@@ -259,12 +261,16 @@ class AdvancedNetworkSettings(Widget):
 
   def _edit_tethering_password(self):
     def update_password(result: DialogResult):
+      password = self._keyboard.text
       if result != DialogResult.CONFIRM:
         return
+      if len(password.encode()) > 63:
+        self._keyboard.set_title(tr("Enter new tethering password"), tr("Too long"))
+        gui_app.push_widget(self._keyboard)
+        return
 
-      password = self._keyboard.text
-      self._wifi_manager.set_tethering_password(password)
       self._tethering_password_action.set_enabled(False)
+      self._wifi_manager.set_tethering_password(password)  # may refuse it at once
 
     self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH, password_mode=True, show_password_toggle=True)
     self._keyboard.set_title(tr("Enter new tethering password"), self._wifi_manager.tethering_ssid)
@@ -304,7 +310,8 @@ class WifiManagerUI(Widget):
     self._forget_networks_buttons: dict[str, Button] = {}
 
     self._wifi_manager.add_callbacks(need_auth=self._on_need_auth,
-                                     forgotten=self._on_forgotten,
+                                     forgotten=self._on_forget_done,
+                                     forget_failed=self._on_forget_done,
                                      networks_updated=self._on_network_updated)
 
   def show_event(self):
@@ -430,11 +437,14 @@ class WifiManagerUI(Widget):
     self._draw_signal_strength_icon(signal_icon_rect, network)
 
   def _networks_buttons_callback(self, network):
-    if not self._wifi_manager.is_connection_saved(network.ssid) and network.security_type != SecurityType.OPEN:
+    # a saved network stays saved when its password changed
+    wrong_password = self._wifi_manager.get_error_for_ssid(network.ssid) == WifiError.WRONG_PASSWORD
+    saved = self._wifi_manager.is_connection_saved(network.ssid) and not wrong_password
+    if not (saved or network.is_tethering or network.security_type == SecurityType.OPEN):
       self.state = UIState.NEEDS_AUTH
       self._state_network = network
-      self._password_retry = self._wifi_manager.get_error_for_ssid(network.ssid) == WifiError.WRONG_PASSWORD
-    elif self._wifi_manager.connected_ssid != network.ssid and self._wifi_manager.connecting_to_ssid != network.ssid:
+      self._password_retry = wrong_password
+    elif not network.is_tethering and self._wifi_manager.wifi_state.ssid != network.ssid:
       self.connect_to_network(network)
 
   def _forget_networks_buttons_callback(self, network):
@@ -494,7 +504,7 @@ class WifiManagerUI(Widget):
     self._state_network = network
     self._password_retry = True
 
-  def _on_forgotten(self, _):
+  def _on_forget_done(self, _):  # forgotten or not, the list shows what's saved
     if self.state == UIState.FORGETTING:
       self.state = UIState.IDLE
 
