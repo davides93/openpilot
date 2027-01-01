@@ -1,5 +1,9 @@
 import json
+import socket
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from openpilot.common.parameterized import parameterized
@@ -639,6 +643,26 @@ class TestSocket(NetworkdTestCase):
     self.publish(**state)
     assert self.forget_events() == [(expected, "home")]
 
+  @parameterized.expand([("request", True), ("bad_state", False)])
+  def test_an_answer_that_waits_when_the_connection_ends_counts(self, _name, by_request):
+    self.start(saved=["home"])
+    self.manager.forget_connection("home")
+    self.manager.set_active(False)
+    if not by_request:
+      assert self.networkd.socket is not None
+      self.networkd.socket.states.append(b"{")
+    self.networkd.publish(saved=[])  # nobody reads it
+    self.networkd.hang_up()
+    self.networkd.requests.clear()
+    self.now += 15
+    if by_request:
+      self.manager.set_active(True)
+    for _ in range(2):
+      self.manager.process_callbacks()
+    assert ["forget", "home"] not in self.networkd.requests and self.networkd.requests
+    self.publish(saved=["home"])  # made again
+    assert self.forget_events() == [("forget_failed", "home")]
+
   def test_only_the_unanswered_forget_is_asked_again(self):
     self.start(saved=["A", "B"])
     self.publish(saved=[])  # wpa_supplicant died
@@ -760,6 +784,56 @@ class TestSocket(NetworkdTestCase):
     assert self.manager.get_error_for_ssid("home") == WifiError.UNAVAILABLE
 
 
+@unittest.skipUnless(sys.platform == "linux", "SOCK_SEQPACKET")
+class TestRealSocket(NetworkdTestCase):
+  def setup_method(self):
+    super().setup_method()
+    path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "socket"
+    self.listener = self.enterContext(socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET))
+    self.listener.bind(str(path))
+    self.listener.listen()
+    self.listener.settimeout(5)
+    self.enterContext(mock.patch.object(wm, "socket", socket))
+    self.enterContext(mock.patch.object(wm, "SOCKET", path))
+
+  def accept(self) -> socket.socket:
+    conn = self.enterContext(self.listener.accept()[0])
+    conn.settimeout(5)
+    return conn
+
+  def answer(self, conn: socket.socket, seen: int, **state):
+    conn.send(json.dumps({**self.networkd.state, **state, "seen": seen}).encode())
+
+  @parameterized.expand([(answered, unread, by_request) for answered in (True, False) for unread in (True, False) for by_request in (True, False)])
+  def test_forget_when_networkd_goes_away(self, answered, unread, by_request):
+    self.manager.process_callbacks()
+    conn = self.accept()
+    assert json.loads(conn.recv(65536)) == ["active", True]
+    self.answer(conn, 1, saved=["home"])
+    self.manager.process_callbacks()
+    assert self.manager.is_connection_saved("home")
+
+    self.manager.forget_connection("home")
+    assert json.loads(conn.recv(65536)) == ["forget", "home"]
+    if answered:
+      self.answer(conn, 2)
+    self.manager.set_active(False)
+    if not unread:  # closing with something unread resets the connection
+      conn.recv(65536)
+    conn.close()
+
+    if by_request:
+      self.manager.set_active(True)
+    for _ in range(2):
+      self.manager.process_callbacks()
+    conn = self.accept()
+    requests = [json.loads(conn.recv(65536)) for _ in range((not answered) + 1 + by_request)]
+    assert requests == [["active", by_request]] + [["forget", "home"]] * (not answered) + [["active", True]] * by_request
+    conn.setblocking(False)
+    with self.assertRaises(BlockingIOError):
+      conn.recv(65536)
+
+
 class TestScan(NetworkdTestCase):
   def test_states(self):
     self.start()
@@ -838,6 +912,19 @@ class TestHiddenNetworks(NetworkdTestCase):
     assert self.hidden() is None
     self.manager.connect_to_network("secret", "password")
     assert self.networkd.requests[-1] == ["connect", "secret", "password", False]
+
+  @parameterized.expand([("gone", [], False), ("still_saved", ["secret"], True)])
+  def test_after_a_forget_that_took_too_long(self, _name, saved, hidden):
+    self.start()
+    self.manager.connect_to_network("secret", "wrong one", hidden=True)
+    self.failed(wrong_password="secret")
+    self.manager.forget_connection("secret")
+    self.publish()
+    self.now += wm.FORGET_TIMEOUT + 1
+    self.publish(saved=saved)
+    assert self.events[-1] == ("forget_failed", "secret")
+    self.manager.connect_to_network("secret", "password")
+    assert self.networkd.requests[-1] == ["connect", "secret", "password", hidden]
 
 
 class TestSettings(NetworkdTestCase):

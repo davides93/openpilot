@@ -224,7 +224,7 @@ class WifiManager:
   def networks(self) -> list[Network]:
     networks = {n.ssid: n for n in self._networks}
     for hidden_ssid, security_type in self._hidden_ssids.items():  # a scan only shows them when they answer to their name
-      if hidden_ssid not in networks and (hidden_ssid in (self.wifi_state.ssid, self._error_ssid) or self.is_connection_saved(hidden_ssid)):
+      if hidden_ssid not in networks and self._is_known(hidden_ssid):
         networks[hidden_ssid] = Network(hidden_ssid, 100, security_type, False, is_hidden=True)
 
     # Sort by connected/connecting, then known, then strength, then alphabetically. This is a pure UI ordering and should not affect underlying state.
@@ -290,6 +290,10 @@ class WifiManager:
   def is_connection_saved(self, ssid: str) -> bool:
     return ssid in self._state["saved"]
 
+  def _is_known(self, ssid: str) -> bool:
+    """Not only from a scan"""
+    return ssid in (self.wifi_state.ssid, self._error_ssid) or self.is_connection_saved(ssid)
+
   # *** requests ***
 
   def _request(self, *request, **state):
@@ -328,7 +332,7 @@ class WifiManager:
     self._request(*request, ssid=ssid, connected=False, ip="", hotspot=False, wrong_password="")
 
   def connect_to_network(self, ssid: str, password: str, hidden: bool = False):
-    if ssid in self._forgetting:  # start from scratch
+    if ssid in self._forgetting or not self._is_known(ssid):  # start from scratch
       self._hidden_ssids.pop(ssid, None)
     hidden = hidden or ssid in self._hidden_ssids
     if hidden:
@@ -409,8 +413,29 @@ class WifiManager:
         self._send("forget", ssid)
         forget.request = self._sent
 
+  def _check_answers(self, state: dict[str, Any]):
+    for forget in self._forgetting.values():
+      if state["seen"] >= forget.request:
+        forget.send_again = False
+
+  def _read_answers(self, sock: socket.socket):
+    """The ones that are still waiting when the connection ends, so nothing is asked again that was already done"""
+    for _ in range(2):  # a reset comes before them
+      try:
+        while data := sock.recv(1 << 20):
+          try:
+            self._check_answers(parse_state(data))
+          except ValueError:
+            pass
+        return
+      except ConnectionResetError:
+        pass
+      except OSError:
+        return
+
   def _disconnect(self):
     if self._sock is not None:
+      self._read_answers(self._sock)
       self._sock.close()
       self._sock = None
       self._unanswered_since = None
@@ -433,9 +458,7 @@ class WifiManager:
         scanned = self._last_scan is not None and state["networks"] != self._last_scan
         self._running = scanned or bool(state["saved"]) or state["ssid"] is not None or state["hotspot"]
         self._last_scan = state["networks"]
-        for forget in self._forgetting.values():
-          if state["seen"] >= forget.request:
-            forget.send_again = False
+        self._check_answers(state)
         if state["seen"] == self._sent:  # or it's from before our last request
           latest, self._unanswered_since = state, None
         elif state["seen"] > self._seen:  # it's getting there
