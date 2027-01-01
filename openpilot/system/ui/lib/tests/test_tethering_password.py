@@ -82,6 +82,15 @@ class TestReplaceLegacyPassword(NetworkdTestCase):
     assert self.passwords_sent()[-1] == "MyCustomPass123"
     assert self.events[-1] == ("settings_updated",)
 
+  def test_public_password_is_refused(self):
+    for hotspot in (False, True):  # networkd restarts a hotspot that's on with a new password at once
+      self.start(hotspot_password="MyCustomPass123", hotspot=hotspot, connected=hotspot, ssid=TETHERING_SSID if hotspot else None)
+      self.manager.set_tethering_password(LEGACY_PASSWORD)
+      assert self.networkd.requests == []
+      assert self.events == [("settings_error", "tethering_password"), ("settings_updated",)]  # the page doesn't wait
+      assert self.manager.tethering_password == "MyCustomPass123"
+      assert self.manager.is_tethering_active() == hotspot
+
   def test_kept_without_params(self):  # like in a UI that runs before openpilot is built
     with mock.patch.object(wm, "Params", None):
       self.manager = self.make_manager()

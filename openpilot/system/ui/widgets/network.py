@@ -269,8 +269,8 @@ class AdvancedNetworkSettings(Widget):
         gui_app.push_widget(self._keyboard)
         return
 
-      self._wifi_manager.set_tethering_password(password)
       self._tethering_password_action.set_enabled(False)
+      self._wifi_manager.set_tethering_password(password)  # may refuse it at once
 
     self._keyboard.reset(min_text_size=MIN_PASSWORD_LENGTH, password_mode=True, show_password_toggle=True)
     self._keyboard.set_title(tr("Enter new tethering password"), self._wifi_manager.tethering_ssid)

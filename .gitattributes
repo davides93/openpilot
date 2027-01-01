@@ -14,7 +14,7 @@ openpilot/selfdrive/modeld/models/big_*_tinygrad.safetensors filter=lfs diff=lfs
 
 openpilot/selfdrive/car/tests/test_models_segs.txt filter=lfs diff=lfs merge=lfs -text
 openpilot/common/hardware/comma/updater filter=lfs diff=lfs merge=lfs -text
-openpilot/common/hardware/comma/updater_networkmanager filter=lfs diff=lfs merge=lfs -text
+openpilot/common/hardware/comma/networkmanager/updater filter=lfs diff=lfs merge=lfs -text
 
 # small web app icons, stored in git so that a checkout can serve them without LFS
 mobile_observer/web/*.png -filter -diff -merge -text
