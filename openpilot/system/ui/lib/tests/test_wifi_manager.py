@@ -594,6 +594,77 @@ class TestSocket(NetworkdTestCase):
     self.manager.process_callbacks()
     assert self.networkd.requests == [["active", True]]  # it may have joined it by now
 
+  def restart(self):
+    self.networkd.hang_up()
+    self.networkd.requests.clear()
+    for _ in range(2):
+      self.manager.process_callbacks()
+
+  def test_also_when_something_else_was_picked_after_it(self):
+    self.start(saved=["home"])
+    self.manager.forget_connection("home")
+    self.manager.connect_to_network("home", "password")
+    self.manager.set_tethering_active(True)
+    self.restart()
+    assert ["forget", "home"] not in self.networkd.requests
+
+  @parameterized.expand([("soon", 1, 1), ("around_the_deadline", 27, 5), ("page_closed", 27, 100)])
+  def test_a_new_network_is_not_deleted_by_an_answered_forget(self, _name, before, after):
+    self.forget_during_a_restart()  # answered, but it's unknown if it worked
+    self.now += before
+    self.manager.process_callbacks()
+    self.networkd.hang_up()
+    self.networkd.requests.clear()
+    self.now += after
+    for _ in range(2):
+      self.manager.process_callbacks()
+    assert self.networkd.requests == [["active", True]]
+    self.publish(saved=["home"])
+    assert self.forget_events() == [("forget_failed", "home")]
+
+  @parameterized.expand([
+    ("unknown", {"saved": []}, "forget_failed"),
+    ("still_there", {"saved": ["home"]}, "forget_failed"),
+    ("gone", {"saved": ["other"]}, "forgotten"),
+  ])
+  def test_forget_is_not_asked_again_much_later(self, _name, state, expected):
+    self.start(saved=["home"])
+    self.manager.forget_connection("home")
+    self.networkd.hang_up()
+    self.networkd.requests.clear()
+    self.now += wm.FORGET_TIMEOUT + 1
+    self.manager.set_active(True)  # the page opens, which connects at once
+    self.manager.process_callbacks()
+    assert self.networkd.requests == [["active", True], ["active", True]]
+    self.publish(**state)
+    assert self.forget_events() == [(expected, "home")]
+
+  def test_only_the_unanswered_forget_is_asked_again(self):
+    self.start(saved=["A", "B"])
+    self.publish(saved=[])  # wpa_supplicant died
+    self.manager.forget_connection("A")
+    self.manager.forget_connection("B")
+    assert self.networkd.socket is not None
+    self.publish(seen=self.networkd.socket.seen - 1)
+    self.restart()
+    assert self.networkd.requests == [["active", True], ["forget", "B"]]
+    self.publish()
+    self.restart()  # B is answered by now too
+    assert self.networkd.requests == [["active", True]]
+
+  def test_each_forget_has_its_own_deadline(self):
+    self.forget_during_a_restart("A")
+    self.now += wm.FORGET_TIMEOUT - 2
+    self.manager.forget_connection("B")
+    self.publish()
+    assert self.forget_events() == []
+    self.now += 3
+    self.manager.process_callbacks()
+    assert self.forget_events() == [("forget_failed", "A")]
+    self.now += wm.FORGET_TIMEOUT - 2
+    self.manager.process_callbacks()
+    assert self.forget_events() == [("forget_failed", "A"), ("forget_failed", "B")]
+
   def test_no_answer(self):
     self.start(networks=[ap("home")], saved=["old"])
     self.manager.forget_connection("old")
@@ -757,10 +828,11 @@ class TestHiddenNetworks(NetworkdTestCase):
     self.connected("secret", networks=[ap("secret", -70)])
     assert self.manager.networks == [Network("secret", 50, SecurityType.WPA, False)]
 
-  def test_forgotten(self):
+  @parameterized.expand([("scanned", [ap("home")]), ("no_scan_since", [])])
+  def test_forgotten(self, _name, networks):
     self.start()
     self.manager.connect_to_network("secret", "wrong one", hidden=True)
-    self.failed(wrong_password="secret", networks=[ap("home")])
+    self.failed(wrong_password="secret", networks=networks)
     self.manager.forget_connection("secret")
     self.publish()
     assert self.hidden() is None

@@ -98,6 +98,15 @@ class WifiState:
   hidden: bool = False
 
 
+@dataclass
+class Forget:
+  """A network the user forgot, until it's known how that went"""
+  since: float
+  request: int  # its number on this connection
+  answer_is_enough: bool  # to know. Without wpa_supplicant, networkd shows no saved networks
+  send_again: bool = True  # to the next networkd. Once it's answered or joined again, that could delete a new one
+
+
 def get_security_type(flags: str) -> SecurityType:
   if "PSK" in flags.replace("FT/PSK", ""):  # the driver can't do only 802.11r
     return SecurityType.WPA
@@ -146,8 +155,7 @@ class WifiManager:
     self._sent = 0
     self._state: dict[str, Any] = NO_STATE  # what the user just picked is in here at once
     self._networks: list[Network] = []  # an unsorted list of available Networks. a Network can be comprised of multiple APs
-    self._forgetting: dict[str, bool] = {}  # until networkd deleted them. True if its answer is enough to know
-    self._forgetting_since = 0.
+    self._forgetting: dict[str, Forget] = {}
     self._last_scan: list[list[str]] | None = None  # of this connection
     self._running = False  # wpa_supplicant, for sure. Without it, networkd shows no saved networks
     self._lost_at = time.monotonic()  # when there was no networkd anymore
@@ -315,9 +323,13 @@ class WifiManager:
     self._attempt, self._attempt_start = ssid, time.monotonic()
     self._connecting_ssid = self._given_up = None
     self._hotspot_waits = False
+    if ssid in self._forgetting:
+      self._forgetting[ssid].send_again = False
     self._request(*request, ssid=ssid, connected=False, ip="", hotspot=False, wrong_password="")
 
   def connect_to_network(self, ssid: str, password: str, hidden: bool = False):
+    if ssid in self._forgetting:  # start from scratch
+      self._hidden_ssids.pop(ssid, None)
     hidden = hidden or ssid in self._hidden_ssids
     if hidden:
       self._hidden_ssids[ssid] = SecurityType.WPA if password else SecurityType.OPEN
@@ -332,10 +344,10 @@ class WifiManager:
     self.clear_error(ssid)
     if self._attempt == ssid:
       self._attempt = None
+    self._forgetting.pop(ssid, None)
     self._request("forget", ssid)
     # after that: a new connection sends the ones in here again. If there's one just now, the state is from before it
-    self._forgetting[ssid] = self._got_state and (self._running or self.is_connection_saved(ssid))
-    self._forgetting_since = time.monotonic()
+    self._forgetting[ssid] = Forget(time.monotonic(), self._sent, self._got_state and (self._running or self.is_connection_saved(ssid)))
 
   def set_tethering_active(self, active: bool):
     self._attempt = self._connecting_ssid = self._given_up = None
@@ -391,10 +403,11 @@ class WifiManager:
     # The last networkd may not have got to these. A new one tries to delete them at once, but shows no saved networks
     # until wpa_supplicant runs. Only then it's known if that worked
     self._last_scan = None
-    self._forgetting = dict.fromkeys(self._forgetting, False)
-    for ssid in self._forgetting:
-      if ssid != self._attempt:  # the user is already joining it again
+    for ssid, forget in self._forgetting.items():
+      forget.answer_is_enough = False
+      if forget.send_again and time.monotonic() <= forget.since + FORGET_TIMEOUT:
         self._send("forget", ssid)
+        forget.request = self._sent
 
   def _disconnect(self):
     if self._sock is not None:
@@ -420,6 +433,9 @@ class WifiManager:
         scanned = self._last_scan is not None and state["networks"] != self._last_scan
         self._running = scanned or bool(state["saved"]) or state["ssid"] is not None or state["hotspot"]
         self._last_scan = state["networks"]
+        for forget in self._forgetting.values():
+          if state["seen"] >= forget.request:
+            forget.send_again = False
         if state["seen"] == self._sent:  # or it's from before our last request
           latest, self._unanswered_since = state, None
         elif state["seen"] > self._seen:  # it's getting there
@@ -442,8 +458,8 @@ class WifiManager:
       if self._state["ssid"] is not None or self._state["hotspot"] or gave_up:
         self._update({**self._state, **NO_CONNECTION}, lost=True)
     self._check_connecting()
-    if self._forgetting and self._sock is not None and self._unanswered_since is None and time.monotonic() > self._forgetting_since + FORGET_TIMEOUT:
-      self._check_forgetting(give_up=True)
+    if self._sock is not None and self._unanswered_since is None:
+      self._check_forgetting(lost=False)  # some may have taken too long
 
   def _check_connecting(self):
     """networkd always tells how it went, unless it hangs. Don't show it as connecting forever then"""
@@ -478,18 +494,18 @@ class WifiManager:
     if not lost:
       self._replace_legacy_password()
 
-  def _check_forgetting(self, give_up: bool):
+  def _check_forgetting(self, lost: bool):
     forgetting, self._forgetting = self._forgetting, {}
-    for ssid, answer_is_enough in forgetting.items():
-      if give_up or self.is_connection_saved(ssid):
+    for ssid, forget in forgetting.items():
+      known = forget.answer_is_enough or self._running  # or it may still be on the disk, and come back
+      if lost or self.is_connection_saved(ssid) or (not known and time.monotonic() > forget.since + FORGET_TIMEOUT):
         self._call(self._forget_failed, ssid)
-        continue
-      if not (answer_is_enough or self._running):  # it may still be on the disk, and come back
-        self._forgetting[ssid] = False
-        continue
-      if self._attempt != ssid:  # the user isn't already joining it again
-        self._hidden_ssids.pop(ssid, None)
-      self._call(self._forgotten, ssid)
+      elif not known:
+        self._forgetting.setdefault(ssid, forget)
+      else:
+        if self._attempt != ssid:  # the user isn't already joining it again
+          self._hidden_ssids.pop(ssid, None)
+        self._call(self._forgotten, ssid)
 
   def _check_attempt(self, lost: bool):
     state = self._state
