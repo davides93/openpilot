@@ -254,6 +254,22 @@ class TestForget(NetworkdTestCase):
     self.publish(saved=["C"])
     assert self.events == [("forgotten", "A"), ("forgotten", "B")]
 
+  def test_still_saved(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.manager.forget_connection("home")
+    self.publish()
+    assert self.events == [("forget_failed", "home")]
+    assert self.manager.is_connection_saved("home")
+
+  def test_hidden_network_that_is_still_saved_is_still_shown(self):
+    self.start()
+    self.manager.connect_to_network("secret", "password", hidden=True)
+    self.connected("secret", saved=["secret"])
+    self.failed()
+    self.manager.forget_connection("secret")
+    self.publish()
+    assert [n.ssid for n in self.manager.networks] == ["secret"]
+
   def test_forget_clears_the_error(self):
     self.start()
     self.manager.connect_to_network("home", "wrong one")
@@ -332,11 +348,99 @@ class TestSocket(NetworkdTestCase):
       self.manager.process_callbacks()
       assert self.events == []
 
-  def test_forget_is_answered_without_networkd(self):
+  def test_not_forgotten_without_networkd(self):
+    self.start(saved=["home"])
+    self.networkd.hang_up()
     self.networkd.up = False
     self.manager.forget_connection("home")
     self.manager.process_callbacks()
-    assert ("forgotten", "home") in self.events
+    assert self.events == []  # it may be restarting
+    self.now += 11
+    for _ in range(3):  # only once
+      self.manager.process_callbacks()
+    assert self.events == [("disconnected",), ("forget_failed", "home")]
+    assert self.networkd.requests == []
+    assert self.manager.is_connection_saved("home")
+
+  def test_forget_is_answered_after_a_restart(self):
+    for saved, expected in ((["home"], "forget_failed"), ([], "forgotten")):
+      self.start(saved=["home"])
+      self.manager.forget_connection("home")
+      self.networkd.hang_up()
+      self.manager.process_callbacks()
+      self.manager.process_callbacks()
+      assert self.events == []
+      self.publish(saved=saved)
+      assert (expected, "home") in self.events
+
+  def test_no_answer(self):
+    self.start(networks=[ap("home")], saved=["old"])
+    self.manager.forget_connection("old")
+    self.manager.set_current_network_metered(MeteredType.YES)
+    self.manager.connect_to_network("home", "password")
+    self.now += wm.ANSWER_TIMEOUT - 1
+    self.manager.process_callbacks()
+    assert self.manager.wifi_state == WifiState("home", CONNECTING)
+    assert self.events == []
+    self.now += 2
+    self.manager.process_callbacks()
+    assert self.manager.scan_state == ScanState.UNAVAILABLE
+    assert self.manager.wifi_state == WifiState(error=WifiError.UNAVAILABLE, error_ssid="home")
+    assert self.events == [("disconnected",), ("forget_failed", "old"), ("settings_error", "network_metered"), ("settings_updated",)]
+
+    self.events.clear()
+    self.now += 1
+    self.manager.process_callbacks()
+    assert self.manager.scan_state == ScanState.UNAVAILABLE  # a new connection isn't an answer
+    self.manager.connect_to_network("home", "password")
+    self.manager.process_callbacks()
+    assert self.manager.get_error_for_ssid("home") == WifiError.UNAVAILABLE
+    self.connected("home", saved=["home"])
+    assert self.manager.scan_state == ScanState.READY
+    assert self.manager.wifi_state == WifiState("home", CONNECTED)
+
+  def test_slow_answers_are_answers(self):
+    self.start(saved=["A", "B"])
+    assert self.networkd.socket is not None
+    for _ in range(5):
+      self.manager.activate_connection("A")
+      self.manager.activate_connection("B")
+      self.now += wm.ANSWER_TIMEOUT - 1
+      self.publish(seen=self.networkd.socket.seen - 1)
+    assert self.manager.connecting_to_ssid == "B"
+    self.connected("B")
+    assert self.manager.connected_ssid == "B"
+
+  def test_an_answer_that_waited_while_the_page_was_closed(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.manager.set_active(False)
+    self.networkd.publish()
+    self.now += 3600
+    self.manager.set_active(True)
+    self.manager.process_callbacks()
+    self.publish()
+    assert self.manager.connected_ssid == "home"
+    assert self.events == []
+
+  @parameterized.expand([(b'{"ssid": "ho',), (b"[1, 2]",), (b"1",), (b"\xff\xfe",), (b'{"seen": "1"}',)])
+  def test_not_a_state(self, data):
+    self.start(ssid="home", connected=True, saved=["home"])
+    assert self.networkd.socket is not None
+    self.networkd.socket.states.append(data)
+    self.manager.process_callbacks()
+    self.manager.process_callbacks()
+    assert self.networkd.requests == [["active", True]]  # a new connection
+    self.publish()
+    assert self.manager.connected_ssid == "home"
+
+  def test_never_a_state(self):
+    self.manager.connect_to_network("home", "password")
+    for _ in range(30):
+      self.now += 1
+      self.manager.process_callbacks()
+      if self.manager._sock is not None and self.networkd.socket is not None:
+        self.networkd.socket.states.append(b"{")
+    assert self.manager.get_error_for_ssid("home") == WifiError.UNAVAILABLE
 
 
 class TestScan(NetworkdTestCase):

@@ -310,7 +310,8 @@ class WifiManagerUI(Widget):
     self._forget_networks_buttons: dict[str, Button] = {}
 
     self._wifi_manager.add_callbacks(need_auth=self._on_need_auth,
-                                     forgotten=self._on_forgotten,
+                                     forgotten=self._on_forget_done,
+                                     forget_failed=self._on_forget_done,
                                      networks_updated=self._on_network_updated)
 
   def show_event(self):
@@ -503,7 +504,7 @@ class WifiManagerUI(Widget):
     self._state_network = network
     self._password_retry = True
 
-  def _on_forgotten(self, _):
+  def _on_forget_done(self, _):  # forgotten or not, the list shows what's saved
     if self.state == UIState.FORGETTING:
       self.state = UIState.IDLE
 

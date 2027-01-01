@@ -3,11 +3,11 @@ import glob
 import os
 import subprocess
 import sys
-from pathlib import Path
 from SCons.Errors import UserError
 from SCons.Script import Action, Value
 from openpilot.common.transformations.camera import _ar_ox_fisheye, _os_fisheye
 from openpilot.common.transformations.model import MEDMODEL_INPUT_SIZE, DM_INPUT_SIZE
+from openpilot.selfdrive.modeld.verify_artifacts import verify_artifacts
 from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
 
 
@@ -127,22 +127,7 @@ for cam_w, cam_h in camera_configs:
 
 
 def verify_model_artifacts(target, source, env):
-  invalid = []
-  for node in source:
-    path = Path(node.abspath)
-    try:
-      with path.open('rb') as artifact:
-        header = artifact.read(64)
-    except OSError:
-      header = b''
-    if not header or header.startswith(b'version https://git-lfs.github.com/spec/v1'):
-      invalid.append(path.name)
-
-  if invalid:
-    print(f"modeld: missing or invalid model artifacts: {', '.join(invalid)}", file=sys.stderr)
-    return 1
-  print(f"modeld: verified {len(source)} model artifacts")
-  return 0
+  return 0 if verify_artifacts([node.abspath for node in source]) else 1
 
 
 model_artifacts = ['models/dmonitoring_model_tinygrad.safetensors', 'models/driving_tinygrad.safetensors']

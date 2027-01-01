@@ -85,6 +85,9 @@ class HardwareComma(HardwareBase):
     consistency, though all user-facing UI should use the product names.
   """
 
+  def __init__(self) -> None:
+    self._wifi_metered = False
+
   @cached_property
   def amplifier(self):
     if self.get_device_type() == "mici":
@@ -230,11 +233,13 @@ class HardwareComma(HardwareBase):
       return Params().get_bool("GsmMetered")
     try:
       if network_type == NetworkType.wifi:
-        metered = wpa_supplicant_cmd("STATUS").get("id_str")  # as in NetworkManager's keyfiles, see networkd
-        if metered in ("1", "2"):
-          return metered == "1"
+        status = wpa_supplicant_cmd("STATUS")
+        if status and status.get("wpa_state", "COMPLETED") == "COMPLETED":
+          self._wifi_metered = status.get("id_str") == "1"  # as in NetworkManager's keyfiles, see networkd
     except Exception:
       pass
+    if network_type == NetworkType.wifi:
+      return self._wifi_metered  # the last known, when it's busy or joining. Or large uploads would start on a metered network
 
     return super().get_network_metered(network_type)
 

@@ -41,7 +41,7 @@ class TestReplaceLegacyPassword(NetworkdTestCase):
   def test_replaced_by_a_generated_one(self):
     password = self.rotate()
     assert password != LEGACY_PASSWORD and len(password) == TETHERING_PASSWORD_LENGTH
-    assert self.manager.tethering_password == password  # the public one is never shown
+    assert self.manager.tethering_password == ""  # neither the public one, nor one networkd may not have saved
     self.publish(hotspot_password=password)
     assert self.manager.tethering_password == password
     assert self.passwords_sent() == [password]
@@ -66,7 +66,7 @@ class TestReplaceLegacyPassword(NetworkdTestCase):
     for _ in range(3):
       self.publish(hotspot_password=LEGACY_PASSWORD)
     assert len(self.passwords_sent()) == 1
-    assert self.manager.tethering_password == LEGACY_PASSWORD  # what the hotspot really uses
+    assert self.manager.tethering_password == ""
 
   def test_replaced_again_after_a_reset(self):
     password = self.rotate()
@@ -88,6 +88,100 @@ class TestReplaceLegacyPassword(NetworkdTestCase):
       self.manager.process_callbacks()
       self.publish(hotspot_password=LEGACY_PASSWORD)
     assert self.passwords_sent() == []
+
+  # *** the hotspot never turns on with the public password ***
+
+  def settings_events(self) -> list[tuple]:
+    return [event for event in self.events if event[0].startswith("settings")]
+
+  def hotspot_requests(self) -> list[list]:
+    return [request for request in self.networkd.requests if request[0] == "hotspot"]
+
+  def rotation_fails(self):
+    self.rotate()
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    self.networkd.requests.clear()
+    self.events.clear()
+
+  def test_hotspot_stays_off_when_the_password_cannot_be_written(self):
+    self.rotation_fails()
+    for _ in range(2):  # the user can try again
+      self.manager.set_tethering_active(True)
+      assert self.manager.is_tethering_active()
+      self.publish(hotspot_password=LEGACY_PASSWORD)
+      assert not self.manager.is_tethering_active()
+      assert self.settings_events() == [("settings_error", "tethering_active"), ("settings_updated",)]
+      self.events.clear()
+    assert len(self.passwords_sent()) == 2
+    assert self.hotspot_requests() == []
+
+  def test_hotspot_turns_on_once_the_password_is_written(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    assert self.hotspot_requests() == []
+    self.publish(hotspot_password=password)
+    assert self.hotspot_requests() == [["hotspot", True, TETHERING_SSID, False]]
+    assert self.manager.is_tethering_active() and self.settings_events() == []
+    self.publish(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    assert self.settings_events() == [("settings_updated",)]
+    assert self.manager.tethering_password == password
+
+  def test_hotspot_waits_for_the_first_state(self):
+    self.manager = self.make_manager()
+    self.manager.process_callbacks()
+    self.networkd.requests.clear()
+    self.manager.set_tethering_active(True)  # it may have a custom password, or the public one
+    assert self.networkd.requests == []
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.networkd.requests == [["hotspot", True, TETHERING_SSID, False]]
+
+  def test_hotspot_waits_for_the_password_the_user_just_set(self):
+    self.rotation_fails()
+    self.manager.set_tethering_password("MyCustomPass123")
+    self.manager.set_tethering_active(True)
+    self.publish(hotspot_password="MyCustomPass123")
+    assert self.passwords_sent() == ["MyCustomPass123"]
+    assert self.hotspot_requests() == [["hotspot", True, TETHERING_SSID, False]]
+    self.publish(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    assert self.settings_events() == [("settings_updated",)]
+
+  def test_hotspot_asks_a_restarted_networkd_again(self):
+    self.start(hotspot_password="MyCustomPass123")
+    self.networkd.hang_up()
+    self.manager.set_tethering_active(True)
+    assert self.hotspot_requests() == []
+    self.manager.process_callbacks()
+    self.publish(hotspot_password=LEGACY_PASSWORD)  # it's gone
+    assert self.hotspot_requests() == [] and len(self.passwords_sent()) == 1
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert self.hotspot_requests() == []
+    assert self.settings_events() == [("settings_error", "tethering_active"), ("settings_updated",)]
+
+  def test_turning_it_off_ends_the_wait(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    self.manager.set_tethering_active(False)
+    self.publish(hotspot_password=password)
+    assert self.hotspot_requests() == [["hotspot", False, TETHERING_SSID, False]]
+    assert not self.manager.is_tethering_active()
+
+  def test_joining_a_network_ends_the_wait(self):
+    self.rotation_fails()
+    self.manager.set_tethering_active(True)
+    password, = self.passwords_sent()
+    self.manager.activate_connection("home")
+    self.publish(hotspot_password=password, ssid="home", connected=True)
+    assert self.hotspot_requests() == []
+
+  def test_a_hotspot_with_the_public_password_is_turned_off(self):
+    self.networkd.state.update(hotspot=True, ssid=TETHERING_SSID, connected=True)
+    self.rotate()
+    self.publish(hotspot_password=LEGACY_PASSWORD)
+    assert self.hotspot_requests() == [["hotspot", False, TETHERING_SSID, False]]
+    self.failed(hotspot=False)
+    assert ("settings_error", "tethering_active") in self.events
 
 
 if __name__ == "__main__":

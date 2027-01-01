@@ -12,7 +12,7 @@ from openpilot.system.ui.lib.cellular_manager import CellularManager
 from openpilot.system.ui.lib.wifi_manager import WifiManager, Network, MeteredType
 from openpilot.system.ui.widgets.scroller import NavScroller
 
-SETTINGS_TIMEOUT = 10.0  # seconds to wait for networkd to update a setting
+SETTINGS_TIMEOUT = 20.0  # seconds. WifiManager reports that networkd is gone or stuck before this
 
 SETTINGS_ERROR_MESSAGES = {
   "tethering_active": tr_noop("Failed to update tethering."),

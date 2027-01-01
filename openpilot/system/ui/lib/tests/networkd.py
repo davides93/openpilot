@@ -86,7 +86,7 @@ class NetworkdTestCase(OpenpilotTestCase):
       return lambda *args: self.events.append((name, *args))
 
     manager = wm.WifiManager()
-    manager.add_callbacks(need_auth=record("need_auth"), activated=record("activated"), forgotten=record("forgotten"),
+    manager.add_callbacks(need_auth=record("need_auth"), activated=record("activated"), forgotten=record("forgotten"), forget_failed=record("forget_failed"),
                           networks_updated=self.shown.append, disconnected=record("disconnected"),
                           settings_updated=record("settings_updated"), settings_error=record("settings_error"))
     return manager

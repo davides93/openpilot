@@ -128,7 +128,7 @@ class WifiButton(BigButton):
     self._network_forgetting = True
     self._wifi_manager.forget_connection(self._network.ssid)
 
-  def on_forgotten(self):
+  def on_forget_done(self):
     self._network_forgetting = False
 
   def set_network_missing(self, missing: bool):
@@ -309,7 +309,8 @@ class WifiUIMici(NavScroller):
 
     self._wifi_manager.add_callbacks(
       need_auth=self._on_need_auth,
-      forgotten=self._on_forgotten,
+      forgotten=self._on_forget_done,
+      forget_failed=self._on_forget_done,
       networks_updated=self._on_network_updated,
     )
 
@@ -398,11 +399,11 @@ class WifiUIMici(NavScroller):
                          confirm_callback=lambda _password: self._connect_with_password(ssid, _password))
     gui_app.push_widget(dlg)
 
-  def _on_forgotten(self, ssid):
-    # For eager UI forget
+  def _on_forget_done(self, ssid):
+    # forgotten or not, the button shows what it is now
     for btn in self._scroller.items:
       if isinstance(btn, WifiButton) and btn.network.ssid == ssid:
-        btn.on_forgotten()
+        btn.on_forget_done()
 
   def _move_network_to_front(self, ssid: str | None, scroll: bool = False):
     # Move connecting/connected network to the front with animation

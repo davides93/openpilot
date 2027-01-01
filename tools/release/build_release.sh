@@ -60,9 +60,10 @@ else
 fi
 
 if [ -n "$INCLUDE_BIG_MODEL" ]; then
-  test -f openpilot/selfdrive/modeld/models/big_driving_tinygrad.safetensors
-  test -f openpilot/selfdrive/modeld/models/big_driving_warp_1344x760_tinygrad.safetensors
-  test -f openpilot/selfdrive/modeld/models/big_driving_warp_1928x1208_tinygrad.safetensors
+  python3 openpilot/selfdrive/modeld/verify_artifacts.py \
+    openpilot/selfdrive/modeld/models/big_driving_tinygrad.safetensors \
+    openpilot/selfdrive/modeld/models/big_driving_warp_1344x760_tinygrad.safetensors \
+    openpilot/selfdrive/modeld/models/big_driving_warp_1928x1208_tinygrad.safetensors
 fi
 
 # Cleanup

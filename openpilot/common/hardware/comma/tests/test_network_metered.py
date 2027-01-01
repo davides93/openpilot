@@ -33,6 +33,23 @@ class TestHardwareCommaNetworkMetered(OpenpilotTestCase):
     with mock.patch.object(hardware, "wpa_supplicant_cmd", side_effect=error):
       assert self.hw.get_network_metered(NetworkType.wifi) is False
 
+  @parameterized.expand([
+    ("timeout", TimeoutError()),
+    ("gone", ConnectionRefusedError()),
+    ("failed", {}),
+    ("joining", {"wpa_state": "4WAY_HANDSHAKE", "ssid": "net"}),
+  ])
+  def test_wifi_keeps_the_last_known_value(self, _name, unknown):
+    for id_str, metered in (("1", True), ("2", False)):
+      known = {"wpa_state": "COMPLETED", "id_str": id_str}
+      with mock.patch.object(hardware, "wpa_supplicant_cmd", side_effect=[known, unknown, unknown, known]):
+        assert [self.hw.get_network_metered(NetworkType.wifi) for _ in range(4)] == [metered] * 4
+
+  def test_wifi_last_known_value_ends_with_the_next_network(self):
+    statuses = [{"wpa_state": "COMPLETED", "id_str": "1"}, TimeoutError(), {"wpa_state": "COMPLETED", "ssid": "other"}, TimeoutError()]
+    with mock.patch.object(hardware, "wpa_supplicant_cmd", side_effect=statuses):
+      assert [self.hw.get_network_metered(NetworkType.wifi) for _ in range(4)] == [True, True, False, False]
+
   def test_wifi_change_is_seen_at_once_without_subprocesses(self):
     with (mock.patch.object(hardware, "wpa_supplicant_cmd", side_effect=[{"id_str": "1"}, {"id_str": "2"}]),
           mock.patch.object(hardware.subprocess, "run") as run, mock.patch.object(hardware.subprocess, "check_output") as check_output):
