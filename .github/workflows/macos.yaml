@@ -1,9 +1,6 @@
 name: macOS
 
 on:
-  push:
-    branches:
-      - master
   pull_request:
     paths:
       - SConstruct
@@ -22,12 +19,10 @@ on:
       - tools/setup_dependencies.sh
       - .github/actions/setup-openpilot/**
       - .github/workflows/macos.yaml
-  schedule:
-    - cron: '0 7 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: macos-ci-run-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref }}-${{ github.workflow }}-${{ github.event_name }}
+  group: macos-ci-run-${{ github.head_ref || github.ref }}-${{ github.workflow }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -42,7 +37,7 @@ env:
 
 jobs:
   build_mac:
-    name: ${{ matrix.runner == 'macos-15' && 'build macOS (without models)' || 'build macOS' }}
+    name: ${{ matrix.runner == 'macos-latest' && 'build macOS (without models)' || 'build macOS' }}
     permissions:
       contents: read
     strategy:
@@ -50,7 +45,7 @@ jobs:
         runner:
           - ${{ github.repository == 'commaai/openpilot' &&
                (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'commaai/openpilot') &&
-               'namespace-profile-macos-8x14' || 'macos-15' }}
+               'namespace-profile-macos-8x14' || 'macos-latest' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -63,10 +58,10 @@ jobs:
       with:
         cache-scons: true
     - name: Build openpilot without models
-      if: matrix.runner == 'macos-15'
+      if: matrix.runner == 'macos-latest'
       run: tools/op.sh build --skip-model-build
     - name: Build openpilot and verify model artifacts
-      if: matrix.runner != 'macos-15'
+      if: matrix.runner != 'macos-latest'
       run: |
         tools/op.sh build
         tools/op.sh build verify-model-artifacts
