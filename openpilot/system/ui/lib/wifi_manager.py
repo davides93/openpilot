@@ -24,6 +24,7 @@ ANSWER_TIMEOUT = 15.  # it answers each request at once, or after wpa_supplicant
 SCAN_TIMEOUT = 15.  # networkd scans every 5 s
 CONNECT_TIMEOUT = 25.  # networkd gives up after 30 s. If it does earlier, it's not because of that
 OUTCOME_TIMEOUT = 60.  # it leaves a network that gives no address after 45 s. Later than this, it won't tell anymore how it went
+FORGET_TIMEOUT = 30.  # a restarted networkd needs a few seconds to run wpa_supplicant and scan
 
 TETHERING_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
 TETHERING_PASSWORD_LENGTH = 12
@@ -32,6 +33,7 @@ _LEGACY_TETHERING_PASSWORD = "swagswagcomma"  # public, and networkd's default
 # what networkd sends
 NO_STATE = {"ssid": None, "connected": False, "ip": "", "metered": 0, "networks": [], "saved": [], "wrong_password": None,
             "hotspot": False, "hotspot_password": "", "seen": 0}
+NO_CONNECTION = {"ssid": None, "connected": False, "ip": "", "hotspot": False}
 
 
 def generate_tethering_password(length: int = TETHERING_PASSWORD_LENGTH) -> str:
@@ -105,10 +107,9 @@ def get_security_type(flags: str) -> SecurityType:
 
 def parse_state(data: bytes) -> dict[str, Any]:
   """What networkd sends. ValueError if it's anything else"""
-  received = json.loads(data)
-  if not isinstance(received, dict):
+  state = json.loads(data)
+  if not isinstance(state, dict) or not NO_STATE.keys() <= state.keys():  # it always sends everything
     raise ValueError("not a state")
-  state: dict[str, Any] = {**NO_STATE, **received}
   for name, default in NO_STATE.items():
     value = state[name]
     if type(value) is not type(default) and not (name in ("ssid", "wrong_password") and isinstance(value, str)):  # a bool is an int too
@@ -145,7 +146,10 @@ class WifiManager:
     self._sent = 0
     self._state: dict[str, Any] = NO_STATE  # what the user just picked is in here at once
     self._networks: list[Network] = []  # an unsorted list of available Networks. a Network can be comprised of multiple APs
-    self._forgetting: list[str] = []  # until networkd answers
+    self._forgetting: dict[str, bool] = {}  # until networkd deleted them. True if its answer is enough to know
+    self._forgetting_since = 0.
+    self._last_scan: list[list[str]] | None = None  # of this connection
+    self._running = False  # wpa_supplicant, for sure. Without it, networkd shows no saved networks
     self._lost_at = time.monotonic()  # when there was no networkd anymore
     self._active_since = time.monotonic()
     self._got_state = False
@@ -158,6 +162,7 @@ class WifiManager:
     self._attempt_start = 0.
     self._connecting_ssid: str | None = None  # what's shown as connecting, and since when
     self._connecting_since = 0.
+    self._given_up: tuple[str | None, bool] | None = None  # the ssid and hotspot that took too long. networkd may still show it as connecting
     self._settings: dict[str, Any] = {}
     self._error = WifiError.NONE
     self._error_ssid: str | None = None
@@ -308,7 +313,7 @@ class WifiManager:
   def _select(self, ssid: str, *request):
     self.clear_error()
     self._attempt, self._attempt_start = ssid, time.monotonic()
-    self._connecting_ssid = None
+    self._connecting_ssid = self._given_up = None
     self._hotspot_waits = False
     self._request(*request, ssid=ssid, connected=False, ip="", hotspot=False, wrong_password="")
 
@@ -328,13 +333,15 @@ class WifiManager:
     if self._attempt == ssid:
       self._attempt = None
     self._request("forget", ssid)
-    self._forgetting.append(ssid)  # after that: a new connection sends the ones in here again
+    # after that: a new connection sends the ones in here again. If there's one just now, the state is from before it
+    self._forgetting[ssid] = self._got_state and (self._running or self.is_connection_saved(ssid))
+    self._forgetting_since = time.monotonic()
 
   def set_tethering_active(self, active: bool):
-    self._attempt = self._connecting_ssid = None
+    self._attempt = self._connecting_ssid = self._given_up = None
     self._settings["tethering_active"] = active
     self._hotspot_waits, self._hotspot_password_tried = active, False
-    state = {"ssid": None, "connected": False, "ip": "", "hotspot": active}
+    state = {**NO_CONNECTION, "hotspot": active}
     if not active:
       self._request("hotspot", False, self._tethering_ssid, self._ipv4_forward, **state)
       return
@@ -381,8 +388,10 @@ class WifiManager:
       return
     self._sock, self._sent, self._seen, self._unanswered_since = sock, 0, 0, None
     self._send("active", self._active)
-    # The last networkd may not have got to these, and a new one shows no saved networks until wpa_supplicant runs.
-    # It deletes them even before that, so its answer to this counts
+    # The last networkd may not have got to these. A new one tries to delete them at once, but shows no saved networks
+    # until wpa_supplicant runs. Only then it's known if that worked
+    self._last_scan = None
+    self._forgetting = dict.fromkeys(self._forgetting, False)
     for ssid in self._forgetting:
       if ssid != self._attempt:  # the user is already joining it again
         self._send("forget", ssid)
@@ -406,6 +415,11 @@ class WifiManager:
         if not (data := self._sock.recv(1 << 20)):
           raise ConnectionResetError
         state = parse_state(data)
+        if state["connected"] or (state["ssid"], state["hotspot"]) != self._given_up:
+          self._given_up = None
+        scanned = self._last_scan is not None and state["networks"] != self._last_scan
+        self._running = scanned or bool(state["saved"]) or state["ssid"] is not None or state["hotspot"]
+        self._last_scan = state["networks"]
         if state["seen"] == self._sent:  # or it's from before our last request
           latest, self._unanswered_since = state, None
         elif state["seen"] > self._seen:  # it's getting there
@@ -422,12 +436,14 @@ class WifiManager:
       self._stuck, self._got_state = False, self._sock is not None
       if self._hotspot_waits and self._start_hotspot(latest["hotspot_password"]):
         return  # the next state tells how it went
-      self._update(latest)
+      self._update(latest if self._given_up is None else {**latest, **NO_CONNECTION})
     elif self._sock is None or self._stuck:
       gave_up = self.scan_state == ScanState.UNAVAILABLE and (self._attempt is not None or self._settings or self._forgetting)
       if self._state["ssid"] is not None or self._state["hotspot"] or gave_up:
-        self._update({**self._state, "ssid": None, "connected": False, "ip": "", "hotspot": False}, lost=True)
+        self._update({**self._state, **NO_CONNECTION}, lost=True)
     self._check_connecting()
+    if self._forgetting and self._sock is not None and self._unanswered_since is None and time.monotonic() > self._forgetting_since + FORGET_TIMEOUT:
+      self._check_forgetting(give_up=True)
 
   def _check_connecting(self):
     """networkd always tells how it went, unless it hangs. Don't show it as connecting forever then"""
@@ -436,7 +452,8 @@ class WifiManager:
       self._connecting_ssid, self._connecting_since = ssid, now
     elif now > self._connecting_since + OUTCOME_TIMEOUT and self._unanswered_since is None:  # or an answer is on its way
       self._connecting_ssid = None
-      self._update({**self._state, "ssid": None, "connected": False, "ip": "", "hotspot": False})
+      self._given_up = self._state["ssid"], self._state["hotspot"]  # until it joins, tries another one, or the user picks one
+      self._update({**self._state, **NO_CONNECTION})
 
   def _update(self, state: dict[str, Any], lost: bool = False):
     prev, prev_wrong, prev_hotspot = self.wifi_state, self._state["wrong_password"], self._state["hotspot"]
@@ -461,11 +478,14 @@ class WifiManager:
     if not lost:
       self._replace_legacy_password()
 
-  def _check_forgetting(self, lost: bool):
-    forgetting, self._forgetting = self._forgetting, []
-    for ssid in forgetting:
-      if lost or self.is_connection_saved(ssid):
+  def _check_forgetting(self, give_up: bool):
+    forgetting, self._forgetting = self._forgetting, {}
+    for ssid, answer_is_enough in forgetting.items():
+      if give_up or self.is_connection_saved(ssid):
         self._call(self._forget_failed, ssid)
+        continue
+      if not (answer_is_enough or self._running):  # it may still be on the disk, and come back
+        self._forgetting[ssid] = False
         continue
       if self._attempt != ssid:  # the user isn't already joining it again
         self._hidden_ssids.pop(ssid, None)
