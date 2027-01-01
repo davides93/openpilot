@@ -938,10 +938,6 @@ msgstr "INSTALLER"
 msgid "IP Address"
 msgstr "Adresse IP"
 
-#: openpilot/system/ui/widgets/network.py
-msgid "IP setup failed"
-msgstr "Échec de la configuration IP"
-
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "If it does not have a clear view of the driver, unplug and remount."
 msgstr "Si la vue sur le conducteur est obstruée, débranchez et remontez l'appareil."
@@ -2030,6 +2026,14 @@ msgstr "Aujourd'hui {}"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "Options"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Too long"
+msgstr "Trop long"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Too short"
+msgstr "Trop court"
 
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Touch Steering Wheel"

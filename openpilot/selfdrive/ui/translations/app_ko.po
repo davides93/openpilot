@@ -938,10 +938,6 @@ msgstr "설치"
 msgid "IP Address"
 msgstr "IP 주소"
 
-#: openpilot/system/ui/widgets/network.py
-msgid "IP setup failed"
-msgstr "IP 설정 실패"
-
 #: openpilot/selfdrive/ui/mici/layouts/onboarding.py
 msgid "If it does not have a clear view of the driver, unplug and remount."
 msgstr "운전자가 선명하게 보이지 않으면 케이블을 뽑고 다시 장착하세요."
@@ -2030,6 +2026,14 @@ msgstr "오늘 {}"
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Toggles"
 msgstr "토글"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Too long"
+msgstr "너무 깁니다"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Too short"
+msgstr "너무 짧습니다"
 
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "Touch Steering Wheel"
