@@ -787,7 +787,7 @@ class TestSocket(NetworkdTestCase):
 @unittest.skipUnless(sys.platform == "linux", "SOCK_SEQPACKET")
 class TestRealSocket(NetworkdTestCase):
   def setup_method(self):
-    super().setup_method()
+    super().openpilot_setup_method()
     path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "socket"
     self.listener = self.enterContext(socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET))
     self.listener.bind(str(path))
