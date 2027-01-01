@@ -1,0 +1,501 @@
+import unittest
+from unittest import mock
+
+from openpilot.common.parameterized import parameterized
+from openpilot.system.ui.lib import wifi_manager as wm
+from openpilot.system.ui.lib.tests.networkd import NetworkdTestCase, TETHERING_SSID, ap
+from openpilot.system.ui.lib.wifi_manager import ConnectStatus, MeteredType, Network, ScanState, SecurityType, WifiError, WifiState
+
+CONNECTING, CONNECTED, DISCONNECTED = ConnectStatus.CONNECTING, ConnectStatus.CONNECTED, ConnectStatus.DISCONNECTED
+
+
+class TestScanResults(unittest.TestCase):
+  @parameterized.expand([
+    ("[ESS]", SecurityType.OPEN),
+    ("", SecurityType.OPEN),
+    ("[OWE-TRANS-OPEN][ESS]", SecurityType.OPEN),
+    ("[WPA-PSK-TKIP][ESS]", SecurityType.WPA),
+    ("[WPA2-PSK-CCMP][ESS]", SecurityType.WPA),
+    ("[WPA2-PSK+SAE-CCMP][ESS]", SecurityType.WPA),
+    ("[WPA2-PSK+FT/PSK-CCMP][ESS]", SecurityType.WPA),
+    ("[WPA2-FT/PSK-CCMP][ESS]", SecurityType.UNSUPPORTED),
+    ("[RSN-SAE-CCMP][ESS]", SecurityType.UNSUPPORTED),
+    ("[WPA2-EAP-CCMP][ESS]", SecurityType.UNSUPPORTED),
+    ("[RSN-OWE-CCMP][ESS]", SecurityType.UNSUPPORTED),
+    ("[WEP][ESS]", SecurityType.UNSUPPORTED),
+  ])
+  def test_security_type(self, flags, expected):
+    assert wm.get_security_type(flags) == expected
+
+  def test_strongest_access_point_of_each_network(self):
+    networks = wm.parse_scan_results([ap("A", -80), ap("A", -46), ap("A", -99), ap("B", -70, "[ESS]")], None)
+    assert sorted(networks, key=lambda n: n.ssid) == [Network("A", 90, SecurityType.WPA, False), Network("B", 50, SecurityType.OPEN, False)]
+
+  def test_strength_is_a_percentage(self):
+    strengths = {n.ssid: n.strength for n in wm.parse_scan_results([ap("near", -10), ap("mid", -70), ap("far", -120)], None)}
+    assert strengths == {"near": 100, "mid": 50, "far": 0}
+
+  def test_networks_without_a_name_are_left_out(self):
+    assert wm.parse_scan_results([ap(""), ap("\0\0\0")], None) == []
+
+  def test_hotspot_is_added(self):
+    assert wm.parse_scan_results([], TETHERING_SSID) == [Network(TETHERING_SSID, 100, SecurityType.WPA, True)]
+
+
+class TestConnect(NetworkdTestCase):
+  def test_connect(self):
+    self.start(networks=[ap("home")])
+    self.manager.connect_to_network("home", "password")
+    assert self.networkd.requests == [["connect", "home", "password", False]]
+    assert self.manager.wifi_state == WifiState("home", CONNECTING)  # shown at once
+    assert self.manager.connecting_to_ssid == "home"
+
+    self.publish(ssid="home")
+    assert self.manager.wifi_state == WifiState("home", CONNECTING)
+    assert self.events == []
+
+    self.connected("home", saved=["home"])
+    assert self.manager.wifi_state == WifiState("home", CONNECTED)
+    assert self.manager.connected_ssid == "home" and self.manager.connecting_to_ssid is None
+    assert self.manager.ipv4_address == "192.168.1.2"
+    assert self.manager.is_connection_saved("home")
+    assert self.events == [("activated",)]
+
+    self.connected("home")  # a new scan
+    assert self.events == [("activated",)]
+
+  def test_activate_saved_network(self):
+    self.start(networks=[ap("home")], saved=["home"])
+    self.manager.activate_connection("home")
+    assert self.networkd.requests == [["activate", "home"]]
+    self.connected("home")
+    assert self.events == [("activated",)]
+
+  def test_callbacks_see_the_new_state(self):
+    self.start()
+    seen = []
+    self.manager.add_callbacks(activated=lambda: seen.append((self.manager.connected_ssid, self.manager.ipv4_address)))
+    self.manager.connect_to_network("home", "password")
+    self.connected("home")
+    assert seen == [("home", "192.168.1.2")]
+
+  def test_auto_connect(self):
+    self.start(saved=["home"])
+    self.publish(ssid="home")
+    assert self.manager.wifi_state == WifiState("home", CONNECTING)
+    self.connected("home")
+    assert self.events[-1] == ("activated",)
+    assert self.manager.wifi_state.error == WifiError.NONE
+
+  def test_states_from_before_the_last_request_are_ignored(self):
+    self.start(ssid="A", connected=True, saved=["A", "B"])
+    assert self.networkd.socket is not None
+    before = self.networkd.socket.seen
+    self.manager.activate_connection("B")
+    self.publish(seen=before)
+    assert self.manager.wifi_state == WifiState("B", CONNECTING)
+    assert self.events == []
+    self.connected("B")
+    assert self.manager.connected_ssid == "B"
+
+  def test_only_the_latest_state_counts(self):
+    self.start()
+    self.manager.connect_to_network("home", "password")
+    self.networkd.publish(ssid="home", connected=False)
+    self.connected("home")
+    assert self.events == [("activated",)]
+
+  def test_switch_networks_quickly(self):
+    self.start(saved=["A", "B", "C"])
+    for ssid in ("A", "B", "C"):
+      self.manager.activate_connection(ssid)
+    assert self.manager.connecting_to_ssid == "C"
+    self.publish(ssid="C")
+    self.connected("C")
+    assert self.events == [("activated",)]
+    assert self.manager.wifi_state == WifiState("C", CONNECTED)
+
+  def test_networkd_moves_on_to_another_network(self):
+    self.start(ssid="A", connected=True, saved=["A", "B"])
+    self.publish(ssid="B", connected=False)
+    assert self.events == [("disconnected",)]
+
+  def test_network_lost(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.failed()
+    assert self.manager.wifi_state == WifiState()
+    assert self.events == [("disconnected",)]
+
+
+class TestErrors(NetworkdTestCase):
+  def test_wrong_password_then_retry(self):
+    self.start(networks=[ap("home")])
+    self.manager.connect_to_network("home", "wrong one")
+    self.publish(ssid="home")
+    self.failed(wrong_password="home")
+    assert self.manager.get_error_for_ssid("home") == WifiError.WRONG_PASSWORD
+    assert self.manager.get_error_for_ssid("other") == WifiError.NONE
+    assert self.manager.wifi_state == WifiState(error=WifiError.WRONG_PASSWORD, error_ssid="home")
+    assert self.events.count(("need_auth", "home")) == 1
+
+    self.failed()  # it stays in the state
+    assert self.events.count(("need_auth", "home")) == 1
+    assert self.manager.get_error_for_ssid("home") == WifiError.WRONG_PASSWORD
+
+    self.events.clear()
+    self.manager.connect_to_network("home", "the right one")
+    assert self.manager.wifi_state == WifiState("home", CONNECTING)
+    self.connected("home", wrong_password="")
+    assert self.events == [("activated",)]
+    assert self.manager.get_error_for_ssid("home") == WifiError.NONE
+
+  def test_wrong_password_twice_asks_twice(self):
+    self.start()
+    for _ in range(2):
+      self.manager.connect_to_network("home", "wrong one")
+      self.failed(wrong_password="home")
+    assert self.events.count(("need_auth", "home")) == 2
+
+  def test_wrong_password_from_before_the_ui_started(self):
+    self.manager.process_callbacks()
+    self.publish(wrong_password="home")
+    assert ("need_auth", "home") not in self.events
+
+  @parameterized.expand([
+    ("refused", 2., True, WifiError.CONNECTION_FAILED),
+    ("no_answer", 30., True, WifiError.TIMEOUT),
+    ("not_there", 30., False, WifiError.SSID_NOT_FOUND),
+  ])
+  def test_failure(self, _name, seconds, in_scan, expected):
+    self.start(networks=[ap("home")] if in_scan else [])
+    self.manager.connect_to_network("home", "password")
+    self.publish(ssid="home")
+    self.now += seconds
+    self.failed()
+    assert self.manager.wifi_state == WifiState(error=expected, error_ssid="home")
+    assert self.events == [("disconnected",)]
+
+  def test_error_stays_when_another_network_joins(self):
+    self.start(saved=["home"])
+    self.manager.connect_to_network("other", "wrong one")
+    self.publish(ssid="home", wrong_password="other")
+    self.connected("home")
+    assert self.manager.wifi_state == WifiState("home", CONNECTED, WifiError.WRONG_PASSWORD, "other")
+
+  def test_error_is_cleared(self):
+    def fail():
+      self.manager.connect_to_network("home", "password")
+      self.failed(wrong_password="home")
+      assert self.manager.get_error_for_ssid("home") == WifiError.WRONG_PASSWORD
+
+    self.start()
+    fail()
+    self.manager.clear_error("other")
+    assert self.manager.get_error_for_ssid("home") == WifiError.WRONG_PASSWORD
+    self.manager.clear_error("home")
+    assert self.manager.get_error_for_ssid("home") == WifiError.NONE
+    fail()
+    self.manager.clear_error()
+    assert self.manager.get_error_for_ssid("home") == WifiError.NONE
+    fail()
+    self.manager.activate_connection("other")
+    assert self.manager.get_error_for_ssid("home") == WifiError.NONE
+
+  def test_error_is_cleared_when_it_joins_later(self):
+    self.start(saved=["home"])
+    self.manager.activate_connection("home")
+    self.failed()
+    assert self.manager.get_error_for_ssid("home") == WifiError.CONNECTION_FAILED
+    self.connected("home")
+    assert self.manager.wifi_state == WifiState("home", CONNECTED)
+
+  def test_closing_the_page_drops_a_pending_dialog(self):
+    self.start()
+    self.manager.connect_to_network("home", "wrong one")
+    self.manager.set_active(False)
+    assert self.networkd.requests[-1] == ["active", False]
+    self.failed(wrong_password="home")
+    assert ("need_auth", "home") not in self.events
+    assert self.manager.get_error_for_ssid("home") == WifiError.WRONG_PASSWORD  # but the network shows it
+
+
+class TestForget(NetworkdTestCase):
+  def test_forget_connected(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.manager.forget_connection("home")
+    assert self.networkd.requests == [["forget", "home"]]
+    assert self.events == []
+    self.failed(saved=[])
+    assert self.events == [("disconnected",), ("forgotten", "home")]
+    assert not self.manager.is_connection_saved("home")
+
+  def test_forget_while_connecting(self):
+    self.start()
+    self.manager.connect_to_network("home", "password")
+    self.manager.forget_connection("home")
+    self.failed()
+    assert self.manager.wifi_state == WifiState()  # not an error
+    assert self.events == [("disconnected",), ("forgotten", "home")]
+
+  def test_forget_one_and_connect_to_another(self):
+    self.start(ssid="A", connected=True, saved=["A"])
+    self.manager.forget_connection("A")
+    self.manager.connect_to_network("B", "password")
+    self.publish(ssid="B", connected=False, saved=[])
+    assert ("forgotten", "A") in self.events
+    self.connected("B", saved=["B"])
+    assert self.manager.wifi_state == WifiState("B", CONNECTED)
+    assert self.events[-1] == ("activated",)
+
+  def test_forget_two_at_once(self):
+    self.start(ssid="C", connected=True, saved=["A", "B", "C"])
+    self.manager.forget_connection("A")
+    self.manager.forget_connection("B")
+    self.publish(saved=["C"])
+    assert self.events == [("forgotten", "A"), ("forgotten", "B")]
+
+  def test_forget_clears_the_error(self):
+    self.start()
+    self.manager.connect_to_network("home", "wrong one")
+    self.failed(wrong_password="home")
+    self.manager.forget_connection("home")
+    assert self.manager.wifi_state.error == WifiError.NONE
+
+
+class TestSocket(NetworkdTestCase):
+  def test_asks_for_scans_when_it_connects(self):
+    self.manager.process_callbacks()
+    assert self.networkd.requests == [["active", True]]
+
+  def test_starting(self):
+    self.networkd.up = False
+    self.manager.process_callbacks()
+    assert self.manager.scan_state == ScanState.INITIALIZING
+    self.now += 5
+    self.networkd.up = True
+    self.manager.process_callbacks()
+    assert self.manager.scan_state == ScanState.INITIALIZING
+    self.publish()
+    assert self.manager.scan_state == ScanState.SCANNING
+
+  def test_restart(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.networkd.hang_up()
+    self.networkd.up = False
+    self.manager.process_callbacks()
+    assert self.manager.wifi_state == WifiState()
+    assert self.events == [("disconnected",)]
+    for _ in range(3):  # only once
+      self.manager.process_callbacks()
+    assert self.events == [("disconnected",)]
+
+    self.networkd.up = True
+    self.manager.process_callbacks()
+    self.connected("home")
+    assert self.manager.connected_ssid == "home"
+    assert self.events == [("disconnected",), ("activated",)]
+
+  def test_request_after_networkd_hung_up(self):
+    self.start(saved=["home"])
+    self.networkd.hang_up()
+    self.manager.activate_connection("home")
+    assert self.networkd.requests == [["active", True], ["activate", "home"]]
+    self.connected("home")
+    assert self.manager.wifi_state == WifiState("home", CONNECTED)
+
+  def test_gives_up_without_networkd(self):
+    self.networkd.up = False
+    self.manager.connect_to_network("home", "password")
+    self.manager.process_callbacks()
+    assert self.manager.wifi_state.error == WifiError.NONE  # it may still be starting
+    self.now += 11
+    self.manager.process_callbacks()
+    assert self.manager.scan_state == ScanState.UNAVAILABLE
+    assert self.manager.wifi_state == WifiState(error=WifiError.UNAVAILABLE, error_ssid="home")
+
+  def test_no_networkd_at_all(self):  # like on a PC
+    self.socket_path.exists.return_value = False
+    with mock.patch.object(wm, "SOCKET_TIMEOUT", 0.):
+      assert self.manager.scan_state == ScanState.UNAVAILABLE
+      self.manager.connect_to_network("home", "password")
+      self.manager.set_tethering_active(True)
+      self.manager.set_tethering_password("a new password")
+      self.manager.process_callbacks()
+      assert self.events == [("disconnected",), ("settings_error", "tethering_active"), ("settings_error", "tethering_password"), ("settings_updated",)]
+      assert not self.manager.is_tethering_active()
+      self.events.clear()
+
+      self.manager.activate_connection("home")
+      self.manager.process_callbacks()
+      assert self.manager.get_error_for_ssid("home") == WifiError.UNAVAILABLE
+      self.events.clear()
+      self.manager.process_callbacks()
+      assert self.events == []
+
+  def test_forget_is_answered_without_networkd(self):
+    self.networkd.up = False
+    self.manager.forget_connection("home")
+    self.manager.process_callbacks()
+    assert ("forgotten", "home") in self.events
+
+
+class TestScan(NetworkdTestCase):
+  def test_states(self):
+    self.start()
+    assert self.manager.scan_state == ScanState.SCANNING
+    self.publish(networks=[ap("home")])
+    assert self.manager.scan_state == ScanState.READY
+
+  def test_nothing_around(self):
+    self.start()
+    self.now += wm.SCAN_TIMEOUT + 1
+    assert self.manager.scan_state == ScanState.READY
+    self.manager.set_active(False)
+    self.manager.set_active(True)
+    assert self.manager.scan_state == ScanState.SCANNING
+
+  def test_every_state_updates_the_ui_once(self):
+    self.start()
+    self.shown.clear()
+    networks = [ap(f"net {i}", -40 - i % 60) for i in range(100)]
+    self.publish(networks=networks)
+    assert [len(n) for n in self.shown] == [100]
+    self.manager.process_callbacks()
+    assert len(self.shown) == 1
+    assert self.networkd.requests == []
+
+  def test_order(self):
+    self.start(networks=[ap("b", -60), ap("a", -60), ap("strong", -40), ap("saved", -90), ap("current", -95)], saved=["saved", "current"],
+               ssid="current", connected=True)
+    assert [n.ssid for n in self.manager.networks] == ["current", "saved", "strong", "a", "b"]
+
+
+class TestHiddenNetworks(NetworkdTestCase):
+  def hidden(self, ssid: str = "secret") -> Network | None:
+    return next((n for n in self.manager.networks if n.ssid == ssid), None)
+
+  def test_shown_while_connecting_and_after(self):
+    self.start()
+    self.shown.clear()
+    self.manager.connect_to_network("secret", "password", hidden=True)
+    assert self.networkd.requests == [["connect", "secret", "password", True]]
+    assert [[n.ssid for n in networks] for networks in self.shown] == [["secret"]]
+    assert self.hidden() == Network("secret", 100, SecurityType.WPA, False, is_hidden=True)
+    assert self.manager.wifi_state == WifiState("secret", CONNECTING, hidden=True)
+    self.connected("secret", saved=["secret"])
+    self.failed()
+    assert self.hidden() is not None  # it's saved
+
+  def test_retry_is_hidden_too(self):
+    self.start()
+    self.manager.connect_to_network("secret", "wrong one", hidden=True)
+    self.failed(wrong_password="secret")
+    assert self.manager.get_error_for_ssid("secret") == WifiError.WRONG_PASSWORD
+    assert self.hidden() is not None
+    self.manager.connect_to_network("secret", "the right one")
+    assert self.networkd.requests[-1] == ["connect", "secret", "the right one", True]
+
+  def test_open(self):
+    self.start()
+    self.manager.connect_to_network("secret", "", hidden=True)
+    network = self.hidden()
+    assert network is not None and network.security_type == SecurityType.OPEN
+
+  def test_scan_result_wins(self):
+    self.start()
+    self.manager.connect_to_network("secret", "password", hidden=True)
+    self.connected("secret", networks=[ap("secret", -70)])
+    assert self.manager.networks == [Network("secret", 50, SecurityType.WPA, False)]
+
+  def test_forgotten(self):
+    self.start()
+    self.manager.connect_to_network("secret", "wrong one", hidden=True)
+    self.failed(wrong_password="secret")
+    self.manager.forget_connection("secret")
+    self.publish()
+    assert self.hidden() is None
+    self.manager.connect_to_network("secret", "password")
+    assert self.networkd.requests[-1] == ["connect", "secret", "password", False]
+
+
+class TestSettings(NetworkdTestCase):
+  def test_tethering(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.manager.set_ipv4_forward(True)
+    self.manager.set_tethering_active(True)
+    assert self.networkd.requests == [["hotspot", True, TETHERING_SSID, True]]
+    assert self.manager.is_tethering_active()
+    assert self.manager.wifi_state == WifiState(TETHERING_SSID, CONNECTING)
+    self.publish(ssid=TETHERING_SSID, hotspot=True, connected=True, ip="192.168.43.1")
+    assert self.events == [("activated",), ("settings_updated",)]
+    assert self.manager.networks[0] == Network(TETHERING_SSID, 100, SecurityType.WPA, True)
+
+    self.events.clear()
+    self.manager.set_tethering_active(False)
+    assert self.networkd.requests[-1] == ["hotspot", False, TETHERING_SSID, True]
+    self.failed(hotspot=False)
+    assert self.events == [("disconnected",), ("settings_updated",)]
+
+  def test_tethering_fails_at_once(self):
+    self.start()
+    self.manager.set_tethering_active(True)
+    self.failed(hotspot=False)
+    assert self.events[1:] == [("settings_error", "tethering_active"), ("settings_updated",)]
+    assert not self.manager.is_tethering_active()
+
+  def test_tethering_fails_later(self):
+    self.start()
+    self.manager.set_tethering_active(True)
+    self.publish(ssid=TETHERING_SSID, hotspot=True)
+    assert self.events == [("settings_updated",)]
+    self.events.clear()
+    self.failed(hotspot=False)
+    assert self.events == [("disconnected",), ("settings_error", "tethering_active"), ("settings_updated",)]
+
+  def test_joining_a_network_ends_tethering(self):
+    self.start(ssid=TETHERING_SSID, hotspot=True, connected=True, saved=["home"])
+    self.manager.activate_connection("home")
+    assert not self.manager.is_tethering_active()
+    self.connected("home", hotspot=False)
+    assert self.events == [("activated",)]  # not a failure
+
+  def test_tethering_ends_an_attempt(self):
+    self.start()
+    self.manager.connect_to_network("home", "password")
+    self.manager.set_tethering_active(True)
+    self.publish(ssid=TETHERING_SSID, hotspot=True, connected=True)
+    assert self.manager.wifi_state.error == WifiError.NONE
+
+  @parameterized.expand([(True,), (False,)])
+  def test_password(self, accepted):
+    self.start()
+    self.manager.set_tethering_password("a new password")
+    assert self.networkd.requests == [["hotspot_password", TETHERING_SSID, "a new password"]]
+    self.publish(hotspot_password="a new password" if accepted else "a custom one")
+    assert self.manager.tethering_password == ("a new password" if accepted else "a custom one")
+    assert [e for e in self.events if e[0].startswith("settings")] == \
+           ([] if accepted else [("settings_error", "tethering_password")]) + [("settings_updated",)]
+
+  @parameterized.expand([(True,), (False,)])
+  def test_metered(self, accepted):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.manager.set_current_network_metered(MeteredType.YES)
+    assert self.networkd.requests == [["metered", "home", 1]]
+    self.publish(metered=1 if accepted else 0)
+    assert self.manager.current_network_metered == (MeteredType.YES if accepted else MeteredType.UNKNOWN)
+    assert self.events == ([] if accepted else [("settings_error", "network_metered")]) + [("settings_updated",)]
+
+  def test_settings_are_answered_when_networkd_is_gone(self):
+    self.start(ssid="home", connected=True, saved=["home"])
+    self.networkd.hang_up()
+    self.networkd.up = False
+    self.manager.set_current_network_metered(MeteredType.NO)
+    self.manager.process_callbacks()
+    assert ("settings_error", "network_metered") not in self.events  # it may be restarting
+    self.now += 11
+    self.manager.process_callbacks()
+    assert self.events[-2:] == [("settings_error", "network_metered"), ("settings_updated",)]
+
+
+if __name__ == "__main__":
+  unittest.main()

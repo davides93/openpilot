@@ -11,7 +11,6 @@ import ssl
 import subprocess
 import tempfile
 import threading
-import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
@@ -64,16 +63,6 @@ def _default_is_wifi_connected() -> bool:
   return HARDWARE.get_network_type() == log.DeviceState.NetworkType.wifi
 
 
-def _default_is_system_time_valid() -> bool:
-  from openpilot.common.time_helpers import system_time_valid
-  return system_time_valid()
-
-
-def _default_restart_timesyncd() -> None:
-  from openpilot.common.utils import run_cmd
-  run_cmd(["sudo", "systemctl", "restart", "systemd-timesyncd"])
-
-
 def get_installer_headers() -> dict[str, str]:
   from openpilot.common.hardware import HARDWARE
   return {
@@ -90,8 +79,6 @@ class NetworkConnectivityMonitor:
     *,
     check_url: str = OPENPILOT_URL,
     is_wifi_connected: Callable[[], bool] | None = None,
-    is_system_time_valid: Callable[[], bool] | None = None,
-    restart_timesyncd: Callable[[], None] | None = None,
     urlopen: Callable[..., Any] | None = None,
     timeout: float = 2.0,
     poll_interval: float = 1.0,
@@ -102,13 +89,10 @@ class NetworkConnectivityMonitor:
     self._should_check = should_check or (lambda: True)
     self._check_url = check_url
     self._is_wifi_connected = is_wifi_connected or _default_is_wifi_connected
-    self._is_system_time_valid = is_system_time_valid or _default_is_system_time_valid
-    self._restart_timesyncd = restart_timesyncd or _default_restart_timesyncd
     self._urlopen = urlopen or urllib.request.urlopen
     self._timeout = timeout
     self._poll_interval = poll_interval
     self._stop_event = threading.Event()
-    self._last_timesyncd_restart = 0.0
     self._thread: threading.Thread | None = None
 
   def start(self) -> None:
@@ -148,13 +132,6 @@ class NetworkConnectivityMonitor:
             self.wifi_connected.set()
           else:
             self.wifi_connected.clear()
-        except urllib.error.URLError as e:
-          if (isinstance(e.reason, ssl.SSLCertVerificationError) and
-              not self._is_system_time_valid() and
-              time.monotonic() - self._last_timesyncd_restart > 5):
-            self._last_timesyncd_restart = time.monotonic()
-            self._restart_timesyncd()
-          self.reset()
         except Exception:
           self.reset()
       else:

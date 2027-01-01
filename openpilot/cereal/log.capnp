@@ -438,7 +438,6 @@ struct DeviceState @0xa4d8b5af2aa492eb {
   # system utilization
   freeSpacePercent @7 :Float32;
   memoryUsagePercent @19 :Int8;
-  gpuUsagePercent @33 :Int8;
   cpuUsagePercent @34 :List(Int8);  # per-core cpu usage
 
   # power
@@ -529,6 +528,7 @@ struct DeviceState @0xa4d8b5af2aa492eb {
     usbOnline @12 :Bool;
     ambientTempC @30 :Float32;
     nvmeTempC @35 :List(Float32);
+    gpuUsagePercent @33 :Int8;
   }
 }
 

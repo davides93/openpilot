@@ -15,7 +15,6 @@ from openpilot.system.ui.lib.wifi_manager import WifiManager, Network, SecurityT
 WIFI_ERROR_LABELS: dict[WifiError, str] = {
   WifiError.WRONG_PASSWORD: "wrong password",
   WifiError.SSID_NOT_FOUND: "network not found",
-  WifiError.IP_CONFIG_UNAVAILABLE: "ip setup failed",
   WifiError.TIMEOUT: "timed out",
   WifiError.UNAVAILABLE: "wi-fi unavailable",
   WifiError.CONNECTION_FAILED: "connection failed",
@@ -152,7 +151,7 @@ class WifiButton(BigButton):
     if self._network.is_tethering or self._network_forgetting:
       return False
 
-    return (self._is_saved and self._error != WifiError.WRONG_PASSWORD) or self._is_connecting
+    return self._is_saved or self._is_connecting
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     if self._show_forget_btn and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._forget_btn.rect):
@@ -236,7 +235,7 @@ class WifiButton(BigButton):
       elif self._is_connected:
         self.set_value(tr("tethering") if self._network.is_tethering else tr("connected"))
       elif self._network_missing:
-        # after connecting/connected since NM will still attempt to connect/stay connected for a while
+        # after connecting/connected since wpa_supplicant will still attempt to connect/stay connected for a while
         self.set_value(tr("not in range"))
       else:
         self.set_value(tr("unsupported"))
@@ -372,7 +371,9 @@ class WifiUIMici(NavScroller):
       cloudlog.warning(f"Trying to connect to unknown network: {ssid}")
       return
 
-    if self._wifi_manager.is_connection_saved(network.ssid):
+    # a saved network stays saved when its password changed
+    wrong_password = self._wifi_manager.get_error_for_ssid(network.ssid) == WifiError.WRONG_PASSWORD
+    if self._wifi_manager.is_connection_saved(network.ssid) and not wrong_password:
       self._wifi_manager.activate_connection(network.ssid)
     elif network.security_type == SecurityType.OPEN:
       self._wifi_manager.connect_to_network(network.ssid, "", hidden=network.is_hidden)

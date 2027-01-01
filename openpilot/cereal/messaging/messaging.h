@@ -50,8 +50,8 @@ public:
   }
 
   kj::ArrayPtr<capnp::byte> toBytes() {
-    heapArray_ = capnp::messageToFlatArray(*this);
-    return heapArray_.asBytes();
+    // no copy for single-segment messages, valid until this builder is changed or destroyed
+    return serializeInPlace().asBytes();
   }
 
   size_t getSerializedSize() {
@@ -65,9 +65,6 @@ public:
     capnp::writeMessage(out, *this);
     return serialized_size;
   }
-
-private:
-  kj::Array<capnp::word> heapArray_;
 };
 
 class PubMaster {
